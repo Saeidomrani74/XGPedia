@@ -14,8 +14,6 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, esc, f1, f2, fa, luminance, smooth_spline
-from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 H2H_TEAMS_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -602,29 +600,16 @@ def render_h2h_teams_html(
         blocks.append(f'<div class="mod-slot {cls}">{fn(data)}</div>')
 
     cx = w // 2
-    rx = w - 146
-    pitch_svg = (
-        f'<svg id="fs" class="bg-svg" viewBox="0 0 {w} {h_px}" preserveAspectRatio="xMidYMid slice" fill="none">'
-        '<defs><pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".055"/></pattern>'
-        '<radialGradient id="rf" cx="50%" cy="24%" r="42%"><stop offset="0" stop-color="#E62E45" stop-opacity=".26"/>'
-        '<stop offset=".55" stop-color="#E62E45" stop-opacity=".07"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient></defs>'
-        '<rect width="100%" height="100%" fill="url(#tg)"/>'
-        f'<rect x="12" y="12" width="{w - 24}" height="{h_px - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>'
-        f'<g stroke="#F8FAFC" stroke-opacity=".09" stroke-width="1.5"><line x1="{cx}" y1="12" x2="{cx}" y2="{h_px - 12}" stroke-dasharray="8 8"/>'
-        f'<circle cx="{cx}" cy="300" r="145"/></g>'
-        f'<g stroke="#F8FAFC" stroke-opacity=".075" stroke-width="1.5"><rect x="12" y="140" width="132" height="340"/>'
-        f'<path d="M144 238A92 92 0 0 1 144 382"/><rect x="{rx}" y="140" width="132" height="340"/>'
-        f'<path d="M{rx} 238A92 92 0 0 0 {rx} 382"/></g>'
-        f'<circle cx="{cx}" cy="300" r="245" fill="url(#rf)"/>'
-        f'<circle cx="{cx}" cy="300" r="208" stroke="#E62E45" stroke-opacity=".22" stroke-width="1.3" stroke-dasharray="4 6"/>'
-        f'<circle cx="{cx}" cy="300" r="292" stroke="#F8FAFC" stroke-opacity=".07"/>'
-        f'<circle cx="{cx}" cy="300" r="380" stroke="#F8FAFC" stroke-opacity=".04"/>'
-        f'<path d="M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h_px - 44}V{h_px - 24}H44M{w - 24} {h_px - 44}V{h_px - 24}H{w - 44}" '
-        'stroke="#E62E45" stroke-width="2.4" stroke-linecap="round"/>'
-        '<g id="hud-tel" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700" fill="#94A3B8" letter-spacing="1.6">'
-        f'<text x="56" y="34">XGPEDIA • H2H ENGINE v2.0</text>'
-        f'<text x="{w - 56}" y="34" text-anchor="end">SYS.OPTICS // ACTIVE</text></g></svg>'
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.icons import icon_svg
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
     )
+
+    hero_html = _render_hero(data, header_mode, fmt, is_dense)
     beams_bg = (
         f"linear-gradient(125deg,{hc}2e 0%,transparent 44%),"
         f"linear-gradient(235deg,{ac}2e 0%,transparent 44%),"
@@ -632,44 +617,39 @@ def render_h2h_teams_html(
         f"radial-gradient(circle at 14% 24%,{ac}42,transparent 46%),"
         "radial-gradient(circle at 50% 26%,#e62e452e,transparent 48%)"
     )
-
-    logo_uri = _brand_logo_data_uri()
-    font_css = build_embedded_font_css()
-    hero_html = _render_hero(data, header_mode, fmt, is_dense)
-    trophy_svg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM5 6H3v2a3 3 0 003 3h1m12-5h2v2a3 3 0 01-3 3h-1"/></svg>'
-    stad_svg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="8" rx="9" ry="3.5"/><path d="M3 8v6c0 1.93 4.03 3.5 9 3.5s9-1.57 9-3.5V8M7 11.2v5.8M12 11.5v6M17 11.2v5.8"/></svg>'
-
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><style>
-{font_css}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FAFC;font-family:'Vazirmatn',sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums;}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace;}}
-.fd{{font-family:'Space Grotesk',sans-serif;}}
+    sides = shell_stage_sides_px(fmt)
+    stad_ic = icon_svg("stadium", size=16, color="#E62E45", css_class="xg-hd-ic")
+    line2_html = (
+        f'<span>{fa(esc(data.get("eraNote") or ""))}</span>'
+        '<span class="hd-sep">•</span>'
+        f'<span class="stad">{stad_ic}<span>{esc(data.get("stadiumScope") or "")}</span></span>'
+        f'<span class="scope">{esc(data.get("scopeBadge") or "تمامی رقابت‌ها")}</span>'
+    )
+    header_html = build_unified_header(
+        league_title=str(data.get("competition") or "فوتبال"),
+        round_text=fa(str(data.get("round") or "تقابل مستقیم")),
+        line2_html=line2_html,
+        league_icon="trophy",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"HEAD-TO-HEAD ARCHIVE • {str(data.get('leagueEn') or 'FOOTBALL').upper()} • ALL-TIME",
+        source=str(data.get("source") or "Opta / XGPedia Archive"),
+    )
+    body_html = f'<main class="stage{" wide" if is_wide else ""}">{hero_html}<section class="mods-grid">{"".join(blocks)}</section></main>'
+    extra_css = f"""
 .fc{{display:flex;align-items:center;justify-content:center;}}
 .min-w-0{{min-width:0;}}
-#ea{{position:relative;width:{w}px;height:{h_px}px;background:#0D1730;display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top}px 0 {pad_bot}px 0;overflow:hidden;}}
-#ea.atm-editorial{{background:#091124;}}
 #ea.atm-editorial #beams{{opacity:.38;}} #ea.atm-editorial #fs{{opacity:.48;}}
-#ea.atm-tactical{{background:#071224;}} #ea.atm-tactical .xm,#ea.atm-tactical .xe{{border-color:#38bdf83d;}}
-#beams,.bg-svg,.scanlines{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;}}
-.scanlines{{background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px);}}
-.hdr{{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 36px 8px;flex-shrink:0;}}
-.hdr-info{{display:flex;flex-direction:column;gap:6px;min-width:0;}}
-.hdr-pills{{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}}
-.c-pill{{display:inline-flex;align-items:center;gap:8px;padding:5px 15px;border-radius:999px;font-size:19px;font-weight:900;background:#152347eb;border:1px solid #ffffff30;color:#F8FAFC;}}
-.c-pill.red{{background:#e62e452e;border-color:#e62e458c;color:#FF7084;font-size:17px;font-weight:800;}}
-.c-meta{{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:16px;font-weight:700;color:#E2E8F0;}}
-.c-meta .stad{{display:inline-flex;align-items:center;gap:5px;color:#FFF;}}
-.c-meta .scope{{padding:2px 11px;border-radius:999px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.45);color:#7DD3FC;font-size:14px;font-weight:800;}}
-.hdr-logo{{height:42px;width:auto;flex-shrink:0;}}
-.stage{{position:relative;z-index:5;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;min-height:0;}}
+#ea.atm-tactical .xm,#ea.atm-tactical .xe{{border-color:#38bdf83d;}}
+.stad{{display:inline-flex;align-items:center;gap:5px;color:#FFF;}}
+.scope{{padding:2px 11px;border-radius:999px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.45);color:#7DD3FC;font-size:14px;font-weight:800;}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;min-height:0;}}
 .stage.wide{{display:grid;grid-template-columns:5fr 7fr;gap:22px;align-items:stretch;}}
 .hero-full{{display:flex;flex-direction:column;gap:10px;flex-shrink:0;}}
 .hf-grid{{display:grid;grid-template-columns:4fr 3fr 4fr;align-items:center;gap:8px;}}
 .hero-col{{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;}}
 .hero-name{{font-size:38px;font-weight:900;color:#FFF;line-height:1.08;}}
-.hero-sub{{font-size:15px;font-weight:700;color:#CBD5E1;margin-top:3px;}}
+.hero-sub{{font-size:15px;font-weight:700;color:var(--xg-text-secondary);margin-top:3px;}}
 .hero-win-box{{margin-top:8px;padding:5px 16px;border-radius:14px;background:#071024e6;border:1px solid;display:inline-flex;align-items:baseline;gap:7px;}}
 .hero-win-num{{font-size:30px;font-weight:900;line-height:1;}}
 .hero-win-lbl{{font-size:15px;font-weight:800;color:#E2E8F0;}}
@@ -686,45 +666,40 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .hs-side{{display:flex;align-items:center;gap:9px;}}
 .hs-side.away{{justify-content:flex-end;}}
 .hero-strip-val{{font-size:21px;font-weight:900;line-height:1;}} .hero-strip-val.w{{color:#FFF;font-size:19px;}}
-.hero-strip-lbl{{font-size:14px;font-weight:700;color:#CBD5E1;}} .hero-strip-lbl.dim{{color:#94A3B8;font-size:13px;}}
+.hero-strip-lbl{{font-size:14px;font-weight:700;color:var(--xg-text-secondary);}} .hero-strip-lbl.dim{{color:var(--xg-text-muted);font-size:13px;}}
 .hs-dot{{color:#475569;}}
 .hs-mid span{{padding:3px 12px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff24;font-size:14px;font-weight:800;color:#E2E8F0;}}
 .hs-mid b{{color:#FCD34D;}}
-.hero-compact{{border-radius:22px;background:#0B162Feb;border:1px solid #ffffff29;padding:12px 20px;display:flex;flex-direction:column;gap:10px;}}
+.hero-compact{{border-radius:var(--xg-card-radius);background:#0B162Feb;border:1px solid #ffffff29;padding:12px 20px;display:flex;flex-direction:column;gap:10px;}}
 .hc-grid{{display:grid;grid-template-columns:4fr 3fr 4fr;align-items:center;gap:10px;}}
 .hc-side{{display:flex;align-items:center;gap:12px;min-width:0;}}
 .hc-side.away{{justify-content:flex-end;text-align:left;}}
 .hc-name{{font-size:25px;font-weight:900;color:#FFF;line-height:1.15;}}
 .hc-sub{{font-size:15px;font-weight:800;}}
 .hc-mid{{display:flex;flex-direction:column;align-items:center;gap:5px;}}
-.hc-tag{{padding:3px 14px;border-radius:999px;background:#E62E45;color:#FFF;font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:14px;}}
+.hc-tag{{padding:3px 14px;border-radius:999px;background:var(--xg-brand);color:#FFF;font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:14px;}}
 .hc-wdw{{display:flex;align-items:center;gap:12px;padding:4px 14px;border-radius:12px;background:#050B1A;border:1px solid #ffffff24;font-size:25px;font-weight:900;}}
-.hc-dr{{color:#94A3B8;font-size:20px;}}
+.hc-dr{{color:var(--xg-text-muted);font-size:20px;}}
 .mods-grid{{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:stretch;}}
 .mod-slot{{display:flex;min-width:0;min-height:0;}}
 .w-full{{grid-column:1 / -1;}}
 .mf{{grid-column:span 1;}}
-.xm,.xe{{position:relative;flex:1;border-radius:22px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 18px 42px -12px #000000a6,inset 0 1px 0 #ffffff24;padding:14px 20px 16px;}}
-.xm{{background:linear-gradient(160deg,#101d3be6,#070d1df5);border:1.5px solid #f8fafc24;}}
-.xe{{background:linear-gradient(155deg,#142244eb,#080e1ff7);border:1.5px solid #7fa6e842;}}
-.mh{{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #ffffff1f;flex-shrink:0;}}
-.mh-left{{display:flex;align-items:center;gap:10px;min-width:0;}}
-.mh-bar{{width:7px;height:24px;border-radius:99px;flex-shrink:0;}}
-.mt{{font-size:22px;font-weight:900;color:#FFF;}}
-.mh-sub{{font-size:14px;font-weight:800;color:#CBD5E1;flex-shrink:0;}}
+.xm,.xe{{flex:1;justify-content:space-between;padding:14px 20px 16px;}}
+.mt{{font-size:21px;font-weight:900;color:#FFF;}}
+.mh-sub{{font-size:14px;font-weight:800;color:var(--xg-text-secondary);flex-shrink:0;}}
 .mh-sub .gold{{color:#FCD34D;}} .mh-sub .em{{color:#6EE7B7;}}
 .tl-wrap{{position:relative;flex:1;display:flex;align-items:center;}}
 .tl-line{{position:absolute;left:24px;right:24px;top:50%;height:3px;border-radius:99px;opacity:.45;}}
 .tl-grid{{position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:100%;align-items:stretch;}}
 .tl-card{{border-radius:16px;background:#091226f2;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;text-align:center;}}
-.tl-latest{{padding:2px 9px;border-radius:999px;background:#E62E45;color:#FFF;font-size:11px;font-weight:900;}}
-.tl-meta{{font-size:11.5px;font-weight:700;color:#94A3B8;}}
+.tl-latest{{padding:2px 9px;border-radius:999px;background:var(--xg-brand);color:#FFF;font-size:11px;font-weight:900;}}
+.tl-meta{{font-size:11.5px;font-weight:700;color:var(--xg-text-muted);}}
 .tl-comp{{padding:2px 7px;border-radius:6px;background:#ffffff14;color:#E2E8F0;font-size:11.5px;font-weight:700;}}
 .tl-score{{padding:5px 12px;border-radius:12px;border:1px solid;font-size:24px;font-weight:900;color:#FFF;line-height:1;}}
 .tl-bot{{width:100%;display:flex;flex-direction:column;gap:5px;}}
 .tl-xgbar{{height:6px;width:100%;border-radius:99px;overflow:hidden;display:flex;background:#ffffff1a;}}
 .tl-xg{{font-size:12px;font-weight:800;color:#E2E8F0;}}
-.tl-venue{{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:700;color:#94A3B8;}}
+.tl-venue{{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--xg-text-muted);}}
 .tl-dot{{width:7px;height:7px;border-radius:99px;flex-shrink:0;}}
 .bal-list{{flex:1;display:flex;flex-direction:column;justify-content:center;gap:9px;}}
 .bal-top{{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:4px;}}
@@ -739,7 +714,7 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .ch::after{{left:0;}} .ca::after{{right:0;}}
 .bal-foot{{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff1f;display:grid;grid-template-columns:1fr 1fr;gap:10px;}}
 .bal-big{{padding:7px 12px;border-radius:12px;border:1px solid;display:flex;align-items:center;justify-content:space-between;gap:8px;}}
-.bb-k{{font-size:12.5px;font-weight:700;color:#CBD5E1;}} .bb-v{{font-size:14.5px;font-weight:900;color:#FFF;}}
+.bb-k{{font-size:12.5px;font-weight:700;color:var(--xg-text-secondary);}} .bb-v{{font-size:14.5px;font-weight:900;color:#FFF;}}
 .mom-leg{{display:flex;gap:14px;font-size:14px;font-weight:800;}}
 .mom-leg span{{display:inline-flex;align-items:center;gap:6px;}}
 .mom-leg i{{width:10px;height:10px;border-radius:99px;display:inline-block;}}
@@ -748,13 +723,13 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .fort-card{{border-radius:16px;background:#091226eb;border:1px solid #ffffff24;padding:13px 15px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;}}
 .fc-top{{display:flex;align-items:center;justify-content:space-between;gap:8px;}}
 .fort-title{{font-size:18px;font-weight:900;color:#FFF;}}
-.fort-sub{{font-size:13px;font-weight:700;color:#94A3B8;margin-top:2px;}}
+.fort-sub{{font-size:13px;font-weight:700;color:var(--xg-text-muted);margin-top:2px;}}
 .ring-box{{position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}}
 .ring-box svg{{width:100%;height:100%;}}
 .ring-box span{{position:absolute;font-size:14px;font-weight:900;color:#FFF;}}
 .fort-bar{{height:12px;border-radius:99px;overflow:hidden;display:flex;background:#ffffff1a;border:1px solid #ffffff24;}}
 .fort-wdl{{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-top:6px;}}
-.fort-wdl .d{{color:#94A3B8;}}
+.fort-wdl .d{{color:var(--xg-text-muted);}}
 .fort-foot{{padding-top:8px;border-top:1px solid #ffffff1a;display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;color:#E2E8F0;}}
 .kings-grid{{display:grid;grid-template-columns:5fr 1fr 5fr;gap:10px;align-items:stretch;flex:1;}}
 .sc-card{{position:relative;overflow:hidden;border-radius:20px;background:#0A1328e6;border:1px solid #ffffff29;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;}}
@@ -777,8 +752,8 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .dna-ring{{position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center;}}
 .dna-ring svg{{width:100%;height:100%;}}
 .dna-val{{position:absolute;font-size:14.5px;font-weight:900;color:#FFF;}}
-.dna-lbl{{font-size:12px;font-weight:800;color:#CBD5E1;}}
-.dna-ed{{border-radius:14px;background:#070E20e6;border:1px solid #ffffff24;border-right:5px solid #E62E45;padding:10px 14px;}}
+.dna-lbl{{font-size:12px;font-weight:800;color:var(--xg-text-secondary);}}
+.dna-ed{{border-radius:14px;background:#070E20e6;border:1px solid #ffffff24;border-right:5px solid var(--xg-brand);padding:10px 14px;}}
 .ed-pill{{display:inline-block;padding:2px 8px;border-radius:6px;background:#e62e4540;border:1px solid #e62e458c;color:#FF7084;font-size:11px;font-weight:900;margin-bottom:4px;}}
 .dna-ed-t{{font-size:18px;font-weight:900;color:#FCD34D;margin-bottom:3px;}}
 .dna-ed-b{{font-size:14.5px;font-weight:600;color:#F1F5F9;line-height:1.52;}}
@@ -789,44 +764,26 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .tm-val{{font-size:13.5px;font-weight:900;color:#E2E8F0;}} .tm-col.hot .tm-val{{color:#FF7084;}}
 .tm-bar-wrap{{width:100%;height:105px;display:flex;align-items:flex-end;justify-content:center;gap:5px;}}
 .tm-b{{width:15px;border-radius:6px 6px 2px 2px;}}
-.tm-lbl{{font-size:12.5px;font-weight:800;color:#94A3B8;}} .tm-col.hot .tm-lbl{{color:#FFF;}}
+.tm-lbl{{font-size:12.5px;font-weight:800;color:var(--xg-text-muted);}} .tm-col.hot .tm-lbl{{color:#FFF;}}
 #ea.dv .hero-name{{font-size:28px;}} #ea.dv .hero-gauge-svg{{max-width:205px;}} #ea.dv .xm,#ea.dv .xe{{padding:9px 13px;border-radius:15px;}}
 #ea.dv .mt{{font-size:16px;}} #ea.dv .tl-score{{font-size:18px;}} #ea.dv .bal-val{{font-size:17px;}} #ea.dv .pc{{height:32px;}} #ea.dv .ps{{font-size:15px;}}
-.ftr{{position:relative;z-index:5;padding:10px 44px 10px;border-top:1px solid #ffffff24;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#CBD5E1;flex-shrink:0;}}
-.ftr-left{{display:flex;align-items:center;gap:9px;}}
-.ftr-dot{{width:10px;height:10px;border-radius:99px;background:#E62E45;box-shadow:0 0 10px #E62E45;}}
-.ftr-tag{{font-size:15px;font-weight:800;letter-spacing:.12em;color:#F1F5F9;}}
-.ftr-right{{display:flex;align-items:center;gap:10px;}}
-.ftr-right b{{color:#FFF;font-size:17px;}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style></head><body>
-<div id="ea" class="atm-{atm}{' dv' if is_dense else ''}">
-  <div id="beams" style="background:{beams_bg}"></div>
-  {pitch_svg}
-  <div class="scanlines"></div>
-  <header class="hdr">
-    <div class="hdr-info">
-      <div class="hdr-pills">
-        <span class="c-pill">{trophy_svg}<span>{esc(data.get("competition") or "فوتبال")}</span></span>
-        <span class="c-pill red">{fa(esc(data.get("round") or "تقابل مستقیم"))}</span>
-      </div>
-      <div class="c-meta">
-        <span>{fa(esc(data.get("eraNote") or ""))}</span>
-        <span style="color:#64748B">•</span>
-        <span class="stad">{stad_svg}<span>{esc(data.get("stadiumScope") or "")}</span></span>
-        <span class="scope">{esc(data.get("scopeBadge") or "تمامی رقابت‌ها")}</span>
-      </div>
-    </div>
-    <img class="hdr-logo" src="{logo_uri}" alt="XGPedia"/>
-  </header>
-  <main class="stage{' wide' if is_wide else ''}">
-    {hero_html}
-    <section class="mods-grid">{"".join(blocks)}</section>
-  </main>
-  <footer class="ftr">
-    <div class="ftr-left"><span class="ftr-dot"></span><span class="ftr-tag fm" dir="ltr">HEAD-TO-HEAD ARCHIVE • {esc(str(data.get("leagueEn") or "FOOTBALL").upper())} • ALL-TIME</span></div>
-    <div class="ftr-right fm" dir="ltr"><b>@XGPedia</b><span>|</span><span>{esc(data.get("source") or "Opta / XGPedia Archive")}</span></div>
-  </footer>
-</div></body></html>"""
+"""
+    return render_shell_document(
+        title="XGPedia • H2H Teams",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=beams_bg,
+        show_pitch=True,
+        is_sample=is_sample_preset(data),
+        card_id="h2h_teams",
+        bg_overlay_html=(
+            f'<svg class="bg-layer" width="{w}" height="{h_px}" viewBox="0 0 {w} {h_px}" fill="none">'
+            '<g id="hud-tel" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700" fill="#94A3B8" letter-spacing="1.6">'
+            '<text x="56" y="34">XGPEDIA • H2H ENGINE v2.0</text>'
+            f'<text x="{w - 56}" y="34" text-anchor="end">SYS.OPTICS // ACTIVE</text></g></svg>'
+        ),
+        canvas_class=f"atm-{atm}{' dv' if is_dense else ''}",
+    )

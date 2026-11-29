@@ -26,7 +26,6 @@ from src.xgpedia.render.card_kit.helpers import (
     fa,
 )
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 NOD_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -505,16 +504,28 @@ def render_number_of_day_html(
     ticker_txt = f"عدد روز XGPedia • {_mfa} • شماره {fa(issue_txt)}"
     hdr_sub = "" if header_mode == "compact" else f'<div class="hdr-sub"><span style="color:#fff">{sub_txt}</span><span style="color:#64748B">•</span><span>{date_txt}</span></div>'
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8"/>
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#081024;color:#F8FAFC;font-family:'Vazirmatn',system-ui,-apple-system,sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}
-.fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
+    sides = shell_stage_sides_px(fmt)
+    header_html = build_unified_header(
+        league_title=f"عدد روز • {str(item.get('category') or 'عدد روز فوتبال')}",
+        round_text=f"شماره {fa(issue_txt)}",
+        line2_html="" if header_mode == "compact" else f'<span style="color:#fff">{sub_txt}</span><span class="hd-sep">•</span><span>{date_txt}</span>',
+        league_icon="ev_crown",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=ticker_txt,
+        source=str(item.get("source") or "XGPedia"),
+    )
+    stage_html = f'<main class="stage">{body_html}</main>'
+    bg_overlay = f"{_fx_backdrop_svg(mode, w, h, ac, is16, show_fx)}{art_svg}"
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
 .flex1{{flex:1}}.justify-end{{justify-content:flex-end}}.justify-center{{justify-content:center}}.justify-between{{justify-content:space-between}}.items-center{{align-items:center}}
 .gap10{{gap:10px}}.gap12{{gap:12px}}.gap14{{gap:14px}}.gap18{{gap:18px}}
@@ -526,7 +537,7 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#081024;color:#F8
 .iss-pill{{padding:6px 16px;border-radius:999px;border:1.5px solid {ac}85;background:{ac}28;font-size:18px;font-weight:800;color:#F8FAFC}}
 .hdr-sub{{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;color:#CBD5E1;margin-top:6px}}
 .pdot{{width:11px;height:11px;border-radius:999px;flex-shrink:0}}
-.stage{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;overflow:hidden;min-height:0}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;overflow:hidden;min-height:0}}
 .u-box{{display:inline-flex;padding:5px 18px;font-weight:900;font-size:23px;color:#fff}}
 .pin-w{{display:inline-flex;padding:5px 16px;background:#FFFFFF;color:#070D1D;font-weight:900;font-size:18px}}
 .pill-a{{display:inline-flex;padding:6px 20px;border-radius:999px;font-weight:900;font-size:18.5px;color:#fff}}
@@ -547,38 +558,17 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#081024;color:#F8
 .fbar-f{{height:100%;border-radius:999px}}
 .foil-kpis{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
 .foil-k{{border-radius:12px;padding:10px;background:rgba(6,12,28,.88);border:1px solid rgba(255,255,255,.14);text-align:center}}
-.ftr{{position:relative;z-index:10;padding:10px 44px 10px;border-top:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0;flex-wrap:nowrap!important;white-space:nowrap!important;overflow:hidden!important}}
-.ftr-l{{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap!important;text-overflow:ellipsis!important}}
-.ftr-dot{{width:11px;height:11px;border-radius:999px;background:{ac};flex-shrink:0}}
-.ftr-tk{{font-size:17px;font-weight:800;letter-spacing:.12em;color:#F1F5F9;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}}
-.ftr-r{{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap!important}}
-.ftr-brand{{font-size:19px;font-weight:800;color:#FFFFFF}}
-.ftr-src{{font-size:16px;font-weight:600;color:#CBD5E1}}
-</style>
-</head>
-<body>
-<div id="ea">
-  {_fx_backdrop_svg(mode, w, h, ac, is16, show_fx)}
-  {art_svg}
-  <svg class="abs-fill" style="z-index:2;width:100%;height:100%" viewBox="0 0 {w} {h}" fill="none" dir="ltr">
-    <rect x="14" y="14" width="{w - 28}" height="{h - 28}" rx="18" stroke="#F8FAFC" stroke-opacity=".14" stroke-width="1.5"/>
-    <path d="M24 44V24H44M{rx1} 44V24H{rx2}M24 {by2}V{by1}H44M{rx1} {by2}V{by1}H{rx2}" stroke="#E62E45" stroke-opacity=".78" stroke-width="2.6"/>
-  </svg>
-  <header class="hdr">
-    <div>
-      <div class="fi gap10" style="flex-wrap:wrap">
-        <div class="hdr-pill"><span class="pdot" style="background:{ac}"></span><span>عدد روز</span><span style="color:#94A3B8">•</span><span>{cat_txt}</span></div>
-        <span class="iss-pill">شماره {fa(issue_txt)}</span>
-      </div>
-      {hdr_sub}
-    </div>
-    <div style="flex-shrink:0">{_brand_logo_img(44)}</div>
-  </header>
-  <main class="stage">{body_html}</main>
-  <footer class="ftr">
-    <div class="ftr-l"><span class="ftr-dot"></span><span class="ftr-tk">{ticker_txt}</span></div>
-    <div class="ftr-r fm" dir="ltr"><span class="ftr-brand">@XGPedia</span><span style="color:#64748B">|</span><span class="ftr-src">{src_txt}</span></div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title="XGPedia • Number of the Day",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=stage_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        show_pitch=False,
+        accent=ac,
+        is_sample=is_sample_preset(item),
+        card_id="number_of_day",
+        bg_overlay_html=bg_overlay,
+    )

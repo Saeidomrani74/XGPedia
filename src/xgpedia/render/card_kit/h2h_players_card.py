@@ -21,7 +21,6 @@ from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, esc
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 def _mirror_corners_html(w: int, h: int) -> str:
     return (
@@ -788,7 +787,14 @@ def render_h2h_players_html(
         elif mid == "archetype":
             mod_parts.append(_mod_archetype(p1, p2, item, cls))
 
-    logo_svg = _brand_logo_img(44)
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
     comp = str(item.get("competition") or "لیگ برتر انگلیس")
     rnd = _fa(item.get("round") or "مقایسه مستقیم بازیکنان")
     ctx = _fa(item.get("context") or "مقایسه عملکرد فصل جاری")
@@ -797,6 +803,7 @@ def render_h2h_players_html(
     tag_code = str(item.get("tagCode") or "H2H").upper()
     foot_tag = f"{league_en} {season} {tag_code} • HEAD-TO-HEAD"
     source = str(item.get("source") or "Opta / FPL")
+    sides = shell_stage_sides_px(fmt)
 
     body_layout = (
         f'<div class="stage" style="display:grid;grid-template-columns:repeat(12,1fr);gap:20px;align-items:stretch">'
@@ -808,27 +815,18 @@ def render_h2h_players_html(
         f'<section id="mg" style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0">{"".join(mod_parts)}</section></div>'
     )
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',sans-serif;background:{mood_bg};color:#F8FAFC;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}.fd{{font-family:'Space Grotesk',sans-serif}}
+    header_html = build_unified_header(
+        league_title=comp,
+        round_text=rnd,
+        line2_html=f"<span>{esc(ctx)}</span>",
+        league_icon="trophy",
+    )
+    footer_html = build_unified_footer(micro_tag=foot_tag, source=source)
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
-.card{{position:relative;width:{w}px;height:{h}px;padding:{pad_top}px 0 {pad_bot}px 0;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:{mood_bg}}}
-.aura{{position:absolute;inset:0;pointer-events:none;z-index:0;background:{aura_bg}}}
 .noise{{position:absolute;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(#ffffff0d 1px,transparent 0);background-size:18px 18px;opacity:.45}}
-.scan{{position:absolute;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px)}}
-header{{position:relative;z-index:10;padding:12px 36px 8px;flex-shrink:0}}
-.stage{{position:relative;z-index:10;flex:1;padding:8px 40px;min-height:0;overflow:hidden}}
-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}
-.xm,.xe{{position:relative;border-radius:22px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 18px 44px -12px #000000a6,inset 0 1px 0 #ffffff1c}}
-.xm{{background:linear-gradient(165deg,#101d3be8,#070e1ef7);border:1.5px solid #f8fafc24;padding:13px 18px}}
-.xe{{background:linear-gradient(155deg,#132347eb,#070e1ffa);border:1.5px solid #7fa6e842;padding:13px 18px}}
-.mh{{padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.12);flex-shrink:0}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;min-height:0;overflow:hidden}}
+.xm,.xe{{justify-content:space-between;padding:13px 18px}}
 .mt{{font-size:21px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #mg .w-full,#mg .mf:last-child:nth-child(odd){{grid-column:1/-1}}
 #mg .mf{{grid-column:span 1;min-width:0}}
@@ -851,53 +849,17 @@ footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}
 .pc{{width:100%;height:32px;border-radius:999px;overflow:hidden;display:flex;background:#050b19;border:1.5px solid #ffffff26}}
 .ps{{height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;white-space:nowrap}}
 .dossier{{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#0c1833eb,#060c1cf5);border:1.5px solid #ffffff1c}}
-footer,footer .fbw,footer .fi{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important}}
-footer span,footer div{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}}
-</style>
-</head>
-<body>
-<div class="card">
-  <div class="aura"></div>
-  <div class="noise"></div>
-  <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0" viewBox="0 0 {w} {h}" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".05"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="29%" r="44%"><stop offset="0" stop-color="#E62E45" stop-opacity=".24"/><stop offset=".55" stop-color="#E62E45" stop-opacity=".07"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient>
-      <linearGradient id="splitLine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E62E45" stop-opacity="0"/><stop offset=".28" stop-color="#E62E45" stop-opacity=".5"/><stop offset=".55" stop-color="#F8FAFC" stop-opacity=".14"/><stop offset="1" stop-color="#F8FAFC" stop-opacity="0"/></linearGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <rect x="14" y="14" width="{w-28}" height="{h-28}" rx="20" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>
-    <line x1="{w/2:.0f}" y1="14" x2="{w/2:.0f}" y2="{h-14}" stroke="url(#splitLine)" stroke-width="2" stroke-dasharray="7 7"/>
-    <circle cx="{w/2:.0f}" cy="{h/2 if is_wide else 340:.0f}" r="155" stroke="#F8FAFC" stroke-opacity=".09" stroke-width="1.5"/>
-    <circle cx="{w/2:.0f}" cy="{h/2 if is_wide else 340:.0f}" r="235" stroke="#E62E45" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="4 7"/>
-    <circle cx="{w/2:.0f}" cy="{h/2 if is_wide else 340:.0f}" r="330" stroke="#F8FAFC" stroke-opacity=".06"/>
-    <circle cx="{w/2:.0f}" cy="{h/2 if is_wide else 340:.0f}" r="260" fill="url(#rf)"/>
-  </svg>
-  <div class="scan"></div>
-  {_mirror_corners_html(w, h)}
-  <header class="fbw" style="gap:16px">
-    <div class="fcol" style="align-items:flex-start;gap:6px;min-width:0">
-      <div class="fi" style="gap:10px;flex-wrap:wrap">
-        <div class="fi" style="padding:5px 18px;border-radius:999px;font-size:20px;font-weight:900;gap:9px;border:1px solid rgba(255,255,255,.2);background:rgba(21,35,71,.9);color:#F8FAFC">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM5 6H3v2a3 3 0 003 3h1m12-5h2v2a3 3 0 01-3 3h-1"/></svg>
-          <span>{esc(comp)}</span>
-        </div>
-        <span style="padding:5px 18px;border-radius:999px;font-size:18px;font-weight:800;border:1px solid rgba(230,46,69,.55);background:rgba(230,46,69,.18);color:#FF6B7F">{esc(rnd)}</span>
-      </div>
-      <div style="font-size:17px;font-weight:700;color:#E2E8F0">{esc(ctx)}</div>
-    </div>
-    <div class="fi" style="flex-shrink:0" dir="ltr">
-      {logo_svg}
-    </div>
-  </header>
-  {body_layout}
-  <footer>
-    <div style="border-top:1px solid rgba(255,255,255,.12);margin-bottom:8px"></div>
-    <div class="fbw" style="gap:14px">
-      <div class="fi" style="gap:9px;min-width:0"><span style="width:10px;height:10px;border-radius:50%;background:#E62E45;box-shadow:0 0 10px #E62E45;flex-shrink:0"></span><span dir="ltr" class="fm" style="font-size:16px;font-weight:800;letter-spacing:.12em;color:#F1F5F9">{esc(foot_tag)}</span></div>
-      <div class="fi fm" style="gap:10px;flex-shrink:0" dir="ltr"><span style="font-size:18px;font-weight:800;color:#fff">@XGPedia</span><span style="color:#64748B">|</span><span style="font-size:15px;font-weight:600;color:#CBD5E1">{esc(source)}</span></div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title="XGPedia • H2H Players",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_layout,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=aura_bg,
+        show_pitch=True,
+        is_sample=is_sample_preset(item),
+        card_id="h2h_players",
+        bg_overlay_html='<div class="noise"></div>',
+    )

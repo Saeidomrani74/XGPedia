@@ -19,7 +19,6 @@ from src.xgpedia.render.card_kit.helpers import (
     fa,
 )
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 VALUE_RADAR_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -474,98 +473,93 @@ def render_value_radar_html(
         if show_grid else ""
     )
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="utf-8"/>
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8FAFC;font-family:'Vazirmatn',sans-serif}}
-.stage{{position:relative;width:{w}px;height:{h}px;background:#0D1730;overflow:hidden;display:flex;flex-direction:column;padding:{pad_top}px {pad_x}px {pad_bot}px {pad_x}px;gap:16px;{grid_css}}}
-.glow{{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 86% 18%,rgba({r2}, {g2}, {b2}, .22),transparent 48%),radial-gradient(circle at 14% 84%,rgba({r1}, {g1}, {b1}, .22),transparent 48%)}}
-.frame{{position:absolute;inset:12px;pointer-events:none;border:1px solid rgba(255,255,255,.08);border-radius:16px}}.crn{{position:absolute;width:28px;height:28px;pointer-events:none;z-index:5}}.c-tl{{top:14px;left:14px;border-top:3.5px solid #E62E45;border-left:3.5px solid #E62E45;border-top-left-radius:8px}}.c-tr{{top:14px;right:14px;border-top:3.5px solid #E62E45;border-right:3.5px solid #E62E45;border-top-right-radius:8px}}.c-bl{{bottom:14px;left:14px;border-bottom:3.5px solid #E62E45;border-left:3.5px solid #E62E45;border-bottom-left-radius:8px}}.c-br{{bottom:14px;right:14px;border-bottom:3.5px solid #E62E45;border-right:3.5px solid #E62E45;border-bottom-right-radius:8px}}
-.z2{{position:relative;z-index:2}}
-.hdr{{display:flex;align-items:center;justify-content:space-between;gap:16px}}
-.hdr-r{{display:flex;flex-direction:column;gap:4px}}
-.pill{{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;background:rgba(15,23,42,.82);border:1px solid rgba({r2},{g2},{b2},.45);font-size:17px;font-weight:800;color:#E2E8F0;width:fit-content}}
-.ttl{{font-size:{38 if not is16 else 34}px;font-weight:900;color:#fff;line-height:1.25}}
-.sub{{font-size:20px;font-weight:600;color:#94A3B8}}
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
+    sides = shell_stage_sides_px(fmt)
+    ambient = (
+        f"radial-gradient(circle at 86% 18%,rgba({r2},{g2},{b2},.22),transparent 48%),"
+        f"radial-gradient(circle at 14% 84%,rgba({r1},{g1},{b1},.22),transparent 48%)"
+    )
+    header_html = build_unified_header(
+        league_title=f"رادار ارزش بازار • {comp}",
+        round_text=slide_title,
+        line2_html=f"<span>{title}</span><span class='hd-sep'>•</span><span>{season}</span>",
+        league_icon="ev_crown",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"{comp} • VALUE RADAR (+EV)",
+        source=src,
+    )
+    stage_html = f'<main class="vr-stage">{body_html}{verdict_html}</main>'
+    extra_css = f"""
 .flex1{{flex:1;min-height:0}}
 .fcol{{display:flex;flex-direction:column}}
 .fi{{display:flex;align-items:center}}
 .gap10{{gap:10px}}.gap12{{gap:12px}}
-.card-panel{{background:rgba(15,23,42,.74);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}}
-.sec-hdr{{display:flex;align-items:center;justify-content:space-between;font-size:23px;font-weight:900;color:#F8FAFC;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:10px}}
-.badge-ev{{font-size:15px;font-weight:800;color:#34D399;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);padding:4px 12px;border-radius:999px}}
+.vr-stage{{position:relative;z-index:10;flex:1;min-height:0;padding:8px {sides}px;display:flex;flex-direction:column;gap:14px;overflow:hidden}}
+.card-panel{{background:rgba(15,23,42,.74);border:1px solid var(--xg-border);border-radius:var(--xg-card-radius);padding:20px 22px;display:flex;flex-direction:column;gap:14px}}
+.sec-hdr{{display:flex;align-items:center;justify-content:space-between;font-size:21px;font-weight:900;color:var(--xg-text);border-bottom:1px solid var(--xg-border);padding-bottom:10px}}
+.badge-ev{{font-size:15px;font-weight:800;color:var(--xg-pos);background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);padding:4px 12px;border-radius:999px}}
 .kpi-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 .kpi-box{{background:rgba(15,23,42,.82);border:1px solid rgba(16,185,129,.35);border-radius:18px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}}
 .kpi-nm{{font-size:22px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.kpi-sub{{font-size:16px;font-weight:700;color:#94A3B8}}
-.kpi-ev{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:28px;font-weight:900;color:#34D399;flex-shrink:0}}
+.kpi-sub{{font-size:16px;font-weight:700;color:var(--xg-text-muted)}}
+.kpi-ev{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:28px;font-weight:900;color:var(--xg-pos);flex-shrink:0}}
 .lb-row{{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:16px;background:rgba(13,23,48,.76);border:1px solid rgba(255,255,255,.09)}}
-.lb-rank{{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:900;color:#34D399;width:40px;text-align:center}}
+.lb-rank{{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:900;color:var(--xg-pos);width:40px;text-align:center}}
 .lb-nm{{font-size:21px;font-weight:900;color:#fff;display:flex;align-items:center;gap:8px}}
-.pos-tag{{font-size:13px;font-weight:800;color:#CBD5E1;background:rgba(255,255,255,.1);padding:2px 8px;border-radius:6px}}
-.lb-sub{{font-size:15px;font-weight:600;color:#94A3B8;margin-top:2px}}
+.pos-tag{{font-size:13px;font-weight:800;color:var(--xg-text-secondary);background:rgba(255,255,255,.1);padding:2px 8px;border-radius:6px}}
+.lb-sub{{font-size:15px;font-weight:600;color:var(--xg-text-muted);margin-top:2px}}
 .bar-track{{height:7px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}}
 .bar-fill{{height:100%;border-radius:99px}}
 .lb-stat{{text-align:center;min-width:86px}}
-.lb-val{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:21px;font-weight:900;color:#F8FAFC}}
-.lb-ev{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:23px;font-weight:900;color:#34D399}}
-.lb-lbl{{font-size:13px;font-weight:700;color:#94A3B8}}
+.lb-val{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:21px;font-weight:900;color:var(--xg-text)}}
+.lb-ev{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:23px;font-weight:900;color:var(--xg-pos)}}
+.lb-lbl{{font-size:13px;font-weight:700;color:var(--xg-text-muted)}}
 .vs-head{{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:10px 0}}
 .vs-side{{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}}
 .vs-tag{{font-size:14px;font-weight:900;padding:4px 12px;border-radius:999px}}
-.good-bg{{background:rgba(16,185,129,.2);color:#34D399;border:1px solid rgba(16,185,129,.45)}}
-.prem-bg{{background:rgba(230,46,69,.2);color:#FB7185;border:1px solid rgba(230,46,69,.45)}}
+.good-bg{{background:rgba(16,185,129,.2);color:var(--xg-pos);border:1px solid rgba(16,185,129,.45)}}
+.prem-bg{{background:rgba(230,46,69,.2);color:var(--xg-neg);border:1px solid rgba(230,46,69,.45)}}
 .vs-nm{{font-size:25px;font-weight:900;color:#fff}}
-.vs-cl{{font-size:16px;font-weight:700;color:#94A3B8}}
+.vs-cl{{font-size:16px;font-weight:700;color:var(--xg-text-muted)}}
 .vs-mid{{width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,{accent},{accent2});display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:900;color:#fff}}
 .cmp-row{{display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;padding:14px 18px;border-radius:14px;background:rgba(13,23,48,.78);border:1px solid rgba(255,255,255,.08)}}
 .cmp-v{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:24px;font-weight:900;text-align:center}}
-.cmp-v.good{{color:#34D399}}.cmp-v.prem{{color:#F8FAFC}}
-.cmp-lbl{{text-align:center;font-size:18px;font-weight:800;color:#CBD5E1}}
+.cmp-v.good{{color:var(--xg-pos)}}.cmp-v.prem{{color:var(--xg-text)}}
+.cmp-lbl{{text-align:center;font-size:18px;font-weight:800;color:var(--xg-text-secondary)}}
 .dual-grid{{display:grid;grid-template-columns:{("1fr 1fr" if is16 else "1fr")};gap:16px}}
 .mini-row{{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(13,23,48,.76);border:1px solid rgba(255,255,255,.08)}}
 .mini-nm{{font-size:19px;font-weight:900;color:#fff}}
-.mini-sub{{font-size:14px;font-weight:600;color:#94A3B8}}
-.mini-pill{{font-size:16px;font-weight:900;color:#38BDF8;background:rgba(56,189,248,.12);padding:5px 12px;border-radius:999px;white-space:nowrap}}
+.mini-sub{{font-size:14px;font-weight:600;color:var(--xg-text-muted)}}
+.mini-pill{{font-size:16px;font-weight:900;color:var(--xg-info);background:rgba(56,189,248,.12);padding:5px 12px;border-radius:999px;white-space:nowrap}}
 .dos-hero{{display:flex;align-items:center;gap:24px;padding:18px 22px;border-radius:20px;background:linear-gradient(135deg,rgba(16,185,129,.16),rgba(15,23,42,.85));border:1px solid rgba(16,185,129,.35)}}
 .dos-nm{{font-size:36px;font-weight:900;color:#fff}}
-.dos-sub{{font-size:19px;font-weight:700;color:#CBD5E1;margin-top:4px}}
-.dos-ga{{font-size:18px;font-weight:800;color:#34D399;margin-top:6px}}
+.dos-sub{{font-size:19px;font-weight:700;color:var(--xg-text-secondary);margin-top:4px}}
+.dos-ga{{font-size:18px;font-weight:800;color:var(--xg-pos);margin-top:6px}}
 .dos-grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 .dos-cell{{background:rgba(13,23,48,.82);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:20px 14px;text-align:center}}
-.dos-val{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:32px;font-weight:900;color:#34D399}}
-.dos-lbl{{font-size:16px;font-weight:700;color:#CBD5E1;margin-top:6px}}
+.dos-val{{font-family:'Space Grotesk','Vazirmatn',sans-serif;font-size:32px;font-weight:900;color:var(--xg-pos)}}
+.dos-lbl{{font-size:16px;font-weight:700;color:var(--xg-text-secondary);margin-top:6px}}
 .verdict-bar{{display:flex;align-items:center;gap:12px;padding:14px 20px;border-radius:16px;background:rgba(15,23,42,.85);border:1px solid rgba({r2},{g2},{b2},.38);font-size:20px;font-weight:700;color:#E2E8F0;line-height:1.55}}
 .v-dot{{width:10px;height:10px;border-radius:99px;background:{accent2};flex-shrink:0;box-shadow:0 0 12px {accent2}}}
-.ftr{{display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,.12);padding-top:10px;font-size:18px;font-weight:700;color:#94A3B8;white-space:nowrap!important}}
-.ftr-l{{font-family:'Space Grotesk',sans-serif;color:#E2E8F0;white-space:nowrap!important}}
-</style>
-</head>
-<body>
-<div class="stage">
-  <div class="glow"></div>
-  <div class="frame"></div>
-  <div class="crn c-tl"></div><div class="crn c-tr"></div><div class="crn c-bl"></div><div class="crn c-br"></div>
-  <div class="hdr z2">
-    <div class="hdr-r">
-      <div class="pill"><span style="width:9px;height:9px;border-radius:99px;background:{accent2}"></span><span>رادار ارزش بازار • {comp}</span></div>
-      <div class="ttl">{title}</div>
-      <div class="sub">{slide_title} • {season}</div>
-    </div>
-    {_brand_logo_img(46)}
-  </div>
-  <div class="fcol gap12 flex1 z2">
-    {body_html}
-    {verdict_html}
-  </div>
-  <div class="ftr z2">
-    <span>{comp} • رادار ارزش بازار (+EV)</span>
-    <span class="ftr-l" dir="ltr">@XGPedia | {src}</span>
-  </div>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title="XGPedia • Value Radar (+EV)",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=stage_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient,
+        show_pitch=False,
+        accent=accent2,
+        is_sample=is_sample_preset(item),
+        card_id="value_radar",
+    )

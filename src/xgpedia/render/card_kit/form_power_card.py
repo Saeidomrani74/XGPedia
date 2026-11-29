@@ -11,8 +11,6 @@ from __future__ import annotations
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import esc, f1, f2, fa, is_sample_preset, with_sample_badge
-from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 FORM_POWER_DEFAULT_SLIDE = "slide1"
 FORM_POWER_DEFAULT_HEADER = "full"
@@ -231,8 +229,14 @@ def render_form_power_html(
     enabled_modules: list[str] | None = None,
     custom_modules: list[dict[str, Any]] | None = None,
 ) -> str:
-    """تولید HTML کامل و ۱۰۰٪ آفلاین کارت ماژولار «رتبه‌بندی قدرت فرم در برابر جدول»."""
-    w, h = FORM_POWER_FORMATS.get(fmt, FORM_POWER_FORMATS["4:5"])
+    """تولید HTML کامل و ۱۰۰٪ آفلاین کارت ماژولار «رتبه‌بندی قدرت فرم در برابر جدول» روی پوستهٔ واحد."""
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
     is_story = fmt == "9:16"
     is_wide = fmt == "16:9"
     teams = item.get("teams") or []
@@ -262,79 +266,51 @@ def render_form_power_html(
             if v:
                 blocks.append(v)
 
-    logo_uri = _brand_logo_data_uri()
-    brand_html = (
-        f'<img src="{logo_uri}" alt="XGPedia" style="height:46px;width:auto;display:block">'
-        if logo_uri
-        else '<span class="fd" style="font-size:30px;font-weight:900;color:#fff">XG<span style="color:#E62E45">Pedia</span></span>'
+    src_lbl = (
+        "نمونه استودیو • XGPedia Sample"
+        if is_sample_preset(item)
+        else str(item.get("source") or "ESPN / Understat / XGPedia")
     )
-    pad_top = "132px" if is_story else ("20px" if is_wide else "26px")
-    pad_bot = "156px" if is_story else ("18px" if is_wide else "22px")
-    crh_d = f"M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
-    font_css = build_embedded_font_css()
-    src_lbl = "نمونه استودیو • XGPedia Sample" if is_sample_preset(item) else str(item.get("source") or "ESPN / Understat / XGPedia")
-
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<style>
-{font_css}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',system-ui,sans-serif;background:#0D1730;color:#F8FAFC;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}.fd{{font-family:'Space Grotesk',sans-serif}}
+    sides = shell_stage_sides_px(fmt)
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}.tc{{text-align:center}}
 .fp-g4{{gap:4px}}.fp-g6{{gap:6px}}.fp-g10{{gap:10px}}
-.fp-canvas{{position:relative;width:{w}px;height:{h}px;background:#0D1730;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top} 0 {pad_bot}}}
-.fp-bg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.fp-header{{position:relative;z-index:10;padding:12px 38px 6px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}}
-.fp-pill{{padding:6px 18px;border-radius:999px;font-size:20px;font-weight:900;background:rgba(21,35,71,.92);border:1px solid rgba(255,255,255,.18);color:#F8FAFC}}
-.fp-pill-red{{padding:6px 16px;border-radius:999px;font-size:18px;font-weight:800;background:rgba(230,46,69,.18);border:1px solid rgba(230,46,69,.5);color:#FF6B7F}}
-.fp-stage{{position:relative;z-index:10;flex:1;padding:10px 38px;display:flex;flex-direction:column;gap:14px;overflow:hidden;min-height:0}}
-.fp-card{{background:linear-gradient(165deg,#101d3be8,#080f22f7);border:1px solid rgba(248,250,252,.13);border-radius:22px;padding:16px 20px;box-shadow:0 16px 36px -10px rgba(0,0,0,.55)}}
-.fp-mh{{display:flex;align-items:center;gap:10px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.11)}}
-.fp-bar{{width:7px;height:22px;border-radius:99px;background:#E62E45;display:inline-block}}
-.fp-mt{{font-size:21px;font-weight:900;color:#fff;flex:1}}
-.fp-tag{{font-size:13px;font-weight:800;color:#94A3B8;letter-spacing:.08em}}
-.fp-th{{display:grid;grid-template-columns:46px minmax(0,1.7fr) 136px 118px 104px;align-items:center;padding:0 10px 6px;font-size:13.5px;font-weight:800;color:#94A3B8}}
+.fp-stage{{position:relative;z-index:10;flex:1;padding:10px {sides}px;display:flex;flex-direction:column;gap:14px;overflow:hidden;min-height:0}}
+.fp-card{{background:linear-gradient(165deg,var(--xg-surface),var(--xg-surface-deep));border:1px solid var(--xg-border);border-radius:var(--xg-card-radius);padding:var(--xg-card-pad);box-shadow:0 16px 36px -10px rgba(0,0,0,.55)}}
+.fp-mh{{display:flex;align-items:center;gap:10px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--xg-border)}}
+.fp-bar{{width:7px;height:22px;border-radius:99px;background:var(--xg-brand);display:inline-block}}
+.fp-mt{{font-size:21px;font-weight:900;color:var(--xg-text);flex:1}}
+.fp-tag{{font-size:13px;font-weight:800;color:var(--xg-text-muted);letter-spacing:.08em}}
+.fp-th{{display:grid;grid-template-columns:46px minmax(0,1.7fr) 136px 118px 104px;align-items:center;padding:0 10px 6px;font-size:13.5px;font-weight:800;color:var(--xg-text-muted)}}
 .fp-rows{{display:flex;flex-direction:column;gap:6px}}
 .fp-row{{display:grid;grid-template-columns:46px minmax(0,1.7fr) 136px 118px 104px;align-items:center;padding:8px 10px;border-radius:13px;background:rgba(15,28,56,.82);border:1px solid rgba(255,255,255,.07)}}
-.fp-rk{{font-size:20px;font-weight:900;color:#38BDF8;text-align:center}}
-.fp-tn{{font-size:18px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.fp-sub{{font-size:12.5px;font-weight:700;color:#94A3B8}}
+.fp-rk{{font-size:20px;font-weight:900;color:var(--xg-info);text-align:center}}
+.fp-tn{{font-size:18px;font-weight:900;color:var(--xg-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.fp-sub{{font-size:12.5px;font-weight:700;color:var(--xg-text-muted)}}
 .fp-rf-grid{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
-.fp-rf-box{{background:linear-gradient(160deg,#112040ee,#091024f8);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:14px 16px}}
+.fp-rf-box{{background:linear-gradient(160deg,#112040ee,#091024f8);border:1px solid var(--xg-border);border-radius:20px;padding:14px 16px}}
 .fp-mini{{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(7,14,32,.72);border:1px solid rgba(255,255,255,.07)}}
-.fp-footer{{position:relative;z-index:10;padding:8px 38px 0;flex-shrink:0}}
-.fp-fline{{height:1px;background:linear-gradient(90deg,transparent,rgba(230,46,69,.65),transparent);margin-bottom:8px}}
-</style>
-</head>
-<body>
-<div class="fp-canvas">
-  <svg class="fp-bg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>
-    <path d="{crh_d}" stroke="#E62E45" stroke-opacity=".7" stroke-width="2.4"/>
-  </svg>
-  <header class="fp-header">
-    <div class="fcol" style="gap:6px">
-      <div class="fi fp-g10">
-        <span class="fp-pill">{esc(item.get("league_fa", "لیگ اروپا"))}</span>
-        <span class="fp-pill-red">قدرت فرم در برابر جدول</span>
-      </div>
-      <div style="font-size:16px;font-weight:700;color:#CBD5E1">{esc(fa(item.get("subtitle") or "مقایسهٔ فرم ۵ بازی اخیر با جایگاه فصل"))}</div>
-    </div>
-    {brand_html}
-  </header>
-  <main class="fp-stage">
-    {"".join(blocks)}
-  </main>
-  <footer class="fp-footer">
-    <div class="fp-fline"></div>
-    <div class="fbw fm" dir="ltr" style="font-size:13.5px;font-weight:800;color:#94A3B8">
-      <span>{esc(item.get("league_en", "LEAGUE"))} {esc(item.get("season", "26/27"))} • FORM POWER INDEX</span>
-      <span><strong style="color:#fff">@XGPedia</strong> | {esc(src_lbl)}</span>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+    header_html = build_unified_header(
+        league_title=str(item.get("league_fa") or "لیگ اروپا"),
+        round_text="قدرت فرم در برابر جدول",
+        line2_html=f'<span>{esc(fa(item.get("subtitle") or "مقایسهٔ فرم ۵ بازی اخیر با جایگاه فصل"))}</span>',
+        league_icon="radar",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"{str(item.get('league_en') or 'LEAGUE').upper()} {item.get('season', '26/27')} • FORM POWER INDEX",
+        source=src_lbl,
+    )
+    body_html = f'<main class="fp-stage">{"".join(blocks)}</main>'
+
+    return render_shell_document(
+        title="XGPedia • Form Power Index",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        show_pitch=False,
+        is_sample=is_sample_preset(item),
+        card_id="form_power",
+    )

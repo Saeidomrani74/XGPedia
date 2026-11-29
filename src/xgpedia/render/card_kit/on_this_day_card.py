@@ -16,7 +16,11 @@ from typing import Any
 
 from src.xgpedia.config import ROOT as PROJECT_ROOT
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa, resolve_visible_team_colors, team_crest_svg_or_img
-from src.xgpedia.render.studio_engine import FORMATS, build_embedded_font_css
+from src.xgpedia.render.card_kit.unified_shell import (
+    build_unified_footer,
+    build_unified_header,
+    render_shell_document,
+)
 
 OTD_DEFAULT_SLIDE = "cover"
 
@@ -590,10 +594,8 @@ def render_on_this_day_html(
     """تولید HTML کامل و ۱۰۰٪ آفلاین برای کارت «در چنین روزی» (Showreel V2)."""
     slide = slide if slide in SLIDE_MODULE_SPECS else "cover"
     th = OTD_THEMES.get(theme, OTD_THEMES["core"])
-    w, h = FORMATS.get(fmt, FORMATS["4:5"])
     is_banner = fmt == "16:9"
     is_story = fmt == "9:16"
-    pad_top, pad_bot = (139, 171) if is_story else ((22, 16) if is_banner else (24, 20))
 
     avail_mods, _ = get_otd_slide_modules(event, slide)
     avail_ids = {m["id"] for m in avail_mods}
@@ -649,19 +651,22 @@ def render_on_this_day_html(
 
     footer_tag = f'{(event.get("leagueEn") or "ARCHIVE").upper()} | {year_int} | ON THIS DAY'
     source_txt = str(event.get("source") or "XGPedia Archive")
-    # مختصات چهارگوشه قرمز دقیقاً هم‌تراز با کارت Post-Match (base_shell.py: 24px تا 44px)
-    crh_d = (
-        f"M24 44V24H44M{w - 24} 44V24H{w - 44}"
-        f"M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
+    ambient_css = (
+        f"radial-gradient(circle at 86% 26%,{hc}38,transparent 48%),"
+        f"radial-gradient(circle at 14% 26%,{ac}38,transparent 48%),"
+        f"radial-gradient(circle at 50% 34%,{th['glow_tint']},transparent 55%)"
     )
-
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<title>{esc(event.get("title", "XGPedia On This Day"))}</title>
-<style>
-{build_embedded_font_css()}
+    bg_overlay_html = f'<div class="otd-photo-layer">{bg_img_html}<div class="otd-color-grade"></div></div>'
+    ago_pill = f'<span class="otd-ago-pill">{esc(fa(f"{yrs_ago} سال پیش"))}</span>'
+    header_html = build_unified_header(
+        league_title="در چنین روزی",
+        round_text=fa(event.get("dateFa", "")),
+        extra_line1_html=ago_pill,
+        line2_html=meta_html,
+        league_icon="clock",
+    )
+    footer_html = build_unified_footer(micro_tag=footer_tag, source=source_txt)
+    extra_css = f"""
 :root{{
   --xg-accent:{th["accent"]};
   --xg-accent-soft:{th["accent_soft"]};
@@ -669,14 +674,8 @@ def render_on_this_day_html(
   --xg-canvas:{th["canvas"]};
   --xg-glass:{th["glass"]};
   --xg-glass-strong:{th["glass_strong"]};
-  --xg-border:{th["border"]};
   --xg-stroke:{th["stroke"]};
 }}
-*{{box-sizing:border-box;margin:0;padding:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:var(--xg-canvas);color:#F8FAFC;
-  font-family:'Vazirmatn',system-ui,sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}
-.fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
 .fi{{display:flex;align-items:center}}
 .fbw{{display:flex;align-items:center;justify-content:space-between}}
 .fcol{{display:flex;flex-direction:column}}
@@ -689,40 +688,14 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:var(--xg-canvas);
 .otd-z10{{position:relative;z-index:10}}
 .otd-gap-12{{gap:12px}}.otd-gap-14{{gap:14px}}.otd-gap-16{{gap:16px}}
 .otd-svg-full{{width:100%;height:auto;display:block}}
-.otd-canvas{{
-  position:relative;width:{w}px;height:{h}px;overflow:hidden;
-  background:var(--xg-canvas);display:flex;flex-direction:column;justify-content:space-between;
-  padding:{pad_top}px 0 {pad_bot}px;
-}}
 .otd-photo-layer{{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}}
 .otd-bg-img{{width:100%;height:100%;object-fit:cover;object-position:center;opacity:.60;filter:contrast(1.10) saturate(.74)}}
 .otd-color-grade{{position:absolute;inset:0;background:{th["grade"]}}}
-.otd-ambient{{position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(circle at 86% 26%,{hc}38,transparent 48%),
-             radial-gradient(circle at 14% 26%,{ac}38,transparent 48%),
-             radial-gradient(circle at 50% 34%,{th["glow_tint"]},transparent 55%)}}
-.otd-scanlines{{position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px)}}
-.otd-frame-svg{{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}}
-
-/* Header: قفل‌شده در دقیقاً ۲ خط */
-.otd-header{{position:relative;z-index:10;padding:12px 36px 8px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0}}
-.otd-hdr-left{{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;flex:1}}
-.otd-hdr-row1{{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;white-space:nowrap;overflow:hidden}}
-.otd-hdr-row2{{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;white-space:nowrap;overflow:hidden;font-size:17px;font-weight:700;color:#E2E8F0;max-width:100%}}
-.otd-badge{{padding:5px 18px;border-radius:999px;font-size:19px;font-weight:900;display:inline-flex;align-items:center;gap:8px;
-  background:{th["badge_bg"]};color:{th["badge_ink"]};border:1px solid rgba(255,255,255,.32);
-  box-shadow:0 8px 22px rgba(0,0,0,.38);flex-shrink:0}}
-.otd-date-pill{{padding:5px 15px;border-radius:999px;font-size:19px;font-weight:800;color:#FFFFFF;
-  background:rgba(15,25,52,.80);border:1px solid rgba(255,255,255,.22);flex-shrink:0}}
 .otd-ago-pill{{padding:5px 14px;border-radius:999px;font-size:17.5px;font-weight:800;color:#FDE047;
   background:rgba(245,158,11,.18);border:1px solid rgba(250,204,21,.50);flex-shrink:0}}
 .otd-meta-txt{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .otd-meta-en{{font-size:15.5px;font-weight:700;color:#CBD5E1;flex-shrink:0}}
 .otd-sep{{color:#64748B;flex-shrink:0}}
-.otd-brand{{display:flex;align-items:center;gap:10px;flex-shrink:0}}
-.otd-brand-img{{height:48px;width:auto;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}}
-.otd-brand-txt{{font-size:32px;font-weight:800;line-height:1;letter-spacing:-0.02em}}
 
 /* Spine */
 .otd-spine{{position:absolute;left:18px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:14px;opacity:.82;pointer-events:none}}
@@ -731,14 +704,8 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:var(--xg-canvas);
 .spine-rail{{writing-mode:vertical-rl;text-orientation:mixed;letter-spacing:.20em}}
 .otd-spine-txt{{font-size:12px;font-weight:700;color:#CBD5E1;text-transform:uppercase}}
 
-/* Stage & Footer */
-.otd-stage{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow:hidden;gap:14px}}
-.otd-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}
-.otd-footer-line{{border-top:1px solid rgba(255,255,255,.15);margin-bottom:8px}}
-.otd-foot-dot{{width:11px;height:11px;border-radius:999px;background:var(--xg-accent);box-shadow:0 0 12px var(--xg-accent);flex-shrink:0}}
-.otd-foot-tag{{font-size:16.5px;font-weight:800;letter-spacing:.12em;color:#F1F5F9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.otd-foot-handle{{font-size:19px;font-weight:800;color:#FFFFFF}}
-.otd-foot-src{{font-size:16px;font-weight:600;color:#CBD5E1}}
+/* Stage */
+.otd-stage{{position:relative;z-index:10;flex:1;padding:8px 38px;display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow:hidden;gap:14px}}
 
 /* Glass Surfaces */
 .hud-card{{position:relative;border-radius:22px;overflow:hidden;background:var(--xg-glass);border:1.5px solid var(--xg-border);
@@ -900,68 +867,20 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:var(--xg-canvas);
 .otd-ed-tag{{display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.10);
   font-size:17.5px;font-weight:800;color:#6EE7B7}}
 .otd-emerald-dot{{width:10px;height:10px;border-radius:999px;background:#34D399;flex-shrink:0}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style>
-</head>
-<body>
-<div class="otd-canvas" dir="rtl">
-  <div class="otd-photo-layer">{bg_img_html}<div class="otd-color-grade"></div></div>
-  <div class="otd-ambient"></div>
-  <svg class="otd-frame-svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".05"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="32%" r="48%">
-        <stop offset="0" stop-color="{th["accent"]}" stop-opacity=".26"/>
-        <stop offset=".55" stop-color="{th["accent"]}" stop-opacity=".07"/>
-        <stop offset="1" stop-color="{th["accent"]}" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>
-    <g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.4">
-      <line x1="{w // 2}" y1="16" x2="{w // 2}" y2="{h - 16}" stroke-dasharray="7 9"/>
-      <circle cx="{w // 2}" cy="{int(h * 0.30)}" r="190"/>
-      <circle cx="{w // 2}" cy="{int(h * 0.30)}" r="290" stroke-dasharray="3 8" stroke-opacity=".14"/>
-    </g>
-    <circle cx="{w // 2}" cy="{int(h * 0.30)}" r="320" fill="url(#rf)"/>
-    <path d="{crh_d}" stroke="{th["accent"]}" stroke-opacity=".62" stroke-width="2.2"/>
-  </svg>
-  <div class="otd-scanlines"></div>
-  {spine_html}
-  <header class="otd-header">
-    <div class="otd-hdr-left">
-      <div class="otd-hdr-row1">
-        <div class="otd-badge">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span>در چنین روزی</span>
-        </div>
-        <span class="otd-date-pill">{esc(fa(event.get("dateFa", "")))}</span>
-        <span class="otd-ago-pill">{esc(fa(f"{yrs_ago} سال پیش"))}</span>
-      </div>
-      <div class="otd-hdr-row2">{meta_html}</div>
-    </div>
-    {_brand_header_logo(th["accent"])}
-  </header>
-  <main class="otd-stage">{stage_html}</main>
-  <footer class="otd-footer">
-    <div class="otd-footer-line"></div>
-    <div class="fbw otd-gap-14">
-      <div class="fi otd-gap-12 otd-minw-0">
-        <span class="otd-foot-dot"></span>
-        <span dir="ltr" class="fm otd-foot-tag">{esc(footer_tag)}</span>
-      </div>
-      <div class="fi otd-gap-12 fm otd-shrink-0" dir="ltr">
-        <span class="otd-foot-handle">@XGPedia</span>
-        <span class="otd-sep">|</span>
-        <span class="otd-foot-src">{esc(source_txt)}</span>
-      </div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title=str(event.get("title") or "XGPedia On This Day"),
+        fmt=fmt,
+        header_html=header_html,
+        body_html=f'{spine_html}<main class="otd-stage">{stage_html}</main>',
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient_css,
+        bg_overlay_html=bg_overlay_html,
+        show_pitch=False,
+        accent=th["accent"],
+        card_id="on_this_day",
+    )
 
 
 def build_on_this_day_caption(event: dict[str, Any], *, slide: str = "cover") -> str:

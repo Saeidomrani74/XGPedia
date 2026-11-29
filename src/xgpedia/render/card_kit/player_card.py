@@ -22,7 +22,6 @@ from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, esc, f1, f2, fa, luminance, smooth_spline
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 PLAYER_DEFAULT_SLIDE = "slide1"
 PLAYER_DEFAULT_HEADER = "full"
@@ -512,35 +511,50 @@ def render_player_html(
     pad_top = "139px" if is_story else ("22px" if is_wide else "24px")
     pad_bot = "171px" if is_story else ("16px" if is_wide else "20px")
     crh_d = f"M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
-    font_css = build_embedded_font_css()
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
 
     _pnum = p.get("number")
     foot_num_tag = f" · #{esc(_pnum)}" if _pnum not in (None, "", "None") else ""
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<style>
-{font_css}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',system-ui,sans-serif;background:{th_meta["bg"]};color:#F8FAFC;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}.fd{{font-family:'Space Grotesk',sans-serif}}
+    sides = shell_stage_sides_px(fmt)
+    ambient = (
+        f"radial-gradient(circle at 20% 28%,{accent}38,transparent 48%),"
+        f"radial-gradient(circle at 86% 24%,{p.get('color', '#E62E45')}28,transparent 46%),"
+        "radial-gradient(circle at 50% 85%,#e62e451e,transparent 55%)"
+    )
+    badge_pill = f'<span class="pl-badge-pill">{esc(fa(p.get("badge", "")))}</span>' if p.get("badge") else ""
+    header_html = build_unified_header(
+        league_title=str(p.get("competition") or "پروفایل بازیکن"),
+        round_text=fa(str(p.get("round") or "")),
+        extra_line1_html=badge_pill,
+        league_icon="captain",
+    )
+    micro_tag = f"{str(p.get('leagueEn') or 'PREMIER LEAGUE').upper()} {p.get('season', '26/27')} • PLAYER PROFILE{foot_num_tag}"
+    footer_html = build_unified_footer(
+        micro_tag=micro_tag,
+        source=str(p.get("source") or "XGPedia Index"),
+    )
+    stage_inner = (
+        f'<section class="fcol" style="justify-content:center">{hero_html}</section><section class="pl-mods-grid">{mods_html}</section>'
+        if is_wide
+        else f'{hero_html}<section class="pl-mods-grid">{mods_html}</section>'
+    )
+    body_html = f'<main class="{"pl-stage-w" if is_wide else "pl-stage-v"}">{stage_inner}</main>'
+
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
 .pl-g5{{gap:5px}}.pl-g6{{gap:6px}}.pl-g8{{gap:8px}}.pl-g10{{gap:10px}}.pl-g12{{gap:12px}}.pl-g14{{gap:14px}}.pl-minw-0{{min-width:0;flex:1}}
-.pl-canvas{{position:relative;width:{w}px;height:{h}px;background:{th_meta["bg"]};overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top} 0 {pad_bot}}}
-.pl-ambient{{position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 20% 28%,{accent}38,transparent 48%),radial-gradient(circle at 86% 24%,{p.get("color", "#E62E45")}28,transparent 46%),radial-gradient(circle at 50% 85%,#e62e451e,transparent 55%)}}
-.pl-bg-svg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.pl-scan{{position:absolute;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.016) 0 1px,transparent 1px 4px)}}
-.pl-header{{position:relative;z-index:10;padding:12px 36px 8px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}}
-.pl-comp-pill{{padding:5px 16px;border-radius:999px;font-size:22px;font-weight:900;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.18);background:rgba(21,35,71,.9);color:#F8FAFC}}
-.pl-round-pill{{padding:5px 16px;border-radius:999px;font-size:19px;font-weight:800;border:1px solid rgba(230,46,69,.5);background:rgba(230,46,69,.18);color:#FF6B7F}}
-.pl-badge-pill{{padding:4px 14px;border-radius:999px;font-size:18px;font-weight:800;border:1px solid rgba(52,211,153,.45);background:rgba(16,185,129,.2);color:#34D399}}
-.pl-brand-img{{height:48px;width:auto;display:block}}.pl-brand-txt{{font-size:34px;font-weight:800;line-height:1}}
-.pl-stage-v{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;gap:14px;overflow:hidden;min-height:0}}
-.pl-stage-w{{position:relative;z-index:10;flex:1;padding:8px 40px;display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:stretch;overflow:hidden;min-height:0}}
+.pl-badge-pill{{padding:4px 14px;border-radius:999px;font-size:16px;font-weight:800;border:1px solid rgba(52,211,153,.45);background:rgba(16,185,129,.2);color:var(--xg-pos);flex-shrink:0}}
+.pl-stage-v{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;gap:14px;overflow:hidden;min-height:0}}
+.pl-stage-w{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:stretch;overflow:hidden;min-height:0}}
 .pl-mods-grid{{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0;overflow:hidden;align-content:stretch}}
 .pl-span-full{{grid-column:1 / -1;min-width:0}}.pl-span-half{{grid-column:span 1;min-width:0}}
-.hero-stage{{position:relative;border-radius:28px;overflow:hidden;border:1.5px solid rgba(255,255,255,.14);box-shadow:0 22px 56px -14px rgba(0,0,0,.72);flex-shrink:0}}
+.hero-stage{{position:relative;border-radius:26px;overflow:hidden;border:1.5px solid rgba(255,255,255,.14);box-shadow:0 22px 56px -14px rgba(0,0,0,.72);flex-shrink:0}}
 .pl-abs-fill{{position:absolute;inset:0;pointer-events:none}}.foil-sweep{{background:linear-gradient(118deg,transparent 25%,rgba(255,255,255,.06) 44%,rgba(251,191,36,.11) 50%,rgba(255,255,255,.04) 56%,transparent 75%)}}
 .outline-text{{-webkit-text-stroke:1.5px rgba(255,255,255,.14);color:transparent}}.pl-wm-num{{position:absolute;bottom:-22px;right:20px;font-size:210px;font-weight:800;line-height:1;pointer-events:none}}
 .pl-wm-sur{{position:absolute;top:12px;left:24px;font-size:84px;font-weight:800;line-height:1;color:rgba(255,255,255,.045);letter-spacing:.06em;pointer-events:none}}
@@ -553,84 +567,49 @@ body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',system-ui
 .pl-pos-pill{{padding:4px 14px;border-radius:999px;font-size:17px;font-weight:900;color:#fff;border:1px solid}}.pl-role-pill{{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);font-size:15px;font-weight:800;color:#E2E8F0}}
 .pl-club-line{{font-size:20px;font-weight:800;color:#E2E8F0;margin-top:5px}}.pl-en-name{{font-size:17px;font-weight:800;letter-spacing:.18em}}.pl-en-line{{height:2px;width:40px;border-radius:99px;display:inline-block}}
 .pl-fa-name{{font-weight:900;color:#fff;line-height:1.06;margin-top:4px;text-shadow:0 6px 18px rgba(0,0,0,.65)}}
-.pl-bio-chip{{padding:4px 12px;border-radius:12px;background:rgba(7,16,34,.9);border:1px solid rgba(255,255,255,.14);font-size:17px;font-weight:700;color:#CBD5E1}}.pl-bio-chip b{{color:#fff}}
+.pl-bio-chip{{padding:4px 12px;border-radius:12px;background:rgba(7,16,34,.9);border:1px solid rgba(255,255,255,.14);font-size:17px;font-weight:700;color:var(--xg-text-secondary)}}.pl-bio-chip b{{color:#fff}}
 .pl-headline-box{{flex:1;display:grid;grid-template-columns:repeat(3,1fr);border-radius:16px;background:rgba(6,13,30,.9);border:1px solid rgba(255,255,255,.14);padding:10px 12px}}
-.pl-hl-cell{{text-align:center}}.pl-hl-cell b{{display:block;font-size:28px;font-weight:900;color:#fff;line-height:1}}.pl-hl-cell small{{display:block;font-size:13px;font-weight:700;color:#94A3B8;margin-top:4px}}.pl-hl-sep{{border-left:1px solid rgba(255,255,255,.1)}}
+.pl-hl-cell{{text-align:center}}.pl-hl-cell b{{display:block;font-size:28px;font-weight:900;color:#fff;line-height:1}}.pl-hl-cell small{{display:block;font-size:13px;font-weight:700;color:var(--xg-text-muted);margin-top:4px}}.pl-hl-sep{{border-left:1px solid rgba(255,255,255,.1)}}
 .pl-mpitch-box{{border-radius:16px;background:rgba(6,13,30,.9);border:1px solid rgba(255,255,255,.14);padding:6px}}
 .pl-ovr-float{{position:absolute;top:18px;left:18px;z-index:20;display:flex;flex-direction:column;align-items:center}}
 .pl-ovr-ring{{position:relative;width:106px;height:106px;border-radius:999px;background:rgba(6,13,30,.92);display:flex;align-items:center;justify-content:center;box-shadow:0 12px 32px rgba(0,0,0,.75)}}
-.pl-ovr-in{{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}}.pl-ovr-in b{{font-size:36px;font-weight:900;color:#fff;line-height:1}}.pl-ovr-in small{{font-size:11px;font-weight:800;color:#CBD5E1;letter-spacing:.1em;margin-top:2px}}
+.pl-ovr-in{{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}}.pl-ovr-in b{{font-size:36px;font-weight:900;color:#fff;line-height:1}}.pl-ovr-in small{{font-size:11px;font-weight:800;color:var(--xg-text-secondary);letter-spacing:.1em;margin-top:2px}}
 .pl-grade-tag{{margin-top:8px;padding:4px 14px;border-radius:999px;background:rgba(7,16,34,.95);border:1px solid;font-size:14.5px;font-weight:900;color:#fff}}
 .pl-hero-compact{{padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px}}.pl-hc-av{{width:78px;height:78px;border-radius:16px;overflow:hidden;border:2px solid;background:#060D1E;flex-shrink:0}}
 .pl-hc-img{{width:100%;height:100%;object-fit:cover;object-position:top}}.pl-hc-num{{padding:2px 10px;border-radius:8px;font-size:17px;font-weight:800;color:#fff}}.pl-hc-name{{font-size:32px;font-weight:900;color:#fff;line-height:1}}.pl-hc-pos{{padding:2px 12px;border-radius:999px;background:rgba(255,255,255,.1);font-size:16px;font-weight:700;color:#E2E8F0}}
-.pl-hc-stats{{display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:16px;background:rgba(6,13,30,.85);border:1px solid rgba(255,255,255,.12);text-align:center}}.pl-hc-stats b{{display:block;font-size:24px;font-weight:900;color:#fff;line-height:1}}.pl-hc-stats small{{font-size:12px;color:#94A3B8}}.pl-sep{{width:1px;height:30px;background:rgba(255,255,255,.12)}}
+.pl-hc-stats{{display:flex;align-items:center;gap:12px;padding:8px 16px;border-radius:16px;background:rgba(6,13,30,.85);border:1px solid var(--xg-border);text-align:center}}.pl-hc-stats b{{display:block;font-size:24px;font-weight:900;color:#fff;line-height:1}}.pl-hc-stats small{{font-size:12px;color:var(--xg-text-muted)}}.pl-sep{{width:1px;height:30px;background:var(--xg-border)}}
 .pl-hc-idx{{padding:8px 16px;border-radius:16px;border:2px solid;background:linear-gradient(145deg,#0B152C,#050B19);text-align:center}}.pl-hc-idx div{{font-size:32px;font-weight:900;color:#fff;line-height:1}}.pl-hc-idx small{{font-size:11px;font-weight:800}}
-.xm,.xe{{position:relative;border-radius:24px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 14px 36px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1)}}
-.xm{{background:linear-gradient(165deg,#101d3be0,#080f22f5);border:1.5px solid rgba(248,250,252,.14);padding:14px 20px}}
-.xe{{background:linear-gradient(155deg,#132142eb,#090f20f7);border:1.5px solid rgba(127,166,232,.25);padding:16px 22px}}
-.mh{{padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12)}}.pl-mbar{{width:8px;height:24px;border-radius:99px;display:inline-block}}.mt{{font-size:23px;font-weight:900;color:#fff}}.pl-sub-tag{{font-size:15px;font-weight:800;color:#94A3B8}}
-.pl-kgrid{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}}.pl-kcard{{position:relative;border-radius:16px;background:rgba(7,16,34,.9);border:1px solid rgba(255,255,255,.12);padding:12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}}
-.pl-kbar{{position:absolute;top:0;left:0;right:0;height:3.5px}}.pl-klbl{{font-size:15px;font-weight:800;color:#CBD5E1}}.pl-kdel{{padding:2px 8px;border-radius:8px;font-size:13px;font-weight:900;background:rgba(16,185,129,.15);color:#6EE7B7}}
-.pl-kval{{font-size:32px;font-weight:900;color:#fff;line-height:1;margin-top:6px}}.pl-ksub{{font-size:12px;font-weight:700;color:#94A3B8;margin-top:4px}}.pl-ktrack{{height:6px;width:100%;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}}
+.xm,.xe{{justify-content:space-between}}
+.pl-mbar{{width:7px;height:22px;border-radius:99px;display:inline-block}}.mt{{font-size:21px;font-weight:900;color:#fff}}.pl-sub-tag{{font-size:13px;font-weight:800;color:var(--xg-text-muted)}}
+.pl-kgrid{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}}.pl-kcard{{position:relative;border-radius:16px;background:rgba(7,16,34,.9);border:1px solid var(--xg-border);padding:12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}}
+.pl-kbar{{position:absolute;top:0;left:0;right:0;height:3.5px}}.pl-klbl{{font-size:15px;font-weight:800;color:var(--xg-text-secondary)}}.pl-kdel{{padding:2px 8px;border-radius:8px;font-size:13px;font-weight:900;background:rgba(16,185,129,.15);color:#6EE7B7}}
+.pl-kval{{font-size:32px;font-weight:900;color:#fff;line-height:1;margin-top:6px}}.pl-ksub{{font-size:12px;font-weight:700;color:var(--xg-text-muted);margin-top:4px}}.pl-ktrack{{height:6px;width:100%;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}}
 .pct-track{{height:14px;border-radius:99px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}}.pct-mid{{position:absolute;top:0;bottom:0;left:50%;width:1.5px;background:rgba(255,255,255,.25);z-index:2}}.pct-fill{{height:100%;border-radius:99px}}
 .pl-ppill{{min-width:42px;text-align:center;padding:2px 8px;border-radius:8px;font-size:15px;font-weight:900;border:1px solid}}
 .pl-sc-wm{{position:absolute;left:16px;bottom:16px;width:140px;opacity:.07;pointer-events:none}}.pl-schip{{padding:4px 12px;border-radius:10px;background:rgba(16,185,129,.15);border:1px solid rgba(52,211,153,.35);color:#A7F3D0;font-size:15px;font-weight:800}}
-.pl-watch{{padding:6px 12px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid rgba(251,191,36,.3);color:#FDE68A;font-size:15px;font-weight:700}}.pl-sc-foot{{padding-top:8px;border-top:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#E2E8F0}}
-.pl-pm-leg{{padding-top:6px;border-top:1px solid rgba(255,255,255,.1);font-size:14px;font-weight:700;color:#CBD5E1}}
+.pl-watch{{padding:6px 12px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid rgba(251,191,36,.3);color:#FDE68A;font-size:15px;font-weight:700}}.pl-sc-foot{{padding-top:8px;border-top:1px solid var(--xg-border);display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#E2E8F0}}
+.pl-pm-leg{{padding-top:6px;border-top:1px solid rgba(255,255,255,.1);font-size:14px;font-weight:700;color:var(--xg-text-secondary)}}
 .pc{{width:100%;height:40px;border-radius:999px;overflow:hidden;display:flex;background:#0f172aeb;border:1.5px solid rgba(255,255,255,.16)}}.ps{{height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px}}
 .pl-xcgrid{{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}}.pl-xcpill{{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:rgba(7,16,34,.85);border:1px solid rgba(255,255,255,.1);font-size:15px;font-weight:700}}.pl-xcdot{{width:11px;height:11px;border-radius:99px;flex-shrink:0}}
-.pl-dgrid{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:auto 0}}.pl-dcard{{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:rgba(7,16,34,.85);border:1px solid rgba(255,255,255,.12)}}
+.pl-dgrid{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:auto 0}}.pl-dcard{{display:flex;align-items:center;gap:14px;padding:12px;border-radius:16px;background:rgba(7,16,34,.85);border:1px solid var(--xg-border)}}
 .pl-dring{{position:relative;width:76px;height:76px;display:flex;align-items:center;justify-content:center;flex-shrink:0}}.pl-dval{{position:absolute;font-size:20px;font-weight:900;color:#fff}}
 .pl-sim-card{{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:16px;border:1px solid}}.pl-sim-rk{{width:48px;height:48px;border-radius:12px;border:1px solid;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}}
 .pl-sim-tl{{padding:2px 8px;border-radius:6px;border:1px solid;font-size:12.5px;font-weight:800}}.pl-sring{{position:relative;width:60px;height:60px;display:flex;align-items:center;justify-content:center;flex-shrink:0}}.pl-sval{{position:absolute;font-size:16px;font-weight:900}}
-.pl-dot-red{{width:10px;height:10px;border-radius:99px;background:#E62E45;display:inline-block;flex-shrink:0}}
-.pl-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}.pl-foot-line{{border-top:1px solid rgba(255,255,255,.12);margin-bottom:8px}}
-.pl-foot-tag{{font-size:18px;font-weight:800;letter-spacing:.14em;color:#F1F5F9;text-transform:uppercase}}.pl-foot-h{{font-size:20px;font-weight:800;color:#fff}}.pl-foot-s{{font-size:17px;font-weight:600;color:#CBD5E1}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style>
-</head>
-<body>
-<div class="pl-canvas">
-  <div class="pl-ambient"></div>
-  <svg class="pl-bg-svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".052"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="24%" r="48%"><stop offset="0" stop-color="#E62E45" stop-opacity=".22"/><stop offset=".55" stop-color="#E62E45" stop-opacity=".05"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>
-    <g stroke="#F8FAFC" stroke-opacity=".085" stroke-width="1.5"><line x1="{w / 2}" y1="12" x2="{w / 2}" y2="{h - 12}" stroke-dasharray="8 8"/><circle cx="{w / 2}" cy="290" r="155"/></g>
-    <circle cx="{w / 2}" cy="290" r="260" fill="url(#rf)"/><circle cx="{w / 2}" cy="290" r="220" stroke="#E62E45" stroke-opacity=".16" stroke-width="1.2" stroke-dasharray="4 6"/>
-    <path d="{crh_d}" stroke="#E62E45" stroke-opacity=".6" stroke-width="2.2"/>
-  </svg>
-  <div class="pl-scan"></div>
-  <header class="pl-header">
-    <div class="fi pl-g10">
-      <div class="pl-comp-pill">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-        <span>{esc(p.get("competition", "پروفایل بازیکن"))}</span>
-      </div>
-      <span class="pl-round-pill">{esc(fa(p.get("round", "")))}</span>
-      <span class="pl-badge-pill">{esc(fa(p.get("badge", "")))}</span>
-    </div>
-    {_brand_logo_html()}
-  </header>
-  <main class="{'pl-stage-w' if is_wide else 'pl-stage-v'}">
-    {f'<section class="fcol" style="justify-content:center">{hero_html}</section><section class="pl-mods-grid">{mods_html}</section>' if is_wide else f'{hero_html}<section class="pl-mods-grid">{mods_html}</section>'}
-  </main>
-  <footer class="pl-footer">
-    <div class="pl-foot-line"></div>
-    <div class="fbw">
-      <div class="fi pl-g10"><span class="pl-dot-red"></span><span dir="ltr" class="fm pl-foot-tag">{esc(str(p.get("leagueEn", "PREMIER LEAGUE")).upper())} {esc(p.get("season", "26/27"))} • PLAYER PROFILE{foot_num_tag}</span></div>
-      <div class="fi pl-g10 fm" dir="ltr"><span class="pl-foot-h">@XGPedia</span><span style="color:#64748B">|</span><span class="pl-foot-s">{esc(p.get("source", "XGPedia Index"))}</span></div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
-
+.pl-dot-red{{width:10px;height:10px;border-radius:99px;background:var(--xg-brand);display:inline-block;flex-shrink:0}}
+"""
+    return render_shell_document(
+        title="XGPedia • Player Profile",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient,
+        show_pitch=True,
+        accent=accent,
+        is_sample=is_sample_preset(p),
+        card_id="player_card",
+    )
 
 def build_player_caption(p: dict[str, Any]) -> str:
     """تولید کپشن فارسی تمیز برای کارت پروفایل فنی بازیکن."""

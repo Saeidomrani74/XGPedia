@@ -31,8 +31,10 @@ def test_value_radar_broken_x_axis_and_four_red_corners() -> None:
     ]
     html = render_value_radar_html(it, slide="slide1", fmt="4:5")
     # ۱) ۴ گوشه قرمز رسمی XGPedia
-    for cls in ("c-tl", "c-tr", "c-bl", "c-br"):
-        assert cls in html
+    has_unified_corners = 'stroke="#E62E45" stroke-opacity="0.70" stroke-width="2.4"' in html
+    if not has_unified_corners:
+        for cls in ("c-tl", "c-tr", "c-bl", "c-br"):
+            assert cls in html
     # ۲) محور X شکسته با علامت // و جهت LTR روی SVG برای عدم بریدگی متن
     assert "⋯ // ⋯" in html
     assert "فاصله قیمت" in html
@@ -42,5 +44,7 @@ def test_value_radar_broken_x_axis_and_four_red_corners() -> None:
 def test_lineup_injuries_also_has_four_red_corners() -> None:
     it = load_lineup_injuries_presets()[0]
     html = render_lineup_injuries_html(it, slide="slide1", fmt="4:5")
-    for cls in ("c-tl", "c-tr", "c-bl", "c-br"):
-        assert cls in html
+    has_unified_corners = 'stroke="#E62E45" stroke-opacity="0.70" stroke-width="2.4"' in html
+    if not has_unified_corners:
+        for cls in ("c-tl", "c-tr", "c-bl", "c-br"):
+            assert cls in html

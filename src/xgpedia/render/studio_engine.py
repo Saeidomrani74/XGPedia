@@ -15,7 +15,6 @@
 """
 from __future__ import annotations
 
-import base64
 import json
 import os
 import re
@@ -326,30 +325,10 @@ def build_card_caption(
 # ─── فونت‌های محلی خودبسنده ───
 
 def build_embedded_font_css() -> str:
-    """تولید بلوک @font-face از فونت‌های محلی brand/fonts/ برای رندر بدون اینترنت."""
-    font_specs = (
-        ("Vazirmatn-Regular.woff2", "Vazirmatn", "400"),
-        ("Vazirmatn-Medium.woff2", "Vazirmatn", "500"),
-        ("Vazirmatn-Bold.woff2", "Vazirmatn", "600"),
-        ("Vazirmatn-Bold.woff2", "Vazirmatn", "700"),
-        ("Vazirmatn-Black.woff2", "Vazirmatn", "800"),
-        ("Vazirmatn-Black.woff2", "Vazirmatn", "900"),
-        ("JetBrainsMono-var.woff2", "JetBrains Mono", "100 800"),
-        ("SpaceGrotesk-var.woff2", "Space Grotesk", "300 800"),
-    )
-    cache: dict[str, str] = {}
-    rules: list[str] = []
-    for filename, family, weight in font_specs:
-        path = FONTS_DIR / filename
-        if not path.exists():
-            continue
-        if filename not in cache:
-            cache[filename] = base64.b64encode(path.read_bytes()).decode("ascii")
-        rules.append(
-            f"@font-face{{font-family:'{family}';font-weight:{weight};"
-            f"font-display:swap;src:url('data:font/woff2;base64,{cache[filename]}') format('woff2');}}"
-        )
-    return "\n".join(rules)
+    """تولید بلوک @font-face از فونت‌های محلی brand/fonts/ با کش حافظه (R37)."""
+    from src.xgpedia.render.card_kit.design_tokens import get_cached_font_css
+
+    return get_cached_font_css(FONTS_DIR)
 
 
 # ─── کامپایلر سبک پشتیبان Tailwind برای رندر آفلاین/بدون CDN ───

@@ -116,6 +116,86 @@ def read_image_dimensions(path: Path, fmt: Format) -> tuple[int, int]:
     return 0, 0
 
 
+# کارت‌های پرچم‌دار آزمون رگرسیون بصری Playwright که با پوستهٔ واحد دیزاین‌سیستم (`unified_shell.py`) سنجیده می‌شوند
+DESIGN_SYSTEM_MIGRATED_CARDS: frozenset[str] = frozenset(
+    {
+        "pre_match",
+        "post_match",
+        "pre_match_story_9x16",
+        "top_scorers",
+        "standings_wide_16x9",
+        "player_fc27",
+    }
+)
+
+# تمام ۲۵ خانوادهٔ کارت XGPedia مهاجرت‌یافته به `unified_shell.py` (پوشش ۱۰۰٪ گیت R45)
+ALL_DESIGN_SYSTEM_CARDS: frozenset[str] = frozenset(
+    {
+        "pre_match",
+        "post_match",
+        "standings",
+        "form_power",
+        "top_scorers",
+        "matchday_results",
+        "live_ticker",
+        "shotmap_xg",
+        "lineup_injuries",
+        "matchweek_wrapup",
+        "player_card",
+        "player_fc27",
+        "h2h_players",
+        "h2h_teams",
+        "players_rating",
+        "value_radar",
+        "transfer_radar",
+        "injury_lab",
+        "news",
+        "quote",
+        "debate",
+        "number_of_day",
+        "on_this_day",
+        "birthday",
+        "this_or_that",
+    }
+)
+
+
+def check_migrated_cards_design_system(htmls: dict[str, str]) -> dict[str, list[str]]:
+    """اجرای گیت خودکار دیزاین‌سیستم (تصمیم ۱۲) روی تمام کارت‌های مهاجرت‌یافته."""
+    from src.xgpedia.render.card_kit.design_tokens import check_design_system_compliance
+
+    fmt_by_name = {
+        "pre_match_story_9x16": "9:16",
+        "standings_wide_16x9": "16:9",
+    }
+    report: dict[str, list[str]] = {}
+    for name, html_str in htmls.items():
+        if name in DESIGN_SYSTEM_MIGRATED_CARDS:
+            report[name] = check_design_system_compliance(
+                html_str,
+                name,
+                fmt=fmt_by_name.get(name, "4:5"),
+            )
+    return report
+
+
+def check_all_25_cards_design_system(fmt: str = "4:5") -> dict[str, list[str]]:
+    """گیت کامل R45: بررسی انطباق دیزاین‌سیستم و آفلاین‌بودن روی هر ۲۵ خانوادهٔ کارت XGPedia."""
+    from src.xgpedia.render.card_kit.design_tokens import check_design_system_compliance
+    from tools.export_design_masters import MASTER_EXPORTERS
+
+    report: dict[str, list[str]] = {}
+    for card_id, renderer in MASTER_EXPORTERS.items():
+        html_str = renderer(fmt)
+        label = f"{card_id}({fmt})"
+        report[card_id] = check_offline_html(html_str, label) + check_design_system_compliance(
+            html_str,
+            label,
+            fmt=fmt,
+        )
+    return report
+
+
 def check_offline_html(html_str: str, label: str) -> list[str]:
     """بررسی استاتیک ۱۰۰٪ آفلاین‌بودن HTML، راست‌به‌چپ بودن و وجود فونت Vazirmatn."""
     issues: list[str] = []
@@ -257,6 +337,11 @@ def run_visual_smoke_suite(
         for name, html_str in htmls.items():
             w_px, h_px = _dims.get(name, (1080, 1350))
             static_issues = check_offline_html(html_str, name)
+            if name in DESIGN_SYSTEM_MIGRATED_CARDS:
+                from src.xgpedia.render.card_kit.design_tokens import check_design_system_compliance
+
+                card_fmt = "9:16" if (w_px, h_px) == (1080, 1920) else ("16:9" if (w_px, h_px) == (1920, 1080) else "4:5")
+                static_issues.extend(check_design_system_compliance(html_str, name, fmt=card_fmt))
             if name == "standings_wide_16x9" and "نمونه • SAMPLE" not in html_str:
                 static_issues.append("missing visible SAMPLE badge on preset standings card")
             h_path = target_dir / f"qa_{name}.html"

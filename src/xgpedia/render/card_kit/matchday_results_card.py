@@ -18,7 +18,6 @@ from typing import Any
 from src.xgpedia.providers.pl_badges_free import resolve_distinct_team_colors
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, esc
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 def _mirror_corners_html(w: int, h: int) -> str:
     return (
@@ -652,11 +651,16 @@ def render_matchday_results_html(
     theme: str = "classic",
     modules: list[dict[str, Any]] | None = None,
 ) -> str:
-    w, h = MATCHDAY_RESULTS_FORMATS.get(fmt, (1080, 1350))
-    is_story = fmt == "9:16"
-    is_wide = fmt == "16:9"
-    pad_top, pad_bot = (139, 171) if is_story else ((22, 16) if is_wide else (24, 20))
+    """تولید HTML کامل و ۱۰۰٪ آفلاین کارت ماژولار «نتایج هفته» روی پوستهٔ واحد."""
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
 
+    is_story = fmt == "9:16"
     matches = list(item.get("matches") or [])
     feat_idx = min(int(item.get("featuredIdx") or 0), max(0, len(matches) - 1))
     featured = matches[feat_idx] if matches else None
@@ -664,7 +668,6 @@ def render_matchday_results_html(
     st = _compute_stats(matches)
 
     acc = _accent(theme)
-    bg_col = "#061026" if theme == "ucl" else ("#0C1222" if theme == "gold" else "#0A1329")
     fh_col = str((featured.get("home") or {}).get("color") or "#E62E45") if featured else "#E62E45"
     fa_col = str((featured.get("away") or {}).get("color") or "#38BDF8") if featured else "#38BDF8"
     aura_bg = (
@@ -673,7 +676,6 @@ def render_matchday_results_html(
         f"radial-gradient(circle at 50% 72%,{acc}22,transparent 56%)"
     )
 
-    # Exact header copy per user rules
     comp_txt = str(item.get("competition") or "لیگ برتر انگلیس")
     round_txt = str(item.get("round") or "تابلوی نتایج")
     day_txt = str(item.get("day") or item.get("dateFa") or "")
@@ -695,13 +697,9 @@ def render_matchday_results_html(
 
     if "bento_grid" in enabled:
         if other_matches:
-            # Group remaining matches (NEVER duplicating featured!)
             div_lg = str((other_matches[0].get("league") or other_matches[0].get("comp") or comp_txt))
             cards_html = _league_divider(div_lg, acc, True) + "".join(_bento_card(m, i, is_story) for i, m in enumerate(other_matches[:4]))
             body_parts.append(f'<div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:11px;align-content:start;min-height:0">{cards_html}</div>')
-        elif matches:
-            # Single match in 24h: do NOT repeat it and do NOT add extra Goal Timing Pulse module
-            pass
 
     if "scoreboard" in enabled and matches:
         body_parts.append(f'<div class="fcol" style="flex:1;justify-content:space-between;gap:9px;min-height:0">{_scoreboard_rows(matches, comp_txt, theme, not is_story)}</div>')
@@ -712,29 +710,40 @@ def render_matchday_results_html(
     if "footer_dock" in enabled:
         body_parts.append(_footer_dock(item, st))
 
-    logo_svg = _brand_logo_img(44)
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',sans-serif;background:{bg_col};color:#F8FAFC;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}.fd{{font-family:'Space Grotesk',sans-serif}}
+    sides = shell_stage_sides_px(fmt)
+    day_pill = f'<span class="mr-day-pill">{esc(_fa(day_txt))}</span>'
+    line2_html = (
+        '<span class="mr-title-bar"></span>'
+        f'<span class="mr-h1">{esc(_fa(title_txt))}</span>'
+    )
+    header_html = build_unified_header(
+        league_title=comp_txt,
+        round_text=_fa(round_txt),
+        extra_line1_html=day_pill,
+        line2_html=line2_html,
+        extra_right_html=_header_gauge(st),
+        league_icon="trophy",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"{league_en} • MATCHDAY RESULTS",
+        source=source,
+    )
+    body_html = f'<main class="stage">{"".join(body_parts)}</main>'
+    bg_overlay = (
+        '<div class="dots"></div>'
+        f'<div class="wm-bg" dir="ltr">{esc(wm_txt)}</div>'
+    )
+
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
-.card{{position:relative;width:{w}px;height:{h}px;padding:{pad_top}px 0 {pad_bot}px 0;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:{bg_col}}}
-.aura{{position:absolute;inset:0;pointer-events:none;z-index:0;background:{aura_bg}}}
 .dots{{position:absolute;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(#ffffff0f 1px,transparent 1px);background-size:18px 18px;opacity:.55}}
-.scan{{position:absolute;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px)}}
 .wm-bg{{position:absolute;top:52px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:0;font-family:'Space Grotesk',sans-serif;font-weight:800;font-size:176px;line-height:1;letter-spacing:-.05em;-webkit-text-stroke:1.8px rgba(248,250,252,.12);color:transparent;white-space:nowrap}}
 ._warnstripe{{background:repeating-linear-gradient(-45deg,#e62e4533 0 8px,#e62e450a 8px 16px)}}
-header{{position:relative;z-index:10;padding:12px 36px 8px;flex-shrink:0}}
-.stage{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:0;overflow:hidden}}
-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}
-.xm,.xe{{position:relative;border-radius:22px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 20px 50px -14px #000000c4,inset 0 1px 0 #ffffff22}}
-.xm{{background:linear-gradient(162deg,#111f40ed,#070e20fa);border:1.5px solid #f8fafc24}}
-.xe{{background:linear-gradient(148deg,#152752f2,#070e20fc);border:1.5px solid #7fa6e847}}
+.mr-day-pill{{padding:4px 12px;border-radius:999px;font-size:15px;font-weight:700;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#E2E8F0;flex-shrink:0}}
+.mr-title-bar{{width:7px;height:24px;border-radius:99px;background:var(--xg-brand);box-shadow:0 0 14px var(--xg-brand);flex-shrink:0;display:inline-block}}
+.mr-h1{{font-size:26px;font-weight:900;color:#fff;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:0;overflow:hidden}}
+.xm,.xe{{justify-content:space-between;padding:0}}
 .bc{{position:relative;border-radius:20px;background:linear-gradient(160deg,#111f40eb,#060d1ef9);border:1.5px solid #ffffff20;box-shadow:0 18px 42px -12px #000000c4,inset 0 1px 0 #ffffff1c;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}}
 .bc-shock{{border-color:#e62e459e;box-shadow:0 18px 46px -10px #e62e4540}}
 .mr{{position:relative;border-radius:18px;background:linear-gradient(162deg,#101e3de8,#070e1ff7);border:1.5px solid #ffffff1c;overflow:hidden}}
@@ -746,65 +755,19 @@ footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}
 .vb-deserved{{background:#10b98126;border-color:#34d39975;color:#34D399}}.vb-heist{{background:#e62e4538;border-color:#ff6b7fa6;color:#FF8596}}
 .vb-clinical{{background:#f59e0b28;border-color:#fbbf2480;color:#FCD34D}}.vb-thriller{{background:#8b5cf62d;border-color:#a78bfa85;color:#C4B5FD}}
 .vb-fair{{background:#38bdf826;border-color:#38bdf875;color:#7DD3FC}}.vb-cagey{{background:#64748b2d;border-color:#94a3b866;color:#CBD5E1}}
-footer,footer .fbw,footer .fi{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important}}
-footer span,footer div{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}}
-</style>
-</head>
-<body>
-<div class="card">
-  <div class="aura"></div>
-  <div class="dots"></div>
-  <div class="wm-bg" dir="ltr">{esc(wm_txt)}</div>
-  <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0" viewBox="0 0 {w} {h}" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".042"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="24%" r="48%"><stop offset="0" stop-color="#E62E45" stop-opacity=".28"/><stop offset=".52" stop-color="#E62E45" stop-opacity=".07"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient>
-      <linearGradient id="beamL" x1="0" y1="0" x2=".45" y2=".55"><stop offset="0" stop-color="#38BDF8" stop-opacity=".22"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></linearGradient>
-      <linearGradient id="beamR" x1="1" y1="0" x2=".55" y2=".55"><stop offset="0" stop-color="#E62E45" stop-opacity=".26"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></linearGradient>
-      <linearGradient id="topBeam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E62E45" stop-opacity="0"/><stop offset=".5" stop-color="#E62E45" stop-opacity=".95"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></linearGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <polygon points="0,0 380,0 640,680 0,460" fill="url(#beamL)"/>
-    <polygon points="{w},0 {w-380},0 {w-640},680 {w},460" fill="url(#beamR)"/>
-    <rect x="0" y="0" width="{w}" height="4" fill="url(#topBeam)"/>
-    <rect x="12" y="12" width="{w-24}" height="{h-24}" rx="18" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>
-    <g stroke="#F8FAFC" stroke-opacity=".075" stroke-width="1.5"><line x1="{w/2:.0f}" y1="12" x2="{w/2:.0f}" y2="{h-12}" stroke-dasharray="8 8"/><circle cx="{w/2:.0f}" cy="275" r="155"/></g>
-    <circle cx="{w/2:.0f}" cy="275" r="250" fill="url(#rf)"/>
-    <circle cx="{w/2:.0f}" cy="275" r="220" stroke="#E62E45" stroke-opacity=".24" stroke-width="1.3" stroke-dasharray="4 6"/>
-  </svg>
-  <div class="scan"></div>
-  {_mirror_corners_html(w, h)}
-  <header class="fbw" style="gap:14px">
-    <div class="fcol" style="align-items:flex-start;gap:7px;min-width:0">
-      <div class="fi" style="gap:8px;flex-wrap:wrap">
-        <div class="fi" style="padding:4px 14px;border-radius:999px;font-size:17.5px;font-weight:900;gap:7px;border:1px solid rgba(255,255,255,.22);background:rgba(21,35,71,.92);color:#F8FAFC">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM5 6H3v2a3 3 0 003 3h1m12-5h2v2a3 3 0 01-3 3h-1"/></svg>
-          <span>{esc(comp_txt)}</span>
-        </div>
-        <span style="padding:4px 13px;border-radius:999px;font-size:16px;font-weight:800;border:1px solid rgba(230,46,69,.55);background:rgba(230,46,69,.2);color:#FF7B8C">{esc(_fa(round_txt))}</span>
-        <span style="padding:4px 12px;border-radius:999px;font-size:15.5px;font-weight:700;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#E2E8F0">{esc(_fa(day_txt))}</span>
-      </div>
-      <div class="fi" style="gap:10px;min-width:0">
-        <span style="width:9px;height:36px;border-radius:99px;background:#E62E45;box-shadow:0 0 18px #E62E45;flex-shrink:0"></span>
-        <h1 style="font-size:36px;font-weight:900;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(_fa(title_txt))}</h1>
-      </div>
-    </div>
-    <div class="fi" style="gap:12px;flex-shrink:0">
-      {_header_gauge(st)}
-      <div class="fcol" style="align-items:flex-end;padding-right:12px;border-right:1px solid rgba(255,255,255,.14);flex-shrink:0" dir="ltr">
-        {logo_svg}
-        <span class="fm" style="font-size:10.5px;font-weight:800;letter-spacing:.22em;color:#94A3B8;margin-top:4px">MATCHDAY PULSE</span>
-      </div>
-    </div>
-  </header>
-  <main class="stage">{"".join(body_parts)}</main>
-  <footer>
-    <div style="border-top:1px solid rgba(255,255,255,.14);margin-bottom:8px"></div>
-    <div class="fbw" style="gap:14px">
-      <div class="fi" style="gap:9px;min-width:0"><span style="width:10px;height:10px;border-radius:50%;background:#E62E45;box-shadow:0 0 10px #E62E45;flex-shrink:0"></span><span dir="ltr" class="fm" style="font-size:15.5px;font-weight:800;letter-spacing:.14em;color:#F1F5F9">{esc(league_en)} • MATCHDAY RESULTS</span></div>
-      <div class="fi fm" style="gap:10px;flex-shrink:0" dir="ltr"><span style="font-size:18px;font-weight:800;color:#fff">@XGPedia</span><span style="color:#64748B">|</span><span style="font-size:15px;font-weight:600;color:#CBD5E1">{esc(source)}</span></div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+
+    return render_shell_document(
+        title="XGPedia • Matchday Results",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=aura_bg,
+        show_pitch=True,
+        accent=acc,
+        is_sample=is_sample_preset(item),
+        card_id="matchday_results",
+        bg_overlay_html=bg_overlay,
+    )

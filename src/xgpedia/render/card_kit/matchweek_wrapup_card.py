@@ -19,8 +19,6 @@ from __future__ import annotations
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, f1, fa
-from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 WRAPUP_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -279,11 +277,14 @@ def render_matchweek_wrapup_html(
     theme: str = "classic",
     modules: list[dict[str, Any]] | None = None,
 ) -> str:
-    """رندر ۱۰۰٪ آفلاین کارت اسلایدی و ماژولار «خلاصهٔ هفته + فرم در برابر جدول»."""
-    w, h_px = WRAPUP_FORMATS.get(fmt, (1080, 1350))
-    is_story = fmt == "9:16"
-    is_wide = fmt == "16:9"
-    pad_top, pad_bot = (139, 171) if is_story else ((22, 16) if is_wide else (24, 20))
+    """رندر ۱۰۰٪ آفلاین کارت اسلایدی و ماژولار «خلاصهٔ هفته + فرم در برابر جدول» روی پوستهٔ واحد."""
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
 
     if modules is None:
         modules, _ = get_matchweek_wrapup_modules(item, slide)
@@ -305,71 +306,60 @@ def render_matchweek_wrapup_html(
             if html_b:
                 blocks.append(html_b)
 
-    acc = "#FBBF24" if theme == "gold" else ("#38BDF8" if theme == "ucl" else "#E62E45")
-    bg_hex = "#071122" if theme == "ucl" else "#0D1730"
-    logo_uri = _brand_logo_data_uri()
-    logo_html = (
-        f'<img src="{logo_uri}" alt="XGPedia" style="height:44px;width:auto;display:block;flex-shrink:0"/>'
-        if logo_uri
-        else '<span class="fd" style="font-size:28px;font-weight:900"><span style="color:#E62E45">XG</span><span>Pedia</span></span>'
-    )
+    acc = "#F5C451" if theme == "gold" else ("#38BDF8" if theme == "ucl" else "#E62E45")
     sl_lbl = next((sub for sid, _, sub, _ in WRAPUP_SLIDES if sid == slide), "خلاصهٔ هفته")
-    comp_txt = esc(item.get("competition") or "لیگ برتر انگلیس")
-    rnd_txt = fa(esc(item.get("round") or "خلاصهٔ هفته و قدرت فرم"))
-    src_txt = esc(item.get("source") or "XGPedia")
-    hdr_sub = "" if header_mode == "compact" else f'<div class="hdr-sub">{rnd_txt}</div>'
+    comp_raw = str(item.get("competition") or "لیگ برتر انگلیس")
+    rnd_txt = fa(str(item.get("round") or "خلاصهٔ هفته و قدرت فرم"))
+    src_txt = str(item.get("source") or "XGPedia")
+    sides = shell_stage_sides_px(fmt)
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h_px}px;overflow:hidden;background:{bg_hex};color:#F8FAFC;font-family:'Vazirmatn',sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}} .fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
+    header_html = build_unified_header(
+        league_title=comp_raw,
+        round_text=sl_lbl,
+        line2_html="" if header_mode == "compact" else f"<span>{esc(rnd_txt)}</span>",
+        league_icon="trophy",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"{comp_raw} • {sl_lbl} • MATCHWEEK WRAPUP",
+        source=src_txt,
+    )
+    body_html = f'<main class="stage">{"".join(blocks)}</main>'
+    extra_css = f"""
 .fi{{display:flex;align-items:center}} .fc{{display:flex;align-items:center;justify-content:center}} .fbw{{display:flex;align-items:center;justify-content:space-between}} .fcol{{display:flex;flex-direction:column}}
 .flex1{{flex:1}} .min0{{min-width:0;min-height:0}} .justify-center{{justify-content:center}}
 .gap8{{gap:8px}} .gap10{{gap:10px}} .gap12{{gap:12px}} .gap14{{gap:14px}}
 .trunc{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-#ea{{position:relative;width:{w}px;height:{h_px}px;background:{bg_hex};display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top}px 0 {pad_bot}px 0;overflow:hidden}}
-.bg-svg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.hdr{{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 36px 8px;flex-shrink:0}}
-.hdr-pill{{display:inline-flex;align-items:center;gap:10px;padding:6px 18px;border-radius:999px;background:#152347eb;border:1.5px solid #ffffff30;font-size:22px;font-weight:900;color:#F8FAFC}}
-.hdr-tag{{padding:5px 15px;border-radius:999px;background:{acc}2b;border:1.5px solid {acc}88;color:#fff;font-size:18px;font-weight:800}}
-.hdr-sub{{font-size:19px;font-weight:700;color:#CBD5E1;margin-top:6px}}
-.stage{{position:relative;z-index:5;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;overflow:hidden;min-height:0}}
-.xm,.xe{{position:relative;border-radius:22px;padding:16px 20px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 14px 36px -10px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.10)}}
-.xm{{background:linear-gradient(165deg,#101d3be3,#091023f5);border:1.5px solid rgba(248,250,252,.15)}}
-.xe{{background:linear-gradient(155deg,#122040ef,#081022f8);border:1.5px solid rgba(127,166,232,.28)}}
-.mh{{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.14);flex-shrink:0}}
-.mh-bar{{width:7px;height:24px;border-radius:99px}}
-.mt{{font-size:24px;font-weight:900;color:#fff}}
-.mh-tag{{font-size:16px;font-weight:800;color:#CBD5E1}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;overflow:hidden;min-height:0}}
+.xm,.xe{{justify-content:space-between}}
+.mt{{font-size:21px;font-weight:900;color:#fff}}
+.mh-tag{{font-size:15px;font-weight:800;color:var(--xg-text-secondary)}}
 .aw-grid{{display:grid;gap:12px;flex-shrink:0}}
-.aw-card{{border-radius:18px;padding:14px 16px;background:linear-gradient(160deg,#122142eb,#081024f6);border:1px solid rgba(255,255,255,.14)}}
+.aw-card{{border-radius:18px;padding:14px 16px;background:linear-gradient(160deg,#122142eb,#081024f6);border:1px solid var(--xg-border)}}
 .aw-lbl{{font-size:16px;font-weight:900}}
 .aw-name{{font-size:23px;font-weight:900;color:#fff;line-height:1.15}}
 .aw-val{{font-size:22px;font-weight:900;margin-top:2px}}
-.aw-sub{{font-size:15.5px;font-weight:700;color:#CBD5E1;margin-top:8px}}
+.aw-sub{{font-size:15.5px;font-weight:700;color:var(--xg-text-secondary);margin-top:8px}}
 .ft-list{{display:flex;flex-direction:column;gap:8px;flex:1;justify-content:space-between}}
-.ft-row{{display:grid;grid-template-columns:46px minmax(220px,1.3fr) auto 176px;align-items:center;gap:10px;padding:9px 14px;border-radius:14px;background:rgba(7,14,32,.86);border:1px solid rgba(255,255,255,.12)}}
+.ft-row{{display:grid;grid-template-columns:46px minmax(220px,1.3fr) auto 176px;align-items:center;gap:10px;padding:9px 14px;border-radius:14px;background:rgba(7,14,32,.86);border:1px solid var(--xg-border)}}
 .ft-rk{{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff}}
 .ft-name{{font-size:22px;font-weight:900;color:#fff;line-height:1.15}}
-.ft-sub{{font-size:15.5px;font-weight:700;color:#CBD5E1;margin-top:2px}}
+.ft-sub{{font-size:15.5px;font-weight:700;color:var(--xg-text-secondary);margin-top:2px}}
 .ft-sub b{{color:#fff}}
 .ft-dots{{display:flex;align-items:center;gap:5px}}
 .fdot{{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:900}}
-.fd-w{{background:rgba(16,185,129,.26);border:1px solid #34D399;color:#6EE7B7}}
-.fd-d{{background:rgba(245,158,11,.24);border:1px solid #FBBF24;color:#FDE68A}}
-.fd-l{{background:rgba(244,63,94,.24);border:1px solid #FB7185;color:#FDA4AF}}
+.fd-w{{background:rgba(16,185,129,.26);border:1px solid var(--xg-pos);color:#6EE7B7}}
+.fd-d{{background:rgba(245,158,11,.24);border:1px solid var(--xg-gold);color:#FDE68A}}
+.fd-l{{background:rgba(244,63,94,.24);border:1px solid var(--xg-neg);color:#FDA4AF}}
 .ft-end{{display:flex;flex-direction:column;align-items:flex-end;gap:4px}}
-.ft-fpts{{font-size:16.5px;font-weight:900;color:#F8FAFC}}
+.ft-fpts{{font-size:16.5px;font-weight:900;color:var(--xg-text)}}
 .rk-d{{padding:2px 10px;border-radius:999px;font-size:14.5px;font-weight:900}}
 .rk-d.up{{background:rgba(16,185,129,.22);color:#6EE7B7;border:1px solid rgba(52,211,153,.45)}}
 .rk-d.dn{{background:rgba(244,63,94,.22);color:#FDA4AF;border:1px solid rgba(251,113,133,.45)}}
-.rk-d.eq{{background:rgba(255,255,255,.10);color:#CBD5E1}}
+.rk-d.eq{{background:rgba(255,255,255,.10);color:var(--xg-text-secondary)}}
 .ou-grid{{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}}
 .ou-row{{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:rgba(6,12,28,.85);border:1px solid rgba(255,255,255,.10)}}
 .ou-name{{font-size:21px;font-weight:900;color:#fff}}
-.ou-sub{{font-size:15.5px;font-weight:700;color:#CBD5E1;margin-top:2px}}
+.ou-sub{{font-size:15.5px;font-weight:700;color:var(--xg-text-secondary);margin-top:2px}}
 .ou-delta{{padding:4px 10px;border-radius:10px;border:1px solid;font-size:19px;font-weight:900;flex-shrink:0}}
 .ou-track{{height:9px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden}}
 .ou-fill{{height:100%;border-radius:99px}}
@@ -380,40 +370,19 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:{bg_hex};color:#F8F
 .xi-node{{flex:1;max-width:225px;border-radius:14px;padding:10px 12px;background:rgba(7,14,32,.92);border:1.5px solid;text-align:center}}
 .xi-pts{{padding:2px 9px;border-radius:8px;font-size:16px;font-weight:900}}
 .xi-name{{font-size:19px;font-weight:900;color:#fff;margin-top:6px}}
-.xi-stat{{font-size:14.5px;font-weight:700;color:#CBD5E1;margin-top:2px}}
+.xi-stat{{font-size:14.5px;font-weight:700;color:var(--xg-text-secondary);margin-top:2px}}
 .verd-box{{border-right:5px solid {acc};gap:6px;flex-shrink:0}}
-.verd-txt{{font-size:20px;font-weight:700;color:#F8FAFC;line-height:1.55}}
-.ftr{{position:relative;z-index:5;padding:10px 44px 10px;border-top:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0;flex-wrap:nowrap!important;white-space:nowrap!important;overflow:hidden!important}}
-.ftr-l{{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap!important;text-overflow:ellipsis!important}}
-.ftr-dot{{width:10px;height:10px;border-radius:999px;background:{acc};flex-shrink:0}}
-.ftr-tk{{font-size:17px;font-weight:800;color:#F1F5F9;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}}
-.ftr-r{{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap!important;font-size:17px;color:#CBD5E1}}
-.ftr-r b{{color:#fff;font-size:19px}}
-</style></head><body>
-<div id="ea">
-  <svg class="bg-svg" viewBox="0 0 {w} {h_px}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="mwGrid" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".05"/></pattern>
-      <radialGradient id="mwGlow" cx="50%" cy="22%" r="55%"><stop offset="0" stop-color="{acc}" stop-opacity=".22"/><stop offset="1" stop-color="{acc}" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#mwGrid)"/>
-    <rect width="100%" height="100%" fill="url(#mwGlow)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h_px - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>
-    <path d="M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h_px - 44}V{h_px - 24}H44M{w - 24} {h_px - 44}V{h_px - 24}H{w - 44}" stroke="#E62E45" stroke-width="2.4" stroke-linecap="square"/>
-  </svg>
-  <header class="hdr">
-    <div class="min0">
-      <div class="fi gap10" style="flex-wrap:wrap">
-        <span class="hdr-pill">📊 {comp_txt}</span>
-        <span class="hdr-tag">{esc(sl_lbl)}</span>
-      </div>
-      {hdr_sub}
-    </div>
-    {logo_html}
-  </header>
-  <main class="stage">{"".join(blocks)}</main>
-  <footer class="ftr">
-    <div class="ftr-l"><span class="ftr-dot"></span><span class="ftr-tk">{comp_txt} • {esc(sl_lbl)} • XGPedia</span></div>
-    <div class="ftr-r fm" dir="ltr"><b>@XGPedia</b><span>|</span><span>{src_txt}</span></div>
-  </footer>
-</div></body></html>"""
+.verd-txt{{font-size:20px;font-weight:700;color:var(--xg-text);line-height:1.55}}
+"""
+    return render_shell_document(
+        title="XGPedia • Matchweek Wrapup",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        show_pitch=False,
+        accent=acc,
+        is_sample=is_sample_preset(item),
+        card_id="matchweek_wrapup",
+    )

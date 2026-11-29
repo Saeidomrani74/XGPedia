@@ -26,7 +26,6 @@ from src.xgpedia.render.card_kit.helpers import (
     fa,
 )
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 DEBATE_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -544,16 +543,37 @@ def render_debate_html(
     scan_div = '<div class="abs-fill scanl"></div>' if show_scan else ""
     ep_pill = "" if header_mode == "compact" else f'<span class="ep-pill">{ep_txt}</span>'
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8"/>
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:{th['bg']};color:#F8FAFC;font-family:'Vazirmatn',system-ui,-apple-system,sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}
-.fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
+    sides = shell_stage_sides_px(fmt)
+    ambient = (
+        f"radial-gradient(circle at 84% 34%,{ca}3d,transparent 48%),"
+        f"radial-gradient(circle at 16% 34%,{cb}3d,transparent 48%),"
+        f"radial-gradient(circle at 50% 42%,{th['glow']},transparent 54%)"
+    )
+    header_html = build_unified_header(
+        league_title=str(item.get("category") or "مناظره فوتبالی"),
+        round_text=fa(str(item.get("episode") or "")),
+        league_icon="whistle",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=tag_txt,
+        source=str(item.get("source") or "XGPedia"),
+    )
+    stage_html = f'<main class="stage">{body_html}</main>'
+    ghost_overlay = (
+        '<div class="abs-fill" style="z-index:0;overflow:hidden">'
+        f'<div class="fd ghost-stroke" style="position:absolute;top:-44px;right:-28px;font-weight:800;font-size:225px;line-height:1;opacity:.6">{sa_cd}</div>'
+        f'<div class="fd ghost-stroke" style="position:absolute;bottom:-38px;left:-28px;font-weight:800;font-size:225px;line-height:1;opacity:.6">{sb_cd}</div>'
+        "</div>"
+    )
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}
 .fc{{display:flex;align-items:center;justify-content:center}}
 .fbw{{display:flex;align-items:center;justify-content:space-between}}
@@ -581,7 +601,7 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:{th['bg']};color:
 .cat-pill{{display:inline-flex;align-items:center;gap:10px;padding:6px 20px;border-radius:999px;background:#152347eb;border:1.5px solid #ffffff30;font-size:21px;font-weight:900;color:#F8FAFC}}
 .ep-pill{{padding:6px 16px;border-radius:999px;background:#e62e452e;border:1.5px solid #e62e4585;color:#FF7A8C;font-size:19px;font-weight:800}}
 .pdot{{width:11px;height:11px;border-radius:999px;flex-shrink:0}}
-.stage{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-height:0}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-height:0}}
 .hline{{height:2px;width:56px;border-radius:99px}}
 .clash-grid{{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:24px;flex:1;min-height:0}}
 .clash-16{{display:grid;grid-template-columns:4fr 8fr;gap:24px;flex:1;min-height:0;align-items:stretch}}
@@ -645,44 +665,17 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:{th['bg']};color:
 .ct.hs{{justify-content:flex-end;border-radius:0 99px 99px 0}}
 .ct.as{{justify-content:flex-start;border-radius:99px 0 0 99px}}
 .ch{{height:100%;border-radius:0 99px 99px 0}}.ca{{height:100%;border-radius:99px 0 0 99px}}
-.ftr{{position:relative;z-index:10;padding:10px 44px 10px;border-top:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0;flex-wrap:nowrap!important;white-space:nowrap!important;overflow:hidden!important}}
-.ftr-l{{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap!important;text-overflow:ellipsis!important}}
-.ftr-dot{{width:11px;height:11px;border-radius:999px;background:#E62E45;box-shadow:0 0 10px #E62E45;flex-shrink:0}}
-.ftr-tk{{font-size:17px;font-weight:800;letter-spacing:.12em;color:#F1F5F9;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}}
-.ftr-r{{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap!important}}
-.ftr-brand{{font-size:19px;font-weight:800;color:#FFFFFF}}
-.ftr-src{{font-size:16px;font-weight:600;color:#CBD5E1}}
-</style>
-</head>
-<body>
-<div id="ea">
-  <div class="abs-fill" style="z-index:0;background:radial-gradient(circle at 84% 34%,{ca}3d,transparent 48%),radial-gradient(circle at 16% 34%,{cb}3d,transparent 48%),radial-gradient(circle at 50% 42%,{th['glow']},transparent 54%)"></div>
-  <div class="abs-fill" style="z-index:0;overflow:hidden">
-    <div class="fd ghost-stroke" style="position:absolute;top:-44px;right:-28px;font-weight:800;font-size:225px;line-height:1;opacity:.6">{sa_cd}</div>
-    <div class="fd ghost-stroke" style="position:absolute;bottom:-38px;left:-28px;font-weight:800;font-size:225px;line-height:1;opacity:.6">{sb_cd}</div>
-  </div>
-  <svg class="abs-fill" style="z-index:0;width:100%;height:100%" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".048"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="38%" r="48%"><stop offset="0" stop-color="#E62E45" stop-opacity=".26"/><stop offset=".55" stop-color="#E62E45" stop-opacity=".06"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient>
-      <linearGradient id="riftCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38BDF8" stop-opacity="0"/><stop offset=".28" stop-color="#38BDF8" stop-opacity=".7"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset=".72" stop-color="#E62E45" stop-opacity=".7"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></linearGradient>
-    </defs>
-    {pitch_svg}
-    <path d="M24 44V24H44M{rx1} 44V24H{rx2}M24 {by2}V{by1}H44M{rx1} {by2}V{by1}H{rx2}" stroke="#E62E45" stroke-opacity=".70" stroke-width="2.4"/>
-  </svg>
-  {scan_div}
-  <header class="hdr">
-    <div class="fi gap10 min0" style="flex-wrap:wrap">
-      <div class="cat-pill"><span class="pdot" style="background:#E62E45;box-shadow:0 0 12px #E62E45"></span><span>{cat_txt}</span></div>
-      {ep_pill}
-    </div>
-    <div style="flex-shrink:0">{_brand_logo_img(44)}</div>
-  </header>
-  <main class="stage">{body_html}</main>
-  <footer class="ftr">
-    <div class="ftr-l"><span class="ftr-dot"></span><span class="ftr-tk fm" dir="ltr">{tag_txt}</span></div>
-    <div class="ftr-r fm" dir="ltr"><span class="ftr-brand">@XGPedia</span><span style="color:#64748B">|</span><span class="ftr-src">{src_txt}</span></div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title="XGPedia • Debate Card",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=stage_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient,
+        show_pitch=True,
+        is_sample=is_sample_preset(item),
+        card_id="debate",
+        bg_overlay_html=ghost_overlay,
+    )

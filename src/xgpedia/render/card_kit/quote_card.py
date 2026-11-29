@@ -27,7 +27,6 @@ from src.xgpedia.render.card_kit.helpers import (
     luminance,
 )
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 QUOTE_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -567,25 +566,31 @@ def render_quote_html(
     scan_div = '<div class="abs-fill scanl"></div>' if show_scan else ""
     grain_div = '<div class="abs-fill grain"></div>' if show_grain else ""
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8"/>
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8FAFC;font-family:'Vazirmatn',system-ui,-apple-system,sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}
-.fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
-.fi{{display:flex;align-items:center}}
-.fc{{display:flex;align-items:center;justify-content:center}}
-.fbw{{display:flex;align-items:center;justify-content:space-between}}
-.fcol{{display:flex;flex-direction:column}}
-.flex1{{flex:1}}
-.min0{{min-width:0;min-height:0}}
-.justify-center{{justify-content:center}}
-.gap12{{gap:12px}}.gap14{{gap:14px}}.gap16{{gap:16px}}.gap18{{gap:18px}}.gap20{{gap:20px}}.gap22{{gap:22px}}
-.trunc{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
+    sides = shell_stage_sides_px(fmt)
+    header_html = build_unified_header(
+        league_title=str(item.get("competition") or "نقل‌قول روز"),
+        round_text="نقل‌قول",
+        line2_html="" if header_mode == "compact" else (f'<span>{esc(item.get("speaker") or "")}</span>' if item.get("speaker") else ""),
+        league_icon="whistle",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=ticker_txt,
+        source=str(item.get("source") or "XGPedia"),
+    )
+    stage_html = f'<main class="stage">{body_html}</main>'
+    bg_overlay = f"{bg_photo_html}{wm_html}{grain_div}"
+    extra_css = f"""
+.fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
+.flex1{{flex:1}}.min0{{min-width:0;min-height:0}}
+.gap8{{gap:8px}}.gap10{{gap:10px}}.gap12{{gap:12px}}.gap14{{gap:14px}}.gap16{{gap:16px}}
 .abs-fill{{position:absolute;inset:0;pointer-events:none}}
 .z1{{z-index:1;overflow:hidden}}
 .full-img{{width:100%;height:100%;object-fit:cover;display:block}}
@@ -603,7 +608,7 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .hdr-meta{{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;color:#E2E8F0;margin-top:8px;max-width:740px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .hdr-meta .sep{{color:#94A3B8}}
 .hdr-match{{color:#FFFFFF;overflow:hidden;text-overflow:ellipsis}}
-.stage{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-height:0}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-height:0}}
 .xm,.xe{{position:relative;border-radius:24px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 16px 40px -10px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.11)}}
 .xm{{background:linear-gradient(165deg,#101d3be0,#091023f5);border:1.5px solid rgba(248,250,252,.15)}}
 .xe{{background:linear-gradient(155deg,#121f3ded,#090f20fa);border:1.5px solid rgba(127,166,232,.26)}}
@@ -666,49 +671,17 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .vs-outer{{width:76px;height:76px;border-radius:22px;transform:rotate(45deg);background:#070D1D;border:2px solid rgba(255,255,255,.26);display:flex;align-items:center;justify-content:center;box-shadow:0 0 44px rgba(230,46,69,.65),0 12px 28px rgba(0,0,0,.85)}}
 .vs-inner{{width:58px;height:58px;border-radius:15px;background:#E62E45;border:2px solid rgba(255,255,255,.42)}}
 .vs-txt{{position:absolute;font-weight:800;font-size:27px;color:#FFFFFF;letter-spacing:-.02em}}
-.ftr{{position:relative;z-index:10;padding:10px 44px 10px;border-top:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0;flex-wrap:nowrap!important;white-space:nowrap!important;overflow:hidden!important}}
-.ftr-l{{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap!important;text-overflow:ellipsis!important}}
-.ftr-dot{{width:11px;height:11px;border-radius:999px;background:#E62E45;box-shadow:0 0 12px #E62E45;flex-shrink:0}}
-.ftr-tk{{font-size:17px;font-weight:800;letter-spacing:.12em;color:#F1F5F9;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}}
-.ftr-r{{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap!important}}
-.ftr-brand{{font-size:19px;font-weight:800;color:#FFFFFF}}
-.ftr-src{{font-size:16px;font-weight:600;color:#CBD5E1}}
-</style>
-</head>
-<body>
-<div id="ea">
-  <div class="abs-fill" style="z-index:0;background:{ag_bg}"></div>
-  {bg_photo_html}
-  <svg class="abs-fill" style="z-index:2;width:100%;height:100%" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".055"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="30%" r="46%">
-        <stop offset="0" stop-color="#E62E45" stop-opacity=".22"/>
-        <stop offset=".55" stop-color="#E62E45" stop-opacity=".06"/>
-        <stop offset="1" stop-color="#E62E45" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    {grid_svg}
-    <path d="M24 44V24H44M{rx1} 44V24H{rx2}M24 {by2}V{by1}H44M{rx1} {by2}V{by1}H{rx2}" stroke="#E62E45" stroke-opacity=".68" stroke-width="2.4"/>
-  </svg>
-  {wm_html}
-  {scan_div}
-  {grain_div}
-  <header class="hdr">
-    <div class="min0">
-      <div class="hdr-pill">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>{comp_txt}</span>
-      </div>
-      {hdr_sub}
-    </div>
-    <div style="flex-shrink:0">{_brand_logo_img(44)}</div>
-  </header>
-  <main class="stage">{body_html}</main>
-  <footer class="ftr">
-    <div class="ftr-l"><span class="ftr-dot"></span><span class="ftr-tk">{ticker_txt}</span></div>
-    <div class="ftr-r fm" dir="ltr"><span class="ftr-brand">@XGPedia</span><span style="color:#64748B">|</span><span class="ftr-src">{src_txt}</span></div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title="XGPedia • Quote Card",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=stage_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ag_bg,
+        show_pitch=False,
+        is_sample=is_sample_preset(item),
+        card_id="quote",
+        bg_overlay_html=bg_overlay,
+    )

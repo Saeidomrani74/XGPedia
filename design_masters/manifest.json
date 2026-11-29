@@ -1,0 +1,207 @@
+{
+  "design_system_version": "1.0.0",
+  "total_exported": 25,
+  "all_compliant": true,
+  "items": [
+    {
+      "card_id": "pre_match",
+      "fmt": "4:5",
+      "file": "pre_match.html",
+      "bytes": 673914,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "post_match",
+      "fmt": "4:5",
+      "file": "post_match.html",
+      "bytes": 669329,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "standings",
+      "fmt": "4:5",
+      "file": "standings.html",
+      "bytes": 1870965,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "form_power",
+      "fmt": "4:5",
+      "file": "form_power.html",
+      "bytes": 588402,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "top_scorers",
+      "fmt": "4:5",
+      "file": "top_scorers.html",
+      "bytes": 1744903,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "matchday_results",
+      "fmt": "4:5",
+      "file": "matchday_results.html",
+      "bytes": 1812825,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "live_ticker",
+      "fmt": "4:5",
+      "file": "live_ticker.html",
+      "bytes": 574852,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "shotmap_xg",
+      "fmt": "4:5",
+      "file": "shotmap_xg.html",
+      "bytes": 1483345,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "lineup_injuries",
+      "fmt": "4:5",
+      "file": "lineup_injuries.html",
+      "bytes": 1487532,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "matchweek_wrapup",
+      "fmt": "4:5",
+      "file": "matchweek_wrapup.html",
+      "bytes": 2645245,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "player_card",
+      "fmt": "4:5",
+      "file": "player_card.html",
+      "bytes": 630443,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "player_fc27",
+      "fmt": "4:5",
+      "file": "player_fc27.html",
+      "bytes": 665251,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "h2h_players",
+      "fmt": "4:5",
+      "file": "h2h_players.html",
+      "bytes": 600159,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "h2h_teams",
+      "fmt": "4:5",
+      "file": "h2h_teams.html",
+      "bytes": 1500145,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "players_rating",
+      "fmt": "4:5",
+      "file": "players_rating.html",
+      "bytes": 624113,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "value_radar",
+      "fmt": "4:5",
+      "file": "value_radar.html",
+      "bytes": 718866,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "transfer_radar",
+      "fmt": "4:5",
+      "file": "transfer_radar.html",
+      "bytes": 588995,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "injury_lab",
+      "fmt": "4:5",
+      "file": "injury_lab.html",
+      "bytes": 603396,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "news",
+      "fmt": "4:5",
+      "file": "news.html",
+      "bytes": 647335,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "quote",
+      "fmt": "4:5",
+      "file": "quote.html",
+      "bytes": 596735,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "debate",
+      "fmt": "4:5",
+      "file": "debate.html",
+      "bytes": 587603,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "number_of_day",
+      "fmt": "4:5",
+      "file": "number_of_day.html",
+      "bytes": 574105,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "on_this_day",
+      "fmt": "4:5",
+      "file": "on_this_day.html",
+      "bytes": 650121,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "birthday",
+      "fmt": "4:5",
+      "file": "birthday.html",
+      "bytes": 587845,
+      "compliant": true,
+      "issues": []
+    },
+    {
+      "card_id": "this_or_that",
+      "fmt": "4:5",
+      "file": "this_or_that.html",
+      "bytes": 583334,
+      "compliant": true,
+      "issues": []
+    }
+  ]
+}

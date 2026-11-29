@@ -15,7 +15,6 @@ from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, ensure_dark_bg_contrast, esc, f1, f2, fa, luminance
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 RATINGS_DEFAULT_SLIDE = "slide1"
 RATINGS_DEFAULT_HEADER = "full"
@@ -597,33 +596,56 @@ def render_players_rating_html(
     pad_top = "139px" if is_story else ("22px" if is_wide else "24px")
     pad_bot = "171px" if is_story else ("16px" if is_wide else "20px")
     crh_d = f"M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
-    font_css = build_embedded_font_css()
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.icons import icon_svg
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<style>
-{font_css}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',system-ui,sans-serif;background:#0D1730;color:#F8FAFC;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}.fd{{font-family:'Space Grotesk',sans-serif}}
+    sides = shell_stage_sides_px(fmt)
+    ambient = (
+        f"radial-gradient(circle at 86% 20%,{hc}3c,transparent 46%),"
+        f"radial-gradient(circle at 14% 20%,{ac}3c,transparent 46%),"
+        f"radial-gradient(circle at 50% 62%,{'#f59e0b22' if theme == 'gold' else '#e62e451c'},transparent 55%)"
+    )
+    stad_ic = icon_svg("stadium", size=17, color="#E62E45", css_class="xg-hd-ic")
+    stad_txt = str(item.get("stadium") or "").strip()
+    line2_parts = []
+    if stad_txt:
+        line2_parts.append(f'<span class="hd-stadium">{stad_ic}<span>{esc(stad_txt)}</span></span>')
+    line2_parts.append(f'<span class="pr-status-pill">{esc(item.get("statusTag", "پایان مسابقه"))}</span>')
+    header_html = build_unified_header(
+        league_title=str(item.get("competition") or "مسابقه فوتبال"),
+        round_text=fa(str(item.get("round") or "نمرات بازیکنان")),
+        line2_html="".join(line2_parts),
+        league_icon="trophy",
+    )
+    tag_parts = [
+        str(item.get("leagueEn") or "FOOTBALL").upper(),
+        str(item.get("season") or "26/27"),
+        str(item.get("weekCode") or ""),
+    ]
+    footer_html = build_unified_footer(
+        micro_tag=" ".join(p for p in tag_parts if p) + " • PLAYERS RATING",
+        source=str(item.get("source") or "XGPedia Rating Engine"),
+    )
+    stage_inner = (
+        f'<section class="fcol" style="justify-content:center;gap:12px">{hero_html}</section><section class="pr-mods-grid">{mods_html}</section>'
+        if is_wide
+        else f'{hero_html}<section class="pr-mods-grid">{mods_html}</section>'
+    )
+    body_html = f'<main class="{"pr-stage-w" if is_wide else "pr-stage-v"}">{stage_inner}</main>'
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
-.pr-canvas{{position:relative;width:{w}px;height:{h}px;background:#0D1730;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top} 0 {pad_bot}}}
-.pr-ambient{{position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 86% 20%,{hc}3c,transparent 46%),radial-gradient(circle at 14% 20%,{ac}3c,transparent 46%),radial-gradient(circle at 50% 62%,{"#f59e0b22" if theme == "gold" else "#e62e451c"},transparent 55%)}}
-.pr-bg-svg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.pr-scan{{position:absolute;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.015) 0 1px,transparent 1px 4px)}}
-.pr-header{{position:relative;z-index:10;padding:12px 36px 8px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}}
-.pr-comp-pill{{padding:4px 16px;border-radius:999px;font-size:21px;font-weight:900;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.18);background:rgba(21,35,71,.9);color:#F8FAFC}}
-.pr-round-pill{{padding:4px 16px;border-radius:999px;font-size:19px;font-weight:800;border:1px solid rgba(230,46,69,.5);background:rgba(230,46,69,.18);color:#FF6B7F}}
-.pr-meta-row{{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#E2E8F0;margin-top:6px}}
-.pr-status-pill{{padding:2px 12px;border-radius:999px;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.45);color:#34D399;font-size:16px;font-weight:800}}
-.pr-brand-img{{height:46px;width:auto;display:block}}.pr-brand-txt{{font-size:32px;font-weight:800;line-height:1}}
-.pr-stage-v{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;min-height:0}}
-.pr-stage-w{{position:relative;z-index:10;flex:1;padding:8px 40px;display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:stretch;overflow:hidden;min-height:0}}
+.pr-status-pill{{padding:2px 12px;border-radius:999px;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.45);color:var(--xg-pos);font-size:15px;font-weight:800;flex-shrink:0}}
+.pr-stage-v{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;min-height:0}}
+.pr-stage-w{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:stretch;overflow:hidden;min-height:0}}
 .pr-mods-grid{{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;overflow:hidden;align-content:stretch}}
 .pr-span-full{{grid-column:1 / -1;min-width:0}}.pr-span-half{{grid-column:span 1;min-width:0}}
-.score-hero{{position:relative;border-radius:24px;background:linear-gradient(160deg,#112145ee 0%,#081126fa 56%,#050a17fc 100%);border:1.5px solid rgba(255,255,255,.15);overflow:hidden;padding:16px 24px;box-shadow:0 22px 54px -12px rgba(0,0,0,.77),inset 0 1px 0 rgba(255,255,255,.16);flex-shrink:0}}
+.score-hero{{position:relative;border-radius:var(--xg-card-radius);background:linear-gradient(160deg,#112145ee 0%,#081126fa 56%,#050a17fc 100%);border:1.5px solid rgba(255,255,255,.15);overflow:hidden;padding:16px 24px;box-shadow:0 22px 54px -12px rgba(0,0,0,.77),inset 0 1px 0 rgba(255,255,255,.16);flex-shrink:0}}
 .pr-hero-compact{{display:flex;align-items:center;justify-content:space-between;padding:10px 22px}}
 .pr-c-name{{font-size:24px;font-weight:900;color:#fff}}.pr-c-score{{display:flex;align-items:center;gap:14px;font-size:36px;font-weight:900;padding:4px 18px;border-radius:14px;background:rgba(4,9,24,.9);border:1px solid rgba(255,255,255,.18)}}
 .pr-dot-overlay{{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);background-size:20px 20px;opacity:.35;pointer-events:none}}
@@ -632,84 +654,43 @@ body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',system-ui
 .pr-side{{display:flex;align-items:center;gap:14px;min-width:0}}.pr-side-l{{justify-content:flex-end}}.pr-tl{{text-align:left}}.pr-minw-0{{min-width:0;flex:1}}
 .pr-tname{{font-size:{"29px" if is_wide else "35px"};font-weight:900;color:#fff;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .pr-scorers{{font-size:15.5px;font-weight:700;color:#E2E8F0;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.pr-coach{{font-size:14px;font-weight:700;color:#94A3B8;margin-top:3px}}
+.pr-coach{{font-size:14px;font-weight:700;color:var(--xg-text-muted);margin-top:3px}}
 .pr-center{{display:flex;flex-direction:column;align-items:center;justify-content:center}}
 .pr-score-box{{padding:8px 24px;border-radius:16px;background:rgba(4,9,24,.95);border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;gap:16px;box-shadow:0 18px 40px rgba(0,0,0,.6)}}
 .pr-score-num{{font-size:{"44px" if is_wide else "52px"};font-weight:900;line-height:1}}.pr-dash{{font-size:28px;font-weight:900;color:#64748B;line-height:1}}
-.pr-xg-row{{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:15px;font-weight:800;color:#CBD5E1}}.pr-xg-lbl{{color:#64748B}}
-.pitch-shell{{position:relative;border-radius:26px;background:linear-gradient(175deg,#09162df2,#050b18fa);border:1.5px solid rgba(255,255,255,.15);overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0;box-shadow:0 26px 64px -14px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.16)}}
+.pr-xg-row{{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:15px;font-weight:800;color:var(--xg-text-secondary)}}.pr-xg-lbl{{color:#64748B}}
+.pitch-shell{{position:relative;border-radius:var(--xg-card-radius);background:linear-gradient(175deg,#09162df2,#050b18fa);border:1.5px solid rgba(255,255,255,.15);overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0;box-shadow:0 26px 64px -14px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.16)}}
 .pr-pitch-svg{{width:100%;height:100%;max-height:100%;display:block}}
 .pr-subs-wrap{{display:flex;gap:12px;flex-shrink:0}}
-.pr-sub-box{{flex:1;min-width:0;padding:10px 14px;border-radius:16px;background:rgba(7,17,38,.9);border:1px solid rgba(255,255,255,.12)}}
+.pr-sub-box{{flex:1;min-width:0;padding:10px 14px;border-radius:16px;background:rgba(7,17,38,.9);border:1px solid var(--xg-border)}}
 .pr-sub-hdr{{font-size:15.5px;font-weight:900;margin-bottom:6px}}.pr-sub-grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}}
 .pr-sub-item{{border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}}
-.pr-sub-name{{font-size:15px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.pr-sub-meta{{font-size:12px;font-weight:700;color:#94A3B8;display:flex;gap:4px}}
+.pr-sub-name{{font-size:15px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}.pr-sub-meta{{font-size:12px;font-weight:700;color:var(--xg-text-muted);display:flex;gap:4px}}
 .pr-sub-rat{{padding:2px 8px;border-radius:8px;font-size:15px;font-weight:900;flex-shrink:0}}
-.xm,.xe{{position:relative;border-radius:24px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 20px 50px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12)}}
-.xm{{background:linear-gradient(165deg,#0f1d3de0,#070f22f7);border:1.5px solid rgba(248,250,252,.14);padding:14px 20px}}
-.xe{{background:linear-gradient(155deg,#13244aeb,#081022fa);border:1.5px solid rgba(127,166,232,.27);padding:18px 24px}}
-.mh{{padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12)}}.pr-mbar{{width:8px;height:24px;border-radius:99px;display:inline-block}}.mt{{font-size:23px;font-weight:900;color:#fff}}
-.pr-g8{{gap:8px}}.pr-g10{{gap:10px}}.pr-sub-tag{{font-size:16px;font-weight:800;color:#CBD5E1}}
+.xm,.xe{{justify-content:space-between}}
+.pr-mbar{{width:7px;height:22px;border-radius:99px;display:inline-block}}.mt{{font-size:21px;font-weight:900;color:#fff}}
+.pr-g8{{gap:8px}}.pr-g10{{gap:10px}}.pr-sub-tag{{font-size:15px;font-weight:800;color:var(--xg-text-secondary)}}
 .pr-rk-grid{{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;align-content:start}}.pr-rk-col{{display:flex;flex-direction:column;gap:6px;min-width:0}}
-.pr-rk-hdr{{padding:0 8px 6px;border-bottom:1px solid rgba(255,255,255,.12)}}.pr-rk-team{{font-size:19px;font-weight:900}}.pr-rk-avg{{font-size:15px;font-weight:700;color:#CBD5E1}}
+.pr-rk-hdr{{padding:0 8px 6px;border-bottom:1px solid var(--xg-border)}}.pr-rk-team{{font-size:19px;font-weight:900}}.pr-rk-avg{{font-size:15px;font-weight:700;color:var(--xg-text-secondary)}}
 .pr-rk-row{{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}}
-.pr-rk-num{{font-size:13px;font-weight:700;color:#94A3B8;width:26px;text-align:center;flex-shrink:0}}.pr-rk-name{{font-size:17px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.pr-rk-pos{{font-size:12px;font-weight:700;color:#94A3B8;flex-shrink:0}}.pr-rk-pill{{padding:2px 10px;border-radius:8px;font-size:16px;font-weight:900;flex-shrink:0}}
+.pr-rk-num{{font-size:13px;font-weight:700;color:var(--xg-text-muted);width:26px;text-align:center;flex-shrink:0}}.pr-rk-name{{font-size:17px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.pr-rk-pos{{font-size:12px;font-weight:700;color:var(--xg-text-muted);flex-shrink:0}}.pr-rk-pill{{padding:2px 10px;border-radius:8px;font-size:16px;font-weight:900;flex-shrink:0}}
 .pr-verd-wm{{position:absolute;left:20px;bottom:16px;width:144px;opacity:.08;pointer-events:none}}.pr-verd-in{{position:relative;z-index:10;display:flex;flex-direction:column;justify-content:space-between;gap:10px}}
 .pr-verd-tag-top{{font-size:17px;font-weight:800;color:#FCD34D}}.pr-verd-title{{font-size:24px;font-weight:900;color:#FCD34D;line-height:1.35;margin-bottom:6px}}.pr-verd-body{{font-size:20px;line-height:1.55;color:#F1F5F9;font-weight:600}}
-.pr-verd-foot{{padding-top:10px;border-top:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;color:#fff}}.pr-dot-red{{width:10px;height:10px;border-radius:99px;background:#E62E45;flex-shrink:0}}
-.pr-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}.pr-foot-line{{border-top:1px solid rgba(255,255,255,.12);margin-bottom:8px}}
-.pr-foot-tag{{font-size:17px;font-weight:800;letter-spacing:.14em;color:#F1F5F9;text-transform:uppercase}}.pr-foot-h{{font-size:19px;font-weight:800;color:#fff}}.pr-foot-s{{font-size:16px;font-weight:600;color:#CBD5E1}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style>
-</head>
-<body>
-<div class="pr-canvas">
-  <div class="pr-ambient"></div>
-  <svg class="pr-bg-svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".042"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="20%" r="48%"><stop offset="0" stop-color="#E62E45" stop-opacity=".22"/><stop offset=".55" stop-color="#E62E45" stop-opacity=".05"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>
-    <line x1="{w / 2}" y1="12" x2="{w / 2}" y2="{h - 12}" stroke="#F8FAFC" stroke-opacity=".06" stroke-width="1.5" stroke-dasharray="8 8"/>
-    <circle cx="{w / 2}" cy="220" r="260" fill="url(#rf)"/>
-    <path d="{crh_d}" stroke="#E62E45" stroke-opacity=".62" stroke-width="2.4"/>
-  </svg>
-  <div class="pr-scan"></div>
-  <header class="pr-header">
-    <div class="fcol">
-      <div class="fi pr-g10">
-        <div class="pr-comp-pill">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM5 6H3v2a3 3 0 003 3h1m12-5h2v2a3 3 0 01-3 3h-1"/></svg>
-          <span>{esc(item.get("competition", "مسابقه فوتبال"))}</span>
-        </div>
-        <span class="pr-round-pill">{esc(fa(item.get("round", "نمرات بازیکنان")))}</span>
-      </div>
-      <div class="pr-meta-row">
-        <span>🏟 {esc(item.get("stadium", ""))}</span>
-        <span class="pr-status-pill">{esc(item.get("statusTag", "پایان مسابقه"))}</span>
-      </div>
-    </div>
-    {_brand_logo_html()}
-  </header>
-  <main class="{'pr-stage-w' if is_wide else 'pr-stage-v'}">
-    {f'<section class="fcol" style="justify-content:center;gap:12px">{hero_html}</section><section class="pr-mods-grid">{mods_html}</section>' if is_wide else f'{hero_html}<section class="pr-mods-grid">{mods_html}</section>'}
-  </main>
-  <footer class="pr-footer">
-    <div class="pr-foot-line"></div>
-    <div class="fbw">
-      <div class="fi pr-g10"><span class="pr-dot-red"></span><span dir="ltr" class="fm pr-foot-tag">{esc(item.get("leagueEn", "FOOTBALL"))} {esc(item.get("season", "26/27"))} {esc(item.get("weekCode", ""))} • PLAYERS RATING</span></div>
-      <div class="fi pr-g10 fm" dir="ltr"><span class="pr-foot-h">@XGPedia</span><span style="color:#64748B">|</span><span class="pr-foot-s">{esc(item.get("source", "XGPedia Rating Engine"))}</span></div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
-
+.pr-verd-foot{{padding-top:10px;border-top:1px solid var(--xg-border);display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;color:#fff}}.pr-dot-red{{width:10px;height:10px;border-radius:99px;background:var(--xg-brand);flex-shrink:0}}
+"""
+    return render_shell_document(
+        title="XGPedia • Players Rating",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient,
+        show_pitch=True,
+        is_sample=is_sample_preset(item),
+        card_id="players_rating",
+    )
 
 def build_players_rating_caption(item: dict[str, Any]) -> str:
     """تولید کپشن فارسی تمیز و غیرتکراری برای کارت نمرات بازیکنان."""

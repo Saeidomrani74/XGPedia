@@ -14,8 +14,6 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, esc, f1, f2, fa, luminance, smooth_spline
-from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 TOP_SCORERS_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -631,18 +629,21 @@ def render_top_scorers_html(
     show_pen: bool = True,
     modules: list[dict[str, Any]] | None = None,
 ) -> str:
-    w, h_px = TOP_SCORERS_FORMATS.get(fmt, (1080, 1350))
-    is_story = fmt == "9:16"
-    is_wide = fmt == "16:9"
-    # استاندارد یکپارچه فریم چهارگوشه قرمز XGPedia
-    pad_top, pad_bot = (139, 171) if is_story else ((22, 16) if is_wide else (24, 20))
+    """تولید HTML کامل و ۱۰۰٪ آفلاین کارت ماژولار «جدول گلزنان و کفش طلا» روی پوستهٔ واحد."""
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
 
     P = _rank_players(data, sort_by=sort_by)
     if modules is None:
         modules, _ = get_top_scorers_modules(data, slide)
     active = [m for m in modules if m.get("enabled")]
     th = "classic" if theme == "classic" else "gold"
-    tc = "#FBBF24" if th == "gold" else "#E62E45"
+    tc = "#F5C451" if th == "gold" else "#E62E45"
     lead = P[0] if P else {}
 
     show_hero = (header_mode != "compact") and bool(lead) and any(m["id"] == "leaderboard" for m in active)
@@ -671,54 +672,36 @@ def render_top_scorers_html(
             cls = "mf" if (m.get("span") == "half" and m.get("can_half", False)) else "w-full"
             blocks.append(f'<div class="mod-slot {cls}">{inner}</div>')
 
-    cx, rx = w // 2, w - 147
-    pitch_svg = (
-        f'<svg class="bg-svg" viewBox="0 0 {w} {h_px}" preserveAspectRatio="xMidYMid slice" fill="none">'
-        '<defs><pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".055"/></pattern>'
-        f'<radialGradient id="rf" cx="50%" cy="28%" r="44%"><stop offset="0" stop-color="{tc}" stop-opacity=".2"/>'
-        '<stop offset=".55" stop-color="#E62E45" stop-opacity=".07"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient></defs>'
-        '<rect width="100%" height="100%" fill="url(#tg)"/>'
-        f'<rect x="12" y="12" width="{w - 24}" height="{h_px - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>'
-        f'<g stroke="#F8FAFC" stroke-opacity=".09" stroke-width="1.5"><line x1="{cx}" y1="12" x2="{cx}" y2="{h_px - 12}" stroke-dasharray="8 8"/>'
-        f'<circle cx="{cx}" cy="315" r="145"/></g>'
-        f'<g stroke="#F8FAFC" stroke-opacity=".07" stroke-width="1.5"><rect x="12" y="145" width="135" height="360"/>'
-        f'<path d="M147 245A95 95 0 0 1 147 405"/><rect x="{rx}" y="145" width="135" height="360"/>'
-        f'<path d="M{rx} 245A95 95 0 0 0 {rx} 405"/></g>'
-        f'<circle cx="{cx}" cy="315" r="250" fill="url(#rf)"/>'
-        f'<circle cx="{cx}" cy="315" r="215" stroke="#E62E45" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="4 6"/>'
-        f'<circle cx="{cx}" cy="315" r="295" stroke="#F8FAFC" stroke-opacity=".07"/>'
-        f'<circle cx="{cx}" cy="315" r="375" stroke="#F8FAFC" stroke-opacity=".045"/>'
-        f'<path d="M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h_px - 44}V{h_px - 24}H44M{w - 24} {h_px - 44}V{h_px - 24}H{w - 44}" '
-        'stroke="#E62E45" stroke-width="2.2" stroke-linecap="round"/></svg>'
-    )
     ag_bg = (
         f"radial-gradient(circle at 82% 24%,{esc(lead.get('color') or '#38BDF8')}36,transparent 48%),"
         f"radial-gradient(circle at 18% 26%,{tc}28,transparent 46%),"
         "radial-gradient(circle at 50% 80%,#e62e4518,transparent 52%)"
     )
     sl_en = next((en for sid, _, en, _ in TOP_SCORERS_SLIDES if sid == slide), "GOLDEN BOOT RACE")
-    trophy = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM5 6H3v2a3 3 0 003 3h1m12-5h2v2a3 3 0 01-3 3h-1"/></svg>'
-    logo_uri = _brand_logo_data_uri()
-    font_css = build_embedded_font_css()
+    sides = shell_stage_sides_px(fmt)
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><style>
-{font_css}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FAFC;font-family:'Vazirmatn',sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums;}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace;}} .fd{{font-family:'Space Grotesk',sans-serif;}}
+    header_html = build_unified_header(
+        league_title=str(data.get("competition") or "کفش طلا"),
+        round_text=fa(str(data.get("round") or "رقابت کفش طلا")),
+        line2_html=f'<span>فصل {fa(esc(data.get("season") or "26/27"))}</span>',
+        league_icon="trophy",
+    )
+    tag_parts = [
+        str(data.get("leagueEn") or "TOP SCORERS").upper(),
+        str(data.get("season") or "26/27"),
+        str(data.get("weekCode") or "LIVE"),
+    ]
+    micro_tag = " ".join(p for p in tag_parts if p) + f" • {sl_en}"
+    footer_html = build_unified_footer(
+        micro_tag=micro_tag,
+        source=str(data.get("source") or "Opta / FPL"),
+    )
+    body_html = f'<main class="stage">{hero_html}<section class="mods-grid">{"".join(blocks)}</section></main>'
+
+    extra_css = f"""
 .fc{{display:flex;align-items:center;justify-content:center;}} .min-w-0{{min-width:0;}}
-#ea{{position:relative;width:{w}px;height:{h_px}px;background:#0D1730;display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top}px 0 {pad_bot}px 0;overflow:hidden;}}
-.ag,.bg-svg,.scanlines{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;}}
-.scanlines{{background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px);}}
-.hdr{{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 36px 8px;flex-shrink:0;}}
-.hdr-pills{{display:flex;align-items:center;flex-wrap:wrap;gap:9px;}}
-.c-pill{{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;font-size:23px;font-weight:900;background:#152347e6;border:1px solid #ffffff2e;color:#F8FAFC;}}
-.c-pill.red{{background:#e62e452e;border-color:#e62e4580;color:#FF6B7F;font-size:20px;font-weight:800;}}
-.hdr-sub{{font-size:20px;font-weight:800;color:#E2E8F0;margin-top:5px;}}
-.hdr-logo{{height:42px;width:auto;}}
-.stage{{position:relative;z-index:5;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;min-height:0;}}
-.xh{{position:relative;border-radius:24px;overflow:hidden;padding:12px 20px;background:linear-gradient(145deg,#152344eb,#091024f5 62%,#161c34f0);border:1.5px solid #fbbf2461;box-shadow:0 20px 48px -12px #000000b3,0 0 36px -10px #fbbf242e,inset 0 1px 0 #fde68a47;flex-shrink:0;}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;min-height:0;}}
+.xh{{position:relative;border-radius:var(--xg-card-radius);overflow:hidden;padding:12px 20px;background:linear-gradient(145deg,#152344eb,#091024f5 62%,#161c34f0);border:1.5px solid #fbbf2461;box-shadow:0 20px 48px -12px #000000b3,0 0 36px -10px #fbbf242e,inset 0 1px 0 #fde68a47;flex-shrink:0;}}
 .xh.cl{{border-color:#e62e457a;box-shadow:0 20px 48px -12px #000000b3,0 0 36px -10px #e62e4538;}}
 .xh-wm{{position:absolute;left:16px;top:-22px;font-size:185px;font-weight:900;line-height:1;opacity:.06;pointer-events:none;}}
 .xh-glow{{position:absolute;right:-50px;top:-50px;width:260px;height:260px;border-radius:999px;pointer-events:none;}}
@@ -738,29 +721,24 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .xh-goals{{font-size:74px;font-weight:900;line-height:.88;}}
 .gt{{background:linear-gradient(135deg,#FEF08A 0%,#FBBF24 45%,#D97706 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}}
 .wtxt{{color:#FFF;}}
-.xh-glbl b{{display:block;font-size:23px;color:#FFF;line-height:1;}} .xh-glbl span{{font-size:12px;color:#94A3B8;font-weight:700;}}
+.xh-glbl b{{display:block;font-size:23px;color:#FFF;line-height:1;}} .xh-glbl span{{font-size:12px;color:var(--xg-text-muted);font-weight:700;}}
 .xh-subpills{{display:flex;gap:6px;}}
-.lh-pill{{padding:4px 12px;border-radius:10px;background:#ffffff16;border:1px solid #ffffff2a;font-size:16.5px;font-weight:800;color:#CBD5E1;}}
+.lh-pill{{padding:4px 12px;border-radius:10px;background:#ffffff16;border:1px solid #ffffff2a;font-size:16.5px;font-weight:800;color:var(--xg-text-secondary);}}
 .lh-pill b{{color:#FFF;}} .lh-pill.em{{background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.38);color:#6EE7B7;}}
-.xh-kpis{{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid #ffffff1f;}}
-.xh-kpi{{border-radius:14px;background:#060C1Dd9;border:1px solid #ffffff1f;padding:7px 14px;display:flex;align-items:center;justify-content:space-between;}}
+.xh-kpis{{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid var(--xg-border);}}
+.xh-kpi{{border-radius:14px;background:#060C1Dd9;border:1px solid var(--xg-border);padding:7px 14px;display:flex;align-items:center;justify-content:space-between;}}
 .xh-kpi.sky{{border-color:rgba(56,189,248,0.3);}}
 .xh-kpi span{{font-size:19px;font-weight:800;color:#E2E8F0;}} .xh-kpi b{{font-size:28px;font-weight:900;}}
 .mods-grid{{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:stretch;}}
 .mod-slot{{display:flex;min-width:0;min-height:0;}} .w-full{{grid-column:1 / -1;}} .mf{{grid-column:span 1;}}
-.xm,.xe{{position:relative;flex:1;border-radius:22px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 14px 36px -10px #0000008c,inset 0 1px 0 #ffffff17;padding:14px 20px;}}
-.xm{{background:linear-gradient(165deg,#101d3bdb,#091023f2);border:1.5px solid #f8fafc24;}}
-.xe{{background:linear-gradient(155deg,#121f3deb,#090f20f7);border:1.5px solid #7fa6e83d;}}
-.mh{{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;margin-bottom:9px;border-bottom:1px solid #ffffff1f;flex-shrink:0;}}
-.mh-left{{display:flex;align-items:center;gap:9px;}}
-.mh-bar{{width:7px;height:22px;border-radius:99px;}}
-.mt{{font-size:26px;font-weight:900;color:#FFF;}}
+.xm,.xe{{flex:1;justify-content:space-between;padding:14px 20px;}}
+.mt{{font-size:24px;font-weight:900;color:#FFF;}}
 .mh-sub{{font-size:16.5px;font-weight:800;color:#E2E8F0;}} .mh-sub .gold{{color:#FCD34D;}} .mh-sub .em{{color:#6EE7B7;}}
 .lb-leg{{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:800;color:#E2E8F0;}}
 .lb-leg span{{display:inline-flex;align-items:center;gap:5px;}}
-.sw-npg{{width:12px;height:8px;border-radius:2px;background:#E62E45;display:inline-block;}}
+.sw-npg{{width:12px;height:8px;border-radius:2px;background:var(--xg-brand);display:inline-block;}}
 .sw-pen{{width:12px;height:8px;border-radius:2px;background:#64748b99;border:1px solid #ffffff4d;display:inline-block;}}
-.sw-xg{{width:3px;height:13px;border-radius:99px;background:#fff;box-shadow:0 0 8px #38BDF8;display:inline-block;}}
+.sw-xg{{width:3px;height:13px;border-radius:99px;background:#fff;box-shadow:0 0 8px var(--xg-info);display:inline-block;}}
 .ps{{background-image:repeating-linear-gradient(-45deg,#ffffff52 0 4px,#ffffff0f 4px 8px);}}
 .lr-list{{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;justify-content:space-between;}}
 .lr{{position:relative;display:grid;grid-template-columns:40px minmax(235px,1.22fr) minmax(0,1.25fr) 172px;align-items:center;gap:9px;padding:5px 12px;border-radius:12px;background:linear-gradient(135deg,#16213ed6,#0b1224eb);border:1px solid #ffffff1c;overflow:hidden;}}
@@ -768,15 +746,15 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .rk-b{{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;}}
 .r2{{background:linear-gradient(145deg,#E2E8F0,#94A3B8);color:#091023;}}
 .r3{{background:linear-gradient(145deg,#FDBA74,#C2410C);color:#091023;}}
-.rn{{background:#ffffff14;border:1px solid #ffffff29;color:#CBD5E1;}}
+.rn{{background:#ffffff14;border:1px solid #ffffff29;color:var(--xg-text-secondary);}}
 .lr-pl{{display:flex;align-items:center;gap:9px;min-width:0;}}
 .lr-name{{display:flex;align-items:center;gap:6px;font-size:23px;font-weight:900;color:#FFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}}
-.lr-club{{font-size:16px;font-weight:700;color:#CBD5E1;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}}
+.lr-club{{font-size:16px;font-weight:700;color:var(--xg-text-secondary);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}}
 .lr-pen{{color:#FDE047;font-weight:800;font-size:16px;}}
 .lr-bar-wrap{{position:relative;height:13px;width:100%;border-radius:99px;background:#060C1E;border:1px solid #ffffff1a;display:flex;align-items:center;}}
 .lr-track{{height:100%;width:100%;border-radius:99px;overflow:hidden;display:flex;}}
 .bar-npg,.bar-pen{{height:100%;}} .bar-pen{{border-left:1px solid #ffffff66;}}
-.xg-needle{{position:absolute;top:-3.5px;bottom:-3.5px;width:3px;border-radius:99px;background:#FFF;box-shadow:0 0 9px #38BDF8,0 0 4px #FFF;z-index:5;}}
+.xg-needle{{position:absolute;top:-3.5px;bottom:-3.5px;width:3px;border-radius:99px;background:#FFF;box-shadow:0 0 9px var(--xg-info),0 0 4px #FFF;z-index:5;}}
 .lr-end{{display:flex;align-items:center;justify-content:flex-end;gap:8px;}}
 .lr-g{{display:flex;flex-direction:column;align-items:flex-end;line-height:1;}}
 .lr-g b{{font-size:33px;font-weight:900;color:#FFF;}}
@@ -784,7 +762,7 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .dp{{padding:6px 11px;border-radius:10px;border:1px solid;font-size:20px;font-weight:900;line-height:1;}}
 .dp.pos{{background:rgba(16,185,129,0.2);border-color:rgba(52,211,153,0.5);color:#6EE7B7;}}
 .dp.neg{{background:rgba(244,63,94,0.2);border-color:rgba(251,113,133,0.5);color:#FDA4AF;}}
-.dp.neu{{background:#ffffff12;border-color:#ffffff24;color:#94A3B8;}}
+.dp.neu{{background:#ffffff12;border-color:#ffffff24;color:var(--xg-text-muted);}}
 .ins-top{{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;}}
 .ins-title{{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:900;color:#FCD34D;}}
 .ins-bar{{width:7px;height:18px;border-radius:99px;}}
@@ -792,10 +770,10 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .in-p{{padding:4px 12px;border-radius:9px;background:#ffffff16;border:1px solid #ffffff24;font-size:17px;font-weight:800;color:#F1F5F9;}}
 .in-p.gold{{background:rgba(245,158,11,0.16);border-color:rgba(251,191,36,0.38);color:#FCD34D;}}
 .in-p.em{{background:rgba(16,185,129,0.16);border-color:rgba(52,211,153,0.38);color:#6EE7B7;}}
-.ins-txt{{font-size:22px;font-weight:700;color:#F8FAFC;line-height:1.55;margin-top:8px;}}
+.ins-txt{{font-size:22px;font-weight:700;color:var(--xg-text);line-height:1.55;margin-top:8px;}}
 .tri-grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}}
-.tri-box{{border-radius:14px;background:#070E20d9;border:1px solid #ffffff1f;padding:10px 13px;display:flex;flex-direction:column;gap:6px;}}
-.tri-top{{display:flex;justify-content:space-between;font-size:16px;font-weight:800;color:#CBD5E1;}}
+.tri-box{{border-radius:14px;background:#070E20d9;border:1px solid var(--xg-border);padding:10px 13px;display:flex;flex-direction:column;gap:6px;}}
+.tri-top{{display:flex;justify-content:space-between;font-size:16px;font-weight:800;color:var(--xg-text-secondary);}}
 .tri-bot{{display:flex;align-items:center;justify-content:space-between;gap:6px;}}
 .tri-pl{{display:flex;align-items:center;gap:7px;font-size:20px;font-weight:900;color:#FFF;}}
 .tri-v{{font-size:25px;font-weight:900;}}
@@ -809,10 +787,10 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .dp-pills span{{padding:4px 12px;border-radius:10px;background:#ffffff1f;font-size:18px;font-weight:900;}}
 .dp-pills span.sky{{background:rgba(14,165,233,0.18);border:1px solid rgba(56,189,248,0.4);color:#7DD3FC;}}
 .duel-mid{{display:flex;flex-direction:column;align-items:center;gap:12px;}}
-.vs-dm{{width:64px;height:64px;border-radius:18px;transform:rotate(45deg);background:#E62E45;border:2px solid #ffffff4d;box-shadow:0 0 32px #e62e458c;display:flex;align-items:center;justify-content:center;}}
+.vs-dm{{width:64px;height:64px;border-radius:18px;transform:rotate(45deg);background:var(--xg-brand);border:2px solid #ffffff4d;box-shadow:0 0 32px #e62e458c;display:flex;align-items:center;justify-content:center;}}
 .vs-dm span{{transform:rotate(-45deg);font-size:26px;font-weight:800;color:#FFF;}}
-.mpg-box{{width:100%;border-radius:14px;background:#070E20;border:1px solid #ffffff1f;padding:7px 10px;text-align:center;}}
-.mpg-k{{font-size:15px;font-weight:800;color:#CBD5E1;}}
+.mpg-box{{width:100%;border-radius:14px;background:#070E20;border:1px solid var(--xg-border);padding:7px 10px;text-align:center;}}
+.mpg-k{{font-size:15px;font-weight:800;color:var(--xg-text-secondary);}}
 .mpg-v{{display:flex;justify-content:center;gap:10px;font-size:21px;font-weight:900;margin-top:2px;}}
 .dm-list{{display:flex;flex-direction:column;gap:10px;}}
 .dm-top{{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:22px;font-weight:900;margin-bottom:4px;}}
@@ -823,35 +801,18 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#0D1730;color:#F8FA
 .ct.hs{{justify-content:flex-end;}} .ct.as{{justify-content:flex-start;}} .ch,.ca{{height:100%;}}
 .rad-leg{{display:flex;gap:14px;font-size:15px;font-weight:800;}}
 .rad-leg span{{display:inline-flex;align-items:center;gap:6px;}} .rad-leg i{{width:10px;height:10px;border-radius:99px;display:inline-block;}}
-.ftr{{position:relative;z-index:5;padding:10px 44px 10px;border-top:1px solid #ffffff1f;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#CBD5E1;flex-shrink:0;}}
-.ftr-left{{display:flex;align-items:center;gap:9px;}}
-.ftr-dot{{width:10px;height:10px;border-radius:99px;background:#E62E45;}}
-.ftr-tag{{font-size:17px;font-weight:800;letter-spacing:.10em;color:#F1F5F9;}}
-.ftr-right{{display:flex;align-items:center;gap:10px;}} .ftr-right b{{color:#FFF;font-size:19px;}}
+"""
 
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style></head><body>
-<div id="ea">
-  <div class="ag" style="background:{ag_bg}"></div>
-  {pitch_svg}
-  <div class="scanlines"></div>
-  <header class="hdr">
-    <div>
-      <div class="hdr-pills">
-        <span class="c-pill">{trophy}<span>{esc(data.get("competition") or "کفش طلا")}</span></span>
-        <span class="c-pill red">{fa(esc(data.get("round") or "رقابت کفش طلا"))}</span>
-      </div>
-      <div class="hdr-sub">فصل {fa(esc(data.get("season") or "26/27"))}</div>
-    </div>
-    <img class="hdr-logo" src="{logo_uri}" alt="XGPedia"/>
-  </header>
-  <main class="stage">
-    {hero_html}
-    <section class="mods-grid">{"".join(blocks)}</section>
-  </main>
-  <footer class="ftr">
-    <div class="ftr-left"><span class="ftr-dot"></span><span class="ftr-tag fm" dir="ltr">{esc(str(data.get("leagueEn") or "TOP SCORERS").upper())} {esc(data.get("season") or "26/27")} {esc(data.get("weekCode") or "LIVE")} • {sl_en}</span></div>
-    <div class="ftr-right fm" dir="ltr"><b>@XGPedia</b><span>|</span><span>{esc(data.get("source") or "Opta / FPL")}</span></div>
-  </footer>
-</div></body></html>"""
+    return render_shell_document(
+        title="XGPedia • Top Scorers",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ag_bg,
+        show_pitch=True,
+        accent=tc,
+        is_sample=is_sample_preset(data),
+        card_id="top_scorers",
+    )

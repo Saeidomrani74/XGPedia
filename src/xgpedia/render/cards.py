@@ -21,7 +21,6 @@ from __future__ import annotations
 import base64
 import colorsys
 import math
-import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -242,16 +241,9 @@ def display_colors(
 # ─── نشان تیم‌ها و دارایی‌های برند ───
 
 def _brand_logo_data_uri(mono: bool = False) -> str | None:
-    src = BRAND_LOGO_DIR / ("logo-white.svg" if mono else "logo.svg")
-    if not src.exists():
-        return None
-    svg = src.read_text(encoding="utf-8")
-    if not mono:
-        first_fill = re.search(r'fill="#[0-9A-Fa-f]{6}"', svg)
-        if first_fill:
-            svg = svg.replace(first_fill.group(0), 'fill="#FFFFFF"', 1)
-    b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
-    return f"data:image/svg+xml;base64,{b64}"
+    from src.xgpedia.render.card_kit.design_tokens import brand_logo_data_uri
+
+    return brand_logo_data_uri(mono=mono, on_dark=True, logo_dir=BRAND_LOGO_DIR)
 
 
 def _brand_avatar_data_uri() -> str | None:

@@ -19,7 +19,6 @@ from src.xgpedia.render.card_kit.helpers import (
     fa,
 )
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 LINEUP_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -210,10 +209,16 @@ def render_lineup_injuries_html(
     theme: str = "classic",
     modules: list[dict[str, Any]] | None = None,
 ) -> str:
-    """تولید HTML ۱۰۰٪ آفلاین کارت ۵اسلایدی ترکیب احتمالی و غایبان."""
-    w, h = LINEUP_FORMATS.get(fmt, LINEUP_FORMATS["4:5"])
+    """تولید HTML ۱۰۰٪ آفلاین کارت ۵اسلایدی ترکیب احتمالی و غایبان روی پوستهٔ واحد."""
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
     is16 = fmt == "16:9"
-    is9 = fmt == "9:16"
     accent, accent2 = _THEMES.get(theme, _THEMES["classic"])
     r1, g1, b1 = _hex_to_rgb(accent)
     r2, g2, b2 = _hex_to_rgb(accent2)
@@ -223,14 +228,13 @@ def render_lineup_injuries_html(
     mod_map = {m["id"]: bool(m.get("enabled", True)) for m in modules if isinstance(m, dict) and m.get("id")}
     show_avail = mod_map.get("availability", True)
     show_verdict = mod_map.get("verdict", True)
-    show_grid = mod_map.get("grid", True)
 
     home = item.get("home") or {}
     away = item.get("away") or {}
-    comp = esc(str(item.get("competition") or "لیگ برتر انگلیس"))
-    rnd = esc(str(item.get("round") or "هفته پیش‌رو"))
-    ko = esc(str(item.get("kickoff_fa") or ""))
-    src = esc(str(item.get("source") or "Opta FPL / XGPedia"))
+    comp_raw = str(item.get("competition") or "لیگ برتر انگلیس")
+    rnd_raw = str(item.get("round") or "هفته پیش‌رو")
+    ko_raw = str(item.get("kickoff_fa") or "")
+    src_raw = str(item.get("source") or "Opta FPL / XGPedia")
     verdict = esc(str(item.get("editorial_verdict") or ""))
 
     h_nm = esc(str(home.get("name") or "میزبان"))
@@ -240,10 +244,6 @@ def render_lineup_injuries_html(
     h_av = int(home.get("availability_pct") or 85)
     a_av = int(away.get("availability_pct") or 85)
 
-    pad_top = 139 if is9 else (24 if is16 else 22)
-    pad_bot = 171 if is9 else (20 if is16 else 16)
-    pad_x = 44 if is16 else 36
-
     avail_strip = (
         f'<div class="avail-strip">'
         f'<div class="av-side">{_club_crest(str(home.get("code") or ""), h_nm, str(home.get("color") or accent), 44)}'
@@ -252,54 +252,54 @@ def render_lineup_injuries_html(
         f'<div class="av-side" style="justify-content:flex-end;text-align:left">'
         f'<div><div class="av-nm">{a_nm} ({a_form})</div><div class="av-sub">آمادگی ترکیب: <b style="color:#38BDF8">{fa(str(a_av))}٪</b></div></div>'
         f'{_club_crest(str(away.get("code") or ""), a_nm, str(away.get("color") or accent2), 44)}</div>'
-        f'</div>'
+        f"</div>"
         if show_avail else ""
     )
 
     if slide == "slide1":
-        body_html = (
-            f'{avail_strip}'
+        inner_body = (
+            f"{avail_strip}"
             f'<div class="card-panel flex1" style="padding:14px">'
             f'{_dual_pitch_svg(home, away, 940 if not is16 else 1200, 740 if not is16 else 560)}'
-            f'</div>'
+            f"</div>"
         )
     elif slide == "slide2":
-        body_html = (
-            f'{avail_strip}'
+        inner_body = (
+            f"{avail_strip}"
             f'<div class="dual-grid flex1">'
             f'<div class="card-panel"><div class="sec-hdr"><span>غایبان و مشکوک‌های {h_nm}</span><span class="cnt-pill">{fa(str(len(home.get("absentees") or [])))} نفر</span></div>'
             f'<div class="fcol gap10 flex1">{_absentees_list_html(home.get("absentees") or [], 6)}</div></div>'
             f'<div class="card-panel"><div class="sec-hdr"><span>غایبان و مشکوک‌های {a_nm}</span><span class="cnt-pill">{fa(str(len(away.get("absentees") or [])))} نفر</span></div>'
             f'<div class="fcol gap10 flex1">{_absentees_list_html(away.get("absentees") or [], 6)}</div></div>'
-            f'</div>'
+            f"</div>"
         )
     elif slide in ("slide3", "slide4"):
         is_h = slide == "slide3"
         t_obj = home if is_h else away
         t_nm = h_nm if is_h else a_nm
         t_fm = h_form if is_h else a_form
-        body_html = (
+        inner_body = (
             f'<div class="card-panel flex1" style="padding:18px">'
             f'<div class="sec-hdr"><div class="fi gap12">{_club_crest(str(t_obj.get("code") or ""), t_nm, str(t_obj.get("color") or accent), 48)}'
             f'<span>ترکیب احتمالی {t_nm} (چیدمان {t_fm})</span></div><span class="cnt-pill">آمادگی {fa(str(int(t_obj.get("availability_pct") or 85)))}٪</span></div>'
             f'<div style="flex:1;min-height:0">{_single_team_pitch_svg(t_obj, is_home=is_h, w_svg=920, h_svg=520)}</div>'
-            f'</div>'
+            f"</div>"
             f'<div class="card-panel" style="padding:16px 20px">'
             f'<div class="sec-hdr" style="font-size:18px"><span>مصدومان و مشکوک‌های {t_nm}</span><span class="cnt-pill">{fa(str(len(t_obj.get("absentees") or [])))} نفر</span></div>'
             f'<div class="ab-grid">{_absentees_list_html(t_obj.get("absentees") or [], 4)}</div>'
-            f'</div>'
+            f"</div>"
         )
-    else:  # slide5: Availability & Key Duels
+    else:
         duels = [d for d in (item.get("key_duels") or []) if isinstance(d, dict)][:3]
         d_rows = "".join(
             f'<div class="duel-row">'
             f'<div class="duel-p">{esc(d.get("home_p", ""))}</div>'
             f'<div class="duel-mid">{esc(d.get("title", "دوئل کلیدی"))}</div>'
             f'<div class="duel-p">{esc(d.get("away_p", ""))}</div>'
-            f'</div>'
+            f"</div>"
             for d in duels
         )
-        body_html = (
+        inner_body = (
             f'<div class="card-panel">'
             f'<div class="sec-hdr"><span>شاخص آمادگی ترکیب (وزن‌دهی بر اساس دقایق فصل)</span><span class="cnt-pill">مقایسه سلامت</span></div>'
             f'<div class="bar-cmp">'
@@ -307,96 +307,81 @@ def render_lineup_injuries_html(
             f'<div class="bar-tr"><div class="bar-fl" style="width:{h_av}%;background:linear-gradient(90deg,#10B981,#34D399)"></div></div>'
             f'<div class="bar-lbl" style="margin-top:14px"><span>{a_nm}</span><b style="color:#38BDF8">{fa(str(a_av))}٪</b></div>'
             f'<div class="bar-tr"><div class="bar-fl" style="width:{a_av}%;background:linear-gradient(90deg,#0EA5E9,#38BDF8)"></div></div>'
-            f'</div>'
-            f'</div>'
+            f"</div></div>"
             f'<div class="card-panel flex1">'
             f'<div class="sec-hdr"><span>دوئل‌های کلیدی داخل ترکیب احتمالی</span><span class="cnt-pill">کلید تاکتیکی</span></div>'
             f'<div class="fcol gap12 flex1" style="justify-content:center">{d_rows or "<div class=empty-ok>اطلاعات دوئل ثبت نشده است.</div>"}</div>'
-            f'</div>'
+            f"</div>"
         )
 
     verdict_html = (
         f'<div class="verdict-bar"><span class="v-dot"></span><span>{verdict}</span></div>'
         if (show_verdict and verdict) else ""
     )
-    grid_css = (
-        "background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px;"
-        if show_grid else ""
-    )
     slide_lbl = dict((s[0], s[1]) for s in LINEUP_SLIDES).get(slide, "ترکیب احتمالی")
+    sides = shell_stage_sides_px(fmt)
+    ambient = (
+        f"radial-gradient(circle at 86% 18%,rgba({r1},{g1},{b1},.22),transparent 48%),"
+        f"radial-gradient(circle at 14% 84%,rgba({r2},{g2},{b2},.22),transparent 48%)"
+    )
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="utf-8"/>
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8FAFC;font-family:'Vazirmatn',sans-serif}}
-.stage{{position:relative;width:{w}px;height:{h}px;background:#0D1730;overflow:hidden;display:flex;flex-direction:column;padding:{pad_top}px {pad_x}px {pad_bot}px {pad_x}px;gap:14px;{grid_css}}}
-.glow{{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 86% 18%,rgba({r1},{g1},{b1},.22),transparent 48%),radial-gradient(circle at 14% 84%,rgba({r2},{g2},{b2},.22),transparent 48%)}}
-.frame{{position:absolute;inset:12px;pointer-events:none;border:1px solid rgba(255,255,255,.08);border-radius:16px}}.crn{{position:absolute;width:28px;height:28px;pointer-events:none;z-index:5}}.c-tl{{top:14px;left:14px;border-top:3.5px solid #E62E45;border-left:3.5px solid #E62E45;border-top-left-radius:8px}}.c-tr{{top:14px;right:14px;border-top:3.5px solid #E62E45;border-right:3.5px solid #E62E45;border-top-right-radius:8px}}.c-bl{{bottom:14px;left:14px;border-bottom:3.5px solid #E62E45;border-left:3.5px solid #E62E45;border-bottom-left-radius:8px}}.c-br{{bottom:14px;right:14px;border-bottom:3.5px solid #E62E45;border-right:3.5px solid #E62E45;border-bottom-right-radius:8px}}
-.z2{{position:relative;z-index:2}}
-.hdr{{display:flex;align-items:center;justify-content:space-between;gap:16px}}
-.hdr-r{{display:flex;flex-direction:column;gap:4px}}
-.pill{{display:inline-flex;align-items:center;gap:8px;padding:5px 15px;border-radius:999px;background:rgba(15,23,42,.85);border:1px solid rgba({r1},{g1},{b1},.45);font-size:16px;font-weight:800;color:#E2E8F0;width:fit-content}}
-.ttl{{font-size:36px;font-weight:900;color:#fff;line-height:1.25}}
-.sub{{font-size:19px;font-weight:700;color:#94A3B8}}
+    line2_parts = [f"{h_nm} × {a_nm}", esc(slide_lbl), esc(rnd_raw)]
+    if ko_raw:
+        line2_parts.append(esc(ko_raw))
+    header_html = build_unified_header(
+        league_title=f"ترکیب احتمالی و غایبان • {comp_raw}",
+        round_text=slide_lbl,
+        line2_html='<span class="hd-sep">•</span>'.join(f"<span>{p}</span>" for p in line2_parts if p),
+        league_icon="injury",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"{comp_raw} • LINEUPS & INJURIES",
+        source=src_raw,
+    )
+    body_html = f'<main class="li-stage">{inner_body}{verdict_html}</main>'
+    extra_css = f"""
 .flex1{{flex:1;min-height:0}}
 .fcol{{display:flex;flex-direction:column}}
 .fi{{display:flex;align-items:center}}
 .gap10{{gap:10px}}.gap12{{gap:12px}}
-.avail-strip{{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;background:rgba(15,23,42,.82);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:12px 18px}}
+.li-stage{{position:relative;z-index:10;flex:1;min-height:0;padding:8px {sides}px;display:flex;flex-direction:column;gap:12px;overflow:hidden}}
+.avail-strip{{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;background:rgba(15,23,42,.82);border:1px solid var(--xg-border);border-radius:18px;padding:12px 18px}}
 .av-side{{display:flex;align-items:center;gap:12px}}
 .av-nm{{font-size:20px;font-weight:900;color:#fff}}
-.av-sub{{font-size:15px;font-weight:700;color:#94A3B8}}
-.av-vs{{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:900;color:#E62E45;background:rgba(230,46,69,.14);padding:6px 14px;border-radius:10px}}
-.card-panel{{background:rgba(15,23,42,.74);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}}
-.sec-hdr{{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:900;color:#F8FAFC;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:10px}}
-.cnt-pill{{font-size:15px;font-weight:800;color:#38BDF8;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.38);padding:4px 12px;border-radius:999px}}
+.av-sub{{font-size:15px;font-weight:700;color:var(--xg-text-muted)}}
+.av-vs{{font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:900;color:var(--xg-brand);background:rgba(230,46,69,.14);padding:6px 14px;border-radius:10px}}
+.card-panel{{background:rgba(15,23,42,.74);border:1px solid var(--xg-border);border-radius:var(--xg-card-radius);padding:18px 20px;display:flex;flex-direction:column;gap:12px}}
+.sec-hdr{{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:900;color:var(--xg-text);border-bottom:1px solid var(--xg-border);padding-bottom:10px}}
+.cnt-pill{{font-size:15px;font-weight:800;color:var(--xg-info);background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.38);padding:4px 12px;border-radius:999px}}
 .dual-grid{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
 .ab-grid{{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
 .ab-row{{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:14px;background:rgba(13,23,48,.82);border:1px solid rgba(255,255,255,.08)}}
 .ab-nm{{font-size:19px;font-weight:900;color:#fff}}
-.ab-sub{{font-size:14px;font-weight:600;color:#94A3B8}}
+.ab-sub{{font-size:14px;font-weight:600;color:var(--xg-text-muted)}}
 .ab-pill{{font-size:14px;font-weight:900;padding:5px 12px;border-radius:999px;white-space:nowrap}}
 .st-out{{background:rgba(239,68,68,.2);color:#FCA5A5;border:1px solid rgba(239,68,68,.45)}}
 .st-mid{{background:rgba(245,158,11,.2);color:#FCD34D;border:1px solid rgba(245,158,11,.45)}}
 .st-likely{{background:rgba(16,185,129,.2);color:#6EE7B7;border:1px solid rgba(16,185,129,.45)}}
-.empty-ok{{padding:18px;text-align:center;font-size:18px;font-weight:800;color:#34D399;background:rgba(16,185,129,.1);border-radius:14px}}
+.empty-ok{{padding:18px;text-align:center;font-size:18px;font-weight:800;color:var(--xg-pos);background:rgba(16,185,129,.1);border-radius:14px}}
 .bar-lbl{{display:flex;justify-content:space-between;font-size:20px;font-weight:900;margin-bottom:6px}}
 .bar-tr{{height:16px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}}
 .bar-fl{{height:100%;border-radius:999px}}
-.duel-row{{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;padding:16px 18px;border-radius:16px;background:rgba(13,23,48,.82);border:1px solid rgba(255,255,255,.1)}}
+.duel-row{{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;padding:16px 18px;border-radius:16px;background:rgba(13,23,48,.82);border:1px solid var(--xg-border)}}
 .duel-p{{font-size:21px;font-weight:900;color:#fff;text-align:center}}
-.duel-mid{{font-size:16px;font-weight:800;color:#38BDF8;text-align:center;background:rgba(56,189,248,.12);padding:6px 12px;border-radius:999px}}
+.duel-mid{{font-size:16px;font-weight:800;color:var(--xg-info);text-align:center;background:rgba(56,189,248,.12);padding:6px 12px;border-radius:999px}}
 .verdict-bar{{display:flex;align-items:center;gap:12px;padding:13px 18px;border-radius:16px;background:rgba(15,23,42,.86);border:1px solid rgba({r1},{g1},{b1},.38);font-size:16.5px;font-weight:700;color:#E2E8F0;line-height:1.5}}
 .v-dot{{width:10px;height:10px;border-radius:99px;background:{accent};flex-shrink:0}}
-.ftr{{display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,.12);padding-top:10px;font-size:18px;font-weight:700;color:#94A3B8;white-space:nowrap!important}}
-.ftr-l{{font-family:'Space Grotesk',sans-serif;color:#E2E8F0;white-space:nowrap!important}}
-</style>
-</head>
-<body>
-<div class="stage">
-  <div class="glow"></div>
-  <div class="frame"></div>
-  <div class="crn c-tl"></div><div class="crn c-tr"></div><div class="crn c-bl"></div><div class="crn c-br"></div>
-  <div class="hdr z2">
-    <div class="hdr-r">
-      <div class="pill"><span style="width:9px;height:9px;border-radius:99px;background:{accent}"></span><span>ترکیب احتمالی و غایبان • {comp}</span></div>
-      <div class="ttl">{h_nm} × {a_nm}</div>
-      <div class="sub">{slide_lbl} • {rnd}{(" • " + ko) if ko else ""}</div>
-    </div>
-    {_brand_logo_img(46)}
-  </div>
-  <div class="fcol gap12 flex1 z2">
-    {body_html}
-    {verdict_html}
-  </div>
-  <div class="ftr z2">
-    <span>{comp} • ترکیب احتمالی و غایبان</span>
-    <span class="ftr-l" dir="ltr">@XGPedia | {src}</span>
-  </div>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title="XGPedia • Lineups & Injuries",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient,
+        show_pitch=True,
+        accent=accent,
+        is_sample=is_sample_preset(item),
+        card_id="lineup_injuries",
+    )

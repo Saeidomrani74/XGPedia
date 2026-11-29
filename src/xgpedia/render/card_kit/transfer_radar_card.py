@@ -13,7 +13,6 @@ from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 TRANSFER_DEFAULT_SLIDE = "slide1"
 TRANSFER_DEFAULT_HEADER = "full"
@@ -613,50 +612,65 @@ def render_transfer_radar_html(
         f"M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
     )
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<title>{esc(fa(pl.get("name", "XGPedia Transfer Radar")))}</title>
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8FAFC;
-  font-family:'Vazirmatn',system-ui,sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}.fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
+    sides = shell_stage_sides_px(fmt)
+    ambient = (
+        f"radial-gradient(circle at 85% 26%,{fr_c}36,transparent 46%),"
+        f"radial-gradient(circle at 15% 26%,{to_c}42,transparent 48%),"
+        f"radial-gradient(circle at 50% 30%,{st['color']}26,transparent 54%)"
+    )
+    status_pill = f'<span class="tr-hdr-st" style="background:{st["bg"]};border-color:{st["bd"]};color:{st["tx"]}">{esc(st["fa"])}</span>'
+    line2_html = (
+        f'<span>{esc(fa(item.get("window", "پنجره نقل‌وانتقالات")))}</span>'
+        '<span class="hd-sep">|</span>'
+        f'<span>{esc(fa(item.get("updated", "رصد زنده")))}</span>'
+        f'<span class="tr-tier-top">{esc(fa(item.get("tierBadge", "TIER 1")))}</span>'
+    )
+    header_html = build_unified_header(
+        league_title="رادار نقل‌وانتقالات",
+        round_text="",
+        extra_line1_html=status_pill,
+        line2_html=line2_html,
+        league_icon="radar",
+    )
+    micro_tag = f"{str(item.get('windowEn', 'TRANSFER RADAR')).upper()} // {st['en']} // {item.get('dealCode', 'TR-001')}"
+    footer_html = build_unified_footer(
+        micro_tag=micro_tag,
+        source=str(item.get("source") or "XGPedia Desk"),
+    )
+    stage_inner = (
+        f'<section class="tr-w-hero">{hero_html}</section><section class="tr-w-mods">{mods_html}</section>'
+        if is_wide
+        else f'<section>{hero_html}</section><section class="tr-mods-v">{mods_html}</section>'
+    )
+    body_html = f'<main class="{"tr-stage-w" if is_wide else "tr-stage-v"}">{stage_inner}</main>'
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}
 .fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
 .ov{{position:absolute;inset:0;pointer-events:none}}.tr-svg-full{{width:100%;height:100%}}
 .tr-flex-1{{flex:1}}.tr-minw-0{{min-width:0}}.tr-my-auto{{margin:auto 0}}.tr-ai-center{{align-items:center}}
 .tr-gap-6{{gap:6px}}.tr-gap-8{{gap:8px}}.tr-gap-10{{gap:10px}}.tr-gap-12{{gap:12px}}
-
-.tr-canvas{{position:relative;width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;
-  display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top}px 0 {pad_bot}px}}
-.tr-ambient{{position:absolute;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(circle at 85% 26%,{fr_c}36,transparent 46%),radial-gradient(circle at 15% 26%,{to_c}42,transparent 48%),radial-gradient(circle at 50% 30%,{st["color"]}26,transparent 54%)}}
-.tr-frame-svg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.tr-scanlines{{position:absolute;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px)}}
-
-.tr-header{{position:relative;z-index:10;padding:12px 36px 8px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0}}
-.tr-hdr-main{{padding:5px 16px;border-radius:999px;font-size:22px;font-weight:900;background:#152347e6;border:1px solid #ffffff2e;display:inline-flex;align-items:center;gap:9px}}
-.tr-hdr-st{{padding:5px 16px;border-radius:999px;font-size:20px;font-weight:900;border:1px solid}}
-.tr-hdr-sub{{font-size:18px;font-weight:700;color:#CBD5E1;margin-top:6px;display:flex;align-items:center;gap:10px}}
-.tr-tier-top{{padding:2px 12px;border-radius:999px;background:rgba(16,185,129,.20);border:1px solid rgba(16,185,129,.45);color:#34D399;font-size:17px;font-weight:800}}
-.tr-brand{{display:flex;align-items:center;flex-shrink:0}}.tr-brand-img{{height:48px;width:auto;display:block}}.tr-brand-txt{{font-size:34px;font-weight:800}}
-
-.tr-stage-v{{position:relative;z-index:10;flex:1;padding:8px 38px;display:flex;flex-direction:column;justify-content:space-between;gap:{10 if dense else 13}px;min-height:0;overflow:hidden}}
-.tr-stage-w{{position:relative;z-index:10;flex:1;padding:8px 40px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;min-height:0;overflow:hidden}}
+.tr-hdr-st{{padding:4px 15px;border-radius:999px;font-size:18px;font-weight:900;border:1px solid;flex-shrink:0}}
+.tr-tier-top{{padding:2px 11px;border-radius:999px;background:rgba(16,185,129,.20);border:1px solid rgba(16,185,129,.45);color:var(--xg-pos);font-size:15px;font-weight:800;flex-shrink:0}}
+.tr-stage-v{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:{10 if dense else 13}px;min-height:0;overflow:hidden}}
+.tr-stage-w{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;min-height:0;overflow:hidden}}
 .tr-w-hero{{grid-column:span 5;display:flex;flex-direction:column;justify-content:center;min-height:0}}
 .tr-w-mods{{grid-column:span 7;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:12px;align-content:start;min-height:0;overflow:hidden}}
 .tr-mods-v{{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:{10 if dense else 13}px;min-height:0;overflow:hidden}}
-
 .tr-hero-full{{position:relative;border-radius:28px;background:transparent !important;border:1.5px solid rgba(255,255,255,.15);padding:16px 22px;overflow:hidden;box-shadow:0 25px 50px -12px rgba(0,0,0,.25)}}
 .tr-hf-grid{{position:relative;z-index:10;display:grid;grid-template-columns:3fr 6fr 3fr;align-items:center;gap:10px}}
 .tr-club-col{{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}}
-.tr-c-tag{{padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);font-size:14.5px;font-weight:800;color:#CBD5E1}}
+.tr-c-tag{{padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);font-size:14.5px;font-weight:800;color:var(--xg-text-secondary)}}
 .tr-c-name{{font-size:23px;font-weight:900;color:#FFFFFF;line-height:1.15}}
-.tr-c-sub{{font-size:14px;font-weight:700;color:#94A3B8}}
-.tr-c-pill{{margin-top:2px;padding:3px 11px;border-radius:8px;background:#050B18;border:1px solid rgba(255,255,255,.12);font-size:13.5px;font-weight:800;color:#CBD5E1}}
+.tr-c-sub{{font-size:14px;font-weight:700;color:var(--xg-text-muted)}}
+.tr-c-pill{{margin-top:2px;padding:3px 11px;border-radius:8px;background:#050B18;border:1px solid var(--xg-border);font-size:13.5px;font-weight:800;color:var(--xg-text-secondary)}}
 .tr-mid-col{{display:flex;flex-direction:column;align-items:center;text-align:center}}
 .tr-medallion{{position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:8px}}
 .tr-med-ring{{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}}
@@ -664,37 +678,29 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .tr-med-pill{{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);padding:4px 15px;border-radius:999px;background:#060C1C;border:2px solid;display:flex;align-items:center;gap:7px;white-space:nowrap}}
 .tr-med-pct{{font-size:24px;font-weight:900;line-height:1}}.tr-med-lbl{{font-size:14px;font-weight:800;color:#E2E8F0}}
 .tr-pl-name{{font-size:{36 if is_wide else 42}px;font-weight:900;color:#FFFFFF;line-height:1.08;margin-top:10px}}
-.tr-pl-meta{{font-size:16px;font-weight:700;color:#CBD5E1;margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}}
+.tr-pl-meta{{font-size:16px;font-weight:700;color:var(--xg-text-secondary);margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}}
 .tr-nat-pill{{padding:2px 9px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#FFFFFF;font-size:14.5px;font-weight:800}}
 .tr-q-row{{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:430px;margin-top:10px}}
-.tr-qbox{{border-radius:14px;background:rgba(7,15,34,.90);border:1px solid rgba(255,255,255,.12);padding:7px 8px;text-align:center}}
-.tr-ql{{font-size:12.5px;font-weight:700;color:#94A3B8}}.tr-qv{{font-size:19.5px;font-weight:900;color:#FFFFFF;margin-top:2px}}
-
-.tr-hero-compact{{border-radius:24px;background:rgba(11,22,47,.92);border:1.5px solid rgba(255,255,255,.15);padding:14px 20px;display:flex;flex-direction:column;gap:10px}}
+.tr-qbox{{border-radius:14px;background:rgba(7,15,34,.90);border:1px solid var(--xg-border);padding:7px 8px;text-align:center}}
+.tr-ql{{font-size:12.5px;font-weight:700;color:var(--xg-text-muted)}}.tr-qv{{font-size:19.5px;font-weight:900;color:#FFFFFF;margin-top:2px}}
+.tr-hero-compact{{border-radius:var(--xg-card-radius);background:rgba(11,22,47,.92);border:1.5px solid rgba(255,255,255,.15);padding:14px 20px;display:flex;flex-direction:column;gap:10px}}
 .tr-hc-grid{{display:grid;grid-template-columns:5fr 4fr 3fr;align-items:center;gap:10px}}
 .tr-hc-ava{{width:72px;height:72px;border-radius:16px;overflow:hidden;border:2px solid;flex-shrink:0}}
 .tr-hc-name{{font-size:28px;font-weight:900;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.tr-hc-meta{{font-size:15px;font-weight:700;color:#CBD5E1}}
+.tr-hc-meta{{font-size:15px;font-weight:700;color:var(--xg-text-secondary)}}
 .tr-hc-fee{{font-size:16.5px;font-weight:900;color:#FFFFFF}}
 .tr-hc-prob{{padding:6px 14px;border-radius:14px;background:#060D1E;border:1px solid rgba(255,255,255,.15);text-align:center;justify-self:end}}
-.tr-hc-plbl{{display:block;font-size:12.5px;font-weight:700;color:#94A3B8}}.tr-hc-pval{{font-size:30px;font-weight:900;line-height:1}}
-
+.tr-hc-plbl{{display:block;font-size:12.5px;font-weight:700;color:var(--xg-text-muted)}}.tr-hc-pval{{font-size:30px;font-weight:900;line-height:1}}
 .pc{{width:100%;height:46px;border-radius:999px;overflow:hidden;display:flex;background:#0f172aeb;border:2px solid #ffffff2e;box-shadow:inset 0 2px 8px rgba(0,0,0,.45)}}
 .pcc{{height:32px;border-width:1.5px}}.ps{{height:100%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:21px;white-space:nowrap}}
-.pcc .ps{{font-size:16px}}.tr-p-legend{{padding:0 6px;font-size:16px;font-weight:700;color:#CBD5E1}}
-
-.xm,.xe{{position:relative;border-radius:{18 if dense else 24}px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
-  padding:{'11px 16px' if dense else '14px 22px'};box-shadow:0 14px 36px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10)}}
-.xm{{background:linear-gradient(165deg,rgba(16,29,59,.88),rgba(9,16,35,.95));border:1.5px solid rgba(248,250,252,.15)}}
-.xe{{background:linear-gradient(155deg,rgba(19,33,66,.92),rgba(9,15,32,.97));border:1.5px solid rgba(127,166,232,.26)}}
-.xb{{border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);padding:{'8px 10px' if dense else '10px 12px'};text-align:center}}
+.pcc .ps{{font-size:16px}}.tr-p-legend{{padding:0 6px;font-size:16px;font-weight:700;color:var(--xg-text-secondary)}}
+.xm,.xe{{justify-content:space-between;padding:{'11px 16px' if dense else '14px 22px'}}}
+.xb{{border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--xg-border);padding:{'8px 10px' if dense else '10px 12px'};text-align:center}}
 .tr-w-full,.tr-span-2,.mf:last-child:nth-child(odd){{grid-column:1/-1}}.mf,.tr-span-1{{grid-column:span 1;min-width:0}}
-.mh{{padding-bottom:{6 if dense else 8}px;margin-bottom:{6 if dense else 9}px;border-bottom:1px solid rgba(255,255,255,.12)}}
-.tr-mbar{{width:7px;height:24px;border-radius:99px;flex-shrink:0}}.mt{{font-size:{20 if dense else 24}px;font-weight:900;color:#FFFFFF;line-height:1}}
+.tr-mbar{{width:7px;height:22px;border-radius:99px;flex-shrink:0}}.mt{{font-size:{20 if dense else 22}px;font-weight:900;color:#FFFFFF;line-height:1}}
 .tr-pill{{padding:3px 12px;border-radius:10px;border:1px solid;font-size:15px;font-weight:800;white-space:nowrap}}
-.tr-pill-em{{padding:3px 12px;border-radius:10px;background:rgba(16,185,129,.20);border:1px solid rgba(52,211,153,.45);color:#34D399;font-size:14.5px;font-weight:800}}
+.tr-pill-em{{padding:3px 12px;border-radius:10px;background:rgba(16,185,129,.20);border:1px solid rgba(52,211,153,.45);color:var(--xg-pos);font-size:14.5px;font-weight:800}}
 .tr-pill-w{{padding:3px 11px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#FFF;font-size:18px;font-weight:900}}
-
 .tr-pipe-wrap{{position:relative;margin:auto 0;padding:8px 0}}
 .tr-pipe-bar{{position:absolute;top:29px;right:8%;left:8%;height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}}
 .tr-pipe-fill{{height:100%;border-radius:99px}}
@@ -703,26 +709,23 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .tr-st-dot{{position:relative;width:44px;height:44px;border-radius:999px;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900}}
 .tr-pulse-ring{{position:absolute;inset:-8px;border-radius:999px;border:2px solid;opacity:.65}}
 .tr-st-fa{{font-size:17px;font-weight:900;margin-top:8px}}.tr-st-en{{font-size:11.5px;font-weight:700;margin-top:2px}}
-
 .tr-pkg-grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:auto 0}}
-.tr-k-l{{font-size:{13 if dense else 14.5}px;font-weight:700;color:#94A3B8}}.tr-k-v{{font-size:{22 if dense else 26}px;font-weight:900;color:#FFFFFF;margin-top:3px;line-height:1.15}}.tr-k-s{{font-size:{12 if dense else 13.5}px;font-weight:700;color:#CBD5E1;margin-top:3px}}
-.tr-pay-wrap{{margin-top:6px;flex-shrink:0}}.tr-pay-lbl{{font-size:13.5px;font-weight:700;color:#CBD5E1;margin-bottom:4px}}
+.tr-k-l{{font-size:{13 if dense else 14.5}px;font-weight:700;color:var(--xg-text-muted)}}.tr-k-v{{font-size:{22 if dense else 26}px;font-weight:900;color:#FFFFFF;margin-top:3px;line-height:1.15}}.tr-k-s{{font-size:{12 if dense else 13.5}px;font-weight:700;color:var(--xg-text-secondary);margin-top:3px}}
+.tr-pay-wrap{{margin-top:6px;flex-shrink:0}}.tr-pay-lbl{{font-size:13.5px;font-weight:700;color:var(--xg-text-secondary);margin-bottom:4px}}
 .tr-pay-bar{{width:100%;height:14px;border-radius:999px;overflow:hidden;display:flex;background:#091124;border:1px solid rgba(255,255,255,.18);flex-shrink:0}}
 .mf .tr-pkg-grid{{grid-template-columns:1fr 1fr;gap:7px}}.mf .tr-pkg-grid .xb:last-child{{grid-column:1/-1}}
 .mf .tr-k-v{{font-size:19px}}.mf .mt{{font-size:18.5px}}.mf .tr-v-title{{font-size:18.5px}}.mf .tr-v-body{{font-size:16px;line-height:1.5}}
-
 .tr-cred-row{{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right}}
-.tr-tier-pill{{padding:2px 8px;border-radius:6px;background:rgba(16,185,129,.20);border:1px solid rgba(52,211,153,.50);color:#34D399;font-size:12.5px;font-weight:800;flex-shrink:0}}
+.tr-tier-pill{{padding:2px 8px;border-radius:6px;background:rgba(16,185,129,.20);border:1px solid rgba(52,211,153,.50);color:var(--xg-pos);font-size:12.5px;font-weight:800;flex-shrink:0}}
 .tr-cred-name{{font-size:18.5px;font-weight:900;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.tr-cred-sub{{font-size:13.5px;font-weight:700;color:#94A3B8;margin-top:2px}}
+.tr-cred-sub{{font-size:13.5px;font-weight:700;color:var(--xg-text-muted);margin-top:2px}}
 .tr-cred-r{{text-align:left;flex-shrink:0}}.tr-cred-pct{{font-size:20px;font-weight:900;color:#FFFFFF}}
 .tr-mini-bar{{width:76px;height:7px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}}.tr-mini-bar div{{height:100%;border-radius:99px}}
-
 .el{{display:flex;flex-direction:column;gap:9px;margin:auto 0}}
 .er{{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.45fr) auto;align-items:center;gap:14px;padding:11px 15px;border-radius:16px;background:#161b2ed6;border:1px solid #ffffff17}}
-.et{{font-size:19px;font-weight:900;color:#F8FAFC}}.em{{font-size:13.5px;font-weight:600;color:#94A3B8;margin-top:3px}}
+.et{{font-size:19px;font-weight:900;color:var(--xg-text)}}.em{{font-size:13.5px;font-weight:600;color:var(--xg-text-muted);margin-top:3px}}
 .ebc{{display:flex;flex-direction:column;gap:7px}}.ebr{{display:flex;align-items:center;gap:8px}}
-.ebl{{width:108px;font-size:13px;font-weight:700;color:#CBD5E1;text-align:right;flex-shrink:0}}
+.ebl{{width:108px;font-size:13px;font-weight:700;color:var(--xg-text-secondary);text-align:right;flex-shrink:0}}
 .ebt{{flex:1;height:19px;border-radius:99px;background:#262B3D;overflow:hidden;direction:ltr;display:flex;align-items:center}}
 .efm{{height:100%;background:linear-gradient(90deg,#2EB7EB,#40C8F5);border-radius:99px;display:flex;align-items:center;justify-content:flex-end;padding-right:7px}}
 .efk{{height:100%;background:#696F7D;border-radius:99px;display:flex;align-items:center;justify-content:flex-end;padding-right:7px}}
@@ -730,94 +733,39 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .epw{{min-width:130px;text-align:center}}.epb{{padding:6px 11px;border-radius:11px;font-size:18.5px;font-weight:900;border:1.5px solid var(--ebd);background:var(--eb);color:var(--ec)}}
 .eps{{display:block;font-size:13px;font-weight:800;margin-top:3px;color:var(--ec)}}
 .eh{{--eb:#10b9812b;--ebd:#34d3997a;--ec:#34D399}}.ed{{--eb:#38bdf829;--ebd:#38bdf875;--ec:#38BDF8}}.ew{{--eb:#f59e0b29;--ebd:#fbbf2475;--ec:#FBBF24}}.erisk{{--eb:#e62e452b;--ebd:#f43f5e7a;--ec:#FB7185}}
-
 .rs,.psv{{width:100%;height:auto;max-height:{220 if (dense or is_wide) else 260}px}}
 .tr-s-lbl{{font-size:18px;font-weight:800;color:#F1F5F9}}.tr-s-val{{font-size:20px;font-weight:900;color:#FFFFFF}}
-.tr-s-pct{{padding:2px 9px;border-radius:8px;background:rgba(16,185,129,.20);color:#34D399;font-size:13.5px;font-weight:800}}
-.tr-r-tag{{font-size:13.5px;font-weight:700;color:#94A3B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.tr-s-pct{{padding:2px 9px;border-radius:8px;background:rgba(16,185,129,.20);color:var(--xg-pos);font-size:13.5px;font-weight:800}}
+.tr-r-tag{{font-size:13.5px;font-weight:700;color:var(--xg-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .tr-bar-bg{{width:100%;height:12px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden}}.tr-bar-bg div{{height:100%;border-radius:99px}}
 .tr-dot-sm{{width:10px;height:10px;border-radius:999px;flex-shrink:0}}
 .tr-v-wm{{position:absolute;left:18px;bottom:14px;width:155px;height:auto;opacity:.09;pointer-events:none}}
 .tr-v-title{{font-size:{21 if dense else 24}px;font-weight:900;color:#FCD34D;line-height:1.3;margin-bottom:6px}}
 .tr-v-body{{font-size:{18 if dense else 20}px;font-weight:600;color:#F1F5F9;line-height:1.58}}
-.tr-v-foot{{padding-top:8px;border-top:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#F1F5F9}}
-
-.tr-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}
-.tr-footer-line{{border-top:1px solid rgba(255,255,255,.14);margin-bottom:8px}}
-.tr-foot-tag{{font-size:17px;font-weight:800;letter-spacing:.10em;color:#F1F5F9}}
-.tr-foot-handle{{font-size:20px;font-weight:800;color:#FFFFFF}}.tr-foot-src{{font-size:17px;font-weight:600;color:#CBD5E1}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style>
-</head>
-<body>
-<div class="tr-canvas" dir="rtl">
-  <div class="tr-ambient"></div>
-  <svg class="tr-frame-svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".052"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="26%" r="44%">
-        <stop offset="0" stop-color="#E62E45" stop-opacity=".22"/><stop offset=".55" stop-color="#E62E45" stop-opacity=".05"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="swg" x1="{cx_bg}" y1="{cy_bg}" x2="{cx_bg + 240}" y2="{cy_bg - 210}" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="#E62E45" stop-opacity=".20"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/>
-      </linearGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>
-    <g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.4">
-      <line x1="{cx_bg}" y1="12" x2="{cx_bg}" y2="{h - 12}" stroke-dasharray="8 8"/>
-      <line x1="12" y1="{cy_bg}" x2="{w - 12}" y2="{cy_bg}" stroke-dasharray="6 10" stroke-opacity=".06"/>
-    </g>
-    <circle cx="{cx_bg}" cy="{cy_bg}" r="260" fill="url(#rf)"/>
-    <circle cx="{cx_bg}" cy="{cy_bg}" r="155" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.3"/>
-    <circle cx="{cx_bg}" cy="{cy_bg}" r="235" stroke="#E62E45" stroke-opacity=".22" stroke-width="1.3" stroke-dasharray="4 7"/>
-    <circle cx="{cx_bg}" cy="{cy_bg}" r="320" stroke="#F8FAFC" stroke-opacity=".075" stroke-width="1.2"/>
-    <circle cx="{cx_bg}" cy="{cy_bg}" r="415" stroke="#F8FAFC" stroke-opacity=".045" stroke-width="1.2" stroke-dasharray="2 8"/>
-    <path d="M{cx_bg} {cy_bg}L{cx_bg} {cy_bg - 235}A235 235 0 0 1 {cx_bg + 204} {cy_bg - 118}Z" fill="url(#swg)"/>
-    <path d="{crh_d}" stroke="{st["color"]}" stroke-opacity=".65" stroke-width="2.2"/>
-  </svg>
-  <div class="tr-scanlines"></div>
-  <header class="tr-header">
-    <div class="fcol tr-minw-0">
-      <div class="fi tr-gap-10">
-        <div class="tr-hdr-main">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="3" fill="#E62E45"/></svg>
-          <span>رادار نقل‌وانتقالات</span>
-        </div>
-        <span class="tr-hdr-st" style="background:{st["bg"]};border-color:{st["bd"]};color:{st["tx"]}">{esc(st["fa"])}</span>
-      </div>
-      <div class="tr-hdr-sub">
-        <span>{esc(fa(item.get("window", "پنجره نقل‌وانتقالات")))}</span>
-        <span>|</span>
-        <span>{esc(fa(item.get("updated", "رصد زنده")))}</span>
-        <span class="tr-tier-top">{esc(fa(item.get("tierBadge", "TIER 1")))}</span>
-      </div>
-    </div>
-    {_brand_logo_html()}
-  </header>
-  <main class="{'tr-stage-w' if is_wide else 'tr-stage-v'}">
-    {f'<section class="tr-w-hero">{hero_html}</section><section class="tr-w-mods">{mods_html}</section>' if is_wide else f'<section>{hero_html}</section><section class="tr-mods-v">{mods_html}</section>'}
-  </main>
-  <footer class="tr-footer">
-    <div class="tr-footer-line"></div>
-    <div class="fbw tr-gap-12">
-      <div class="fi tr-gap-8 tr-minw-0">
-        <span class="tr-dot-sm" style="background:{st["color"]}"></span>
-        <span dir="ltr" class="fm tr-foot-tag">{esc(str(item.get("windowEn", "TRANSFER RADAR")).upper())} // {esc(st["en"])} // {esc(str(item.get("dealCode", "TR-001")))}</span>
-      </div>
-      <div class="fi tr-gap-10 fm" dir="ltr">
-        <span class="tr-foot-handle">@XGPedia</span>
-        <span style="color:#64748B">|</span>
-        <span class="tr-foot-src">{esc(str(item.get("source", "XGPedia Desk")))}</span>
-      </div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
-
+.tr-v-foot{{padding-top:8px;border-top:1px solid var(--xg-border);display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#F1F5F9}}
+"""
+    return render_shell_document(
+        title=f"XGPedia • {fa(pl.get('name', 'Transfer Radar'))}",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient,
+        show_pitch=False,
+        is_sample=is_sample_preset(item),
+        card_id="transfer_radar",
+        bg_overlay_html=(
+            f'<svg class="bg-layer" width="{w}" height="{h}" viewBox="0 0 {w} {h}" fill="none">'
+            f'<defs><linearGradient id="swg" x1="{cx_bg}" y1="{cy_bg}" x2="{cx_bg + 240}" y2="{cy_bg - 210}" gradientUnits="userSpaceOnUse">'
+            '<stop offset="0" stop-color="#E62E45" stop-opacity=".20"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/>'
+            '</linearGradient></defs>'
+            f'<circle cx="{cx_bg}" cy="{cy_bg}" r="155" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.3"/>'
+            f'<circle cx="{cx_bg}" cy="{cy_bg}" r="235" stroke="#E62E45" stroke-opacity=".22" stroke-width="1.3" stroke-dasharray="4 7"/>'
+            f'<path d="M{cx_bg} {cy_bg}L{cx_bg} {cy_bg - 235}A235 235 0 0 1 {cx_bg + 204} {cy_bg - 118}Z" fill="url(#swg)"/>'
+            '</svg>'
+        ),
+    )
 
 def build_transfer_caption(item: dict[str, Any]) -> str:
     """تولید کپشن فارسی کامل و غیرتکراری برای کارت رادار نقل‌وانتقالات."""

@@ -17,7 +17,6 @@ from typing import Any
 from src.xgpedia.config import ROOT
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 NEWS_DEFAULT_LAYOUT = "cinematic"
 
@@ -577,13 +576,29 @@ def render_news_html(
     footer_tag = esc(str(item.get("footerTag") or "XGPEDIA | BREAKING DESK").upper())
     source_txt = esc(str(item.get("source") or "XGPedia Desk"))
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<title>{esc(item.get("title", "XGPedia Breaking News"))}</title>
-<style>
-{build_embedded_font_css()}
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
+    sides = shell_stage_sides_px(fmt)
+    comp_pill = f'<div class="nw-comp-pill">{esc(fa(item.get("comp", "")))}</div>' if item.get("comp") else ""
+    time_pill = f'<div class="nw-time-pill">{esc(fa(item.get("time", "")))}</div>' if item.get("time") else ""
+    header_html = build_unified_header(
+        league_title=str(pal["badge"]),
+        round_text=fa(str(item.get("comp") or "")),
+        extra_line1_html=time_pill,
+        league_icon="whistle",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=footer_tag,
+        source=str(item.get("source") or "XGPedia News"),
+    )
+    stage_html = f'<main class="nw-stage">{body_html}</main>{ticker_html}'
+    extra_css = f"""
 :root{{
   --ac:{pal["color"]};
   --ac-hi:{pal["hi"]};
@@ -629,8 +644,8 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .nw-brand-txt{{font-size:32px;font-weight:800;line-height:1}}
 
 /* Stage, Ticker & Footer */
-.nw-stage{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow:hidden}}
-.nw-ticker{{position:relative;z-index:20;padding:8px 40px;flex-shrink:0;overflow:hidden;
+.nw-stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow:hidden}}
+.nw-ticker{{position:relative;z-index:20;padding:8px {sides}px;flex-shrink:0;overflow:hidden;
   background:linear-gradient(90deg,var(--ac-soft),rgba(13,23,48,.92) 30%,rgba(13,23,48,.92) 70%,var(--ac-soft));
   border-top:1px solid var(--ac-bd);border-bottom:1px solid var(--ac-bd)}}
 .nw-ticker-txt{{font-size:15.5px;font-weight:800;letter-spacing:.14em;white-space:nowrap}}
@@ -742,56 +757,20 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .nw-tx-line{{height:3px;flex:1;border-radius:99px}}
 .nw-tx-contract{{font-size:15px;font-weight:800;color:#E2E8F0;white-space:nowrap}}
 
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style>
-</head>
-<body>
-<div class="nw-canvas" dir="rtl">
-  <div class="nw-ambient"></div>
-  <svg class="nw-frame-svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".052"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="32%" r="48%">
-        <stop offset="0" stop-color="{pal["color"]}" stop-opacity=".22"/>
-        <stop offset=".55" stop-color="{pal["color"]}" stop-opacity=".05"/>
-        <stop offset="1" stop-color="{pal["color"]}" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>
-    {pitch_lines}
-    <path d="{crh_d}" stroke="{pal["color"]}" stroke-opacity=".62" stroke-width="2.2"/>
-  </svg>
-  <div class="nw-scanlines"></div>
-  <header class="nw-header">
-    <div class="nw-hdr-pills">
-      <div class="nw-mode-pill"><span class="nw-pulse-dot"></span><span>{esc(pal["badge"])}</span></div>
-      <div class="nw-comp-pill">{esc(fa(item.get("comp", "")))}</div>
-      <div class="nw-time-pill">{esc(fa(item.get("time", "")))}</div>
-    </div>
-    {_brand_logo_html()}
-  </header>
-  <main class="nw-stage">{body_html}</main>
-  {ticker_html}
-  <footer class="nw-footer">
-    <div class="nw-footer-line"></div>
-    <div class="fbw nw-gap-14">
-      <div class="fi nw-gap-10 nw-minw-0">
-        <span class="nw-foot-dot"></span>
-        <span dir="ltr" class="fm nw-foot-tag">{footer_tag}</span>
-      </div>
-      <div class="fi nw-gap-10 fm nw-shrink-0" dir="ltr">
-        <span class="nw-foot-handle">@XGPedia</span>
-        <span class="nw-sep">|</span>
-        <span class="nw-foot-src">{source_txt}</span>
-      </div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
-
+"""
+    return render_shell_document(
+        title=f"XGPedia • {fa(item.get('title', 'Breaking News'))}",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=stage_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=amb,
+        show_pitch=False,
+        accent=pal["color"],
+        is_sample=is_sample_preset(item),
+        card_id="news",
+    )
 
 def build_news_caption(item: dict[str, Any], *, mode: str | None = None) -> str:
     """تولید کپشن مفصل و غیرتکراری فارسی برای پست خبر (در telegram_publish تیتر تکراری به‌صورت خودکار حذف می‌شود)."""

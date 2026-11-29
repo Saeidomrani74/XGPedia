@@ -1,6 +1,6 @@
 # برنامهٔ مدون یکپارچه‌سازی دیزاین‌سیستم ۲۵ کارت + ۲۵ فایل HTML طراحی مرجع (Design Masters)
 
-- **نسخهٔ پایه:** `v0.83.3` (۵۶۲ تست سبز + ۷/۷ Visual QA سبز + صفر خطای `F401`)
+- **نسخهٔ پایه:** `v0.83.3` ← **وضعیت فعلی: ✅ ۱۰۰٪ تکمیل‌شده در `v0.85.0`** (`588 passed` · `7/7 Visual QA` · `25/25 Design Masters` · `D-14`/`R37`/`R45`/`D-07` تکمیل‌شده)
 - **هدف اصلی:** داشتن یک رسانهٔ ۱۰۰٪ یکدست با **یک منبع یگانهٔ حقیقت (Single Source of Truth)** برای ظاهر همهٔ ۲۵ کارت، و تولید خودکار ۲۵ فایل HTML طراحی مرجع کاملاً منطبق با خروجی واقعی ربات.
 
 ## ۱. معماری پیشنهادی (Single Source of Truth)
@@ -38,12 +38,12 @@
 12. **گیت خودکار دیزاین‌سیستم در `visual_qa.py`:** تست خودکار برای اطمینان از اینکه هیچ کارتی در آینده بیرون از `unified_shell.py` و توکن‌های `--xg-*` ساخته نشود.
 
 ## ۴. ترتیب اجرا و برنامهٔ مدون مرحله‌به‌مرحله (۷ مرحله)
-| مرحله | دامنهٔ کار | خروجی قابل تحویل در پایان مرحله |
+| مرحله | دامنهٔ کار | خروجی و وضعیت تحویل |
 | :--- | :--- | :--- |
-| **فاز ۰ (زیرساخت)** | ساخت `design_tokens.py`، `unified_shell.py`، ابزار `tools/export_design_masters.py` و انطباق ۲ کارت مرجع (`pre_match`، `post_match`) | پوستهٔ واحد آماده + ۲ فایل HTML Master مرجع + تست دیزاین‌سیستم |
-| **موج ۱ (۴ کارت)** | `standings`، `form_power`، `top_scorers`، `matchday_results` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
-| **موج ۲ (۴ کارت)** | `live_ticker`، `shotmap_xg`، `lineup_injuries`، `matchweek_wrapup` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
-| **موج ۳ (۴ کارت)** | `player_card`، `player_fc27`، `h2h_players`، `h2h_teams` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
-| **موج ۴ (۴ کارت)** | `players_rating`، `value_radar`، `transfer_radar`، `injury_lab` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
-| **موج ۵ (۴ کارت)** | `news`، `quote`، `debate`، `number_of_day` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
-| **موج ۶ (۳ کارت + نهایی)** | `on_this_day`، `birthday`، `this_or_that` + گیت `visual-qa` روی کل ۲۵ کارت + پاک‌سازی CSSهای قدیمی و بهینه‌سازی `D-07` | کل ۲۵ کارت ۱۰۰٪ یکدست + پوشهٔ کامل ۲۵ HTML Master |
+| **فاز ۰ (زیرساخت)** (✅ `v0.84.0–v0.84.1`) | ساخت `design_tokens.py`، `unified_shell.py`، ابزار `tools/export_design_masters.py` و انطباق ۲ کارت مرجع (`pre_match`، `post_match`) | پوستهٔ واحد آماده + ۲ فایل HTML Master مرجع + تست دیزاین‌سیستم |
+| **موج ۱ (۴ کارت)** (✅ `v0.84.2`) | `standings`، `form_power`، `top_scorers`، `matchday_results` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
+| **موج ۲ (۴ کارت)** (✅ `v0.84.3`) | `live_ticker`، `shotmap_xg`، `lineup_injuries`، `matchweek_wrapup` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
+| **موج ۳ (۴ کارت)** (✅ `v0.84.4`) | `player_card`، `player_fc27`، `h2h_players`، `h2h_teams` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
+| **موج ۴ (۴ کارت)** (✅ `v0.84.5`) | `players_rating`، `value_radar`، `transfer_radar`، `injury_lab` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
+| **موج ۵ (۴ کارت)** (✅ `v0.84.6`) | `news`، `quote`، `debate`، `number_of_day` | ۴ رندرر بازنویسی‌شده + ۴ HTML Master + تست سبز |
+| **موج ۶ (۳ کارت + نهایی)** (✅ `v0.84.7–v0.85.0`) | `on_this_day`، `birthday`، `this_or_that` + گیت `visual-qa` روی کل ۲۵ کارت + پاک‌سازی CSSهای قدیمی و بهینه‌سازی `D-07` | کل ۲۵ کارت ۱۰۰٪ یکدست + پوشهٔ کامل ۲۵ HTML Master |

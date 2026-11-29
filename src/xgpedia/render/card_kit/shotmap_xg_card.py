@@ -21,8 +21,6 @@ from typing import Any
 
 from src.xgpedia.providers.pl_badges_free import resolve_distinct_team_colors
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, f2, fa
-from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 SHOTMAP_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -393,11 +391,14 @@ def render_shotmap_xg_html(
     theme: str = "classic",
     modules: list[dict[str, Any]] | None = None,
 ) -> str:
-    """رندر ۱۰۰٪ آفلاین کارت اسلایدی و ماژولار «نقشهٔ شوت و مومنتوم امید گل»."""
-    w, h_px = SHOTMAP_FORMATS.get(fmt, (1080, 1350))
-    is_story = fmt == "9:16"
-    is_wide = fmt == "16:9"
-    pad_top, pad_bot = (139, 171) if is_story else ((22, 16) if is_wide else (24, 20))
+    """رندر ۱۰۰٪ آفلاین کارت اسلایدی و ماژولار «نقشهٔ شوت و مومنتوم امید گل» روی پوستهٔ واحد."""
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
 
     if modules is None:
         modules, _ = get_shotmap_xg_modules(item, slide)
@@ -421,18 +422,11 @@ def render_shotmap_xg_html(
 
     h, a = item.get("home") or {}, item.get("away") or {}
     hc, ac = _team_colors(item)
-    acc = "#FBBF24" if theme == "gold" else ("#10B981" if theme == "pitch" else "#E62E45")
-    bg_hex = "#071122" if theme == "pitch" else "#0D1730"
-    logo_uri = _brand_logo_data_uri()
-    logo_html = (
-        f'<img src="{logo_uri}" alt="XGPedia" style="height:44px;width:auto;display:block;flex-shrink:0"/>'
-        if logo_uri
-        else '<span class="fd" style="font-size:28px;font-weight:900"><span style="color:#E62E45">XG</span><span>Pedia</span></span>'
-    )
+    acc = "#F5C451" if theme == "gold" else ("#34D399" if theme == "pitch" else "#E62E45")
     sl_lbl = next((sub for sid, _, sub, _ in SHOTMAP_SLIDES if sid == slide), "نقشهٔ شوت و xG")
-    comp_txt = esc(item.get("competition") or "فوتبال اروپا")
-    rnd_txt = fa(esc(item.get("round") or ""))
-    src_txt = esc(item.get("source") or "Understat / XGPedia")
+    comp_raw = str(item.get("competition") or "فوتبال اروپا")
+    rnd_txt = fa(str(item.get("round") or ""))
+    src_txt = str(item.get("source") or "Understat / XGPedia")
 
     hxg_s = f"{fa(f2(float(h['xg'])))} xG" if h.get("xg") is not None else ""
     axg_s = f"{fa(f2(float(a['xg'])))} xG" if a.get("xg") is not None else ""
@@ -444,7 +438,7 @@ def render_shotmap_xg_html(
             f'<div class="fi gap12 min0">{_crest_html(h, 58)}'
             f'<div class="min0"><div class="sh-name trunc">{esc(h.get("name", ""))}</div>'
             f'<div class="sh-xg fm" style="color:{hc}">{hxg_s}</div></div></div>'
-            f'<div class="sh-mid"><span class="sh-sc">{fa(h.get("score", 0))}</span><span class="sh-dash">—</span><span class="sh-sc">{fa(a.get("score", 0))}</span></div>'
+            f'<div class="sh-mid" dir="ltr"><span class="sh-sc">{fa(h.get("score", 0))}</span><span class="sh-dash">—</span><span class="sh-sc">{fa(a.get("score", 0))}</span></div>'
             f'<div class="fi gap12 min0" style="justify-content:flex-end;text-align:left">'
             f'<div class="min0"><div class="sh-name trunc">{esc(a.get("name", ""))}</div>'
             f'<div class="sh-xg fm" style="color:{ac}">{axg_s}</div></div>'
@@ -452,36 +446,33 @@ def render_shotmap_xg_html(
         )
     )
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h_px}px;overflow:hidden;background:{bg_hex};color:#F8FAFC;font-family:'Vazirmatn',sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}} .fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
+    sides = shell_stage_sides_px(fmt)
+    header_html = build_unified_header(
+        league_title=comp_raw,
+        round_text=sl_lbl,
+        line2_html="" if header_mode == "compact" else (f"<span>{esc(rnd_txt)}</span>" if rnd_txt else ""),
+        league_icon="radar",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"{comp_raw} • {sl_lbl} • SHOTMAP XG",
+        source=src_txt,
+    )
+    body_html = f'<main class="stage">{score_bar}{"".join(blocks)}</main>'
+    extra_css = f"""
 .fi{{display:flex;align-items:center}} .fc{{display:flex;align-items:center;justify-content:center}} .fbw{{display:flex;align-items:center;justify-content:space-between}} .fcol{{display:flex;flex-direction:column}}
 .flex1{{flex:1}} .min0{{min-width:0;min-height:0}} .justify-center{{justify-content:center}}
 .gap6{{gap:6px}} .gap8{{gap:8px}} .gap10{{gap:10px}} .gap12{{gap:12px}} .gap14{{gap:14px}}
 .trunc{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-#ea{{position:relative;width:{w}px;height:{h_px}px;background:{bg_hex};display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top}px 0 {pad_bot}px 0;overflow:hidden}}
-.bg-svg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.hdr{{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 36px 8px;flex-shrink:0}}
-.hdr-pill{{display:inline-flex;align-items:center;gap:10px;padding:6px 18px;border-radius:999px;background:#152347eb;border:1.5px solid #ffffff30;font-size:21px;font-weight:900;color:#F8FAFC}}
-.hdr-tag{{padding:5px 15px;border-radius:999px;background:{acc}2b;border:1.5px solid {acc}88;color:#fff;font-size:17px;font-weight:800}}
-.hdr-sub{{font-size:17px;font-weight:700;color:#CBD5E1;margin-top:4px}}
-.stage{{position:relative;z-index:5;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;min-height:0}}
-.score-hero{{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:12px 20px;border-radius:20px;background:linear-gradient(155deg,#132449f2,#070e20f8);border:1.5px solid rgba(255,255,255,.16);flex-shrink:0}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;min-height:0}}
+.score-hero{{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:12px 20px;border-radius:var(--xg-card-radius);background:linear-gradient(155deg,#132449f2,#070e20f8);border:1px solid var(--xg-border);flex-shrink:0}}
 .sh-name{{font-size:27px;font-weight:900;color:#fff;line-height:1.15}}
 .sh-xg{{font-size:18px;font-weight:900;margin-top:2px}}
 .sh-mid{{display:flex;align-items:center;gap:12px;padding:6px 20px;border-radius:16px;background:rgba(230,46,69,.18);border:1.5px solid rgba(230,46,69,.55)}}
 .sh-sc{{font-size:44px;font-weight:900;color:#fff;line-height:1}}
-.sh-dash{{font-size:22px;font-weight:900;color:#E62E45}}
-.xm,.xe{{position:relative;border-radius:22px;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 14px 36px -10px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.10)}}
-.xm{{background:linear-gradient(165deg,#101d3be3,#091023f5);border:1.5px solid rgba(248,250,252,.15)}}
-.xe{{background:linear-gradient(155deg,#122040ef,#081022f8);border:1.5px solid rgba(127,166,232,.28)}}
-.mh{{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.14);flex-shrink:0}}
-.mh-bar{{width:7px;height:22px;border-radius:99px}}
-.mt{{font-size:23px;font-weight:900;color:#fff}}
-.mh-tag{{font-size:15.5px;font-weight:800;color:#CBD5E1}}
+.sh-dash{{font-size:22px;font-weight:900;color:var(--xg-brand)}}
+.xm,.xe{{justify-content:space-between;padding:14px 18px}}
+.mt{{font-size:21px;font-weight:900;color:#fff}}
+.mh-tag{{font-size:15px;font-weight:800;color:var(--xg-text-secondary)}}
 .sm-leg{{display:flex;align-items:center;gap:12px;font-size:14.5px;font-weight:800;color:#E2E8F0;flex-wrap:wrap}}
 .sm-leg span{{display:inline-flex;align-items:center;gap:5px}}
 .sm-leg i{{width:12px;height:12px;border-radius:999px;display:inline-block}}
@@ -491,46 +482,22 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:{bg_hex};color:#F8F
 .ct.hs{{justify-content:flex-end;border-radius:0 99px 99px 0}} .ct.as{{justify-content:flex-start;border-radius:99px 0 0 99px}}
 .ch{{height:100%;border-radius:0 99px 99px 0}} .ca{{height:100%;border-radius:99px 0 0 99px}}
 .bc-row{{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(7,14,32,.88);border:1px solid rgba(255,255,255,.11)}}
-.bc-min{{width:44px;text-align:center;font-size:17px;font-weight:900;color:#CBD5E1;flex-shrink:0}}
+.bc-min{{width:44px;text-align:center;font-size:17px;font-weight:900;color:var(--xg-text-secondary);flex-shrink:0}}
 .bc-pl{{font-size:19px;font-weight:900;color:#fff}}
 .bc-res{{padding:3px 10px;border-radius:9px;border:1px solid;font-size:14.5px;font-weight:900;flex-shrink:0}}
 .bc-xg{{font-size:19px;font-weight:900;flex-shrink:0}}
 .verd-box{{border-right:5px solid {acc};gap:6px;flex-shrink:0}}
-.verd-txt{{font-size:19.5px;font-weight:700;color:#F8FAFC;line-height:1.55}}
-.ftr{{position:relative;z-index:5;padding:10px 44px 10px;border-top:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0;flex-wrap:nowrap!important;white-space:nowrap!important;overflow:hidden!important}}
-.ftr-l{{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap!important;text-overflow:ellipsis!important}}
-.ftr-dot{{width:10px;height:10px;border-radius:999px;background:{acc};flex-shrink:0}}
-.ftr-tk{{font-size:17px;font-weight:800;color:#F1F5F9;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}}
-.ftr-r{{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap!important;font-size:17px;color:#CBD5E1}}
-.ftr-r b{{color:#fff;font-size:19px}}
-</style></head><body>
-<div id="ea">
-  <svg class="bg-svg" viewBox="0 0 {w} {h_px}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="smGrid" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".05"/></pattern>
-      <radialGradient id="smGlow" cx="50%" cy="24%" r="55%"><stop offset="0" stop-color="{acc}" stop-opacity=".22"/><stop offset="1" stop-color="{acc}" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#smGrid)"/>
-    <rect width="100%" height="100%" fill="url(#smGlow)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h_px - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>
-    <path d="M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h_px - 44}V{h_px - 24}H44M{w - 24} {h_px - 44}V{h_px - 24}H{w - 44}" stroke="#E62E45" stroke-width="2.4" stroke-linecap="square"/>
-  </svg>
-  <header class="hdr">
-    <div class="min0">
-      <div class="fi gap10" style="flex-wrap:wrap">
-        <span class="hdr-pill">🎯 {comp_txt}</span>
-        <span class="hdr-tag">{esc(sl_lbl)}</span>
-      </div>
-      {"" if header_mode == "compact" else f'<div class="hdr-sub">{rnd_txt}</div>'}
-    </div>
-    {logo_html}
-  </header>
-  <main class="stage">
-    {score_bar}
-    {"".join(blocks)}
-  </main>
-  <footer class="ftr">
-    <div class="ftr-l"><span class="ftr-dot"></span><span class="ftr-tk">{comp_txt} • {esc(sl_lbl)} • XGPedia</span></div>
-    <div class="ftr-r fm" dir="ltr"><b>@XGPedia</b><span>|</span><span>{src_txt}</span></div>
-  </footer>
-</div></body></html>"""
+.verd-txt{{font-size:19.5px;font-weight:700;color:var(--xg-text);line-height:1.55}}
+"""
+    return render_shell_document(
+        title="XGPedia • ShotMap & xG",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        show_pitch=True,
+        accent=acc,
+        is_sample=is_sample_preset(item),
+        card_id="shotmap_xg",
+    )

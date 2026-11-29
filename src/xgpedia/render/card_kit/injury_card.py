@@ -18,7 +18,6 @@ from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, esc, fa, luminance
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 INJURY_DEFAULT_SLIDE = "slide1"
 INJURY_DEFAULT_HEADER = "full"
@@ -425,59 +424,82 @@ def render_injury_html(
     pad_top = "139px" if is_story else ("22px" if is_wide else "24px")
     pad_bot = "171px" if is_story else ("16px" if is_wide else "20px")
     crh_d = f"M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
-    font_css = build_embedded_font_css()
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<style>
-{font_css}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',system-ui,sans-serif;background:#0D1730;color:#F8FAFC;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}.fd{{font-family:'Space Grotesk',sans-serif}}
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
+    )
+
+    sides = shell_stage_sides_px(fmt)
+    ambient = (
+        f"radial-gradient(circle at 82% 24%,{pl.get('color', '#E62E45')}38,transparent 48%),"
+        f"radial-gradient(circle at 18% 26%,{sev['color']}30,transparent 48%)"
+    )
+    bul_pill = f'<span class="in-bul-pill">{esc(item.get("bulletin", "بولتن پزشکی"))}</span>'
+    line2_html = (
+        f'<span>{esc(fa(item.get("date", "")))}</span>'
+        '<span class="hd-sep">•</span>'
+        f'<span style="color:#fff">{esc(fa(item.get("updated", "")))}</span>'
+        f'<span class="fm in-code-pill">{esc(item.get("codeId", "MED-XG"))}</span>'
+    )
+    header_html = build_unified_header(
+        league_title=str(item.get("competition") or "گزارش پزشکی"),
+        round_text="",
+        extra_line1_html=bul_pill,
+        line2_html=line2_html,
+        league_icon="injury",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"{str(item.get('leagueEn') or 'FOOTBALL').upper()} {item.get('season', '26/27')} • INJURY LAB",
+        source=str(item.get("source") or "XGPedia Lab"),
+    )
+    stage_inner = (
+        f'<section class="fcol" style="justify-content:center">{hero_html}</section><section class="in-mods-grid">{mods_html}</section>'
+        if is_wide
+        else f'{hero_html}<section class="in-mods-grid">{mods_html}</section>'
+    )
+    body_html = f'<main class="{"in-stage-w" if is_wide else "in-stage-v"}">{stage_inner}</main>'
+    ecg_overlay = (
+        f'<svg class="bg-layer" width="{w}" height="{h}" viewBox="0 0 {w} {h}" fill="none">'
+        f'<path d="M12 290 H310 L335 290 L352 246 L372 334 L392 272 L408 290 H670 L692 290 L708 258 L724 318 L740 282 L755 290 H{w - 12}" '
+        'stroke="#E62E45" stroke-opacity=".16" stroke-width="2" stroke-linejoin="round"/></svg>'
+    )
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
 .in-g3{{gap:3px}}.in-g6{{gap:6px}}.in-g8{{gap:8px}}.in-g10{{gap:10px}}.in-g12{{gap:12px}}.in-g14{{gap:14px}}.in-minw-0{{min-width:0;flex:1}}
-.in-canvas{{position:relative;width:{w}px;height:{h}px;background:#0D1730;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top} 0 {pad_bot}}}
-.in-ambient{{position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(circle at 82% 24%,{pl.get("color", "#E62E45")}38,transparent 48%),radial-gradient(circle at 18% 26%,{sev["color"]}30,transparent 48%)}}
-.in-bg-svg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.in-scan{{position:absolute;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.016) 0 1px,transparent 1px 4px)}}
-.in-header{{position:relative;z-index:10;padding:12px 36px 8px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}}
-.in-comp-pill{{padding:6px 16px;border-radius:999px;font-size:21px;font-weight:900;display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.18);background:rgba(21,35,71,.9);color:#F8FAFC}}
-.in-bul-pill{{padding:6px 16px;border-radius:999px;font-size:20px;font-weight:800;border:1px solid {sev["bd"]};background:{sev["bg"]};color:{sev["tx"]}}}
-.in-meta-row{{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#CBD5E1;margin-top:6px}}
-.in-code-pill{{padding:2px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#E2E8F0;font-size:16px;font-weight:800}}
-.in-brand-img{{height:48px;width:auto;display:block}}.in-brand-txt{{font-size:34px;font-weight:800;line-height:1}}
-.in-stage-v{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;gap:14px;overflow:hidden;min-height:0}}
-.in-stage-w{{position:relative;z-index:10;flex:1;padding:8px 40px;display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:stretch;overflow:hidden;min-height:0}}
+.in-bul-pill{{padding:4px 15px;border-radius:999px;font-size:18px;font-weight:800;border:1px solid {sev["bd"]};background:{sev["bg"]};color:{sev["tx"]};flex-shrink:0}}
+.in-code-pill{{padding:2px 11px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#E2E8F0;font-size:14px;font-weight:800;flex-shrink:0}}
+.in-stage-v{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;gap:14px;overflow:hidden;min-height:0}}
+.in-stage-w{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:stretch;overflow:hidden;min-height:0}}
 .in-mods-grid{{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0;overflow:hidden;align-content:start}}
 .in-span-full{{grid-column:1 / -1;min-width:0}}.in-span-half{{grid-column:span 1;min-width:0}}
-.in-hero-full{{position:relative;border-radius:28px;overflow:hidden;border:1px solid rgba(255,255,255,.16);padding:20px 24px;box-shadow:0 22px 54px -12px rgba(0,0,0,.75);flex-shrink:0}}
+.in-hero-full{{position:relative;border-radius:26px;overflow:hidden;border:1px solid rgba(255,255,255,.16);padding:20px 24px;box-shadow:0 22px 54px -12px rgba(0,0,0,.75);flex-shrink:0}}
 .in-hero-wm{{position:absolute;left:-24px;bottom:-36px;font-size:200px;font-weight:800;line-height:1;opacity:.06;pointer-events:none}}
 .in-hero-grid{{position:relative;z-index:10;display:grid;grid-template-columns:4fr 8fr;align-items:center;gap:18px}}
 .in-avatar{{position:relative;border-radius:26px;overflow:hidden;border:2px solid;box-shadow:0 18px 40px rgba(0,0,0,.6);flex-shrink:0}}
 .in-av-fade{{position:absolute;inset:auto 0 0 0;height:33%;background:linear-gradient(to top,#070D1D,transparent)}}.in-av-num{{position:absolute;bottom:8px;right:12px;font-size:28px;font-weight:900;color:#fff}}
 .in-av-code{{position:absolute;top:10px;left:10px;padding:2px 8px;border-radius:8px;background:rgba(4,8,20,.85);border:1px solid rgba(255,255,255,.15);font-size:13px;font-weight:800;color:#fff}}
 .in-sev-big{{padding:4px 14px;border-radius:999px;border:1px solid;font-size:17px;font-weight:900;color:#fff}}.in-grade-pill{{padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:16px;font-weight:800;color:#E2E8F0}}
-.in-h-name{{font-size:{"42px" if is_wide else "48px"};font-weight:900;color:#fff;line-height:1.08}}.in-h-club{{font-size:20px;font-weight:800;color:#CBD5E1;margin-top:4px}}
-.in-diag-box{{border-radius:16px;padding:10px 16px;background:rgba(5,11,26,.85);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;gap:12px}}
+.in-h-name{{font-size:{"42px" if is_wide else "48px"};font-weight:900;color:#fff;line-height:1.08}}.in-h-club{{font-size:20px;font-weight:800;color:var(--xg-text-secondary);margin-top:4px}}
+.in-diag-box{{border-radius:16px;padding:10px 16px;background:rgba(5,11,26,.85);border:1px solid var(--xg-border);display:flex;align-items:center;justify-content:space-between;gap:12px}}
 .in-diag-txt{{font-size:21px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.in-kpi3{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}}.in-kbox{{border-radius:16px;padding:10px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}}
-.in-klbl{{font-size:13.5px;font-weight:700;color:#94A3B8}}.in-kval{{font-size:21px;font-weight:900;color:#fff;margin-top:2px}}
+.in-kpi3{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}}.in-kbox{{border-radius:16px;padding:10px 14px;background:rgba(255,255,255,.06);border:1px solid var(--xg-border)}}
+.in-klbl{{font-size:13.5px;font-weight:700;color:var(--xg-text-muted)}}.in-kval{{font-size:21px;font-weight:900;color:#fff;margin-top:2px}}
 .in-pbar{{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}}
-.in-hero-compact{{border-radius:24px;background:rgba(11,22,47,.92);border:1px solid rgba(255,255,255,.15);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}}
-.in-hc-name{{font-size:30px;font-weight:900;color:#fff}}.in-hc-num{{padding:2px 10px;border-radius:8px;background:rgba(255,255,255,.1);font-size:17px;font-weight:800;color:#E2E8F0}}.in-hc-sub{{font-size:18px;font-weight:700;color:#CBD5E1;margin-top:2px}}
+.in-hero-compact{{border-radius:var(--xg-card-radius);background:rgba(11,22,47,.92);border:1px solid rgba(255,255,255,.15);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}}
+.in-hc-name{{font-size:30px;font-weight:900;color:#fff}}.in-hc-num{{padding:2px 10px;border-radius:8px;background:rgba(255,255,255,.1);font-size:17px;font-weight:800;color:#E2E8F0}}.in-hc-sub{{font-size:18px;font-weight:700;color:var(--xg-text-secondary);margin-top:2px}}
 .in-sev-pill{{padding:5px 16px;border-radius:12px;font-size:18px;font-weight:900;border:1px solid}}
-.xm,.xe{{position:relative;border-radius:24px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:0 16px 38px -10px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.1)}}
-.xm{{background:linear-gradient(165deg,#101d3bde,#081022f5);border:1.5px solid rgba(248,250,252,.14);padding:14px 20px}}
-.xe{{background:linear-gradient(155deg,#142142ed,#080f20fa);border:1.5px solid rgba(127,166,232,.26);padding:16px 22px}}
-.mh{{padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12)}}.in-mbar{{width:8px;height:24px;border-radius:99px;display:inline-block}}.mt{{font-size:23px;font-weight:900;color:#fff}}
+.xm,.xe{{justify-content:space-between}}
+.in-mbar{{width:7px;height:22px;border-radius:99px;display:inline-block}}.mt{{font-size:21px;font-weight:900;color:#fff}}
 .in-anat-grid{{display:grid;gap:12px;align-items:center;flex:1}}.in-mech-box{{padding:12px;border-radius:16px;background:rgba(7,14,33,.9);border:1px solid rgba(255,255,255,.1)}}
-.in-fx-row{{border-radius:14px;padding:8px 12px;background:rgba(19,28,51,.9);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between;gap:10px}}
+.in-fx-row{{border-radius:14px;padding:8px 12px;background:rgba(19,28,51,.9);border:1px solid var(--xg-border);display:flex;align-items:center;justify-content:space-between;gap:10px}}
 .in-fx-code{{width:38px;height:38px;border-radius:10px;background:#081024;border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff;flex-shrink:0}}
-.in-fx-opp{{font-size:18px;font-weight:900;color:#fff}}.in-fx-sub{{font-size:13px;font-weight:700;color:#94A3B8;margin-top:2px}}
+.in-fx-opp{{font-size:18px;font-weight:900;color:#fff}}.in-fx-sub{{font-size:13px;font-weight:700;color:var(--xg-text-muted);margin-top:2px}}
 .in-fx-st{{padding:2px 10px;border-radius:8px;border:1px solid;font-size:13.5px;font-weight:900}}.in-fx-out{{background:rgba(230,46,69,.22);border-color:rgba(230,46,69,.6);color:#FF8A9A}}.in-fx-ok{{background:rgba(16,185,129,.2);border-color:rgba(52,211,153,.55);color:#6EE7B7}}.in-fx-dbt{{background:rgba(245,158,11,.2);border-color:rgba(251,191,36,.55);color:#FCD34D}}
-.in-pip{{width:8px;height:8px;border-radius:2px;background:rgba(255,255,255,.15);display:inline-block}}.in-pip.on{{background:#E62E45}}
+.in-pip{{width:8px;height:8px;border-radius:2px;background:rgba(255,255,255,.15);display:inline-block}}.in-pip.on{{background:var(--xg-brand)}}
 .in-tl-wrap{{position:relative;padding:8px 12px}}.in-tl-track{{position:absolute;top:24px;left:10%;right:10%;height:4px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden}}
 .st-node{{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;flex:1}}
 .st-dot{{width:34px;height:34px;border-radius:99px;display:flex;align-items:center;justify-content:center;border:2px solid #334155;background:#0B1328;font-weight:900;font-size:15px;color:#64748B}}
@@ -485,66 +507,28 @@ body{{width:{w}px;height:{h}px;overflow:hidden;font-family:'Vazirmatn',system-ui
 .in-imp-top{{display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center}}.in-imp-bars{{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
 .in-bar-r{{height:13px;background:rgba(255,255,255,.1);border-radius:0 99px 99px 0;overflow:hidden;display:flex;justify-content:flex-end}}.in-bar-l{{height:13px;background:rgba(255,255,255,.1);border-radius:99px 0 0 99px;overflow:hidden;display:flex;justify-content:flex-start}}
 .in-imp-foot{{padding-top:8px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#FCD34D}}
-.in-rep-card{{padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:8px}}
+.in-rep-card{{padding:14px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--xg-border);display:flex;flex-direction:column;gap:8px}}
 .in-rep-fit{{padding:3px 12px;border-radius:10px;background:rgba(255,255,255,.1);font-size:17px;font-weight:900}}
 .in-hgrid{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end;padding-top:6px}}
 .in-hcol{{display:flex;flex-direction:column;align-items:center;gap:6px;background:#0A1328;border-radius:16px;padding:10px;border:1px solid rgba(255,255,255,.1)}}
 .in-hbar-wrap{{width:100%;height:92px;display:flex;align-items:flex-end;justify-content:center}}
-.in-hfoot{{margin-top:10px;border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:space-between}}
-.in-verd-wm{{position:absolute;left:20px;bottom:16px;width:160px;opacity:.08;pointer-events:none}}.in-verd-foot{{padding-top:10px;border-top:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;color:#F1F5F9}}
+.in-hfoot{{margin-top:10px;border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.05);border:1px solid var(--xg-border);display:flex;align-items:center;justify-content:space-between}}
+.in-verd-wm{{position:absolute;left:20px;bottom:16px;width:160px;opacity:.08;pointer-events:none}}.in-verd-foot{{padding-top:10px;border-top:1px solid var(--xg-border);display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;color:#F1F5F9}}
 .in-dot{{width:10px;height:10px;border-radius:99px;display:inline-block;flex-shrink:0}}
-.in-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}.in-foot-line{{border-top:1px solid rgba(255,255,255,.12);margin-bottom:8px}}
-.in-foot-tag{{font-size:18px;font-weight:800;letter-spacing:.14em;color:#F1F5F9;text-transform:uppercase}}.in-foot-h{{font-size:20px;font-weight:800;color:#fff}}.in-foot-s{{font-size:17px;font-weight:600;color:#CBD5E1}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style>
-</head>
-<body>
-<div class="in-canvas">
-  <div class="in-ambient"></div>
-  <svg class="in-bg-svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".052"/></pattern>
-      <pattern id="mgp" width="108" height="108" patternUnits="userSpaceOnUse"><path d="M54 48v12M48 54h12" stroke="#E62E45" stroke-opacity=".14" stroke-width="1"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="24%" r="46%"><stop offset="0" stop-color="#E62E45" stop-opacity=".22"/><stop offset=".55" stop-color="#E62E45" stop-opacity=".06"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/><rect width="100%" height="100%" fill="url(#mgp)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>
-    <g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.5"><line x1="{w / 2}" y1="12" x2="{w / 2}" y2="{h - 12}" stroke-dasharray="8 8"/><circle cx="{w / 2}" cy="290" r="165"/><circle cx="{w / 2}" cy="290" r="280" stroke-opacity=".05"/></g>
-    <path d="M12 290 H310 L335 290 L352 246 L372 334 L392 272 L408 290 H670 L692 290 L708 258 L724 318 L740 282 L755 290 H{w - 12}" stroke="#E62E45" stroke-opacity=".16" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="{w / 2}" cy="290" r="245" fill="url(#rf)"/>
-    <circle cx="{w / 2}" cy="290" r="215" stroke="#E62E45" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="4 6"/>
-    <path d="{crh_d}" stroke="#E62E45" stroke-opacity=".6" stroke-width="2.2"/>
-  </svg>
-  <div class="in-scan"></div>
-  <header class="in-header">
-    <div class="fcol">
-      <div class="fi in-g10">
-        <div class="in-comp-pill">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.6" stroke-linecap="round"><path d="M12 4v16M4 12h16"/><rect x="3" y="3" width="18" height="18" rx="4" stroke-opacity=".45" stroke-width="1.6"/></svg>
-          <span>{esc(item.get("competition", "گزارش پزشکی"))}</span>
-        </div>
-        <span class="in-bul-pill">{esc(item.get("bulletin", "بولتن پزشکی"))}</span>
-      </div>
-      <div class="in-meta-row"><span>{esc(fa(item.get("date", "")))}</span><span>•</span><span style="color:#fff">{esc(fa(item.get("updated", "")))}</span><span class="fm in-code-pill">{esc(item.get("codeId", "MED-XG"))}</span></div>
-    </div>
-    {_brand_logo_html()}
-  </header>
-  <main class="{'in-stage-w' if is_wide else 'in-stage-v'}">
-    {f'<section class="fcol" style="justify-content:center">{hero_html}</section><section class="in-mods-grid">{mods_html}</section>' if is_wide else f'{hero_html}<section class="in-mods-grid">{mods_html}</section>'}
-  </main>
-  <footer class="in-footer">
-    <div class="in-foot-line"></div>
-    <div class="fbw">
-      <div class="fi in-g10"><span class="in-dot" style="background:{sev["color"]}"></span><span dir="ltr" class="fm in-foot-tag">{esc(str(item.get("leagueEn", "FOOTBALL")).upper())} {esc(item.get("season", "26/27"))} • INJURY LAB</span></div>
-      <div class="fi in-g10 fm" dir="ltr"><span class="in-foot-h">@XGPedia</span><span style="color:#64748B">|</span><span class="in-foot-s">{esc(item.get("source", "XGPedia Lab"))}</span></div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
-
+"""
+    return render_shell_document(
+        title="XGPedia • Injury Lab",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=body_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient,
+        show_pitch=False,
+        is_sample=is_sample_preset(item),
+        card_id="injury_lab",
+        bg_overlay_html=ecg_overlay,
+    )
 
 def build_injury_caption(item: dict[str, Any]) -> str:
     """تولید کپشن فارسی تمیز برای کارت آزمایشگاه مصدومیت."""

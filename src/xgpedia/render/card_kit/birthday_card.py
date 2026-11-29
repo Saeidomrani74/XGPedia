@@ -15,8 +15,11 @@ import re
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
-from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
+from src.xgpedia.render.card_kit.unified_shell import (
+    build_unified_footer,
+    build_unified_header,
+    render_shell_document,
+)
 
 BIRTHDAY_DEFAULT_MODE = "poster"
 
@@ -90,13 +93,6 @@ def get_birthday_modules(item: dict[str, Any], mode: str = BIRTHDAY_DEFAULT_MODE
         for m in mods[:3]:
             m["enabled"] = True
     return mods, missing
-
-
-def _brand_logo_html() -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return f'<div class="bd-brand" dir="ltr"><img src="{uri}" alt="XGPedia" class="bd-brand-img"></div>'
-    return '<div class="bd-brand" dir="ltr"><div class="fd bd-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
 def _portrait_or_emblem_html(item: dict[str, Any], size: int, *, rim_light: bool, uid: str) -> str:
@@ -371,13 +367,10 @@ def render_birthday_html(
 ) -> str:
     """تولید HTML کامل و ۱۰۰٪ آفلاین برای کارت تولد (پوستر اسطوره / شناسنامه آماری / کاور مینی‌مال)."""
     mode = mode if mode in ("poster", "dossier", "minimal") else BIRTHDAY_DEFAULT_MODE
-    w, h = BIRTHDAY_FORMATS.get(fmt, BIRTHDAY_FORMATS["4:5"])
     is_story = fmt == "9:16"
     is_wide = fmt == "16:9"
     is_minimal = mode == "minimal"
 
-    # هم‌ترازی دقیق با استاندارد Post-Match + ۴ پیکسل فاصلهٔ عمودی بالا
-    pad_top, pad_bot = (139, 171) if is_story else ((22, 16) if is_wide else (24, 20))
 
     avail_mods, _ = get_birthday_modules(item, mode)
     if enabled_modules is not None:
@@ -403,7 +396,7 @@ def render_birthday_html(
     nat = esc(fa(item.get("nat") or "—"))
     pos = esc(fa(item.get("pos") or "—"))
     jersey_fa = esc(fa(item.get("jersey"))) if item.get("jersey") not in (None, "", 0, "0") else ""
-    source_txt = esc(str(item.get("source") or "Wikipedia / TheSportsDB"))
+    source_raw = str(item.get("source") or "Wikipedia / TheSportsDB")
 
     # بخش Hero بر اساس سبک طراحی
     if mode == "poster":
@@ -484,37 +477,41 @@ def render_birthday_html(
 
     mods_html = "" if is_minimal else "".join(_render_module(m, item, is_wide=is_wide) for m in active_mods)
 
-    # مختصات دقیق چهارگوشهٔ قرمز هم‌تراز با Post-Match (24..44)
-    cx_bg = round(w * 0.74) if is_wide else round(w / 2)
-    cy_bg = round(h / 2) if is_wide else round(h * 0.27)
-    crh_d = (
-        f"M24 44V24H44M{w - 24} 44V24H{w - 44}"
-        f"M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
-    )
     amb_bg = (
         f"radial-gradient(circle at {'76% 45%' if is_wide else '22% 24%'},{_rgba(p_col, 0.28)},transparent 48%),"
         f"radial-gradient(circle at {'24% 65%' if is_wide else '82% 28%'},{_rgba(s_col, 0.22)},transparent 46%),"
         f"radial-gradient(circle at 50% 88%,rgba(230,46,69,.16),transparent 52%)"
     )
 
-    date_pill_txt = f"{date_fa} | {date_en}" if (date_fa and date_en) else (date_fa or date_en or "تولد امروز")
+    date_fa_raw = fa(item.get("dateFa") or "")
+    date_en_raw = str(item.get("dateEn") or "")
+    date_pill_raw = f"{date_fa_raw} | {date_en_raw}" if (date_fa_raw and date_en_raw) else (date_fa_raw or date_en_raw or "تولد امروز")
     submeta_parts = [p for p in (club if club != "—" else "", nat if nat != "—" else "", f"شماره {jersey_fa}" if jersey_fa else "") if p]
     submeta_txt = " | ".join(submeta_parts)
 
     stage_cls = "bd-stage-min" if is_minimal else ("bd-stage-wide" if is_wide else "bd-stage-vert")
+    if is_wide and not is_minimal:
+        stage_inner = f'<section class="bd-wide-hero">{hero_html}</section><section class="bd-wide-mods">{mods_html}</section>'
+    elif is_minimal:
+        stage_inner = hero_html
+    else:
+        stage_inner = f'<section>{hero_html}</section><section class="bd-mods-vert">{mods_html}</section>'
 
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<title>{name_fa} — XGPedia Birthday</title>
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8FAFC;
-  font-family:'Vazirmatn',system-ui,sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}
-.fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
+    header_html = build_unified_header(
+        league_title="تولدت مبارک اسطوره",
+        round_text=date_pill_raw,
+        line2_html=submeta_txt,
+        league_icon="ev_crown",
+    )
+    name_en_raw = str(item.get("nameEn") or "").upper()
+    age_raw = str(item.get("age") or "")
+    footer_html = build_unified_footer(
+        micro_tag=f"BIRTHDAY EDITION // {name_en_raw} // {age_raw} YEARS",
+        source=source_raw,
+    )
+    xm_pad = "12px 18px" if dense else "16px 22px"
+    kpi_pad = "10px 12px" if dense else "13px 15px"
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}
 .fc{{display:flex;align-items:center;justify-content:center}}
 .fbw{{display:flex;align-items:center;justify-content:space-between}}
@@ -526,25 +523,10 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .gold-crimson-text{{background:linear-gradient(135deg,#FEF3C7 0%,#FBBF24 38%,#F59E0B 62%,#E62E45 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}}
 .gold-pill{{background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(245,158,11,.08));border:1.5px solid rgba(251,191,36,.48);color:#FDE68A;box-shadow:0 6px 20px rgba(245,158,11,.15),inset 0 1px 0 rgba(254,243,199,.25)}}
 
-.bd-canvas{{position:relative;width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;
-  display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top}px 0 {pad_bot}px}}
-.bd-ambient{{position:absolute;inset:0;pointer-events:none;z-index:0;background:{amb_bg}}}
-.bd-frame-svg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.bd-scanlines{{position:absolute;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px)}}
-
-/* Header: هم‌تراز دقیق با استاندارد Post-Match (+4px بالا) */
-.bd-header{{position:relative;z-index:10;padding:12px 36px 8px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0}}
-.bd-hdr-badge{{padding:6px 20px;border-radius:999px;font-size:21px;font-weight:900;display:inline-flex;align-items:center;gap:10px;white-space:nowrap}}
-.bd-date-pill{{padding:6px 16px;border-radius:999px;font-size:18.5px;font-weight:800;background:#e62e4526;border:1px solid #e62e4575;color:#FF7B8D;white-space:nowrap}}
-.bd-submeta{{font-size:17.5px;font-weight:700;color:#E2E8F0;margin-top:6px}}
-.bd-brand{{display:flex;align-items:center;flex-shrink:0}}
-.bd-brand-img{{height:48px;width:auto;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}}
-.bd-brand-txt{{font-size:32px;font-weight:800;line-height:1}}
-
 /* Stage */
-.bd-stage-vert{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:{12 if dense else 16}px;min-height:0;overflow:hidden}}
-.bd-stage-wide{{position:relative;z-index:10;flex:1;padding:8px 40px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;align-items:stretch;min-height:0;overflow:hidden}}
-.bd-stage-min{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;min-height:0;overflow:hidden}}
+.bd-stage-vert{{position:relative;z-index:10;flex:1;padding:8px 38px;display:flex;flex-direction:column;justify-content:space-between;gap:{12 if dense else 16}px;min-height:0;overflow:hidden}}
+.bd-stage-wide{{position:relative;z-index:10;flex:1;padding:8px 38px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;align-items:stretch;min-height:0;overflow:hidden}}
+.bd-stage-min{{position:relative;z-index:10;flex:1;padding:8px 38px;display:flex;flex-direction:column;min-height:0;overflow:hidden}}
 .bd-wide-hero{{grid-column:span 5;display:flex;flex-direction:column;justify-content:center;min-height:0}}
 .bd-wide-mods{{grid-column:span 7;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:14px;min-height:0;overflow:hidden}}
 .bd-mods-vert{{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:{12 if dense else 16}px;min-height:0;overflow:hidden}}
@@ -610,10 +592,8 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .bd-min-rvu{{font-size:12px;font-weight:800;color:#94A3B8;letter-spacing:.14em;margin-top:3px}}
 
 /* Modules */
-.xm,.xe{{position:relative;border-radius:{18 if dense else 22}px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
-  padding:{'12px 18px' if dense else '16px 22px'};box-shadow:0 14px 36px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10)}}
-.xm{{background:linear-gradient(165deg,rgba(16,29,59,.88),rgba(9,16,35,.95));border:1.5px solid rgba(248,250,252,.15)}}
-.xe{{background:linear-gradient(155deg,rgba(18,31,61,.92),rgba(9,15,32,.97));border:1.5px solid rgba(251,191,36,.28)}}
+.xm,.xe{{justify-content:space-between;padding:{xm_pad}}}
+.xe{{border:1.5px solid rgba(251,191,36,.28)}}
 .bd-w-full,.bd-span-2,.mf:last-child:nth-child(odd){{grid-column:1/-1}}
 .mf,.bd-span-1{{grid-column:span 1;min-width:0}}
 .mh{{padding-bottom:{7 if dense else 10}px;margin-bottom:{8 if dense else 10}px;border-bottom:1px solid rgba(255,255,255,.12)}}
@@ -624,7 +604,7 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 
 .bd-ga-pill{{padding:4px 12px;border-radius:10px;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.40);color:#FDE68A;font-size:14.5px;font-weight:800;white-space:nowrap}}
 .bd-kpi-grid{{display:grid;gap:12px;margin:auto 0}}
-.kpi-card{{position:relative;border-radius:16px;padding:{'10px 12px' if dense else '13px 15px'};border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;justify-content:space-between;gap:6px;overflow:hidden}}
+.kpi-card{{position:relative;border-radius:16px;padding:{kpi_pad};border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;justify-content:space-between;gap:6px;overflow:hidden}}
 .kpi-gold{{border-color:rgba(251,191,36,.52)}}
 .kpi-top-bar{{position:absolute;top:0;left:0;right:0;height:3px}}
 .kpi-l{{font-size:{14 if dense else 15.5}px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
@@ -668,78 +648,19 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .bd-rec-pill{{padding:10px 20px;border-radius:16px;background:rgba(7,14,32,.90);border:1.5px solid rgba(251,191,36,.45);text-align:center;flex-shrink:0}}
 .bd-rec-val{{font-size:48px;font-weight:800;line-height:1}}
 .bd-rec-unit{{font-size:12.5px;font-weight:800;color:#94A3B8;letter-spacing:.14em;margin-top:4px}}
-
-/* Footer: هم‌تراز دقیق با استاندارد Post-Match */
-.bd-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}
-.bd-footer-line{{border-top:1px solid rgba(255,255,255,.14);margin-bottom:8px}}
-.bd-foot-dot{{width:11px;height:11px;border-radius:999px;background:#E62E45;box-shadow:0 0 10px #E62E45;flex-shrink:0}}
-.bd-foot-tag{{font-size:16.5px;font-weight:800;letter-spacing:.14em;color:#F1F5F9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.bd-foot-handle{{font-size:19.5px;font-weight:800;color:#FFFFFF}}
-.bd-foot-src{{font-size:16.5px;font-weight:600;color:#CBD5E1}}
-.bd-sep{{color:#64748B}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style>
-</head>
-<body>
-<div class="bd-canvas" dir="rtl">
-  <div class="bd-ambient"></div>
-  <svg class="bd-frame-svg" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".055"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="28%" r="48%">
-        <stop offset="0" stop-color="#F59E0B" stop-opacity=".18"/><stop offset=".45" stop-color="#E62E45" stop-opacity=".12"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="goldArc" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#FDE68A" stop-opacity=".55"/><stop offset="50%" stop-color="#F59E0B" stop-opacity=".18"/><stop offset="100%" stop-color="#E62E45" stop-opacity=".45"/>
-      </linearGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>
-    <g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.5">
-      <line x1="{w // 2}" y1="12" x2="{w // 2}" y2="{h - 12}" stroke-dasharray="8 8"/>
-      <circle cx="{cx_bg}" cy="{cy_bg}" r="155"/>
-    </g>
-    <circle cx="{cx_bg}" cy="{cy_bg}" r="280" fill="url(#rf)"/>
-    <circle cx="{cx_bg}" cy="{cy_bg}" r="230" stroke="url(#goldArc)" stroke-width="1.4" stroke-dasharray="5 7"/>
-    <circle cx="{cx_bg}" cy="{cy_bg}" r="320" stroke="#F8FAFC" stroke-opacity=".07"/>
-    <path d="{crh_d}" stroke="#E62E45" stroke-opacity=".65" stroke-width="2.2"/>
-  </svg>
-  <div class="bd-scanlines"></div>
-  <header class="bd-header">
-    <div class="fcol bd-minw-0">
-      <div class="fi bd-gap-10">
-        <div class="bd-hdr-badge gold-pill">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2.4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          <span>تولدت مبارک اسطوره</span>
-        </div>
-        <span class="bd-date-pill">{date_pill_txt}</span>
-      </div>
-      {f'<div class="bd-submeta">{submeta_txt}</div>' if submeta_txt else ''}
-    </div>
-    {_brand_logo_html()}
-  </header>
-  <main class="{stage_cls}">
-    {f'<section class="bd-wide-hero">{hero_html}</section><section class="bd-wide-mods">{mods_html}</section>' if (is_wide and not is_minimal) else (hero_html if is_minimal else f'<section>{hero_html}</section><section class="bd-mods-vert">{mods_html}</section>')}
-  </main>
-  <footer class="bd-footer">
-    <div class="bd-footer-line"></div>
-    <div class="fbw bd-gap-12">
-      <div class="fi bd-gap-10 bd-minw-0">
-        <span class="bd-foot-dot"></span>
-        <span dir="ltr" class="fm bd-foot-tag">BIRTHDAY EDITION // {name_en} // {esc(str(item.get("age") or ""))} YEARS</span>
-      </div>
-      <div class="fi bd-gap-10 fm" dir="ltr">
-        <span class="bd-foot-handle">@XGPedia</span>
-        <span class="bd-sep">|</span>
-        <span class="bd-foot-src">{source_txt}</span>
-      </div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title=f"{fa(item.get('nameFa') or item.get('nameEn') or 'ستاره فوتبال')} — XGPedia Birthday",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=f'<main class="{stage_cls}">{stage_inner}</main>',
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=amb_bg,
+        show_pitch=False,
+        accent="#E62E45",
+        card_id="birthday",
+    )
 
 
 def build_birthday_caption(item: dict[str, Any]) -> str:

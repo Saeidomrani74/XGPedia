@@ -15,8 +15,6 @@ from typing import Any
 
 from src.xgpedia.providers.injury_free import transliterate_player_name_fa
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, esc, f1, f2, fa, luminance
-from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
 
 
 def _brand_xg_red_data_uri() -> str | None:
@@ -576,64 +574,53 @@ def render_player_fc27_html(
             f'</div></div>{verdict_html}'
         )
 
-    cx, cy, rx = w // 2, round(h_px * 0.43), w - 147
-    pitch_svg = (
-        f'<svg class="bg-svg" viewBox="0 0 {w} {h_px}" preserveAspectRatio="xMidYMid slice" fill="none">'
-        '<defs><pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".05"/></pattern>'
-        '<radialGradient id="rf" cx="50%" cy="42%" r="48%"><stop offset="0" stop-color="#E62E45" stop-opacity=".26"/>'
-        '<stop offset=".55" stop-color="#E62E45" stop-opacity=".07"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient></defs>'
-        '<rect width="100%" height="100%" fill="url(#tg)"/>'
-        f'<rect x="12" y="12" width="{w - 24}" height="{h_px - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>'
-        f'<g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.5"><line x1="{cx}" y1="12" x2="{cx}" y2="{h_px - 12}" stroke-dasharray="8 8"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="185"/></g>'
-        f'<circle cx="{cx}" cy="{cy}" r="340" fill="url(#rf)"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="300" stroke="#E62E45" stroke-opacity=".22" stroke-width="1.3" stroke-dasharray="5 7"/>'
-        f'<circle cx="{cx}" cy="{cy}" r="410" stroke="#F8FAFC" stroke-opacity=".06"/>'
-        f'<path d="M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h_px - 44}V{h_px - 24}H44M{w - 24} {h_px - 44}V{h_px - 24}H{w - 44}" '
-        'stroke="#E62E45" stroke-width="2.4" stroke-linecap="round"/></svg>'
+    from src.xgpedia.render.card_kit.helpers import is_sample_preset
+    from src.xgpedia.render.card_kit.unified_shell import (
+        build_unified_footer,
+        build_unified_header,
+        render_shell_document,
+        shell_stage_sides_px,
     )
+
     ag_bg = (
         f"radial-gradient(circle at 50% 42%,{t['glow']}4c,transparent 54%),"
         f"radial-gradient(circle at 86% 22%,{esc(data.get('color') or '#E62E45')}38,transparent 46%),"
         f"radial-gradient(circle at 14% 72%,{t['sec']}34,transparent 46%)"
     )
     sub_num = f' • شماره {fa(data["num"])}' if data.get("num") not in (None, "", 0) else ""
-    trophy = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E62E45" stroke-width="2.4"><path d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zM5 6H3v2a3 3 0 003 3h1m12-5h2v2a3 3 0 01-3 3h-1"/></svg>'
-    logo_uri = _brand_logo_data_uri()
-    font_css = build_embedded_font_css()
-
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><style>
-{font_css}
-*{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#081022;color:#F8FAFC;font-family:'Vazirmatn',sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums;}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace;}} .fd{{font-family:'Space Grotesk',sans-serif;}}
+    tier_pill = f'<span class="c-pill tier fm">{esc(t["tag"])}</span>'
+    sides = shell_stage_sides_px(fmt)
+    header_html = build_unified_header(
+        league_title=str(data.get("competition") or "فوتبال"),
+        round_text=str(data.get("badge") or "کارت ستاره FC27"),
+        extra_line1_html=tier_pill,
+        line2_html=f'<span>{esc(data.get("club") or "")}{sub_num} • {esc(_clean_role_fa(data.get("role") or ""))}</span>',
+        league_icon="trophy",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=f"{str(data.get('leagueEn') or 'XGPEDIA').upper()} {data.get('season') or '26/27'} • FC27 CHRONO CARD",
+        source=str(data.get("source") or "Opta / XGPedia"),
+    )
+    bg_overlay = '<div class="stage-beam-l"></div><div class="stage-beam-r"></div>'
+    stage_html = f'<main class="stage">{body_html}</main>'
+    extra_css = f"""
 .fc{{display:flex;align-items:center;justify-content:center;}}
-#ea{{position:relative;width:{w}px;height:{h_px}px;background:#081022;display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top}px 0 {pad_bot}px 0;overflow:hidden;}}
-.ag,.bg-svg,.scanlines{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;}}
-.scanlines{{background:repeating-linear-gradient(to bottom,#ffffff05 0 1px,#0000 1px 4px);}}
 .stage-beam-l,.stage-beam-r{{position:absolute;top:-140px;width:580px;height:1020px;pointer-events:none;z-index:1;filter:blur(46px);opacity:.28;mix-blend-mode:screen;}}
 .stage-beam-l{{left:-140px;transform:rotate(25deg);background:linear-gradient(180deg,{t["glow"]} 0%,transparent 74%);}}
 .stage-beam-r{{right:-140px;transform:rotate(-25deg);background:linear-gradient(180deg,{t["sec"]} 0%,transparent 74%);}}
 .giant-ghost-text{{position:absolute;left:50%;transform:translateX(-50%);font-family:'Space Grotesk',sans-serif;font-weight:800;line-height:.84;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;pointer-events:none;z-index:2;}}
-.hdr{{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 36px 8px;flex-shrink:0;}}
-.hdr-pills{{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}}
-.c-pill{{display:inline-flex;align-items:center;gap:8px;padding:5px 15px;border-radius:999px;font-size:19px;font-weight:900;background:#152347e6;border:1px solid #ffffff2e;color:#F8FAFC;}}
-.c-pill.red{{background:#e62e452e;border-color:#e62e4580;color:#FF6B7F;font-size:17px;font-weight:800;}}
-.c-pill.tier{{background:{t["pbg"]};border-color:{t["pbd"]};color:{t["ptxt"]};font-size:15px;font-weight:800;}}
-.hdr-sub{{font-size:16px;font-weight:700;color:#E2E8F0;margin-top:4px;}}
-.hdr-logo{{height:42px;width:auto;}}
-.stage{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;min-height:0;}}
+.c-pill.tier{{display:inline-flex;align-items:center;padding:4px 13px;border-radius:999px;background:{t["pbg"]};border:1px solid {t["pbd"]};color:{t["ptxt"]};font-size:14px;font-weight:800;flex-shrink:0;}}
+.stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;min-height:0;}}
 .spot-main,.poster-wrap{{position:relative;flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0;}}
 .spot-grid{{position:relative;z-index:5;width:100%;display:grid;grid-template-columns:255px 1fr 255px;align-items:center;gap:12px;}}
 .hud-col{{display:flex;flex-direction:column;gap:12px;}}
 .hud-box{{border-radius:18px;background:linear-gradient(155deg,rgba(15,27,56,.90),rgba(6,11,24,.95));border:1.5px solid rgba(255,255,255,.14);box-shadow:0 16px 36px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.16);padding:12px 14px;}}
 .hud-h{{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:900;color:#FFF;margin-bottom:8px;}}
-.hud-h .dim{{color:#94A3B8;font-size:10px;}} .hud-h .gold{{color:#FCD34D;font-size:10px;}} .hud-h .em{{color:#6EE7B7;font-size:10px;}}
+.hud-h .dim{{color:var(--xg-text-muted);font-size:10px;}} .hud-h .gold{{color:#FCD34D;font-size:10px;}} .hud-h .em{{color:#6EE7B7;font-size:10px;}}
 .avg-pill{{padding:2px 8px;border-radius:8px;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.38);font-size:12.5px;font-weight:800;color:#6EE7B7;}}
 .p90-2x2{{display:grid;grid-template-columns:1fr 1fr;gap:8px;}}
 .p90-c{{padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);text-align:center;}}
-.p90-c span{{display:block;font-size:10px;font-weight:700;color:#94A3B8;}} .p90-c b{{font-size:22px;font-weight:800;line-height:1.15;}}
+.p90-c span{{display:block;font-size:10px;font-weight:700;color:var(--xg-text-muted);}} .p90-c b{{font-size:22px;font-weight:800;line-height:1.15;}}
 .hm-svg{{width:100%;max-height:135px;border-radius:11px;border:1px solid rgba(255,255,255,.14);}}
 .fc-stage{{position:relative;display:flex;align-items:center;justify-content:center;}}
 .fc-card{{position:relative;width:544px;height:780px;}}
@@ -663,59 +650,40 @@ body{{width:{w}px;height:{h_px}px;overflow:hidden;background:#081022;color:#F8FA
 .fc-role-row i{{flex:1;height:1.5px;}}
 .fc-role-row span{{padding:2px 14px;border-radius:999px;background:rgba(9,18,40,.94);border:1px solid;font-size:11px;font-weight:800;white-space:nowrap;}}
 .fc-pl-name{{font-size:38px;font-weight:900;color:#FFF;line-height:1.06;text-align:center;text-shadow:0 6px 22px rgba(0,0,0,.92);}}
-.fc-pl-meta{{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:11.5px;font-weight:700;color:#CBD5E1;}}
+.fc-pl-meta{{display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:11.5px;font-weight:700;color:var(--xg-text-secondary);}}
 .fc-pl-meta .op{{opacity:.4;}} .fc-pl-meta .foot{{color:#F1F5F9;font-weight:800;}}
 .fc-stats-dock{{width:100%;padding:8px;border-radius:16px;background:rgba(5,10,23,.88);border:1px solid rgba(255,255,255,.15);}}
 .fc-stats-grid{{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}}
 .stat-cap{{background:linear-gradient(180deg,rgba(18,32,66,.94),rgba(7,13,29,.98));border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:7px 3px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;}}
-.sc-en{{font-size:11px;font-weight:800;letter-spacing:.12em;color:#CBD5E1;}}
+.sc-en{{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--xg-text-secondary);}}
 .sc-val{{font-size:29px;font-weight:800;color:#FFF;line-height:1;}}
 .led-row{{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:100%;padding:0 3px;}}
 .led-seg{{height:4px;border-radius:2px;background:rgba(255,255,255,.12);}}
-.sc-fa{{font-size:10.5px;font-weight:700;color:#CBD5E1;}}
+.sc-fa{{font-size:10.5px;font-weight:700;color:var(--xg-text-secondary);}}
 .fc-apex{{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);z-index:20;}}
 .fc-sheen{{position:absolute;inset:-46%;z-index:22;background:linear-gradient(115deg,transparent 24%,rgba(255,255,255,.04) 37%,rgba(255,255,255,.30) 45%,var(--c-foil) 49%,rgba(56,189,248,.22) 53%,transparent 69%);transform:translateX(-24%) rotate(9deg);mix-blend-mode:screen;opacity:.55;}}
 .fc-frame-svg{{position:absolute;inset:0;width:100%;height:100%;z-index:26;filter:drop-shadow(0 12px 26px rgba(0,0,0,.75));}}
-.xe{{border-radius:22px;background:linear-gradient(155deg,#132142eb,#070d1ef7);border:1.5px solid #7fa6e842;padding:14px 20px;flex-shrink:0;}}
-.mh{{display:flex;align-items:center;justify-content:space-between;padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid #ffffff1f;}}
-.mh-left{{display:flex;align-items:center;gap:9px;}}
-.mh-bar{{width:7px;height:20px;border-radius:99px;background:#E62E45;}}
+.xe{{padding:14px 20px;flex-shrink:0;}}
 .mt{{font-size:19px;font-weight:900;color:#FFF;}}
 .verd-t{{font-size:20px;font-weight:900;color:#FCD34D;margin-bottom:4px;}}
 .verd-b{{font-size:16px;font-weight:600;color:#F1F5F9;line-height:1.5;}}
-.verd-tag{{margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1f;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:#F1F5F9;}}
-.rdot{{width:9px;height:9px;border-radius:99px;background:#E62E45;display:inline-block;}}
+.verd-tag{{margin-top:8px;padding-top:8px;border-top:1px solid var(--xg-border);display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:#F1F5F9;}}
+.rdot{{width:9px;height:9px;border-radius:99px;background:var(--xg-brand);display:inline-block;}}
 .kpi-4{{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex-shrink:0;}}
 .kpi-tile{{border-radius:16px;background:linear-gradient(165deg,#101d3be0,#080f22f5);border:1.5px solid #f8fafc24;padding:12px 10px;text-align:center;}}
-.kpi-tile span{{display:block;font-size:13px;font-weight:700;color:#94A3B8;}}
+.kpi-tile span{{display:block;font-size:13px;font-weight:700;color:var(--xg-text-muted);}}
 .kpi-tile b{{display:block;font-size:21px;font-weight:900;margin-top:4px;}}
-.ftr{{position:relative;z-index:10;padding:10px 44px 10px;border-top:1px solid #ffffff1f;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#CBD5E1;flex-shrink:0;}}
-.ftr-left{{display:flex;align-items:center;gap:9px;}} .ftr-dot{{width:10px;height:10px;border-radius:99px;background:#E62E45;}}
-.ftr-tag{{font-size:15px;font-weight:800;letter-spacing:.12em;color:#F1F5F9;}}
-.ftr-right{{display:flex;align-items:center;gap:10px;}} .ftr-right b{{color:#FFF;font-size:17px;}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style></head><body>
-<div id="ea">
-  <div class="ag" style="background:{ag_bg}"></div>
-  <div class="stage-beam-l"></div><div class="stage-beam-r"></div>
-  {pitch_svg}
-  <div class="scanlines"></div>
-  <header class="hdr">
-    <div>
-      <div class="hdr-pills">
-        <span class="c-pill">{trophy}<span>{esc(data.get("competition") or "فوتبال")}</span></span>
-        <span class="c-pill red">{esc(data.get("badge") or "کارت ستاره FC27")}</span>
-        <span class="c-pill tier fm">{esc(t["tag"])}</span>
-      </div>
-      <div class="hdr-sub">{esc(data.get("club") or "")}{sub_num} • {esc(_clean_role_fa(data.get("role") or ""))}</div>
-    </div>
-    <img class="hdr-logo" src="{logo_uri}" alt="XGPedia"/>
-  </header>
-  <main class="stage">{body_html}</main>
-  <footer class="ftr">
-    <div class="ftr-left"><span class="ftr-dot"></span><span class="ftr-tag fm" dir="ltr">{esc(str(data.get("leagueEn") or "XGPEDIA").upper())} {esc(data.get("season") or "26/27")} • FC27 CHRONO CARD</span></div>
-    <div class="ftr-right fm" dir="ltr"><b>@XGPedia</b><span>|</span><span>{esc(data.get("source") or "Opta / XGPedia")}</span></div>
-  </footer>
-</div></body></html>"""
+"""
+    return render_shell_document(
+        title="XGPedia • FC27 Player Card",
+        fmt=fmt,
+        header_html=header_html,
+        body_html=stage_html,
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ag_bg,
+        show_pitch=True,
+        is_sample=is_sample_preset(data),
+        card_id="player_fc27",
+        bg_overlay_html=bg_overlay,
+    )

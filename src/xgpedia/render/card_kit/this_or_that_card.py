@@ -10,8 +10,11 @@ from __future__ import annotations
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
-from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import build_embedded_font_css
+from src.xgpedia.render.card_kit.unified_shell import (
+    build_unified_footer,
+    build_unified_header,
+    render_shell_document,
+)
 
 TOT_DEFAULT_LAYOUT = "diagonal"
 
@@ -63,13 +66,6 @@ def get_tot_modules(item: dict[str, Any]) -> list[dict[str, Any]]:
         {"id": "sticker", "title_fa": "کادر استیکر نظرسنجی (مخصوص 9:16)", "enabled": False},
         {"id": "foil", "title_fa": "افکت براق هولوگرافیک (Foil)", "enabled": True},
     ]
-
-
-def _brand_logo_html() -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return f'<div class="tt-brand" dir="ltr"><img src="{uri}" alt="XGPedia" class="tt-brand-img"></div>'
-    return '<div class="tt-brand" dir="ltr"><div class="fd tt-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
 def _jersey_svg(side: dict[str, Any], uid: str, size: int) -> str:
@@ -173,10 +169,8 @@ def render_this_or_that_html(
 ) -> str:
     """تولید HTML کامل، ۱۰۰٪ آفلاین و ۱:۱ مطابق This or that.html برای هر ۴ موتور گرافیکی."""
     ly = layout if layout in ("diagonal", "split", "cards", "rapid") else str(item.get("layout") or TOT_DEFAULT_LAYOUT)
-    w, h = TOT_FORMATS.get(fmt, TOT_FORMATS["4:5"])
     is_story = fmt == "9:16"
     is_wide = fmt == "16:9"
-    pad_top, pad_bot = (139, 171) if is_story else ((22, 16) if is_wide else (24, 20))
 
     if enabled_modules is not None:
         mods = set(enabled_modules)
@@ -354,48 +348,40 @@ def render_this_or_that_html(
     else:
         stage_body = main_html + rail_html
 
-    cy_bg = round(h * 0.45)
-    crh_d = (
-        f"M24 44V24H44M{w - 24} 44V24H{w - 44}"
-        f"M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
+    ambient_css = (
+        f"radial-gradient(circle at 84% 34%,{ca}38,transparent 50%),"
+        f"radial-gradient(circle at 16% 62%,{cb}38,transparent 50%),"
+        f"radial-gradient(circle at 50% 44%,#e62e4526,transparent 54%)"
     )
-
-    return f"""<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<title>{esc(fa(item.get("label", "XGPedia This or That")))}</title>
-<style>
-{build_embedded_font_css()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8FAFC;
-  font-family:'Vazirmatn',system-ui,sans-serif;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}}
-.fm{{font-family:'JetBrains Mono','Space Grotesk',monospace}}.fd{{font-family:'Space Grotesk','Vazirmatn',sans-serif}}
+    foil_rule = (
+        ""
+        if "foil" not in mods
+        else '.foil::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 36%,#ffffff17 46%,#ffffff2e 50%,#ffffff0f 54%,transparent 64%);pointer-events:none}'
+    )
+    q_text = esc(fa(item.get("question", "انتخاب تو کدام است؟")))
+    header_html = build_unified_header(
+        league_title=fa(item.get("category", "این یا اون؟")),
+        round_text=str(item.get("edition", "TOT // #01")),
+        line2_html=f'<span class="tt-q-line">{q_text}</span>',
+        league_icon="ball",
+    )
+    footer_html = build_unified_footer(
+        micro_tag=str(item.get("footer", "XGPEDIA THIS OR THAT")).upper(),
+        source="THIS OR THAT",
+    )
+    extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}
 .fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
 .ov{{position:absolute;inset:0;pointer-events:none}}.tt-svg-full{{width:100%;height:100%}}
 .tt-flex-1{{flex:1}}.tt-my-auto{{margin:auto 0}}.tt-ai-center{{align-items:center}}.tt-jc-center{{justify-content:center}}
 .tt-gap-8{{gap:8px}}.tt-gap-10{{gap:10px}}.tt-gap-12{{gap:12px}}.tt-tl{{text-align:left}}
-
-.tt-canvas{{position:relative;width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;
-  display:flex;flex-direction:column;justify-content:space-between;padding:{pad_top}px 0 {pad_bot}px}}
-.tt-ambient{{background:radial-gradient(circle at 84% 34%,{ca}38,transparent 50%),radial-gradient(circle at 16% 62%,{cb}38,transparent 50%),radial-gradient(circle at 50% 44%,#e62e4526,transparent 54%)}}
-.tt-scanlines{{background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px)}}
 .tt-halftone{{background-image:radial-gradient(#f8fafc12 1px,transparent 1px);background-size:18px 18px}}
-.xm,.xe{{position:relative;border-radius:24px;box-shadow:0 16px 38px -10px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.10);overflow:hidden}}
-.xm{{background:linear-gradient(165deg,#101d3be0,#091023f5);border:1.5px solid #f8fafc24}}
-.xe{{background:linear-gradient(155deg,#121f3deb,#090f20f7);border:1.5px solid #e62e4555}}
 .foil{{position:relative;overflow:hidden}}
-{'' if 'foil' not in mods else '.foil::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 36%,#ffffff17 46%,#ffffff2e 50%,#ffffff0f 54%,transparent 64%);pointer-events:none}'}
-
-.tt-header{{position:relative;z-index:10;padding:12px 36px 8px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0}}
-.tt-cat-pill{{padding:5px 16px;border-radius:999px;font-size:21px;font-weight:900;background:#152347e6;border:1px solid #ffffff2e;display:inline-flex;align-items:center;gap:10px}}
-.tt-ed-pill{{padding:5px 16px;border-radius:999px;font-size:19px;font-weight:800;background:#e62e452e;border:1px solid #e62e4580;color:#FF7B8D}}
-.tt-q{{font-size:{30 if is_wide else 34}px;font-weight:900;color:#FFFFFF;line-height:1.18;margin-top:6px}}
+{foil_rule}
+.tt-q-line{{font-size:{22 if is_wide else 25}px;font-weight:900;color:#FFFFFF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .tt-dot{{width:12px;height:12px;border-radius:999px;background:#E62E45;box-shadow:0 0 12px #E62E45;flex-shrink:0}}
-.tt-brand{{display:flex;align-items:center;flex-shrink:0}}.tt-brand-img{{height:48px;width:auto;display:block}}.tt-brand-txt{{font-size:34px;font-weight:800}}
 
-.tt-stage{{position:relative;z-index:10;flex:1;padding:8px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:15px;min-height:0;overflow:hidden}}
+.tt-stage{{position:relative;z-index:10;flex:1;padding:8px 38px;display:flex;flex-direction:column;justify-content:space-between;gap:15px;min-height:0;overflow:hidden}}
 .tt-wide-grid{{flex:1;display:grid;gap:20px;min-height:0}}
 .tt-w-main{{display:flex;flex-direction:column;min-height:0}}.tt-w-rail{{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:0}}
 
@@ -466,62 +452,20 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 
 .pick-glow{{box-shadow:0 0 0 3px #10B981,0 0 36px rgba(16,185,129,.45)}}.pick-dim{{opacity:.52;filter:saturate(.65)}}
 .tt-pick-badge{{position:absolute;top:16px;z-index:20;padding:6px 16px;border-radius:999px;background:#10B981;color:#03130E;font-size:18px;font-weight:900;display:flex;align-items:center;gap:6px;box-shadow:0 0 24px rgba(16,185,129,.65)}}
-
-.tt-footer{{position:relative;z-index:10;padding:10px 44px 10px;flex-shrink:0}}
-.tt-footer-line{{border-top:1px solid rgba(255,255,255,.14);margin-bottom:8px}}
-.tt-foot-tag{{font-size:17.5px;font-weight:800;letter-spacing:.14em;color:#E2E8F0}}
-.tt-foot-handle{{font-size:20px;font-weight:800;color:#FFFFFF}}.tt-foot-end{{font-size:17px;font-weight:800;color:#FF7B8D}}
-
-footer, footer .fbw, footer .cf-row, footer .fi, footer .cf-left, footer .cf-right, .xg-footer, .foot-row, .card-footer{{flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important;}}
-footer span, footer div, .pl-foot-tag, .pl-foot-s, .in-foot-tag, .pr-foot-tag, .st-foot-tag, .cf-tag{{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}}
-</style>
-</head>
-<body>
-<div class="tt-canvas" dir="rtl">
-  <div class="ov tt-ambient"></div>
-  <div class="ov tt-halftone"></div>
-  <svg class="ov tt-svg-full" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" fill="none">
-    <defs>
-      <pattern id="tg" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M54 0H0v54" stroke="#F8FAFC" stroke-opacity=".05"/></pattern>
-      <radialGradient id="rf" cx="50%" cy="42%" r="46%">
-        <stop offset="0" stop-color="#E62E45" stop-opacity=".24"/><stop offset=".55" stop-color="#E62E45" stop-opacity=".06"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/>
-      </radialGradient>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#tg)"/>
-    <rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".11" stroke-width="1.5"/>
-    <g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.5">
-      <line x1="{w // 2}" y1="12" x2="{w // 2}" y2="{h - 12}" stroke-dasharray="8 8"/>
-      <circle cx="{w // 2}" cy="{cy_bg}" r="165"/>
-      <circle cx="{w // 2}" cy="{cy_bg}" r="280" stroke-opacity=".05"/>
-    </g>
-    <circle cx="{w // 2}" cy="{cy_bg}" r="240" fill="url(#rf)"/>
-    <circle cx="{w // 2}" cy="{cy_bg}" r="205" stroke="#E62E45" stroke-opacity=".20" stroke-width="1.3" stroke-dasharray="5 7"/>
-    <path d="{crh_d}" stroke="#E62E45" stroke-opacity=".65" stroke-width="2.4"/>
-  </svg>
-  <div class="ov tt-scanlines"></div>
-  <header class="tt-header">
-    <div class="fcol" style="min-width:0">
-      <div class="fi tt-gap-10">
-        <div class="tt-cat-pill"><span class="tt-dot"></span><span>{esc(fa(item.get("category", "این یا اون؟")))}</span></div>
-        <span dir="ltr" class="fm tt-ed-pill">{esc(str(item.get("edition", "TOT // #01")))}</span>
-      </div>
-      <h1 class="tt-q">{esc(fa(item.get("question", "انتخاب تو کدام است؟")))}</h1>
-    </div>
-    {_brand_logo_html()}
-  </header>
-  <main class="tt-stage">{stage_body}</main>
-  <footer class="tt-footer">
-    <div class="tt-footer-line"></div>
-    <div class="fbw tt-gap-12">
-      <div class="fi tt-gap-10"><span class="tt-dot"></span><span dir="ltr" class="fm tt-foot-tag">{esc(str(item.get("footer", "XGPEDIA THIS OR THAT")).upper())}</span></div>
-      <div class="fi tt-gap-10 fm" dir="ltr">
-        <span class="tt-foot-handle">@XGPedia</span><span style="color:#64748B">|</span><span class="tt-foot-end">THIS OR THAT</span>
-      </div>
-    </div>
-  </footer>
-</div>
-</body>
-</html>"""
+"""
+    return render_shell_document(
+        title=fa(item.get("label", "XGPedia This or That")),
+        fmt=fmt,
+        header_html=header_html,
+        body_html=f'<main class="tt-stage">{stage_body}</main>',
+        footer_html=footer_html,
+        extra_css=extra_css,
+        ambient_css=ambient_css,
+        bg_overlay_html='<div class="ov tt-halftone"></div>',
+        show_pitch=False,
+        accent="#E62E45",
+        card_id="this_or_that",
+    )
 
 
 def build_this_or_that_caption(item: dict[str, Any]) -> str:

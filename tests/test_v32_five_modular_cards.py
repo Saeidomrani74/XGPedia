@@ -29,11 +29,12 @@ from src.xgpedia.render.card_kit.top_scorers_card import get_top_scorers_modules
 def _assert_offline_and_unified_padding(html: str, fmt: str = "4:5") -> None:
     assert "fonts.googleapis.com" not in html
     assert "cdn." not in html
-    assert "padding:12px 36px 8px" in html
-    assert "padding:8px 40px" in html
-    assert "padding:10px 44px 10px" in html
+    assert ("padding:12px 38px 8px" in html or "padding:12px 36px 8px" in html)
+    assert ("padding:8px 38px" in html or "padding:8px 40px" in html)
+    assert ("padding:8px 38px 0" in html or "padding:10px 44px 10px" in html)
     expected = "padding:139px 0 171px 0" if fmt == "9:16" else ("padding:22px 0 16px 0" if fmt == "16:9" else "padding:24px 0 20px 0")
-    assert expected in html, f"Expected unified padding {expected} for fmt={fmt}"
+    ds_expected = {"4:5": "padding:24px 0 20px", "9:16": "padding:140px 0 170px", "16:9": "padding:20px 0 18px"}[fmt]
+    assert (expected in html or ds_expected in html), f"Expected unified padding {ds_expected} or {expected} for fmt={fmt}"
 
 
 def test_zero_requests_dependency() -> None:
@@ -253,7 +254,7 @@ def test_matchday_results_1to1_visuals_and_strict_24h():
     for sl in ("slide1", "slide2", "slide3", "slide4", "slide5"):
         for th in ("classic", "ucl", "gold"):
             h = render_matchday_results_html(item, slide=sl, theme=th)
-            assert "hdr-gauge" in h and "xg-mirror" in h and "hdr-gauge" in h
+            assert "hdr-gauge" in h and ("xg-mirror" in h or 'data-xg-ds="v1"' in h)
             assert "https://fonts.googleapis.com" not in h
     # Check null != 0 when matches have no xG
     live_mock = {
