@@ -350,51 +350,49 @@ async def on_bday_customizer_action(cb: CallbackQuery, bot: Bot) -> None:
             await _safe_cb_answer(cb)
             return
     elif action == "tpl_save":
-        _AWAITING_TEMPLATE_NAME[cb.from_user.id] = "transfer_radar"
+        _AWAITING_TEMPLATE_NAME[cb.from_user.id] = "birthday"
         await _safe_cb_answer(cb, "نام قالب را بفرستید.")
         await cb.message.answer(
-            "💾 <b>ذخیرهٔ چینش فعلی رادار نقل‌وانتقالات</b>\n"
-            "یک نام کوتاه برای این قالب بنویسید (مثلاً <code>شایعه سریع</code> یا <code>تحلیل تاکتیکی</code>) یا برای انصراف <code>لغو</code> بفرستید:",
+            "💾 <b>ذخیرهٔ چینش فعلی کارت تولد</b>\n"
+            "یک نام کوتاه برای این قالب بنویسید یا برای انصراف <code>لغو</code> بفرستید:",
             parse_mode="HTML",
         )
         return
     elif action == "tpl_list":
         from src.xgpedia.layout_templates import MAX_SAVED_TEMPLATES, list_layout_templates
-        tpls = list_layout_templates("transfer_radar")
+        tpls = list_layout_templates("birthday")
         await _safe_cb_answer(cb)
         if not tpls:
-            await cb.message.answer("📂 هنوز قالبی ذخیره نکرده‌اید. ابتدا روی «💾 ذخیره قالب» بزنید.")
+            await cb.message.answer("📂 هنوز قالبی برای کارت تولد ذخیره نکرده‌اید. ابتدا روی «💾 ذخیره قالب» بزنید.")
             return
         t_rows = []
         for idx, tp_it in enumerate(tpls):
             t_rows.append([
-                InlineKeyboardButton(text=f"📌 {tp_it['name']} ({tp_it.get('fmt', '4:5')})", callback_data=f"trc:tpl_use:{idx}"),
-                InlineKeyboardButton(text="🗑", callback_data=f"trc:tpl_del:{idx}"),
+                InlineKeyboardButton(text=f"📌 {tp_it['name']} ({tp_it.get('fmt', '4:5')})", callback_data=f"bdc:tpl_use:{idx}"),
+                InlineKeyboardButton(text="🗑", callback_data=f"bdc:tpl_del:{idx}"),
             ])
-        t_rows.append([InlineKeyboardButton(text="↩️ بازگشت به کاستومایزر", callback_data="trc:tpl_back")])
+        t_rows.append([InlineKeyboardButton(text="↩️ بازگشت به کاستومایزر", callback_data="bdc:tpl_back")])
         await cb.message.edit_text(
-            f"📂 <b>قالب‌های ذخیره‌شده رادار نقل‌وانتقالات ({len(tpls)} از {MAX_SAVED_TEMPLATES})</b>\nروی نام قالب بزنید تا فوری اعمال شود:",
+            f"📂 <b>قالب‌های ذخیره‌شده کارت تولد ({len(tpls)} از {MAX_SAVED_TEMPLATES})</b>\nروی نام قالب بزنید تا فوری اعمال شود:",
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup(inline_keyboard=t_rows),
         )
         return
     elif action == "tpl_use":
         from src.xgpedia.layout_templates import apply_template_to_modules, list_layout_templates
-        tpls = list_layout_templates("transfer_radar")
+        tpls = list_layout_templates("birthday")
         idx = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else -1
         if 0 <= idx < len(tpls):
             tpl = tpls[idx]
             st["fmt"] = tpl.get("fmt", st["fmt"])
-            st["header_mode"] = tpl.get("header_mode", st["header_mode"])
             st["modules"] = apply_template_to_modules(st["modules"], tpl)
-            st["slide"] = "custom"
             await _safe_cb_answer(cb, f"✅ قالب «{tpl['name']}» اعمال شد!")
         else:
             await _safe_cb_answer(cb, "قالب یافت نشد.", show_alert=True)
     elif action == "tpl_del":
         from src.xgpedia.layout_templates import delete_layout_template
         idx = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else -1
-        delete_layout_template("transfer_radar", idx)
+        delete_layout_template("birthday", idx)
         await _safe_cb_answer(cb, "🗑 قالب حذف شد.")
     elif action == "tpl_back":
         await _safe_cb_answer(cb)
@@ -788,12 +786,91 @@ async def on_tr_customizer_action(cb: CallbackQuery, bot: Bot) -> None:
     elif action == "fmt":
         st["fmt"] = parts[2].replace("_", ":")
         await _safe_cb_answer(cb, f"فرمت روی {st['fmt']} تنظیم شد.")
+    elif action == "noop":
+        await _safe_cb_answer(cb)
+        return
+    elif action == "mp":
+        st["mod_page"] = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 1
+        await _safe_cb_answer(cb)
     elif action == "tog":
         mid = parts[2]
         target = next((m for m in st["modules"] if m["id"] == mid), None)
         if target:
             target["enabled"] = not target["enabled"]
+            st["slide"] = "custom"
             await _safe_cb_answer(cb, f"{target['title_fa']}: {'فعال' if target['enabled'] else 'غیرفعال'}")
+    elif action == "sp":
+        mid = parts[2]
+        target = next((m for m in st["modules"] if m["id"] == mid), None)
+        if target and target.get("can_half", False):
+            target["span"] = "full" if target.get("span") == "half" else "half"
+            target["half"] = target["span"] == "half"
+            st["slide"] = "custom"
+            await _safe_cb_answer(cb, "عرض: " + ("نیم‌عرض ½" if target["span"] == "half" else "تمام‌عرض ۱"))
+    elif action in ("up", "dn"):
+        mid = parts[2]
+        mods_l = st["modules"]
+        idx = next((i for i, m in enumerate(mods_l) if m["id"] == mid), -1)
+        if action == "up" and idx > 0:
+            mods_l[idx - 1], mods_l[idx] = mods_l[idx], mods_l[idx - 1]
+            st["slide"] = "custom"
+            await _safe_cb_answer(cb, "⬆️ یک ردیف بالا رفت.")
+        elif action == "dn" and 0 <= idx < len(mods_l) - 1:
+            mods_l[idx + 1], mods_l[idx] = mods_l[idx], mods_l[idx + 1]
+            st["slide"] = "custom"
+            await _safe_cb_answer(cb, "⬇️ یک ردیف پایین رفت.")
+        else:
+            await _safe_cb_answer(cb)
+            return
+    elif action == "tpl_save":
+        _AWAITING_TEMPLATE_NAME[cb.from_user.id] = "transfer_radar"
+        await _safe_cb_answer(cb, "نام قالب را بفرستید.")
+        await cb.message.answer(
+            "💾 <b>ذخیرهٔ چینش فعلی رادار نقل‌وانتقالات</b>\n"
+            "یک نام کوتاه برای این قالب بنویسید (مثلاً <code>شایعه سریع</code> یا <code>تحلیل تاکتیکی</code>) یا برای انصراف <code>لغو</code> بفرستید:",
+            parse_mode="HTML",
+        )
+        return
+    elif action == "tpl_list":
+        from src.xgpedia.layout_templates import MAX_SAVED_TEMPLATES, list_layout_templates
+        tpls = list_layout_templates("transfer_radar")
+        await _safe_cb_answer(cb)
+        if not tpls:
+            await cb.message.answer("📂 هنوز قالبی ذخیره نکرده‌اید. ابتدا روی «💾 ذخیره قالب» بزنید.")
+            return
+        t_rows = []
+        for idx, tp_it in enumerate(tpls):
+            t_rows.append([
+                InlineKeyboardButton(text=f"📌 {tp_it['name']} ({tp_it.get('fmt', '4:5')})", callback_data=f"trc:tpl_use:{idx}"),
+                InlineKeyboardButton(text="🗑", callback_data=f"trc:tpl_del:{idx}"),
+            ])
+        t_rows.append([InlineKeyboardButton(text="↩️ بازگشت به کاستومایزر", callback_data="trc:tpl_back")])
+        await cb.message.edit_text(
+            f"📂 <b>قالب‌های ذخیره‌شده رادار نقل‌وانتقالات ({len(tpls)} از {MAX_SAVED_TEMPLATES})</b>\nروی نام قالب بزنید تا فوری اعمال شود:",
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=t_rows),
+        )
+        return
+    elif action == "tpl_use":
+        from src.xgpedia.layout_templates import apply_template_to_modules, list_layout_templates
+        tpls = list_layout_templates("transfer_radar")
+        idx = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else -1
+        if 0 <= idx < len(tpls):
+            tpl = tpls[idx]
+            st["fmt"] = tpl.get("fmt", st["fmt"])
+            st["header_mode"] = tpl.get("header_mode", st["header_mode"])
+            st["modules"] = apply_template_to_modules(st["modules"], tpl)
+            st["slide"] = "custom"
+            await _safe_cb_answer(cb, f"✅ قالب «{tpl['name']}» اعمال شد!")
+        else:
+            await _safe_cb_answer(cb, "قالب یافت نشد.", show_alert=True)
+    elif action == "tpl_del":
+        from src.xgpedia.layout_templates import delete_layout_template
+        idx = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else -1
+        delete_layout_template("transfer_radar", idx)
+        await _safe_cb_answer(cb, "🗑 قالب حذف شد.")
+    elif action == "tpl_back":
+        await _safe_cb_answer(cb)
     elif action == "build":
         await _safe_cb_answer(cb, "در حال ساخت کارت رادار نقل‌وانتقالات...")
         it = st["item"]

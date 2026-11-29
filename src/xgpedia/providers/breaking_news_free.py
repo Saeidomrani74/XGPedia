@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import logging
 import re
@@ -89,7 +90,9 @@ def classify_news_mode(headline: str, lead: str = "") -> str:
 
 
 def _clean_html_text(raw: str) -> str:
-    s = re.sub(r"<[^>]+>", " ", str(raw or ""))
+    s = html.unescape(str(raw or ""))
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = html.unescape(s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
 

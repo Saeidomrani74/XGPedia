@@ -88,6 +88,10 @@ def sync_csv_results(rows, payload_hash: str, season_start: int = CURRENT_SEASON
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'finished', ?, ?)
                 ON CONFLICT(fixture_id) DO UPDATE SET
                   competition=excluded.competition,
+                  season=excluded.season,
+                  kickoff_utc=excluded.kickoff_utc,
+                  home_team=excluded.home_team,
+                  away_team=excluded.away_team,
                   home_team_code=COALESCE(excluded.home_team_code, fixtures.home_team_code),
                   away_team_code=COALESCE(excluded.away_team_code, fixtures.away_team_code),
                   status='finished', raw_payload_hash=excluded.raw_payload_hash,
@@ -319,7 +323,7 @@ def _fixture_odds_from_db(conn: sqlite3.Connection, home: str, away: str, match_
 
 
 def _compute_league_radar_percentiles(
-    conn: sqlite3.Connection, before_date: str, season: str
+    conn: sqlite3.Connection, before_date: str, season: str, competition: str | None = None
 ) -> dict[str, list[int]]:
     """محاسبهٔ رادار ۶ محوره تاکتیکی بر اساس صدک واقعی بین تیم‌های لیگ در DB.
 
@@ -332,16 +336,18 @@ def _compute_league_radar_percentiles(
       5: تهدید پاس / ضربه (شوت در چارچوب در هر بازی)
     برای اعتبار آماری حداقل ۶ تیم با بازی تمام‌شده در DB لازم است؛ وگرنه {} برمی‌گردد.
     """
+    comp_sql = " AND f.competition = ?" if competition else ""
+    comp_params: tuple[Any, ...] = (competition,) if competition else ()
     rows = conn.execute(
-        """
+        f"""
         SELECT s.team, s.metric, AVG(s.value) AS avg_val
         FROM fixture_statistics s
         JOIN fixtures f ON f.fixture_id = s.fixture_id
-        WHERE f.status = 'finished' AND f.season = ? AND f.kickoff_utc < ? AND s.provider = ?
+        WHERE f.status = 'finished' AND f.season = ? AND f.kickoff_utc < ? AND s.provider = ?{comp_sql}
           AND s.metric IN ('expected_goals', 'total_shots', 'shots_on_target', 'corner_kicks')
         GROUP BY s.team, s.metric
         """,
-        (season, before_date, PRIMARY_STATS_PROVIDER),
+        (season, before_date, PRIMARY_STATS_PROVIDER, *comp_params),
     ).fetchall()
     team_for: dict[str, dict[str, float]] = {}
     for r in rows:
@@ -349,18 +355,18 @@ def _compute_league_radar_percentiles(
 
     # آمار حریفان (xGA و شوت دریافتی)
     against_rows = conn.execute(
-        """
+        f"""
         SELECT
           CASE WHEN f.home_team = s.team THEN f.away_team ELSE f.home_team END AS defending_team,
           s.metric,
           AVG(s.value) AS avg_val
         FROM fixture_statistics s
         JOIN fixtures f ON f.fixture_id = s.fixture_id
-        WHERE f.status = 'finished' AND f.season = ? AND f.kickoff_utc < ? AND s.provider = ?
+        WHERE f.status = 'finished' AND f.season = ? AND f.kickoff_utc < ? AND s.provider = ?{comp_sql}
           AND s.metric IN ('expected_goals', 'total_shots')
         GROUP BY defending_team, s.metric
         """,
-        (season, before_date, PRIMARY_STATS_PROVIDER),
+        (season, before_date, PRIMARY_STATS_PROVIDER, *comp_params),
     ).fetchall()
     team_against: dict[str, dict[str, float]] = {}
     for r in against_rows:
@@ -879,7 +885,7 @@ def build_match_facts(fixture_id: str, post_match: bool = False) -> dict:
                 match_stats=match_stats,
             )
 
-        radar_map = _compute_league_radar_percentiles(conn, kickoff[:10], fx["season"]) if not post_match else {}
+        radar_map = _compute_league_radar_percentiles(conn, kickoff[:10], fx["season"], competition=fx["competition"]) if not post_match else {}
         home_canon = canonical_team_name(fx["home_team"])
         away_canon = canonical_team_name(fx["away_team"])
         home = side(home_canon)

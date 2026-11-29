@@ -36,7 +36,8 @@ CARDS = [
     ("preview", render_preview_html, _pv._draft(), _pv._facts()),
 ]
 
-OUT = Path("/tmp/pmcheck")
+import tempfile as _tempfile
+OUT = Path(_tempfile.mkdtemp(prefix="xgpedia_pmcheck_"))
 OUT.mkdir(parents=True, exist_ok=True)
 
 JS = """

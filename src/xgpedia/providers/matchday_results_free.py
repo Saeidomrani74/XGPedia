@@ -528,7 +528,7 @@ def _fetch_thesportsdb_pl_goals_and_ht(
                     m_min = re.search(r"(\d{1,2})(?:\+(\d{1,2}))?'", tok)
                     mn = int(m_min.group(1)) if m_min else 45
                     pname = re.sub(r"\d{1,2}(?:\+\d{1,2})?'?:?", "", tok).strip(" :-")
-                    pname_fa = transliterate_player_name_fa(pname or "گلزن")
+                    pname_fa = transliterate_player_name_fa(pname) if pname else "—"
                     goals_out.append({"min": mn, "team": tflag, "scorer": pname_fa})
                     if mn <= 45:
                         if tflag == "h":
@@ -590,7 +590,8 @@ def _fetch_understat_match_goals_and_ht(
                     continue
                 if sh.get("result") == "Goal":
                     mn = int(sh.get("minute") or 45)
-                    pname = transliterate_player_name_fa(str(sh.get("player") or "گلزن"))
+                    raw_p = str(sh.get("player") or "").strip()
+                    pname = transliterate_player_name_fa(raw_p) if raw_p else "—"
                     goals_out.append({"min": mn, "team": tflag, "scorer": pname})
                     if mn <= 45:
                         if tflag == "h":
@@ -734,7 +735,7 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
                         pid = entry.get("element")
                         cnt = int(entry.get("value") or 1)
                         pobj = players_by_id.get(int(pid)) if pid is not None else None
-                        raw_p = str((pobj or {}).get("web_name") or "گلزن")
+                        raw_p = str((pobj or {}).get("web_name") or "—")
                         pname = transliterate_player_name_fa(raw_p)
                         sc_list.append(f"{pname} ({cnt}×)" if cnt > 1 else pname)
                         for _ in range(cnt):

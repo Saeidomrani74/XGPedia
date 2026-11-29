@@ -270,8 +270,8 @@ def parse_espn_scoreboard_finished_24h(
             "awayXg": None,
             "homeScorers": "—",
             "awayScorers": "—",
-            "home": {"name": h_fa, "code": h_code, "color": h_col, "secondary": h_sec, "formation": "4-3-3", "coach": "", "links": [], "xi": [], "subs": []},
-            "away": {"name": a_fa, "code": a_code, "color": a_col, "secondary": a_sec, "formation": "4-3-3", "coach": "", "links": [], "xi": [], "subs": []},
+            "home": {"name": h_fa, "code": h_code, "color": h_col, "secondary": h_sec, "formation": "", "coach": "", "links": [], "xi": [], "subs": []},
+            "away": {"name": a_fa, "code": a_code, "color": a_col, "secondary": a_sec, "formation": "", "coach": "", "links": [], "xi": [], "subs": []},
             "verdict": None,
         })
     return out
@@ -325,7 +325,7 @@ def parse_espn_match_summary(
         xi: list[dict[str, Any]] = []
         subs: list[dict[str, Any]] = []
         scorers: list[str] = []
-        formation = str(roster_obj.get("formation") or "4-3-3")
+        formation = str(roster_obj.get("formation") or "").strip()
         is_win = (hg > ag) if is_home else (ag > hg)
         is_draw = hg == ag
         conceded = ag if is_home else hg
@@ -573,8 +573,8 @@ def _fetch_fpl_finished_24h_rated_matches(now_utc: datetime) -> list[dict[str, A
             "awayXg": None,
             "homeScorers": "، ".join([x for x in h_sc if x]) or "—",
             "awayScorers": "، ".join([x for x in a_sc if x]) or "—",
-            "home": {"name": h_fa, "code": h_code, "color": h_col, "secondary": h_sec, "formation": "4-3-3", "coach": "", "links": [], "xi": [], "subs": []},
-            "away": {"name": a_fa, "code": a_code, "color": a_col, "secondary": a_sec, "formation": "4-3-3", "coach": "", "links": [], "xi": [], "subs": []},
+            "home": {"name": h_fa, "code": h_code, "color": h_col, "secondary": h_sec, "formation": "", "coach": "", "links": [], "xi": [], "subs": []},
+            "away": {"name": a_fa, "code": a_code, "color": a_col, "secondary": a_sec, "formation": "", "coach": "", "links": [], "xi": [], "subs": []},
             "verdict": None,
         })
     return out
@@ -667,7 +667,7 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
             {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "mins": p["mins"], "events": p["events"]}
             for p in subs
         ]
-        form_str = f"{len(by_pos[2])}-{len(by_pos[3])}-{len(by_pos[4])}" if len(starters) >= 10 else "4-3-3"
+        form_str = f"{len(by_pos[2])}-{len(by_pos[3])}-{len(by_pos[4])}" if len(starters) >= 10 else ""
         return xi_out, subs_out, round(tot_xg, 2), form_str
 
     h_xi, h_subs, h_xg, h_form = _build_team_squad(int(ht), True)

@@ -233,6 +233,8 @@ async def inspect_html_in_playwright(
         res.issues.append("vertical canvas overflow detected")
     if res.clipped_texts:
         res.issues.append(f"clipped text detected ({len(res.clipped_texts)}): {res.clipped_texts[:3]}")
+    if not res.vazir_loaded:
+        res.issues.append("Vazirmatn font failed to load")
     return res
 
 
