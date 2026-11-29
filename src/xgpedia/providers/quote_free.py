@@ -25,7 +25,7 @@ import logging
 import re
 import time
 import urllib.request
-import xml.etree.ElementTree as ET
+from src.xgpedia.core.safe_xml import safe_xml_fromstring
 from pathlib import Path
 from typing import Any
 
@@ -455,7 +455,7 @@ def extract_quote_candidate(
     if score < 40:
         return None
 
-    hid = hashlib.sha1(f"{source_name}|{t}|{quote_txt[:40]}".encode("utf-8", errors="ignore")).hexdigest()[:10]
+    hid = hashlib.sha1(f"{source_name}|{t}|{quote_txt[:40]}".encode("utf-8", errors="ignore"), usedforsecurity=False).hexdigest()[:10]
     comp = default_comp or meta["competition"]
     jdate = _format_pub_jalali(pub_date)
     # انتخاب چیدمان پیشنهادی متناسب با طول نقل‌قول و وجود عکس
@@ -508,7 +508,7 @@ def _fetch_rss_quotes(source_name: str, url: str, ticker: str, timeout: float = 
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/rss+xml,application/xml,text/xml"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read(500_000)
-        root = ET.fromstring(raw)
+        root = safe_xml_fromstring(raw)
         items = root.findall(".//item")
         for it in items[:28]:
             title = (it.findtext("title") or "").strip()

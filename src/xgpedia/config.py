@@ -17,6 +17,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from datetime import timedelta as _td, timezone as _tz
+
+TEHRAN_TZ = _tz(_td(hours=3, minutes=30))
 ROOT = Path(__file__).resolve().parents[2]
 
 # بارگذاری .env از ریشهٔ پکیج — قبل از هر خواندن os.environ (توکن‌ها و مسیر DB).

@@ -19,7 +19,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
+from src.xgpedia.core.safe_xml import safe_xml_fromstring
 from datetime import datetime, timezone
 from typing import Any
 
@@ -572,7 +572,7 @@ def fetch_injury_rss_alerts(limit: int = 8) -> list[dict[str, Any]]:
             break
         try:
             raw = _http_get_bytes(url, timeout=7.0)
-            root = ET.fromstring(raw)
+            root = safe_xml_fromstring(raw)
             for item in root.findall(".//item"):
                 title = (item.findtext("title") or "").strip()
                 desc = re.sub(r"<[^>]+>", " ", (item.findtext("description") or "")).strip()

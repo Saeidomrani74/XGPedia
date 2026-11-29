@@ -24,14 +24,14 @@ import re
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from typing import Any
 
 from src.xgpedia.config import ROOT
 
 log = logging.getLogger(__name__)
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+from src.xgpedia.config import TEHRAN_TZ
 USER_AGENT = "XGPediaBot/2.8 (https://t.me/XGPedia; football-analytics-birthday)"
 BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -218,7 +218,7 @@ def parse_wikimedia_births_json(
         age = ref.year - year
         wiki_url = str((p0.get("content_urls") or {}).get("desktop", {}).get("page") or "")
         orig_img = str((p0.get("originalimage") or {}).get("source") or (p0.get("thumbnail") or {}).get("source") or "")
-        hid = hashlib.sha1(f"wm:{lang}:{title}:{year}".encode("utf-8")).hexdigest()[:10]
+        hid = hashlib.sha1(f"wm:{lang}:{title}:{year}".encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
         is_fa = lang == "fa"
         out.append({
             "id": f"wm_{lang}_{hid}",
@@ -299,7 +299,7 @@ def parse_wikidata_sparql_json(
         nat = val("natFa") or val("natEn")
         pos = val("posFa") or val("posEn")
         slinks = int(val("sitelinks") or 0) if val("sitelinks").isdigit() else 0
-        hid = hashlib.sha1(f"wd:{name_en}:{year}".encode("utf-8")).hexdigest()[:10]
+        hid = hashlib.sha1(f"wd:{name_en}:{year}".encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
         out.append({
             "id": f"wd_{hid}",
             "nameFa": name_fa or name_en,
@@ -453,7 +453,7 @@ def search_footballer_by_name(query: str, *, timeout: float = 8.0) -> list[dict[
             age = _compute_age(by, bm, bd)
             j_raw = str(pl.get("strNumber") or "").strip()
             jersey = int(j_raw) if j_raw.isdigit() else None
-            hid = hashlib.sha1(f"tsdb:{name_en}".encode("utf-8")).hexdigest()[:10]
+            hid = hashlib.sha1(f"tsdb:{name_en}".encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
             results.append({
                 "id": f"tsdb_{hid}",
                 "tsdbId": str(pl.get("idPlayer") or ""),
@@ -508,7 +508,7 @@ def search_footballer_by_name(query: str, *, timeout: float = 8.0) -> list[dict[
                     if str(t).lower() in seen:
                         continue
                     seen.add(str(t).lower())
-                    hid = hashlib.sha1(f"ws:{wlang}:{t}".encode("utf-8")).hexdigest()[:10]
+                    hid = hashlib.sha1(f"ws:{wlang}:{t}".encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
                     results.append({
                         "id": f"ws_{wlang}_{hid}",
                         "nameFa": str(t),

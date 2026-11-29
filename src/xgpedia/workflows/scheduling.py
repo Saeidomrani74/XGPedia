@@ -12,7 +12,7 @@ from typing import Any
 from src.xgpedia.db import db, init_db
 from src.xgpedia.publishers import telegram_publish as tp
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+from src.xgpedia.config import TEHRAN_TZ
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 

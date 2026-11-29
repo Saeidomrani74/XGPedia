@@ -99,7 +99,7 @@ def _strip_code_fence(raw: str) -> str:
 
 TRANSIENT_STATUS = frozenset({429, 500, 502, 503, 504})
 # کدهایی که در روتر چندمدلی باعث سوییچ فوری به مدل/ارائه‌دهندهٔ بعدی می‌شوند
-FAILOVER_STATUS = frozenset({400, 401, 402, 403, 404, 429, 500, 502, 503, 504})
+FAILOVER_STATUS = frozenset({401, 402, 403, 404, 429, 500, 502, 503, 504})
 
 
 def _env_number(name: str, default: float) -> float:
@@ -260,7 +260,7 @@ def _key_hash(api_key: str) -> str:
     k = (api_key or "").strip()
     if not k:
         return "anon"
-    return hashlib.sha1(k.encode("utf-8")).hexdigest()[:10]
+    return hashlib.sha1(k.encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
 
 
 def _env_keys(var_name: str, extra_single: str = "") -> list[str]:
@@ -783,20 +783,6 @@ REPAIR_PREFIX = (
     "پیش‌نویس قبلی توسط validator رد شد. پیش‌نویس ردشده بالا است. "
     "خطاهای validator عیناً:\n"
 )
-
-
-class FallbackChain:
-    """provider اصلی + fallback — شکست ساختاری/schema از دومی، خطای شبکه retry یک‌بار."""
-
-    def __init__(self, primary: LLMProvider, secondary: LLMProvider) -> None:
-        self.primary = primary
-        self.secondary = secondary
-
-    def generate(self, system_prompt: str, facts: MatchFacts) -> DraftOutput:
-        try:
-            return self.primary.generate(system_prompt, facts)
-        except Exception:
-            return self.secondary.generate(system_prompt, facts)
 
 
 def generate_text(

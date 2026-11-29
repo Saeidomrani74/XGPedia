@@ -22,7 +22,7 @@ import logging
 import re
 import time
 import urllib.request
-import xml.etree.ElementTree as ET
+from src.xgpedia.core.safe_xml import safe_xml_fromstring
 from pathlib import Path
 from typing import Any
 
@@ -554,7 +554,7 @@ def extract_news_debate_candidate(
     if score < 48:
         return None
 
-    hid = hashlib.sha1(f"{source_name}|{t}".encode("utf-8", errors="ignore")).hexdigest()[:10]
+    hid = hashlib.sha1(f"{source_name}|{t}".encode("utf-8", errors="ignore"), usedforsecurity=False).hexdigest()[:10]
     img_hd = upgrade_news_image_url(image_url)
 
     if len(matched_clubs) == 2:
@@ -681,7 +681,7 @@ def _fetch_news_debates(timeout: float = 6.0) -> list[dict[str, Any]]:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/rss+xml,application/xml,text/xml"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read(450_000)
-            root = ET.fromstring(raw)
+            root = safe_xml_fromstring(raw)
             for it in root.findall(".//item")[:22]:
                 title = (it.findtext("title") or "").strip()
                 desc = (it.findtext("description") or "").strip()

@@ -21,7 +21,7 @@ import logging
 import re
 import time
 import urllib.request
-import xml.etree.ElementTree as ET
+from src.xgpedia.core.safe_xml import safe_xml_fromstring
 from pathlib import Path
 from typing import Any
 
@@ -415,7 +415,7 @@ def extract_news_number_candidate(
     if not nums:
         return None
     hero = nums[0]
-    hid = hashlib.sha1(f"{source_name}|{t}".encode("utf-8", errors="ignore")).hexdigest()[:10]
+    hid = hashlib.sha1(f"{source_name}|{t}".encode("utf-8", errors="ignore"), usedforsecurity=False).hexdigest()[:10]
     val_f = float(hero)
     # استخراج واحد فارسی واقعی بر اساس کلیدواژه خبر (بدون عبارات کلیشه‌ای)
     unit_fa = ""
@@ -475,7 +475,7 @@ def _fetch_news_numbers(timeout: float = 6.0) -> list[dict[str, Any]]:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/rss+xml,application/xml,text/xml"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read(450_000)
-            root = ET.fromstring(raw)
+            root = safe_xml_fromstring(raw)
             for it in root.findall(".//item")[:20]:
                 c = extract_news_number_candidate(
                     title=(it.findtext("title") or "").strip(),

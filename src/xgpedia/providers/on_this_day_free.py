@@ -183,7 +183,7 @@ def parse_wikipedia_on_this_day_payload(
             ).strip()
             thumb_url = str((primary_pg.get("thumbnail") or {}).get("source") or "").strip() or None
 
-            slug_hash = hashlib.sha1(f"{lang}:{month}:{day}:{year}:{text}".encode("utf-8")).hexdigest()[:8]
+            slug_hash = hashlib.sha1(f"{lang}:{month}:{day}:{year}:{text}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
             ev_id = f"wiki_{lang}_{month:02d}{day:02d}_{year}_{slug_hash}"
 
             # عنوان کوتاه و خوانا

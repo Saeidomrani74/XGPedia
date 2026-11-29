@@ -10,7 +10,7 @@ from typing import Any
 from src.xgpedia.config import CURRENT_SEASON_START, team_name_fa
 from src.xgpedia.db import db, init_db
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+from src.xgpedia.config import TEHRAN_TZ
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 

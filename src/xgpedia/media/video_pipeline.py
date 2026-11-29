@@ -332,31 +332,32 @@ async def render_modular_card_reel_async(
         "-movflags", "+faststart",
         str(out_mp4),
     ]
+    proc: subprocess.Popen[bytes] | None = None
     err_fh = open(stderr_log, "wb")
-    proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=err_fh)
-    assert proc.stdin is not None
-
     try:
+        proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=err_fh)
+        assert proc.stdin is not None
         async with async_playwright() as pw:
             browser = await pw.chromium.launch()
-            page = await browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
-            await page.goto(html_p.resolve().as_uri(), wait_until="load")
-            await page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
+            try:
+                page = await browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
+                await page.goto(html_p.resolve().as_uri(), wait_until="load")
+                await page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
 
-            step_notify = max(12, total_frames // 10)
-            for f_idx in range(total_frames):
-                t = f_idx / float(fps)
-                await page.evaluate("(tm) => window.__setTime(tm)", t)
-                frame_bytes = await page.screenshot(type="jpeg", quality=85)
-                await asyncio.to_thread(proc.stdin.write, frame_bytes)
-                if progress_cb and ((f_idx + 1) % step_notify == 0 or (f_idx + 1) == total_frames):
-                    pct = int(((f_idx + 1) / total_frames) * 100)
-                    await progress_cb(
-                        f"🎬 (۳/۴) در حال رندر موشن‌گرافیک متحرک...\n"
-                        f"[{progress_bar(f_idx + 1, total_frames)}] {pct}٪ (فریم {f_idx + 1} از {total_frames})"
-                    )
-
-            await browser.close()
+                step_notify = max(12, total_frames // 10)
+                for f_idx in range(total_frames):
+                    t = f_idx / float(fps)
+                    await page.evaluate("(tm) => window.__setTime(tm)", t)
+                    frame_bytes = await page.screenshot(type="jpeg", quality=85)
+                    await asyncio.to_thread(proc.stdin.write, frame_bytes)
+                    if progress_cb and ((f_idx + 1) % step_notify == 0 or (f_idx + 1) == total_frames):
+                        pct = int(((f_idx + 1) / total_frames) * 100)
+                        await progress_cb(
+                            f"🎬 (۳/۴) در حال رندر موشن‌گرافیک متحرک...\n"
+                            f"[{progress_bar(f_idx + 1, total_frames)}] {pct}٪ (فریم {f_idx + 1} از {total_frames})"
+                        )
+            finally:
+                await browser.close()
 
         if progress_cb:
             await progress_cb("🎧 (۴/۴) در حال میکس نهایی موزیک و بسته‌بندی فایل MP4...")
@@ -369,12 +370,16 @@ async def render_modular_card_reel_async(
             return ReelBuildResult(ok=False, error=f"خطای FFmpeg: {err_tail}")
         return ReelBuildResult(ok=True, video_path=out_mp4, duration_sec=duration_sec, slides_count=5)
     except Exception as e:
-        try:
-            proc.kill()
-        except Exception:
-            pass
-        try:
-            err_fh.close()
-        except Exception:
-            pass
+        if proc is not None:
+            try:
+                proc.kill()
+                proc.wait(timeout=5)
+            except Exception:
+                pass
         return ReelBuildResult(ok=False, error=f"{type(e).__name__}: {e}")
+    finally:
+        if not err_fh.closed:
+            try:
+                err_fh.close()
+            except Exception:
+                pass
