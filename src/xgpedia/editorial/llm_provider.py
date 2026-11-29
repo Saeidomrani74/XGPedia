@@ -829,7 +829,7 @@ def generate_text(
             return None
 
     now = time.monotonic()
-    start_idx = get_llm_start_index(len(chain))
+    start_idx = (get_llm_start_index() - 1) % len(chain)
     ordered = list(enumerate(chain))[start_idx:] + list(enumerate(chain))[:start_idx]
     for _idx, ep in ordered:
         if cancel_event is not None and cancel_event.is_set():

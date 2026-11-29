@@ -149,7 +149,7 @@ def test_submit_sends_to_admins_with_buttons(pub_db):
     run(tp.submit_for_approval(1, t, ADMINS))
     assert len(t.sent) == 2 and all(s["chat_id"] in ADMINS for s in t.sent)
     kb = t.sent[0]["reply_markup"]["inline_keyboard"][0]
-    assert {"approve:1", "reject:1", "edit:1"} == {b["callback_data"] for b in kb}
+    assert {"approve:1:1", "reject:1", "edit:1"} == {b["callback_data"] for b in kb}
     assert "نیازمند تأیید" in t.sent[0]["caption"]
     assert _post(pub_db)["status"] == "awaiting_approval"
 
@@ -159,7 +159,7 @@ def test_approve_publishes_to_channel_and_logs(pub_db, monkeypatch):
     monkeypatch.setattr(tp, "TELEGRAM_CHANNEL_ID", "-100123")
     t = FakeTransport()
     run(tp.submit_for_approval(1, t, ADMINS))
-    result = run(tp.approve_and_publish(1, ADMIN, t))
+    result = run(tp.approve_and_publish(1, ADMIN, t, cross_post=False))
     assert result["chat_id"] == -100123
     # ارسال سوم = کانال؛ بدون دکمه و با کپشن انتشار (نه بازبینی)
     assert t.sent[-1]["chat_id"] == -100123 and t.sent[-1]["reply_markup"] is None
@@ -177,7 +177,7 @@ def test_publish_is_idempotent(pub_db, monkeypatch):
     monkeypatch.setattr(tp, "TELEGRAM_CHANNEL_ID", "-100123")
     t = FakeTransport()
     run(tp.submit_for_approval(1, t, ADMINS))
-    run(tp.approve_and_publish(1, ADMIN, t))
+    run(tp.approve_and_publish(1, ADMIN, t, cross_post=False))
     with pytest.raises(ValueError, match="idempotency"):
         run(tp.approve_and_publish(1, ADMIN, t))
     with pytest.raises(ValueError, match="idempotency"):
@@ -287,7 +287,7 @@ def test_transport_uploads_local_file_not_url():
 
     t = AiogramTransport(FakeBot())
     # مسیر محلی → آپلود واقعی با FSInputFile (خودِ فایل لازم نیست وجود داشته باشد)
-    asyncio.run(t.send_photo(1, r"C:\Users\saeid\StudioProjects\XGPedia\output\post_1.png", "cap"))
+    asyncio.run(t.send_photo(1, r"C:\Users\<USER>\StudioProjects\XGPedia\output\post_1.png", "cap"))
     assert isinstance(captured["photo"], FSInputFile)
     assert str(captured["photo"].path).endswith("post_1.png")
     # URL واقعی → همان رشته می‌ماند (تلگرام خودش می‌گیرد)

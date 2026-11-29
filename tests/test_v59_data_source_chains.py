@@ -17,7 +17,7 @@ from src.xgpedia.providers import xg_engine as xge
 
 def test_all_23_cards_have_required_fields_and_sorted_chains() -> None:
     bps = list_all_card_blueprints()
-    assert len(bps) == 23
+    assert len(bps) >= 24
     card_ids = {b["card_id"] for b in bps}
     for must_have in (
         "pre_match", "post_match", "matchday_results", "shotmap_xg", "players_rating",

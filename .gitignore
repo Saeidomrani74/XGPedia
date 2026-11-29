@@ -35,3 +35,12 @@ htmlcov/
 xgpedia.egg-info/
 .idea/
 .vscode/
+
+# فایل‌های جانبی WAL و بکاپ دیتابیس (محتوای واقعی DB را دارند — هرگز کامیت نشوند) + زبالهٔ سیستم‌عامل
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/*.sqlite-journal
+data/backups/
+*.log
+.DS_Store
+Thumbs.db

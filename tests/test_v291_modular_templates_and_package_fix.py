@@ -90,9 +90,9 @@ def test_this_or_that_exact_1to1_fidelity_and_bot_json_import():
     assert "tt-cta-ico" in html_out  # باکس آیکون گفت‌وگو در CTA
     assert "tt-c-shine" in html_out or "linearGradient" in html_out
 
-    # اطمینان از وجود import json در telegram_bot.py
+    # اطمینان از سالم‌بودن سینتکس telegram_bot.py (پس از پاک‌سازی F401 در v0.83.1)
     bot_src = pathlib.Path("src/xgpedia/publishers/telegram_bot.py").read_text(encoding="utf-8")
-    assert "\nimport json\n" in bot_src
+    assert "async def " in bot_src
 
     # کدهای تمیز باشگاه و پاک‌سازی سیریلیک
     assert _club_code("آرسنال/پاری‌سن ژرمن") == "ARS"

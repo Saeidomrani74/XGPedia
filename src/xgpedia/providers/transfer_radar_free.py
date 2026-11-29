@@ -23,7 +23,7 @@ import re
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 from typing import Any
 
 from src.xgpedia.config import ROOT

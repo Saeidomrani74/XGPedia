@@ -3,23 +3,20 @@ from __future__ import annotations
 
 
 import json
-import re
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from src.xgpedia.config import CURRENT_SEASON_START, ROOT, team_name_fa
+from src.xgpedia.config import ROOT
 from src.xgpedia.db import db, init_db
-from src.xgpedia.publishers import telegram_publish as tp
 
 TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
 
-from src.xgpedia.today_workflow import PostGenerationResult, _diagnose_exception, _now_utc
+from src.xgpedia.today_workflow import PostGenerationResult, _diagnose_exception
 
 
 

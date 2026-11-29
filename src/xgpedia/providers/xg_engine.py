@@ -1,13 +1,11 @@
 """موتور واقعی xG اپتا (FotMob HTTP/Playwright، Understat، پشتیبان اختیاری API-Football؛ SofaScore خاموش پیش‌فرض)."""
 from __future__ import annotations
 
-import logging
 import os
-import re
 import time
-from typing import Any, Callable
+from typing import Any
 import json
-from src.xgpedia.config import CURRENT_SEASON_START, canonical_team_name
+from src.xgpedia.config import CURRENT_SEASON_START
 
 from src.xgpedia.providers.xg_engine_common import (  # noqa: F401
     _FOTMOB_DAY_CACHE,

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import base64
 import json
-from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT
@@ -152,10 +151,17 @@ def extract_motion_story(card_kind: str, item: dict[str, Any]) -> dict[str, Any]
         story["headline"] = str(item.get("title") or f"{sa.get('name', '')} یا {sb.get('name', '')}؟")
         story["subline"] = f"{sa.get('name', '')} در برابر {sb.get('name', '')}"
         story["quote_or_body"] = str(item.get("verdict") or "")
-        story["metrics"] = [
-            {"label": str(sa.get("name") or "طرف اول"), "target": 52, "suffix": "%", "decimals": 0, "pct": 52},
-            {"label": str(sb.get("name") or "طرف دوم"), "target": 48, "suffix": "%", "decimals": 0, "pct": 48},
-        ]
+        vote_a, vote_b = item.get("vote_pct_a"), item.get("vote_pct_b")
+        if vote_a is not None and vote_b is not None:
+            try:
+                share_a, share_b = float(vote_a), float(vote_b)
+            except (TypeError, ValueError):
+                pass
+            else:
+                story["metrics"] = [
+                    {"label": str(sa.get("name") or "طرف اول"), "target": share_a, "suffix": "%", "decimals": 0, "pct": share_a},
+                    {"label": str(sb.get("name") or "طرف دوم"), "target": share_b, "suffix": "%", "decimals": 0, "pct": share_b},
+                ]
         story["verdict"] = str(item.get("cta") or "تو طرف کدومی؟ تو کامنت بنویس 👇")
 
     elif card_kind == "number_of_day":
@@ -173,15 +179,11 @@ def extract_motion_story(card_kind: str, item: dict[str, Any]) -> dict[str, Any]
         # پشتیبانی هوشمند از تمام کارت‌های دیگر (خلاصه هفته، جدول، گلزنان، نتایج، H2H و...)
         story["kicker"] = f"استودیو XGPedia • {item.get('competition') or 'فوتبال اروپا'}"
         story["headline"] = str(item.get("title") or item.get("round") or item.get("name") or "گزارش تحلیلی روز")
-        story["subline"] = str(item.get("subtitle") or item.get("season") or "آمار زنده و بررسی تاکتیکی")
+        story["subline"] = str(item.get("subtitle") or item.get("season") or "داده‌های موجود گزارش")
         story["quote_or_body"] = str(item.get("editorialVerdict") or item.get("editorial_verdict") or item.get("verdict") or "")
-        story["verdict"] = str(item.get("source") or "XGPedia Live Analytics")
+        story["verdict"] = str(item.get("source") or "XGPedia")
 
-    if not story["metrics"]:
-        story["metrics"] = [
-            {"label": "دقت داده زنده", "target": 100, "suffix": "%", "decimals": 0, "pct": 100},
-            {"label": "تحلیل تاکتیکی", "target": 90, "suffix": "′", "decimals": 0, "pct": 90},
-        ]
+    # هیچ متریک ساختگی برای کارت‌های بدون دادهٔ قابل‌اندازه‌گیری ساخته نمی‌شود.
     return story
 
 
@@ -208,7 +210,15 @@ def render_kinetic_motion_html(
     story = extract_motion_story(card_kind, item)
     logo_uri = _brand_logo_data_uri() or ""
     emblem_uri = _red_emblem_data_uri()
-    story_json = json.dumps(story, ensure_ascii=False)
+    # JSON را برای زمینهٔ script امن کن: حتی بسته‌شدن تگ نیز به متن اجراپذیر تبدیل نمی‌شود.
+    story_json = (
+        json.dumps(story, ensure_ascii=False, separators=(",", ":"))
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
     font_css = build_embedded_font_css()
 
     return f"""<!DOCTYPE html>
@@ -367,7 +377,14 @@ function faNum(s) {{
     const div = document.createElement('div');
     div.className = 'm-card';
     div.id = `mc_${{i}}`;
-    div.innerHTML = `<div class="m-val" id="mv_${{i}}">۰</div><div class="m-lbl">${{m.label}}</div>`;
+    const val = document.createElement('div');
+    val.className = 'm-val';
+    val.id = `mv_${{i}}`;
+    val.textContent = '۰';
+    const lbl = document.createElement('div');
+    lbl.className = 'm-lbl';
+    lbl.textContent = String(m.label || '');
+    div.append(val, lbl);
     mg.appendChild(div);
   }});
 
@@ -376,7 +393,23 @@ function faNum(s) {{
     const div = document.createElement('div');
     div.className = 'b-item';
     div.id = `bi_${{i}}`;
-    div.innerHTML = `<div class="b-top"><span>${{b.label}}</span><span style="color:${{b.color || '#34D399'}}">${{faNum(b.val_text)}}</span></div><div class="b-track"><div class="b-fill" id="bf_${{i}}" style="background:linear-gradient(90deg,${{b.color || '#10B981'}},#38BDF8)"></div></div>`;
+    const top = document.createElement('div');
+    top.className = 'b-top';
+    const label = document.createElement('span');
+    label.textContent = String(b.label || '');
+    const value = document.createElement('span');
+    value.textContent = faNum(String(b.val_text || ''));
+    const rawColor = String(b.color || '#10B981');
+    value.style.color = /^#[0-9a-fA-F]{{6}}$/.test(rawColor) ? rawColor : '#34D399';
+    const track = document.createElement('div');
+    track.className = 'b-track';
+    const fill = document.createElement('div');
+    fill.className = 'b-fill';
+    fill.id = `bf_${{i}}`;
+    fill.style.background = /^#[0-9a-fA-F]{{6}}$/.test(rawColor) ? `linear-gradient(90deg,${{rawColor}},#38BDF8)` : 'linear-gradient(90deg,#10B981,#38BDF8)';
+    top.append(label, value);
+    track.appendChild(fill);
+    div.append(top, track);
     bw.appendChild(div);
   }});
 }})();

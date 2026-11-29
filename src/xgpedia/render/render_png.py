@@ -10,9 +10,7 @@ Pillow/Matplotlib/FFmpeg به reshaper نیاز دارد به‌طور طبیع�
 from __future__ import annotations
 
 import asyncio
-import atexit
 import pathlib
-import threading
 import weakref
 from typing import Any, Literal
 

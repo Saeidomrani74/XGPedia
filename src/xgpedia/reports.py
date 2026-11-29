@@ -65,6 +65,7 @@ def weekly_report(days: int = 7, end: date | None = None) -> str:
     important_errors = sum(
         n for r, n in pub_by_result.items() if r not in ("ok", "dry_run")
     )
+    rejected = sum(n for action, n in mod_by_action.items() if action == "reject" or action.startswith("reject:"))
     pending = posts_by_status.get("awaiting_approval", 0)
 
     if important_errors >= STOP_RULE_ERRORS:
@@ -94,7 +95,7 @@ def weekly_report(days: int = 7, end: date | None = None) -> str:
         f"| dry-run | {dry_runs} |",
         f"| **خطای مهم** | **{important_errors}** |",
         f"| تأیید / رد / ویرایش ادمین | {mod_by_action.get('approve', 0)}"
-        f" / {mod_by_action.get('reject', 0)} / {mod_by_action.get('edit', 0)} |",
+        f" / {rejected} / {mod_by_action.get('edit', 0)} |",
         f"| آخرین دادهٔ مسابقهٔ تمام‌شده | {last_finished} |",
         "",
         f"**رأی: {verdict}**",

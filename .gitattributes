@@ -3,3 +3,8 @@
 *.py text eol=lf
 *.json text eol=lf
 *.yml text eol=lf
+
+# فایل‌های ویندوزی باید CRLF بمانند (cmd.exe با LF در برچسب/goto مشکل دارد)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

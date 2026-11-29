@@ -53,6 +53,8 @@ def collect_gate3_health(*, days: int = 7) -> dict[str, Any]:
                     day = str(r["published_at"] or "")[:10]
                     if day:
                         published_days.add(day)
+                elif res_s == "dry_run":
+                    continue  # شبیه‌سازی موفق، نه انتشار واقعی و نه خطا
                 else:
                     failed_publishes += 1
                     if "duplicate" in res_s:

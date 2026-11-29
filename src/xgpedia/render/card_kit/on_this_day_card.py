@@ -12,21 +12,10 @@ from __future__ import annotations
 import base64
 from datetime import datetime, timezone
 from functools import lru_cache
-from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT as PROJECT_ROOT
-from src.xgpedia.render.card_kit.helpers import (
-    with_sample_badge,
-    contrast_ink,
-    ensure_dark_bg_contrast,
-    esc,
-    fa,
-    luminance,
-    resolve_visible_team_colors,
-    team_crest_svg_or_img,
-)
-from src.xgpedia.render.cards import _brand_logo_data_uri
+from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa, resolve_visible_team_colors, team_crest_svg_or_img
 from src.xgpedia.render.studio_engine import FORMATS, build_embedded_font_css
 
 OTD_DEFAULT_SLIDE = "cover"

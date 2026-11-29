@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import asyncio
 import html
-import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -22,17 +21,7 @@ from typing import Any
 from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
-from aiogram.types import (
-    CallbackQuery,
-    FSInputFile,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    KeyboardButton,
-    BotCommand,
-    Message,
-    ReplyKeyboardMarkup,
-    ReplyKeyboardRemove,
-)
+from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, BotCommand, Message, ReplyKeyboardMarkup
 
 from src.xgpedia.config import ADMIN_TELEGRAM_IDS, TELEGRAM_BOT_TOKEN
 from src.xgpedia.publishers import telegram_publish as tp
@@ -65,6 +54,17 @@ class AdminOnlyMiddleware(BaseMiddleware):
 _ADMIN_GUARD_MW = AdminOnlyMiddleware()
 router.message.middleware(_ADMIN_GUARD_MW)
 router.callback_query.middleware(_ADMIN_GUARD_MW)
+
+_GUARDED_ROUTERS: set[int] = set()
+
+
+def _ensure_admin_guard(r) -> None:
+    """میدلور ادمین را روی هر Router اضافه‌ای هم می‌گذارد (v0.80.4) — گارد مرکزی فقط `router` اصلی را می‌پوشاند."""
+    if id(r) in _GUARDED_ROUTERS:
+        return
+    r.message.middleware(_ADMIN_GUARD_MW)
+    r.callback_query.middleware(_ADMIN_GUARD_MW)
+    _GUARDED_ROUTERS.add(id(r))
 
 _AWAITING_SCHEDULE_TIME: Any = PersistentStateDict("awaiting_schedule_time", key_type=int)
 _LAST_GENERATED_PREVIEW: dict[int, tw.PostGenerationResult] = {}
@@ -322,7 +322,7 @@ def _main_panel_markup() -> InlineKeyboardMarkup:
     )
 
 
-def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview") -> dict[str, Any]:
+def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview", content_version: int = 1) -> dict[str, Any]:
     _MODULAR_PK = {
         "players_rating": ("pr", "⭐️ لیست مسابقات نمرات"),
         "standings": ("st", "🏆 لیست جداول لیگ‌ها"),
@@ -340,13 +340,15 @@ def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview")
         "shotmap_xg": ("sm", "🎯 لیست نقشهٔ شوت و امید گل"),
         "value_radar": ("vr", "💎 لیست رادار ارزش بازار (+EV)"),
         "lineup_injuries": ("li", "📋 لیست ترکیب احتمالی و غایبان"),
+        "form_power": ("fp", "⚡ لیست قدرت فرم در برابر جدول"),
+        "live_ticker": ("lt", "🔴 لیست تیکر زنده و بین دو نیمه"),
     }
     if post_type in _MODULAR_PK:
         _pf, _lbl = _MODULAR_PK[post_type]
         return {
             "inline_keyboard": [
                 [
-                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}"},
+                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}:{content_version}"},
                     {"text": "⏰ زمان‌بندی امروز (HH:MM)", "callback_data": f"sched:{post_id}"},
                 ],
                 [
@@ -362,7 +364,7 @@ def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview")
         return {
             "inline_keyboard": [
                 [
-                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}"},
+                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}:{content_version}"},
                     {"text": "⏰ زمان‌بندی امروز (HH:MM)", "callback_data": f"sched:{post_id}"},
                 ],
                 [
@@ -378,7 +380,7 @@ def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview")
         return {
             "inline_keyboard": [
                 [
-                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}"},
+                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}:{content_version}"},
                     {"text": "⏰ زمان‌بندی امروز (HH:MM)", "callback_data": f"sched:{post_id}"},
                 ],
                 [
@@ -394,7 +396,7 @@ def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview")
         return {
             "inline_keyboard": [
                 [
-                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}"},
+                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}:{content_version}"},
                     {"text": "⏰ زمان‌بندی امروز (HH:MM)", "callback_data": f"sched:{post_id}"},
                 ],
                 [
@@ -410,7 +412,7 @@ def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview")
         return {
             "inline_keyboard": [
                 [
-                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}"},
+                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}:{content_version}"},
                     {"text": "⏰ زمان‌بندی امروز (HH:MM)", "callback_data": f"sched:{post_id}"},
                 ],
                 [
@@ -426,7 +428,7 @@ def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview")
         return {
             "inline_keyboard": [
                 [
-                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}"},
+                    {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}:{content_version}"},
                     {"text": "⏰ زمان‌بندی امروز (HH:MM)", "callback_data": f"sched:{post_id}"},
                 ],
                 [
@@ -445,7 +447,7 @@ def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview")
     return {
         "inline_keyboard": [
             [
-                {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}"},
+                {"text": "✅ انتشار فوری در کانال", "callback_data": f"approve:{post_id}:{content_version}"},
                 {"text": "⏰ زمان‌بندی امروز (HH:MM)", "callback_data": f"sched:{post_id}"},
             ],
             [
@@ -745,7 +747,7 @@ async def _send_post_preview(
     try:
         post = tp.load_post(res.post_id)
         caption = tp.build_review_caption(post)
-        keyboard = _preview_keyboard(res.post_id, res.fixture_id)
+        keyboard = _preview_keyboard(res.post_id, res.fixture_id, content_version=res.content_version)
         transport = make_transport(bot)
         img_path = _find_rendered_image_for_post(res.post_id, res)
 
@@ -849,7 +851,7 @@ async def cmd_cards(m: Message) -> None:
     )
 
 
-@router.message(F.text)
+@router.message(F.text & ~F.text.startswith("/"))
 async def on_any_text(m: Message, bot: Bot | None = None) -> None:
     user_id = m.from_user.id
     if not tp.is_admin(user_id):
@@ -1711,52 +1713,54 @@ async def on_customizer_action(cb: CallbackQuery, bot: Bot) -> None:
             await _tb_rep.update(msg_text)
 
         try:
-            res = await tw.generate_match_post_async(
-                st["fixture_id"],
-                post_type=post_type,
-                fmt=st["fmt"],
-                header_mode=st["header_mode"],
-                custom_modules=selected,
-                broadcast_override=bc_val,
-                tone=st.get("tone", "analytical"),
-                progress_cb=_progress,
+            try:
+                res = await tw.generate_match_post_async(
+                    st["fixture_id"],
+                    post_type=post_type,
+                    fmt=st["fmt"],
+                    header_mode=st["header_mode"],
+                    custom_modules=selected,
+                    broadcast_override=bc_val,
+                    tone=st.get("tone", "analytical"),
+                    progress_cb=_progress,
+                )
+            except Exception as e:
+                log.exception("unexpected error in cz:build")
+                retry_kb = InlineKeyboardMarkup(
+                    inline_keyboard=[
+                        [InlineKeyboardButton(text="🎛 بازگشت به تنظیمات کارت", callback_data=_cb_for_fixture("cust", st["fixture_id"]))],
+                        [InlineKeyboardButton(text="📋 بازگشت به بازی‌های امروز", callback_data="today:list")],
+                    ]
+                )
+                await wait_msg.edit_text(
+                    f"❌ خطای غیرمنتظره در ساخت پست:\n{html.escape(type(e).__name__)}: {html.escape(str(e)[:500])}",
+                    parse_mode="HTML",
+                    reply_markup=retry_kb,
+                )
+                return
+
+            if not res.ok:
+                retry_kb = InlineKeyboardMarkup(
+                    inline_keyboard=[
+                        [InlineKeyboardButton(text="🎛 بازگشت به تنظیمات کارت", callback_data=_cb_for_fixture("cust", st["fixture_id"]))],
+                        [InlineKeyboardButton(text="📋 بازگشت به بازی‌های امروز", callback_data="today:list")],
+                    ]
+                )
+                await wait_msg.edit_text(
+                    html.escape(res.format_error_fa())[:3800], parse_mode="HTML", reply_markup=retry_kb
+                )
+                return
+
+            await _progress("⏳ (۳/۳) کارت آماده شد! در حال ارسال پیش‌نمایش به تلگرام...")
+            await _send_post_preview(
+                bot,
+                cb.from_user.id,
+                res,
+                wait_msg,
+                note=f"✅ پست کامل ساخته شد (پست #{res.post_id} · نسخه {res.content_version} · فرمت {st['fmt']}).",
             )
-        except Exception as e:
+        finally:
             await _tb_rep.stop_heartbeat()
-            log.exception("unexpected error in cz:build")
-            retry_kb = InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [InlineKeyboardButton(text="🎛 بازگشت به تنظیمات کارت", callback_data=_cb_for_fixture("cust", st["fixture_id"]))],
-                    [InlineKeyboardButton(text="📋 بازگشت به بازی‌های امروز", callback_data="today:list")],
-                ]
-            )
-            await wait_msg.edit_text(
-                f"❌ خطای غیرمنتظره در ساخت پست:\n{html.escape(type(e).__name__)}: {html.escape(str(e)[:500])}",
-                parse_mode="HTML",
-                reply_markup=retry_kb,
-            )
-            return
-
-        if not res.ok:
-            retry_kb = InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [InlineKeyboardButton(text="🎛 بازگشت به تنظیمات کارت", callback_data=_cb_for_fixture("cust", st["fixture_id"]))],
-                    [InlineKeyboardButton(text="📋 بازگشت به بازی‌های امروز", callback_data="today:list")],
-                ]
-            )
-            await wait_msg.edit_text(
-                html.escape(res.format_error_fa())[:3800], parse_mode="HTML", reply_markup=retry_kb
-            )
-            return
-
-        await _progress("⏳ (۳/۳) کارت آماده شد! در حال ارسال پیش‌نمایش به تلگرام...")
-        await _send_post_preview(
-            bot,
-            cb.from_user.id,
-            res,
-            wait_msg,
-            note=f"✅ پست کامل ساخته شد (پست #{res.post_id} · نسخه {res.content_version} · فرمت {st['fmt']}).",
-        )
         return
 
     # به‌روزرسانی آنی پیام کاستومایزر پس از هر تغییر دکمه (با تلاش مجدد در قطعی لحظه‌ای VPN/شبکه)
@@ -1863,14 +1867,30 @@ async def on_ask_schedule_time(cb: CallbackQuery) -> None:
     )
 
 
+def _metric_card_type(post_id: int) -> str:
+    """نوع کارت برای متریک — از post_type خود پست (قبلاً همهٔ تصمیم‌ها «match_post» ثبت می‌شد)."""
+    try:
+        return str(tp.load_post(post_id).get("post_type") or "match_post")
+    except Exception:
+        return "match_post"
+
+
 @router.callback_query(F.data.startswith(("approve:", "reject:", "edit:")))
 async def on_decision(cb: CallbackQuery, bot: Bot) -> None:
-    action, post_id_s = cb.data.split(":", 1)
-    post_id = int(post_id_s)
+    parts = (cb.data or "").split(":")
+    if len(parts) < 2 or (parts[0] == "approve" and len(parts) != 3):
+        await _safe_cb_answer(cb, "دکمهٔ قدیمی است؛ پیش‌نمایش را دوباره بسازید.", show_alert=True)
+        return
+    action, post_id = parts[0], int(parts[1])
+    content_version = int(parts[2]) if action == "approve" else None
     transport = make_transport(bot)
+    decided = False  # v0.80.4: فقط تصمیمی که واقعاً اعمال شد در متریک ثبت می‌شود
     try:
         if action == "approve":
-            result = await tp.approve_and_publish(post_id, cb.from_user.id, transport)
+            result = await tp.approve_and_publish(
+                post_id, cb.from_user.id, transport, content_version=content_version,
+            )
+            decided = True
             await transport.edit_text(
                 cb.message.chat.id, cb.message.message_id,
                 f"✅ منتشر شد — پیام کانال {result['message_id']}",
@@ -1882,26 +1902,32 @@ async def on_decision(cb: CallbackQuery, bot: Bot) -> None:
             )
         elif action == "reject":
             await tp.reject_post(post_id, cb.from_user.id)
+            decided = True
             await transport.edit_text(
                 cb.message.chat.id, cb.message.message_id, "❌ رد شد — بازگشت به صف تحریریه."
             )
             await _safe_cb_answer(cb, "رد شد.")
         else:
             await tp.back_to_draft(post_id, cb.from_user.id, action="edit")
+            decided = True
             await transport.edit_text(
                 cb.message.chat.id, cb.message.message_id, "✏️ به صف تحریریه بازگشت (draft)."
             )
             await _safe_cb_answer(cb, "بازگشت به صف.")
     except Exception as e:
         await _safe_cb_answer(cb, f"خطا: {str(e)[:180]}", show_alert=True)
-    try:
-        from src.xgpedia.db import record_post_metric
-        _dec_map = {"approve": "approved", "reject": "rejected", "edit": "edited"}
-        record_post_metric("match_post", _dec_map.get(action, action), post_id=post_id)
-    except Exception as _em_exc:
-        from src.xgpedia.core.error_metrics import record_error as _rec_err
-        _rec_err('bot.telegram', _em_exc)
-    log.info("moderation action=%s post=%s by=%s", action, post_id, cb.from_user.id)
+    if decided:
+        try:
+            from src.xgpedia.db import record_post_metric
+            _dec_map = {"approve": "approved", "reject": "rejected", "edit": "edited"}
+            record_post_metric(
+                _metric_card_type(post_id), _dec_map.get(action, action), post_id=post_id,
+                edit_count=1 if action == "edit" else 0,
+            )
+        except Exception as _em_exc:
+            from src.xgpedia.core.error_metrics import record_error as _rec_err
+            _rec_err('bot.telegram', _em_exc)
+    log.info("moderation action=%s post=%s by=%s ok=%s", action, post_id, cb.from_user.id, decided)
 
 
 async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
@@ -2050,10 +2076,12 @@ async def main() -> None:
     proxy_url = (os.getenv("TELEGRAM_PROXY_URL") or "").strip() or None
     session = AiohttpSession(proxy=proxy_url) if proxy_url else AiohttpSession()
     if proxy_url:
-        log.info("using TELEGRAM_PROXY_URL=%s", proxy_url)
+        import re as _re_px
+        log.info("using TELEGRAM_PROXY_URL=%s", _re_px.sub(r"//[^/@\s]+@", "//***@", proxy_url))
     bot = Bot(TELEGRAM_BOT_TOKEN, session=session)
     dp = Dispatcher()
     from src.xgpedia.publishers.modular_cards_bot import modular_router
+    _ensure_admin_guard(modular_router)
     dp.include_router(modular_router)
     dp.include_router(router)
     try:

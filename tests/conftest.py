@@ -7,11 +7,24 @@
 """
 from __future__ import annotations
 
+import atexit
+import os
 import shutil
+import tempfile
 import urllib.request
 from pathlib import Path
 
 import pytest
+
+# v0.80.4 — ایزولهٔ دیتابیس: pytest هرگز نباید در data/dev.sqlite واقعیِ پروژه بنویسد.
+# قبلاً ۱۲ تست در <project>/data/ می‌نوشتند و ردیف‌هایی با کلید واقعی (مثل fpl_element_summary:<id>،
+# TTL شش‌ساعته، دادهٔ ساختگی) در api_hydration_cache باقی می‌ماند و اجرای واقعیِ بعدی را آلوده می‌کرد.
+# این بلوک باید پیش از import هر ماژول src.* اجرا شود (config مسیر را هنگام import می‌خواند).
+# برای عیب‌یابی عمدی روی DB واقعی: XGPEDIA_TEST_KEEP_DB=1
+if not os.environ.get("XGPEDIA_TEST_KEEP_DB"):
+    _TEST_DB_DIR = tempfile.mkdtemp(prefix="xgpedia_pytest_db_")
+    os.environ["DATABASE_PATH"] = os.path.join(_TEST_DB_DIR, "pytest.sqlite")
+    atexit.register(shutil.rmtree, _TEST_DB_DIR, ignore_errors=True)
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _FIXTURE_FACT = _REPO_ROOT / "tests" / "fixtures" / "fact.json"

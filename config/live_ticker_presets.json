@@ -1,0 +1,59 @@
+{
+  "presets": [
+    {
+      "id": "preset_lt_ht_derby",
+      "is_preset": true,
+      "league_slug": "eng.1",
+      "competition_fa": "لیگ برتر انگلیس",
+      "competition_en": "PREMIER LEAGUE",
+      "phase": "HT",
+      "clock": "بین دو نیمه",
+      "title": "بین دو نیمه | آرسنال ۲ - ۱ چلسی",
+      "source": "نمونه استودیو • XGPedia Sample",
+      "home": {"name": "آرسنال", "name_en": "Arsenal", "code": "ARS", "color": "#EF0107", "score": 2, "scorers": "ساکا ۱۴'، هاورتز ۳۹'"},
+      "away": {"name": "چلسی", "name_en": "Chelsea", "code": "CHE", "color": "#034694", "score": 1, "scorers": "پالمر ۲۸'"},
+      "stats": {
+        "xg": [1.42, 0.78],
+        "possession": [58, 42],
+        "shots": [9, 5],
+        "sot": [4, 2],
+        "corners": [5, 2]
+      },
+      "events": [
+        {"minute": "14'", "type": "goal", "side": "home", "player": "بوکایو ساکا", "detail": "گل اول آرسنال با ضربهٔ پای چپ از داخل محوطه"},
+        {"minute": "22'", "type": "yellow_card", "side": "away", "player": "مویسس کایسدو", "detail": "کارت زرد به‌دلیل خطای تاکتیکی روی اودگارد"},
+        {"minute": "28'", "type": "goal", "side": "away", "player": "کول پالمر", "detail": "گل تساوی چلسی روی ضدحملهٔ سریع"},
+        {"minute": "39'", "type": "goal", "side": "home", "player": "کای هاورتز", "detail": "ضربهٔ سر دقیق روی ارسال کرنر رایس"},
+        {"minute": "45+2'", "type": "big_chance", "side": "home", "player": "گابریل مارتینلی", "detail": "شوت خطرناک به تیرک عمودی"}
+      ],
+      "editorial_verdict": "نیمهٔ اول با برتری ملموس آرسنال در امید گل (۱٫۴۲ در برابر ۰٫۷۸) و فشار روی ضربات ایستگاهی به پایان رسید؛ چلسی تنها روی انتقال‌های سریع پالمر خطرناک بود."
+    },
+    {
+      "id": "preset_lt_live_ucl",
+      "is_preset": true,
+      "league_slug": "uefa.champions",
+      "competition_fa": "لیگ قهرمانان اروپا",
+      "competition_en": "UEFA CHAMPIONS LEAGUE",
+      "phase": "LIVE",
+      "clock": "68'",
+      "title": "زنده ۶۸' | رئال مادرید ۱ - ۱ بایرن مونیخ",
+      "source": "نمونه استودیو • XGPedia Sample",
+      "home": {"name": "رئال مادرید", "name_en": "Real Madrid", "code": "RMA", "color": "#FEBE10", "score": 1, "scorers": "وینیسیوس ۳۱'"},
+      "away": {"name": "بایرن مونیخ", "name_en": "Bayern Munich", "code": "BAY", "color": "#DC052D", "score": 1, "scorers": "هری کین ۵۴' (پ)"},
+      "stats": {
+        "xg": [1.35, 1.48],
+        "possession": [47, 53],
+        "shots": [11, 10],
+        "sot": [4, 5],
+        "corners": [4, 6]
+      },
+      "events": [
+        {"minute": "31'", "type": "goal", "side": "home", "player": "وینیسیوس جونیور", "detail": "فرار در عمق و ضربهٔ زمینی دقیق"},
+        {"minute": "54'", "type": "goal", "side": "away", "player": "هری کین", "detail": "گل تساوی از روی نقطهٔ پنالتی"},
+        {"minute": "61'", "type": "substitution", "side": "home", "player": "لوکا مودریچ ← کاماوینگا", "detail": "تعویض برای کنترل ریتم میانهٔ میدان"},
+        {"minute": "66'", "type": "red_card", "side": "away", "player": "دایو اوپامکانو", "detail": "اخراج مستقیم به‌دلیل خطا روی آخرین مدافع"}
+      ],
+      "editorial_verdict": "اخراج دقیقهٔ ۶۶ اوپامکانو معادلهٔ بازی را در ۲۲ دقیقهٔ پایانی کاملاً به‌سود رئال مادرید تغییر داده است."
+    }
+  ]
+}

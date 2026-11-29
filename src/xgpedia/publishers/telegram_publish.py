@@ -17,6 +17,9 @@
 """
 from __future__ import annotations
 
+import logging as _logging
+import time as _time
+
 import html
 import json
 from dataclasses import dataclass
@@ -29,7 +32,7 @@ from src.xgpedia.db import db
 
 # وضعیت‌های مجاز برای شروع فلوی انتشار — پست published قبلاً کارش تمام است
 SUBMITTABLE_STATUSES = {"draft", "validated", "awaiting_approval"}
-POST_TYPE_FA = {"preview": "پیش‌بازی", "post_match": "پس از بازی", "number_of_day": "عدد روز", "on_this_day": "در چنین روزی", "breaking_news": "خبر فوری", "birthday": "تولد اسطوره", "transfer_radar": "رادار نقل‌وانتقالات", "this_or_that": "این یا اون", "players_rating": "نمرات بازیکنان", "standings": "جدول رده‌بندی", "injury_lab": "گزارش مصدومیت", "player_profile": "پروفایل بازیکن", "h2h_teams": "تقابل مستقیم تیم‌ها", "player_fc27": "کارت بازیکن FC27", "h2h_players": "مقایسه دو بازیکن", "top_scorers": "جدول گلزنان", "matchday_results": "نتایج بازی‌های روز", "quote": "نقل‌قول روز", "debate": "مناظره روز", "matchweek_wrapup": "خلاصه هفته و فرم", "shotmap_xg": "نقشه شوت و امید گل", "value_radar": "رادار ارزش بازار", "lineup_injuries": "ترکیب احتمالی و غایبان"}
+POST_TYPE_FA = {"preview": "پیش‌بازی", "post_match": "پس از بازی", "number_of_day": "عدد روز", "on_this_day": "در چنین روزی", "breaking_news": "خبر فوری", "birthday": "تولد اسطوره", "transfer_radar": "رادار نقل‌وانتقالات", "this_or_that": "این یا اون", "players_rating": "نمرات بازیکنان", "standings": "جدول رده‌بندی", "injury_lab": "گزارش مصدومیت", "player_profile": "پروفایل بازیکن", "h2h_teams": "تقابل مستقیم تیم‌ها", "player_fc27": "کارت بازیکن FC27", "h2h_players": "مقایسه دو بازیکن", "top_scorers": "جدول گلزنان", "matchday_results": "نتایج بازی‌های روز", "quote": "نقل‌قول روز", "debate": "مناظره روز", "matchweek_wrapup": "خلاصه هفته و فرم", "shotmap_xg": "نقشه شوت و امید گل", "value_radar": "رادار ارزش بازار", "lineup_injuries": "ترکیب احتمالی و غایبان", "form_power": "قدرت فرم در برابر جدول", "live_ticker": "تیکر زنده و بین دو نیمه"}
 HASHTAG_BY_TYPE = {
     "preview": "#پیش_بازی",
     "post_match": "#پس_از_بازی",
@@ -38,6 +41,8 @@ HASHTAG_BY_TYPE = {
     "shotmap_xg": "#نقشه_شوت",
     "value_radar": "#رادار_ارزش_بازار",
     "lineup_injuries": "#ترکیب_احتمالی",
+    "form_power": "#قدرت_فرم",
+    "live_ticker": "#تیکر_زنده",
     "on_this_day": "#در_چنین_روزی",
     "breaking_news": "#خبر_فوری",
     "birthday": "#تولدت_مبارک",
@@ -533,6 +538,20 @@ def _plain_body(post: dict) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
+def _utf16_truncate(text: str, limit: int) -> str:
+    """Truncate by Telegram's UTF-16 units without splitting a surrogate pair."""
+    raw = text.encode("utf-16-be")
+    cut = max(0, limit) * 2
+    if cut >= len(raw):
+        return text
+    if cut >= 2 and cut + 2 <= len(raw):
+        unit = int.from_bytes(raw[cut - 2:cut], "big")
+        following = int.from_bytes(raw[cut:cut + 2], "big")
+        if 0xD800 <= unit <= 0xDBFF and 0xDC00 <= following <= 0xDFFF:
+            cut -= 2
+    return raw[:cut].decode("utf-16-be", errors="ignore")
+
+
 def fit_caption(head: str, post: dict, limit: int = CAPTION_LIMIT) -> str:
     """head + کپشن پست، تضمین‌شده زیر سقف تلگرام.
 
@@ -545,7 +564,7 @@ def fit_caption(head: str, post: dict, limit: int = CAPTION_LIMIT) -> str:
     body = html.escape(_plain_body(post))
     budget = limit - _utf16_len(prefix) - 1  # ۱ برای «…»
     if _utf16_len(body) > budget:
-        body = body[: max(budget - 2, 0)].rstrip() + "…"
+        body = _utf16_truncate(body, max(budget - 2, 0)).rstrip() + "…"
     return prefix + body
 
 
@@ -570,7 +589,7 @@ def already_published(post_id: int) -> dict | None:
     """رکورد انتشار موفق قبلی — هست؟ پس ارسال مجدد ممنوع (idempotency)."""
     with db() as conn:
         row = conn.execute(
-            "SELECT * FROM publishing_logs WHERE post_id=? AND result='ok' ORDER BY id DESC",
+            "SELECT * FROM publishing_logs WHERE post_id=? AND platform='telegram' AND result='ok' ORDER BY id DESC",
             (post_id,),
         ).fetchone()
     return dict(row) if row else None
@@ -597,6 +616,33 @@ def _log_moderation(post_id: int, admin_user_id: int, action: str) -> None:
         )
 
 
+_pub_log = _logging.getLogger(__name__)
+PUBLISH_CLAIM_TTL_SEC = 600  # claimِ یک انتشارِ نیمه‌کاره (کرش وسط ارسال) پس از ۱۰ دقیقه منقضی می‌شود
+
+
+def claim_for_publish(
+    post_id: int, admin_user_id: int, *, ttl_sec: int = PUBLISH_CLAIM_TTL_SEC, now: float | None = None
+) -> bool:
+    """قفل اتمی انتشار یک پست (v0.80.4) — فقط اولین فراخوان True می‌گیرد.
+
+    دابل‌تپ روی دکمه، هم‌زمانی زمان‌بند با تأیید دستی یا دو ادمین هم‌زمان نمی‌توانند هر دو از
+    چک already_published رد شوند و دو بار در کانال ارسال کنند (TOCTOU).
+    """
+    ts = _time.time() if now is None else float(now)
+    with db() as conn:
+        conn.execute("DELETE FROM publish_claims WHERE post_id=? AND claimed_at < ?", (post_id, ts - ttl_sec))
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO publish_claims (post_id, claimed_at, claimed_by) VALUES (?,?,?)",
+            (post_id, ts, admin_user_id),
+        )
+        return cur.rowcount == 1
+
+
+def release_publish_claim(post_id: int) -> None:
+    with db() as conn:
+        conn.execute("DELETE FROM publish_claims WHERE post_id=?", (post_id,))
+
+
 async def submit_for_approval(
     post_id: int, transport: TelegramTransport, admin_ids: frozenset[int] | set[int]
 ) -> list[SentMessage]:
@@ -616,7 +662,7 @@ async def submit_for_approval(
     caption = build_review_caption(post)
     keyboard = {
         "inline_keyboard": [[
-            {"text": "✅ تأیید و انتشار", "callback_data": f"approve:{post_id}"},
+            {"text": "✅ تأیید و انتشار", "callback_data": f"approve:{post_id}:{post['content_version']}"},
             {"text": "❌ رد", "callback_data": f"reject:{post_id}"},
             {"text": "✏️ ویرایش", "callback_data": f"edit:{post_id}"},
         ]]
@@ -668,12 +714,30 @@ def build_auto_poll(post: dict) -> dict | None:
     return None
 
 
+def _record_publish_result(
+    post_id: int,
+    *,
+    result: str,
+    platform: str = "telegram",
+    platform_message_id: str = "",
+    error_detail: str | None = None,
+) -> None:
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO publishing_logs"
+            " (post_id, platform, platform_message_id, permalink, published_at, result, error_detail)"
+            " VALUES (?,?,?,?,?,?,?)",
+            (post_id, platform, platform_message_id, "", _now(), result, error_detail),
+        )
+
+
 async def approve_and_publish(
     post_id: int, admin_user_id: int, transport: TelegramTransport,
     channel_id: str | int = "",
     *,
     send_poll: bool = True,
     cross_post: bool = True,
+    content_version: int | None = None,
 ) -> dict:
     """تأیید ادمین → ارسال کارت به کانال → published + ثبت دو لاگ.
 
@@ -688,6 +752,8 @@ async def approve_and_publish(
     post = load_post(post_id)
     if post["status"] not in {"awaiting_approval", "scheduled"}:
         raise ValueError(f"post {post_id} status '{post['status']}' - submit it first")
+    if content_version is not None and content_version != post["content_version"]:
+        raise ValueError("stale approval button: content version changed - review the latest post")
     channel = channel_id or TELEGRAM_CHANNEL_ID
     if not channel:
         raise ValueError("TELEGRAM_CHANNEL_ID is empty - set it in .env")
@@ -695,15 +761,51 @@ async def approve_and_publish(
     image = find_card_image(post_id, post["content_version"])
     chat_target = int(channel) if str(channel).lstrip("-").isdigit() else str(channel)
     # fit_caption با head خالی = همان build_caption، مگر آنکه از سقف رد شود
-    msg = await transport.send_photo(chat_target, str(image), fit_caption("", post))
-    with db() as conn:
-        conn.execute(
-            "INSERT INTO publishing_logs (post_id, platform_message_id, permalink, published_at, result)"
-            " VALUES (?,?,?,?,?)",
-            (post_id, f"{msg.chat_id}:{msg.message_id}", "", _now(), "ok"),
-        )
-    _set_status(post_id, "published")
-    _log_moderation(post_id, admin_user_id, "approve")
+    caption = fit_caption("", post)
+
+    # claim اتمی (v0.80.4): فقط یک درخواست هم‌زمان اجازهٔ ارسال دارد
+    if not claim_for_publish(post_id, admin_user_id):
+        raise ValueError(f"post {post_id} is already being published by another request (concurrent publish blocked)")
+    sent = False
+    try:
+        if already_published(post_id):  # بازبینی پس از claim: ممکن است درخواست هم‌زمان همین الان تمام شده باشد
+            raise ValueError(f"post {post_id} already published (idempotency)")
+        try:
+            msg = await transport.send_photo(chat_target, str(image), caption)
+        except Exception as exc:
+            _record_publish_result(
+                post_id,
+                result="failed",
+                platform="telegram",
+                error_detail=f"{type(exc).__name__}: {exc}"[:1000],
+            )
+            raise
+        sent = True
+        with db() as conn:
+            conn.execute(
+                "INSERT INTO publishing_logs"
+                " (post_id, platform, platform_message_id, permalink, published_at, result, error_detail)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (post_id, "telegram", f"{msg.chat_id}:{msg.message_id}", "", _now(), "ok", None),
+            )
+            # انتشار دستیِ فوری، زمان‌بندی‌های در انتظارِ همین پست را لغو می‌کند (بی‌خطر؛ زمان‌بند ردیف 'running' دارد)
+            conn.execute(
+                "UPDATE scheduled_publishes SET status='cancelled' WHERE post_id=? AND status='pending'", (post_id,)
+            )
+        _set_status(post_id, "published")
+        _log_moderation(post_id, admin_user_id, "approve")
+    except BaseException:
+        if sent:
+            _pub_log.error(
+                "post %s WAS SENT to the channel but bookkeeping failed; claim kept %ss to block a duplicate",
+                post_id, PUBLISH_CLAIM_TTL_SEC,
+            )
+        else:
+            release_publish_claim(post_id)
+        raise
+    else:
+        release_publish_claim(post_id)
+
     poll_sent = False
     if send_poll and hasattr(transport, "send_poll"):
         poll_spec = build_auto_poll(post)
@@ -711,16 +813,40 @@ async def approve_and_publish(
             try:
                 await transport.send_poll(chat_target, poll_spec["question"], poll_spec["options"])
                 poll_sent = True
-            except Exception:
+            except Exception as exc:
+                _pub_log.warning("post %s: auto-poll failed: %s", post_id, exc)
                 poll_sent = False
     omni_results: list[dict] = []
     if cross_post:
         try:
             from src.xgpedia.publishers.omnichannel import broadcast_photo
-            outs = await broadcast_photo(image, fit_caption("", post), title=str(post.get("title") or ""))
-            omni_results = [{"platform": o.platform, "label_fa": o.label_fa, "ok": o.ok, "error": o.error} for o in outs]
-        except Exception:
-            omni_results = []
+            outs = await broadcast_photo(image, caption, title=str(post.get("title") or ""))
+            for o in outs:
+                omni_results.append({
+                    "platform": o.platform,
+                    "label_fa": o.label_fa,
+                    "ok": o.ok,
+                    "skipped": getattr(o, "skipped", False),
+                    "error": o.error,
+                    "message_id": getattr(o, "message_id", ""),
+                })
+                if getattr(o, "skipped", False):
+                    continue
+                _record_publish_result(
+                    post_id,
+                    result="ok" if o.ok else "failed",
+                    platform=o.platform,
+                    platform_message_id=str(getattr(o, "message_id", "") or ""),
+                    error_detail=None if o.ok else str(o.error or "")[:1000],
+                )
+        except Exception as exc:
+            _pub_log.warning("post %s: cross-post failed: %s", post_id, exc, exc_info=True)
+            error_text = f"{type(exc).__name__}: {exc}"[:1000]
+            _record_publish_result(post_id, result="failed", platform="omnichannel", error_detail=error_text)
+            omni_results = [{
+                "platform": "omnichannel", "label_fa": "انتشار چندپلتفرمی", "ok": False,
+                "error": f"{type(exc).__name__}: {str(exc)[:160]}",
+            }]
     return {"chat_id": msg.chat_id, "message_id": msg.message_id, "poll_sent": poll_sent, "omnichannel": omni_results}
 
 

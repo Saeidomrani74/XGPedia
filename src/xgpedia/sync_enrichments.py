@@ -6,18 +6,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
-from src.xgpedia.config import (
-    CURRENT_SEASON_START,
-    PRIMARY_FIXTURES_PROVIDER,
-    PRIMARY_STATS_PROVIDER,
-    canonical_team_name,
-    team_name_fa,
-    team_venue,
-    translate_coach_fa,
-)
+from src.xgpedia.config import CURRENT_SEASON_START, canonical_team_name, translate_coach_fa
 
 if TYPE_CHECKING:
     from src.xgpedia.normalization.models import TeamSide
@@ -31,9 +23,10 @@ def _sync_db():
     return _sync_mod.db()
 
 
-def _fdo_competition_name(comp_code: str) -> str:
+def _fdo_competition_name(payload: dict[str, Any] | None, fallback: str | None = None) -> str:
+    """Proxy with the real provider signature: (payload, fallback competition)."""
     import src.xgpedia.sync as _sync_mod
-    return _sync_mod._fdo_competition_name(comp_code)
+    return _sync_mod._fdo_competition_name(payload, fallback)
 
 
 def sync_upcoming_odds(*args, **kwargs):

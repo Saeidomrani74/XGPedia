@@ -28,6 +28,13 @@ from pathlib import Path
 
 import httpx
 
+import re as _re_redact
+
+
+def _redact_secrets(text: str) -> str:
+    """کلید/توکن را از متن خطا پاک می‌کند (URL با key=... یا هدر Bearer) — v0.80.4."""
+    return _re_redact.sub(r"(?i)((?:key|token|api_key|access_token)=|Bearer\s+)[^&\s'\"]+", r"\1***", text)
+
 
 @dataclass
 class MediaGenerationResult:
@@ -80,7 +87,7 @@ class FreeImageRouter:
                 out.write_bytes(img_bytes)
                 return MediaGenerationResult(ok=True, provider=prov, output_path=out)
             except Exception as e:
-                errors.append(f"{prov}: {type(e).__name__}: {str(e)[:120]}")
+                errors.append(f"{prov}: {type(e).__name__}: {_redact_secrets(str(e))[:120]}")
                 continue
 
         return MediaGenerationResult(ok=False, errors=errors)
@@ -92,7 +99,7 @@ class FreeImageRouter:
                 enc = urllib.parse.quote(prompt, safe="")
                 url = (
                     f"https://gen.pollinations.ai/image/{enc}"
-                    f"?model=flux&width={width}&height={height}&nologo=true&enhance=true&key={urllib.parse.quote(key, safe='')}"
+                    f"?model=flux&width={width}&height={height}&nologo=true&enhance=true"
                 )
                 r = client.get(url, headers={"Authorization": f"Bearer {key}"})
                 r.raise_for_status()
@@ -215,7 +222,7 @@ class FreeVideoRouter:
                 self._render_local_ffmpeg_motion(Path(source_image), out, duration_sec, width, height)
                 return MediaGenerationResult(ok=True, provider="local_ffmpeg_motion", output_path=out)
             except Exception as e:
-                errors.append(f"local_ffmpeg_motion: {type(e).__name__}: {str(e)[:120]}")
+                errors.append(f"local_ffmpeg_motion: {type(e).__name__}: {_redact_secrets(str(e))[:120]}")
 
         for prov in self.available_providers():
             try:
@@ -249,7 +256,7 @@ class FreeVideoRouter:
                         ok=True, provider=f"{img_res.provider}+local_ffmpeg_motion", output_path=out
                     )
             except Exception as e:
-                errors.append(f"{prov}: {type(e).__name__}: {str(e)[:120]}")
+                errors.append(f"{prov}: {type(e).__name__}: {_redact_secrets(str(e))[:120]}")
                 continue
 
         return MediaGenerationResult(ok=False, errors=errors)
@@ -257,7 +264,7 @@ class FreeVideoRouter:
     def _call_pollinations_video(self, prompt: str) -> bytes:
         key = os.environ["POLLINATIONS_API_KEY"].strip()
         enc = urllib.parse.quote(prompt, safe="")
-        url = f"https://gen.pollinations.ai/video/{enc}?model=seedance&key={urllib.parse.quote(key, safe='')}"
+        url = f"https://gen.pollinations.ai/video/{enc}?model=seedance"
         with httpx.Client(timeout=self.timeout, follow_redirects=True) as client:
             r = client.get(url, headers={"Authorization": f"Bearer {key}"})
             r.raise_for_status()

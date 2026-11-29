@@ -17,6 +17,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -25,7 +26,7 @@ from typing import Any
 
 import httpx
 
-from src.xgpedia.config import RAW_PAYLOAD_DIR, TEAM_MAPPING_FILE, canonical_team_name, load_team_mapping
+from src.xgpedia.config import RAW_PAYLOAD_DIR, canonical_team_name, load_team_mapping
 
 PROVIDER = "football-data-co-uk"
 BASE = "https://www.football-data.co.uk"
@@ -97,9 +98,10 @@ def _to_float(val: str | None) -> float | None:
     if v in {"", "None", "null", "NaN"}:
         return None
     try:
-        return float(v)
+        parsed = float(v)
     except ValueError:
         return None
+    return parsed if math.isfinite(parsed) else None
 
 
 def _to_int(val: str | None) -> int | None:

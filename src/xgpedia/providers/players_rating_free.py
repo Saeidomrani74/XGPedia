@@ -17,7 +17,6 @@ import threading
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT

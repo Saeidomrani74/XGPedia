@@ -262,7 +262,7 @@ async def render_modular_card_reel_async(
     out_dir: Path | None = None,
     slide_duration: float = 3.5,
     fps: int = 20,
-    duration_sec: float = 12.0,
+    duration_sec: float = 14.0,
     progress_cb: Callable[[str], Awaitable[None]] | None = None,
 ) -> ReelBuildResult:
     """موتور موشن‌گرافیک واقعی (بدون deadlock و با آپدیت لحظه‌ای پیشرفت):
@@ -329,7 +329,7 @@ async def render_modular_card_reel_async(
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "128k",
-        "-shortest", "-movflags", "+faststart",
+        "-movflags", "+faststart",
         str(out_mp4),
     ]
     err_fh = open(stderr_log, "wb")

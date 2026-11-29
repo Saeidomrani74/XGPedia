@@ -37,13 +37,7 @@ from src.xgpedia.render.cards import (
     jalali_date,
     season_short,
 )
-from src.xgpedia.render.studio_engine import (
-    POST_MATCH_CAPTION_ONLY,
-    POST_MATCH_PRIORITY,
-    build_card_caption,
-    render_from_studio_template,
-    select_studio_modules,
-)
+from src.xgpedia.render.studio_engine import POST_MATCH_CAPTION_ONLY, build_card_caption, render_from_studio_template, select_studio_modules
 
 POST_STATS_ROW_CAP = {"4:5": 4, "9:16": 4, "16:9": 4}
 

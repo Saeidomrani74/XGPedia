@@ -15,15 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.xgpedia.render.card_kit.helpers import (
-    contrast_ink,
-    esc,
-    f1,
-    f2,
-    fa,
-    resolve_visible_team_colors,
-    team_crest_svg_or_img,
-)
+from src.xgpedia.render.card_kit.helpers import contrast_ink, esc, f2, fa, resolve_visible_team_colors, team_crest_svg_or_img
 from src.xgpedia.render.card_kit.modules import MODULE_REGISTRY, render_module_html
 from src.xgpedia.render.studio_engine import FORMATS, build_embedded_font_css
 

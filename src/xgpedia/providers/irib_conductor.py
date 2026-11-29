@@ -17,7 +17,6 @@ import logging
 import re
 from urllib.parse import urlparse
 from dataclasses import dataclass
-from typing import Any
 
 import httpx
 

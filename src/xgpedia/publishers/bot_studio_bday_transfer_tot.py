@@ -4,8 +4,6 @@ from __future__ import annotations
 import asyncio
 import html
 import json
-import logging
-from pathlib import Path
 from typing import Any
 
 from aiogram import Bot, F
@@ -21,12 +19,7 @@ from aiogram.types import (
 from src.xgpedia import today_workflow as tw
 from src.xgpedia.db import PersistentStateDict
 from src.xgpedia.publishers import telegram_publish as tp
-from src.xgpedia.publishers.telegram_bot import (
-    _safe_cb_answer,
-    _send_post_preview,
-    log,
-    router,
-)
+from src.xgpedia.publishers.telegram_bot import _safe_cb_answer, _send_post_preview, router
 
 
 # ─── پنل و کاستومایزر اسلایدی «تولدت مبارک اسطوره» (Birthday Studio D47 — صفحه‌بندی کامل) ───

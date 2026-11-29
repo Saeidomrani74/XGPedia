@@ -1,22 +1,8 @@
 """تولیدکننده‌های SVG، نقشهٔ زمین و تایپوگرافی هنری کارت «در چنین روزی» (استخراج‌شده در v0.75.0)."""
 from __future__ import annotations
-import base64
-from datetime import datetime, timezone
-from functools import lru_cache
-from pathlib import Path
 from typing import Any
-from src.xgpedia.config import ROOT as PROJECT_ROOT
-from src.xgpedia.render.card_kit.helpers import (
-    contrast_ink,
-    ensure_dark_bg_contrast,
-    esc,
-    fa,
-    luminance,
-    resolve_visible_team_colors,
-    team_crest_svg_or_img,
-)
+from src.xgpedia.render.card_kit.helpers import ensure_dark_bg_contrast, esc, fa
 from src.xgpedia.render.cards import _brand_logo_data_uri
-from src.xgpedia.render.studio_engine import FORMATS, build_embedded_font_css
 
 
 def _build_pulse_svg(ev: dict[str, Any], hc: str, ac: str, accent: str, width: int = 880, height: int = 104) -> str:

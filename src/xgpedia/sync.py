@@ -337,11 +337,11 @@ def _compute_league_radar_percentiles(
         SELECT s.team, s.metric, AVG(s.value) AS avg_val
         FROM fixture_statistics s
         JOIN fixtures f ON f.fixture_id = s.fixture_id
-        WHERE f.status = 'finished' AND f.kickoff_utc < ? AND s.provider = ?
+        WHERE f.status = 'finished' AND f.season = ? AND f.kickoff_utc < ? AND s.provider = ?
           AND s.metric IN ('expected_goals', 'total_shots', 'shots_on_target', 'corner_kicks')
         GROUP BY s.team, s.metric
         """,
-        (before_date, PRIMARY_STATS_PROVIDER),
+        (season, before_date, PRIMARY_STATS_PROVIDER),
     ).fetchall()
     team_for: dict[str, dict[str, float]] = {}
     for r in rows:
@@ -356,11 +356,11 @@ def _compute_league_radar_percentiles(
           AVG(s.value) AS avg_val
         FROM fixture_statistics s
         JOIN fixtures f ON f.fixture_id = s.fixture_id
-        WHERE f.status = 'finished' AND f.kickoff_utc < ? AND s.provider = ?
+        WHERE f.status = 'finished' AND f.season = ? AND f.kickoff_utc < ? AND s.provider = ?
           AND s.metric IN ('expected_goals', 'total_shots')
         GROUP BY defending_team, s.metric
         """,
-        (before_date, PRIMARY_STATS_PROVIDER),
+        (season, before_date, PRIMARY_STATS_PROVIDER),
     ).fetchall()
     team_against: dict[str, dict[str, float]] = {}
     for r in against_rows:

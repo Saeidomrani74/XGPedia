@@ -1,0 +1,3599 @@
+{
+  "version": "0.83.0",
+  "players": [
+    {
+      "id": "raya-ars",
+      "name_en": "David Raya Martín",
+      "name_fa": "داوید رایا",
+      "team": "ARS",
+      "position": "GK",
+      "aliases": [
+        "رایا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gabriel-ars",
+      "name_en": "Gabriel Magalhães",
+      "name_fa": "گابریل ماگالائس",
+      "team": "ARS",
+      "position": "DEF",
+      "aliases": [
+        "ماگالائس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lindel-f-avl",
+      "name_en": "Victor Lindelöf",
+      "name_fa": "ویکتور لیندلوف",
+      "team": "AVL",
+      "position": "DEF",
+      "aliases": [
+        "لیندلوف"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "silva-bou",
+      "name_en": "António Silva",
+      "name_fa": "آنتونیو سیلوا",
+      "team": "BOU",
+      "position": "DEF",
+      "aliases": [
+        "سیلوا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "hill-bou",
+      "name_en": "James Hill",
+      "name_fa": "جیمز هیل",
+      "team": "BOU",
+      "position": "DEF",
+      "aliases": [
+        "هیل"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "petrovi-bou",
+      "name_en": "Đorđe Petrović",
+      "name_fa": "جورجه پتروویچ",
+      "team": "BOU",
+      "position": "GK",
+      "aliases": [
+        "پتروویچ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kelleher-bre",
+      "name_en": "Caoimhín Kelleher",
+      "name_fa": "کیوین کلهر",
+      "team": "BRE",
+      "position": "GK",
+      "aliases": [
+        "کلهر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ajer-bre",
+      "name_en": "Kristoffer Ajer",
+      "name_fa": "کریستوفر آیر",
+      "team": "BRE",
+      "position": "DEF",
+      "aliases": [
+        "آیر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "verbruggen-bha",
+      "name_en": "Bart Verbruggen",
+      "name_fa": "بارت فربروگن",
+      "team": "BHA",
+      "position": "GK",
+      "aliases": [
+        "فربروگن"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "rushworth-cov",
+      "name_en": "Carl Rushworth",
+      "name_fa": "کارل راشورث",
+      "team": "COV",
+      "position": "GK",
+      "aliases": [
+        "راشورث"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "richards-cry",
+      "name_en": "Chris Richards",
+      "name_fa": "کریس ریچاردز",
+      "team": "CRY",
+      "position": "DEF",
+      "aliases": [
+        "ریچاردز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "tarkowski-eve",
+      "name_en": "James Tarkowski",
+      "name_fa": "جیمز تارکووسکی",
+      "team": "EVE",
+      "position": "DEF",
+      "aliases": [
+        "تارکووسکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "pickford-eve",
+      "name_en": "Jordan Pickford",
+      "name_fa": "جردن پیکفورد",
+      "team": "EVE",
+      "position": "GK",
+      "aliases": [
+        "پیکفورد"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "leno-ful",
+      "name_en": "Bernd Leno",
+      "name_fa": "برند لنو",
+      "team": "FUL",
+      "position": "GK",
+      "aliases": [
+        "لنو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "bassey-ful",
+      "name_en": "Calvin Bassey",
+      "name_fa": "کالوین باسی",
+      "team": "FUL",
+      "position": "DEF",
+      "aliases": [
+        "باسی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "tzolakis-hul",
+      "name_en": "Konstantinos Tzolakis",
+      "name_fa": "کونستانتینوس تزولاکیس",
+      "team": "HUL",
+      "position": "GK",
+      "aliases": [
+        "تزولاکیس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "o-shea-ips",
+      "name_en": "Dara O'Shea",
+      "name_fa": "دارا اوشی",
+      "team": "IPS",
+      "position": "DEF",
+      "aliases": [
+        "اوشی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "diop-ips",
+      "name_en": "Issa Diop",
+      "name_fa": "عیسی دیوپ",
+      "team": "IPS",
+      "position": "DEF",
+      "aliases": [
+        "دیوپ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "davis-ips",
+      "name_en": "Leif Davis",
+      "name_fa": "لیف دیویس",
+      "team": "IPS",
+      "position": "DEF",
+      "aliases": [
+        "دیویس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ampadu-lee",
+      "name_en": "Ethan Ampadu",
+      "name_fa": "ایتن امپادو",
+      "team": "LEE",
+      "position": "MID",
+      "aliases": [
+        "امپادو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "trafford-lee",
+      "name_en": "James Trafford",
+      "name_fa": "جیمز ترافورد",
+      "team": "LEE",
+      "position": "GK",
+      "aliases": [
+        "ترافورد"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "muharemovi-lee",
+      "name_en": "Tarik Muharemović",
+      "name_fa": "طارق محرموویچ",
+      "team": "LEE",
+      "position": "DEF",
+      "aliases": [
+        "محرموویچ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "a-becker-liv",
+      "name_en": "Alisson Becker",
+      "name_fa": "آلیسون بکر",
+      "team": "LIV",
+      "position": "GK",
+      "aliases": [
+        "بکر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "virgil-liv",
+      "name_en": "Virgil van Dijk",
+      "name_fa": "ویرجیل فن دایک",
+      "team": "LIV",
+      "position": "DEF",
+      "aliases": [
+        "فن دایک"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "donnarumma-mci",
+      "name_en": "Gianluigi Donnarumma",
+      "name_fa": "جانلوئیجی دوناروما",
+      "team": "MCI",
+      "position": "GK",
+      "aliases": [
+        "دوناروما"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "r-ben-mci",
+      "name_en": "Rúben Dias",
+      "name_fa": "روبن دیاس",
+      "team": "MCI",
+      "position": "DEF",
+      "aliases": [
+        "دیاس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lammens-mun",
+      "name_en": "Senne Lammens",
+      "name_fa": "سنه لامنس",
+      "team": "MUN",
+      "position": "GK",
+      "aliases": [
+        "لامنس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "horn-ek-new",
+      "name_en": "Lukás Hornícek",
+      "name_fa": "لوکاش هورنیچک",
+      "team": "NEW",
+      "position": "GK",
+      "aliases": [
+        "هورنیچک"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "sels-nfo",
+      "name_en": "Matz Sels",
+      "name_fa": "متز سلز",
+      "team": "NFO",
+      "position": "GK",
+      "aliases": [
+        "سلز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kinsky-tot",
+      "name_en": "Antonín Kinský",
+      "name_fa": "آنتونین کینسکی",
+      "team": "TOT",
+      "position": "GK",
+      "aliases": [
+        "کینسکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "van-hecke-tot",
+      "name_en": "Jan Paul van Hecke",
+      "name_fa": "یان پل فن هکه",
+      "team": "TOT",
+      "position": "DEF",
+      "aliases": [
+        "هکه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "roefs-sun",
+      "name_en": "Robin Roefs",
+      "name_fa": "رابین روئفس",
+      "team": "SUN",
+      "position": "GK",
+      "aliases": [
+        "روئفس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "hall-new",
+      "name_en": "Lewis Hall",
+      "name_fa": "لوئیس هال",
+      "team": "NEW",
+      "position": "DEF",
+      "aliases": [
+        "هال"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "murillo-nfo",
+      "name_en": "Murillo",
+      "name_fa": "موریلو",
+      "team": "NFO",
+      "position": "DEF",
+      "aliases": [],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "dewsbury-hall-eve",
+      "name_en": "Kiernan Dewsbury-Hall",
+      "name_fa": "کیرنان دوسبری-هال",
+      "team": "EVE",
+      "position": "MID",
+      "aliases": [
+        "دوسبری-هال"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "dasilva-cov",
+      "name_en": "Jay Dasilva",
+      "name_fa": "جی داسیلوا",
+      "team": "COV",
+      "position": "DEF",
+      "aliases": [
+        "داسیلوا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "truffert-bou",
+      "name_en": "Adrien Truffert",
+      "name_fa": "آدریان تروفر",
+      "team": "BOU",
+      "position": "DEF",
+      "aliases": [
+        "تروفر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "n-williams-nfo",
+      "name_en": "Neco Williams",
+      "name_fa": "نکو ویلیامز",
+      "team": "NFO",
+      "position": "DEF",
+      "aliases": [
+        "ویلیامز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mbeumo-mun",
+      "name_en": "Bryan Mbeumo",
+      "name_fa": "برایان امبومو",
+      "team": "MUN",
+      "position": "MID",
+      "aliases": [
+        "امبومو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "haaland-mci",
+      "name_en": "Erling Haaland",
+      "name_fa": "ارلینگ هالند",
+      "team": "MCI",
+      "position": "FWD",
+      "aliases": [
+        "هالند"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "vuskovic-bha",
+      "name_en": "Luka Vušković",
+      "name_fa": "لوکا ووشکوویچ",
+      "team": "BHA",
+      "position": "DEF",
+      "aliases": [
+        "ووشکوویچ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mcburnie-hul",
+      "name_en": "Oli McBurnie",
+      "name_fa": "اولی مک‌برنی",
+      "team": "HUL",
+      "position": "FWD",
+      "aliases": [
+        "مک‌برنی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "barnes-new",
+      "name_en": "Harvey Barnes",
+      "name_fa": "هاروی بارنز",
+      "team": "NEW",
+      "position": "MID",
+      "aliases": [
+        "بارنز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "wharton-cry",
+      "name_en": "Adam Wharton",
+      "name_fa": "آدام وارتون",
+      "team": "CRY",
+      "position": "MID",
+      "aliases": [
+        "وارتون"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kamara-avl",
+      "name_en": "Boubacar Kamara",
+      "name_fa": "بوباکار کامارا",
+      "team": "AVL",
+      "position": "MID",
+      "aliases": [
+        "کامارا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "justin-lee",
+      "name_en": "James Justin",
+      "name_fa": "جیمز جاستین",
+      "team": "LEE",
+      "position": "DEF",
+      "aliases": [
+        "جاستین"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gro-bha",
+      "name_en": "Pascal Groß",
+      "name_fa": "پاسکال گروس",
+      "team": "BHA",
+      "position": "MID",
+      "aliases": [
+        "گروس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "rogers-che",
+      "name_en": "Morgan Rogers",
+      "name_fa": "مورگان راجرز",
+      "team": "CHE",
+      "position": "MID",
+      "aliases": [
+        "راجرز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "palmer-che",
+      "name_en": "Cole Palmer",
+      "name_fa": "کول پالمر",
+      "team": "CHE",
+      "position": "MID",
+      "aliases": [
+        "پالمر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kamada-cry",
+      "name_en": "Daichi Kamada",
+      "name_fa": "دایچی کامادا",
+      "team": "CRY",
+      "position": "MID",
+      "aliases": [
+        "کامادا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "tonali-tot",
+      "name_en": "Sandro Tonali",
+      "name_fa": "ساندرو تونالی",
+      "team": "TOT",
+      "position": "MID",
+      "aliases": [
+        "تونالی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "rayan-bou",
+      "name_en": "Rayan",
+      "name_fa": "رایان",
+      "team": "BOU",
+      "position": "MID",
+      "aliases": [],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gomez-bha",
+      "name_en": "Diego Gómez",
+      "name_fa": "دیگو گومز",
+      "team": "BHA",
+      "position": "MID",
+      "aliases": [
+        "گومز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mitchell-cry",
+      "name_en": "Tyrick Mitchell",
+      "name_fa": "تایریک میچل",
+      "team": "CRY",
+      "position": "DEF",
+      "aliases": [
+        "میچل"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "calvert-lewin-lee",
+      "name_en": "Dominic Calvert-Lewin",
+      "name_fa": "دومینیک کالورت-لوین",
+      "team": "LEE",
+      "position": "FWD",
+      "aliases": [
+        "کالورت-لوین"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "e-le-f-e-sun",
+      "name_en": "Enzo Le Fée",
+      "name_fa": "انزو لو فه",
+      "team": "SUN",
+      "position": "MID",
+      "aliases": [
+        "لو فه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "jacquet-liv",
+      "name_en": "Jeremy Jacquet",
+      "name_fa": "ژرمی ژاکه",
+      "team": "LIV",
+      "position": "DEF",
+      "aliases": [
+        "ژاکه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "armstrong-eve",
+      "name_en": "Harrison Armstrong",
+      "name_fa": "هریسون آرمسترانگ",
+      "team": "EVE",
+      "position": "MID",
+      "aliases": [
+        "آرمسترانگ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "maguire-mun",
+      "name_en": "Harry Maguire",
+      "name_fa": "هری مگوایر",
+      "team": "MUN",
+      "position": "DEF",
+      "aliases": [
+        "مگوایر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "slater-hul",
+      "name_en": "Regan Slater",
+      "name_fa": "ریگان اسلیتر",
+      "team": "HUL",
+      "position": "MID",
+      "aliases": [
+        "اسلیتر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "barry-eve",
+      "name_en": "Thierno Barry",
+      "name_fa": "تیرنو بری",
+      "team": "EVE",
+      "position": "FWD",
+      "aliases": [
+        "بری"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ajayi-hul",
+      "name_en": "Semi Ajayi",
+      "name_fa": "سمی اجایی",
+      "team": "HUL",
+      "position": "DEF",
+      "aliases": [
+        "اجایی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "smith-bou",
+      "name_en": "Adam Smith",
+      "name_fa": "آدام اسمیت",
+      "team": "BOU",
+      "position": "DEF",
+      "aliases": [
+        "اسمیت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "sadiki-sun",
+      "name_en": "Noah Sadiki",
+      "name_fa": "نواه سادیکی",
+      "team": "SUN",
+      "position": "MID",
+      "aliases": [
+        "سادیکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "egan-hul",
+      "name_en": "John Egan",
+      "name_fa": "جان ایگان",
+      "team": "HUL",
+      "position": "DEF",
+      "aliases": [
+        "ایگان"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "tavernier-bou",
+      "name_en": "Marcus Tavernier",
+      "name_fa": "مارکوس تاورنیه",
+      "team": "BOU",
+      "position": "MID",
+      "aliases": [
+        "تاورنیه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "evanilson-bou",
+      "name_en": "Evanilson",
+      "name_fa": "اوانیلسون",
+      "team": "BOU",
+      "position": "FWD",
+      "aliases": [],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mcatee-nfo",
+      "name_en": "James McAtee",
+      "name_fa": "جیمز مک‌آتی",
+      "team": "NFO",
+      "position": "MID",
+      "aliases": [
+        "مک‌آتی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "enciso-ips",
+      "name_en": "Julio Enciso",
+      "name_fa": "خولیو انسیسو",
+      "team": "IPS",
+      "position": "MID",
+      "aliases": [
+        "انسیسو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "thiago-bre",
+      "name_en": "Igor Thiago",
+      "name_fa": "ایگور تیاگو",
+      "team": "BRE",
+      "position": "FWD",
+      "aliases": [
+        "تیاگو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "degaard-ars",
+      "name_en": "Martin Ødegaard",
+      "name_fa": "مارتین اودگارد",
+      "team": "ARS",
+      "position": "MID",
+      "aliases": [
+        "اودگارد"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "rice-ars",
+      "name_en": "Declan Rice",
+      "name_fa": "دکلان رایس",
+      "team": "ARS",
+      "position": "MID",
+      "aliases": [
+        "رایس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "de-cuyper-bha",
+      "name_en": "Maxim De Cuyper",
+      "name_fa": "ماکسیم دی کویپر",
+      "team": "BHA",
+      "position": "DEF",
+      "aliases": [
+        "کویپر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kerkez-liv",
+      "name_en": "Milos Kerkez",
+      "name_fa": "میلوش کرکز",
+      "team": "LIV",
+      "position": "DEF",
+      "aliases": [
+        "کرکز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "iwobi-ful",
+      "name_en": "Alex Iwobi",
+      "name_fa": "الکس ایووبی",
+      "team": "FUL",
+      "position": "MID",
+      "aliases": [
+        "ایووبی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gonzalo-ful",
+      "name_en": "Gonzalo García",
+      "name_fa": "گونزالو گارسیا",
+      "team": "FUL",
+      "position": "FWD",
+      "aliases": [
+        "گارسیا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "xhaka-sun",
+      "name_en": "Granit Xhaka",
+      "name_fa": "گرانیت ژاکا",
+      "team": "SUN",
+      "position": "MID",
+      "aliases": [
+        "ژاکا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "suzuki-avl",
+      "name_en": "Zion Suzuki",
+      "name_fa": "زیون سوزوکی",
+      "team": "AVL",
+      "position": "GK",
+      "aliases": [
+        "سوزوکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "janelt-bre",
+      "name_en": "Vitaly Janelt",
+      "name_fa": "ویتالی یانلت",
+      "team": "BRE",
+      "position": "MID",
+      "aliases": [
+        "یانلت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "van-ewijk-cov",
+      "name_en": "Milan van Ewijk",
+      "name_fa": "میلان فن اویک",
+      "team": "COV",
+      "position": "DEF",
+      "aliases": [
+        "اویک"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "bogle-lee",
+      "name_en": "Jayden Bogle",
+      "name_fa": "جیدن بوگل",
+      "team": "LEE",
+      "position": "DEF",
+      "aliases": [
+        "بوگل"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "b-fernandes-mun",
+      "name_en": "Bruno Fernandes",
+      "name_fa": "برونو فرناندز",
+      "team": "MUN",
+      "position": "MID",
+      "aliases": [
+        "فرناندز",
+        "B.Fernandes"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gibbs-white-nfo",
+      "name_en": "Morgan Gibbs-White",
+      "name_fa": "مورگان گیبز-وایت",
+      "team": "NFO",
+      "position": "MID",
+      "aliases": [
+        "گیبز-وایت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "king-ful",
+      "name_en": "Josh King",
+      "name_fa": "جاش کینگ",
+      "team": "FUL",
+      "position": "MID",
+      "aliases": [
+        "کینگ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "branthwaite-eve",
+      "name_en": "Jarrad Branthwaite",
+      "name_fa": "جرد برنتویت",
+      "team": "EVE",
+      "position": "DEF",
+      "aliases": [
+        "برنتویت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mykolenko-eve",
+      "name_en": "Vitalii Mykolenko",
+      "name_fa": "ویتالی میکولنکو",
+      "team": "EVE",
+      "position": "DEF",
+      "aliases": [
+        "میکولنکو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "reinildo-sun",
+      "name_en": "Reinildo Mandava",
+      "name_fa": "رینیلدو مانداوا",
+      "team": "SUN",
+      "position": "DEF",
+      "aliases": [
+        "مانداوا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "wirtz-liv",
+      "name_en": "Florian Wirtz",
+      "name_fa": "فلوریان ویرتز",
+      "team": "LIV",
+      "position": "MID",
+      "aliases": [
+        "ویرتز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mcginn-avl",
+      "name_en": "John McGinn",
+      "name_fa": "جان مک‌گین",
+      "team": "AVL",
+      "position": "MID",
+      "aliases": [
+        "مک‌گین"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "robinson-ful",
+      "name_en": "Antonee Robinson",
+      "name_fa": "آنتونی رابینسون",
+      "team": "FUL",
+      "position": "DEF",
+      "aliases": [
+        "رابینسون"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "anderson-mci",
+      "name_en": "Elliot Anderson",
+      "name_fa": "الیوت اندرسون",
+      "team": "MCI",
+      "position": "MID",
+      "aliases": [
+        "اندرسون"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "boscagli-bha",
+      "name_en": "Olivier Boscagli",
+      "name_fa": "اولیویه بوسکالی",
+      "team": "BHA",
+      "position": "DEF",
+      "aliases": [
+        "بوسکالی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "garner-eve",
+      "name_en": "James Garner",
+      "name_fa": "جیمز گارنر",
+      "team": "EVE",
+      "position": "MID",
+      "aliases": [
+        "گارنر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "schade-bre",
+      "name_en": "Kevin Schade",
+      "name_fa": "کوین شاده",
+      "team": "BRE",
+      "position": "MID",
+      "aliases": [
+        "شاده"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lewis-potter-bre",
+      "name_en": "Keane Lewis-Potter",
+      "name_fa": "کین لویس-پاتر",
+      "team": "BRE",
+      "position": "MID",
+      "aliases": [
+        "لویس-پاتر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "calafiori-ars",
+      "name_en": "Riccardo Calafiori",
+      "name_fa": "ریکاردو کالافیوری",
+      "team": "ARS",
+      "position": "DEF",
+      "aliases": [
+        "کالافیوری"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ndiaye-mci",
+      "name_en": "Iliman Ndiaye",
+      "name_fa": "ایلیمان ندای",
+      "team": "MCI",
+      "position": "MID",
+      "aliases": [
+        "ندای"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mac-allister-liv",
+      "name_en": "Alexis Mac Allister",
+      "name_fa": "الکسیس مک‌آلیستر",
+      "team": "LIV",
+      "position": "MID",
+      "aliases": [
+        "مک‌آلیستر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "schlager-nfo",
+      "name_en": "Xaver Schlager",
+      "name_fa": "زاور اشلاگر",
+      "team": "NFO",
+      "position": "MID",
+      "aliases": [
+        "اشلاگر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "castagne-ful",
+      "name_en": "Timothy Castagne",
+      "name_fa": "تیموتی کاستانیه",
+      "team": "FUL",
+      "position": "DEF",
+      "aliases": [
+        "کاستانیه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "dunk-bha",
+      "name_en": "Lewis Dunk",
+      "name_fa": "لوئیس دانک",
+      "team": "BHA",
+      "position": "DEF",
+      "aliases": [
+        "دانک"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "isak-liv",
+      "name_en": "Alexander Isak",
+      "name_fa": "الکساندر ایساک",
+      "team": "LIV",
+      "position": "FWD",
+      "aliases": [
+        "ایساک"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "colwill-che",
+      "name_en": "Levi Samuels Colwill",
+      "name_fa": "لوی کولویل",
+      "team": "CHE",
+      "position": "DEF",
+      "aliases": [
+        "کولویل"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kayode-bre",
+      "name_en": "Michael Kayode",
+      "name_fa": "مایکل کایوده",
+      "team": "BRE",
+      "position": "DEF",
+      "aliases": [
+        "کایوده"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ayari-bha",
+      "name_en": "Yasin Ayari",
+      "name_fa": "یاسین عیاری",
+      "team": "BHA",
+      "position": "MID",
+      "aliases": [
+        "عیاری"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "neto-che",
+      "name_en": "Pedro Neto",
+      "name_fa": "پدرو نتو",
+      "team": "CHE",
+      "position": "MID",
+      "aliases": [
+        "نتو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "berge-ful",
+      "name_en": "Sander Berge",
+      "name_fa": "ساندر برگ",
+      "team": "FUL",
+      "position": "MID",
+      "aliases": [
+        "برگ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "van-de-ven-tot",
+      "name_en": "Micky van de Ven",
+      "name_fa": "میکی فن ده فن",
+      "team": "TOT",
+      "position": "DEF",
+      "aliases": [
+        "فن"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "charles-ful",
+      "name_en": "Shea Charles",
+      "name_fa": "شی چارلز",
+      "team": "FUL",
+      "position": "MID",
+      "aliases": [
+        "چارلز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "pinnock-cov",
+      "name_en": "Ethan Pinnock",
+      "name_fa": "ایتن پیناک",
+      "team": "COV",
+      "position": "DEF",
+      "aliases": [
+        "پیناک"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "konsa-ars",
+      "name_en": "Ezri Konsa Ngoyo",
+      "name_fa": "ازری کنسا",
+      "team": "ARS",
+      "position": "DEF",
+      "aliases": [
+        "کنسا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "havertz-ars",
+      "name_en": "Kai Havertz",
+      "name_fa": "کای هاورتز",
+      "team": "ARS",
+      "position": "FWD",
+      "aliases": [
+        "هاورتز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "rudoni-cov",
+      "name_en": "Jack Rudoni",
+      "name_fa": "جک رودونی",
+      "team": "COV",
+      "position": "MID",
+      "aliases": [
+        "رودونی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "bobb-ful",
+      "name_en": "Oscar Bobb",
+      "name_fa": "اسکار باب",
+      "team": "FUL",
+      "position": "MID",
+      "aliases": [
+        "باب"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "coyle-hul",
+      "name_en": "Lewie Coyle",
+      "name_fa": "لوی کویل",
+      "team": "HUL",
+      "position": "DEF",
+      "aliases": [
+        "کویل"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "adams-bou",
+      "name_en": "Tyler Adams",
+      "name_fa": "تایلر آدامز",
+      "team": "BOU",
+      "position": "MID",
+      "aliases": [
+        "آدامز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kostoulas-bha",
+      "name_en": "Charalampos Kostoulas",
+      "name_fa": "چارالامپوس کوستولاس",
+      "team": "BHA",
+      "position": "FWD",
+      "aliases": [
+        "کوستولاس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "n-jackson-avl",
+      "name_en": "Nicolas Jackson",
+      "name_fa": "نیکلاس جکسون",
+      "team": "AVL",
+      "position": "FWD",
+      "aliases": [
+        "جکسون"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "canvot-cry",
+      "name_en": "Jaydee Canvot",
+      "name_fa": "جیدی کانوو",
+      "team": "CRY",
+      "position": "DEF",
+      "aliases": [
+        "کانوو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gu-hi-mci",
+      "name_en": "Marc Guéhi",
+      "name_fa": "مارک گهی",
+      "team": "MCI",
+      "position": "DEF",
+      "aliases": [
+        "گهی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "grimes-cov",
+      "name_en": "Matt Grimes",
+      "name_fa": "مت گریمز",
+      "team": "COV",
+      "position": "MID",
+      "aliases": [
+        "گریمز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "thiaw-new",
+      "name_en": "Malick Thiaw",
+      "name_fa": "مالیک تیاو",
+      "team": "NEW",
+      "position": "DEF",
+      "aliases": [
+        "تیاو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "jair-cunha-nfo",
+      "name_en": "Jair Cunha",
+      "name_fa": "ژایر کونیا",
+      "team": "NFO",
+      "position": "DEF",
+      "aliases": [
+        "کونیا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "dalot-mun",
+      "name_en": "Diogo Dalot",
+      "name_fa": "دیوگو دالو",
+      "team": "MUN",
+      "position": "DEF",
+      "aliases": [
+        "دالو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gray-tot",
+      "name_en": "Archie Gray",
+      "name_fa": "آرچی گری",
+      "team": "TOT",
+      "position": "MID",
+      "aliases": [
+        "گری"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "wissa-new",
+      "name_en": "Yoane Wissa",
+      "name_fa": "یوان ویسا",
+      "team": "NEW",
+      "position": "FWD",
+      "aliases": [
+        "ویسا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "cunha-mun",
+      "name_en": "Matheus Cunha",
+      "name_fa": "ماتئوس کونیا",
+      "team": "MUN",
+      "position": "MID",
+      "aliases": [
+        "کونیا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gvardiol-mci",
+      "name_en": "Joško Gvardiol",
+      "name_fa": "یوشکو گواردیول",
+      "team": "MCI",
+      "position": "DEF",
+      "aliases": [
+        "گواردیول"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "giles-hul",
+      "name_en": "Ryan Giles",
+      "name_fa": "رایان گیلز",
+      "team": "HUL",
+      "position": "DEF",
+      "aliases": [
+        "گیلز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "belloumi-hul",
+      "name_en": "Mohamed Belloumi",
+      "name_fa": "محمد بلومی",
+      "team": "HUL",
+      "position": "MID",
+      "aliases": [
+        "بلومی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "yeremy-cry",
+      "name_en": "Yéremy Pino Santos",
+      "name_fa": "یرمی پینو",
+      "team": "CRY",
+      "position": "MID",
+      "aliases": [
+        "پینو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "khalaili-cry",
+      "name_en": "Anan Khalaili",
+      "name_fa": "عنان خلایلی",
+      "team": "CRY",
+      "position": "DEF",
+      "aliases": [
+        "خلایلی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "elvedi-lee",
+      "name_en": "Nico Elvedi",
+      "name_fa": "نیکو الودی",
+      "team": "LEE",
+      "position": "DEF",
+      "aliases": [
+        "الودی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mukiele-sun",
+      "name_en": "Nordi Mukiele",
+      "name_fa": "نوردی موکیله",
+      "team": "SUN",
+      "position": "DEF",
+      "aliases": [
+        "موکیله"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "delap-nfo",
+      "name_en": "Liam Delap",
+      "name_fa": "لیام دلاپ",
+      "team": "NFO",
+      "position": "FWD",
+      "aliases": [
+        "دلاپ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "thomas-cov",
+      "name_en": "Bobby Thomas",
+      "name_fa": "بابی توماس",
+      "team": "COV",
+      "position": "DEF",
+      "aliases": [
+        "توماس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "stach-lee",
+      "name_en": "Anton Stach",
+      "name_fa": "آنتون استش",
+      "team": "LEE",
+      "position": "MID",
+      "aliases": [
+        "استش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "robertson-tot",
+      "name_en": "Andrew Robertson",
+      "name_fa": "اندرو رابرتسون",
+      "team": "TOT",
+      "position": "DEF",
+      "aliases": [
+        "رابرتسون"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "araujo-liv",
+      "name_en": "Ronald Araujo",
+      "name_fa": "رونالد آرائوخو",
+      "team": "LIV",
+      "position": "DEF",
+      "aliases": [
+        "آرائوخو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "palacios-ips",
+      "name_en": "Exequiel Palacios",
+      "name_fa": "اکسکیل پالاسیوس",
+      "team": "IPS",
+      "position": "MID",
+      "aliases": [
+        "پالاسیوس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "cash-avl",
+      "name_en": "Matty Cash",
+      "name_fa": "متی کش",
+      "team": "AVL",
+      "position": "DEF",
+      "aliases": [
+        "کش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "tielemans-mun",
+      "name_en": "Youri Tielemans",
+      "name_fa": "یوری تیلمانس",
+      "team": "MUN",
+      "position": "MID",
+      "aliases": [
+        "تیلمانس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "marmoush-tot",
+      "name_en": "Omar Marmoush",
+      "name_fa": "عمر مرموش",
+      "team": "TOT",
+      "position": "FWD",
+      "aliases": [
+        "مرموش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "emersonn-ips",
+      "name_en": "Emersonn",
+      "name_fa": "امرسون",
+      "team": "IPS",
+      "position": "FWD",
+      "aliases": [],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "yirenkyi-cov",
+      "name_en": "Caleb Yirenkyi",
+      "name_fa": "کالب ییرنکی",
+      "team": "COV",
+      "position": "MID",
+      "aliases": [
+        "ییرنکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "hume-sun",
+      "name_en": "Trai Hume",
+      "name_fa": "ترای هیوم",
+      "team": "SUN",
+      "position": "DEF",
+      "aliases": [
+        "هیوم"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "george-eve",
+      "name_en": "Tyrique George",
+      "name_fa": "تایریک جورج",
+      "team": "EVE",
+      "position": "MID",
+      "aliases": [
+        "جورج"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mu-oz-nfo",
+      "name_en": "Daniel Muñoz Mejía",
+      "name_fa": "دنیل مونیوز",
+      "team": "NFO",
+      "position": "DEF",
+      "aliases": [
+        "مونیوز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lacroix-che",
+      "name_en": "Maxence Lacroix",
+      "name_fa": "مکسانس لکروا",
+      "team": "CHE",
+      "position": "DEF",
+      "aliases": [
+        "لکروا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "tanaka-lee",
+      "name_en": "Tanaka Ao",
+      "name_fa": "آئو تاناکا",
+      "team": "LEE",
+      "position": "MID",
+      "aliases": [
+        "تاناکا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gudmundsson-lee",
+      "name_en": "Gabriel Gudmundsson",
+      "name_fa": "گابریل گودموندسون",
+      "team": "LEE",
+      "position": "DEF",
+      "aliases": [
+        "گودموندسون"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "affengruber-ful",
+      "name_en": "David Affengruber",
+      "name_fa": "دیوید افنگروبر",
+      "team": "FUL",
+      "position": "DEF",
+      "aliases": [
+        "افنگروبر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "botman-new",
+      "name_en": "Sven Botman",
+      "name_fa": "سون بوتمن",
+      "team": "NEW",
+      "position": "DEF",
+      "aliases": [
+        "بوتمن"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "dedi-new",
+      "name_en": "Amar Dedic",
+      "name_fa": "عمار ددیچ",
+      "team": "NEW",
+      "position": "DEF",
+      "aliases": [
+        "ددیچ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "enzo-mci",
+      "name_en": "Enzo Fernández",
+      "name_fa": "انزو فرناندز",
+      "team": "MCI",
+      "position": "MID",
+      "aliases": [
+        "فرناندز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "brobbey-sun",
+      "name_en": "Brian Brobbey",
+      "name_fa": "برایان بروبی",
+      "team": "SUN",
+      "position": "FWD",
+      "aliases": [
+        "بروبی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ndoye-nfo",
+      "name_en": "Dan Ndoye",
+      "name_fa": "دن ندویه",
+      "team": "NFO",
+      "position": "MID",
+      "aliases": [
+        "ندویه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "m-sangar-bre",
+      "name_en": "Mamadou Sangaré",
+      "name_fa": "مامادو سانگاره",
+      "team": "BRE",
+      "position": "MID",
+      "aliases": [
+        "سانگاره"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "maatsen-avl",
+      "name_en": "Ian Maatsen",
+      "name_fa": "ایان ماتسن",
+      "team": "AVL",
+      "position": "DEF",
+      "aliases": [
+        "ماتسن"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gakpo-liv",
+      "name_en": "Cody Gakpo",
+      "name_fa": "کودی گاکپو",
+      "team": "LIV",
+      "position": "MID",
+      "aliases": [
+        "گاکپو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "saka-ars",
+      "name_en": "Bukayo Saka",
+      "name_fa": "بوکایو ساکا",
+      "team": "ARS",
+      "position": "MID",
+      "aliases": [
+        "ساکا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "r-hl-eve",
+      "name_en": "Merlin Röhl",
+      "name_fa": "مرلین روهل",
+      "team": "EVE",
+      "position": "MID",
+      "aliases": [
+        "روهل"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "buend-a-avl",
+      "name_en": "Emiliano Buendía Stati",
+      "name_fa": "امیلیانو بوئندیا",
+      "team": "AVL",
+      "position": "MID",
+      "aliases": [
+        "بوئندیا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "martinez-mun",
+      "name_en": "Lisandro Martínez",
+      "name_fa": "لیساندرو مارتینز",
+      "team": "MUN",
+      "position": "DEF",
+      "aliases": [
+        "مارتینز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "acheampong-che",
+      "name_en": "Josh Acheampong",
+      "name_fa": "جاش آچیمپونگ",
+      "team": "CHE",
+      "position": "DEF",
+      "aliases": [
+        "آچیمپونگ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ouattara-ips",
+      "name_en": "Abdoul Ouattara",
+      "name_fa": "عبدول واتارا",
+      "team": "IPS",
+      "position": "DEF",
+      "aliases": [
+        "واتارا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "barcola-liv",
+      "name_en": "Bradley Barcola",
+      "name_fa": "بردلی بارکولا",
+      "team": "LIV",
+      "position": "MID",
+      "aliases": [
+        "بارکولا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "l-miley-new",
+      "name_en": "Lewis Miley",
+      "name_fa": "لوئیس مایلی",
+      "team": "NEW",
+      "position": "MID",
+      "aliases": [
+        "مایلی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "szoboszlai-liv",
+      "name_en": "Dominik Szoboszlai",
+      "name_fa": "دومینیک سوبوسلای",
+      "team": "LIV",
+      "position": "MID",
+      "aliases": [
+        "سوبوسلای"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mainoo-mun",
+      "name_en": "Kobbie Mainoo",
+      "name_fa": "کوبی ماینو",
+      "team": "MUN",
+      "position": "MID",
+      "aliases": [
+        "ماینو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "willock-new",
+      "name_en": "Joe Willock",
+      "name_fa": "جو ویلوک",
+      "team": "NEW",
+      "position": "MID",
+      "aliases": [
+        "ویلوک"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "cherki-mci",
+      "name_en": "Rayan Cherki",
+      "name_fa": "رایان شرکی",
+      "team": "MCI",
+      "position": "MID",
+      "aliases": [
+        "شرکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "n-gonzalez-new",
+      "name_en": "Nico González Iglesias",
+      "name_fa": "نیکو گونزالس",
+      "team": "NEW",
+      "position": "MID",
+      "aliases": [
+        "گونزالس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "semenyo-mci",
+      "name_en": "Antoine Semenyo",
+      "name_fa": "آنتوان سمنیو",
+      "team": "MCI",
+      "position": "MID",
+      "aliases": [
+        "سمنیو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "khusanov-mci",
+      "name_en": "Abdukodir Khusanov",
+      "name_fa": "عبدالقادر خوسانوف",
+      "team": "MCI",
+      "position": "DEF",
+      "aliases": [
+        "خوسانوف"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "walton-ips",
+      "name_en": "Christian Walton",
+      "name_fa": "کریستین والتون",
+      "team": "IPS",
+      "position": "GK",
+      "aliases": [
+        "والتون"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "milenkovi-nfo",
+      "name_en": "Nikola Milenković",
+      "name_fa": "نیکولا میلنکوویچ",
+      "team": "NFO",
+      "position": "DEF",
+      "aliases": [
+        "میلنکوویچ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "fatawu-ips",
+      "name_en": "Abdul Fatawu",
+      "name_fa": "عبدول فاتاوو",
+      "team": "IPS",
+      "position": "MID",
+      "aliases": [
+        "فاتاوو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kudus-tot",
+      "name_en": "Mohammed Kudus",
+      "name_fa": "محمد کودوس",
+      "team": "TOT",
+      "position": "MID",
+      "aliases": [
+        "کودوس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "meunier-sun",
+      "name_en": "Thomas Meunier",
+      "name_fa": "توماس مونیه",
+      "team": "SUN",
+      "position": "DEF",
+      "aliases": [
+        "مونیه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "white-ars",
+      "name_en": "Benjamin White",
+      "name_fa": "بن وایت",
+      "team": "ARS",
+      "position": "DEF",
+      "aliases": [
+        "وایت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "martinez-che",
+      "name_en": "Emiliano Martínez",
+      "name_fa": "امیلیانو مارتینز",
+      "team": "CHE",
+      "position": "GK",
+      "aliases": [
+        "مارتینز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "jo-o-pedro-che",
+      "name_en": "João Pedro",
+      "name_fa": "ژائو پدرو",
+      "team": "CHE",
+      "position": "FWD",
+      "aliases": [
+        "پدرو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "n-angulo-sun",
+      "name_en": "Nilson Angulo",
+      "name_fa": "نیلسون آنگولو",
+      "team": "SUN",
+      "position": "MID",
+      "aliases": [
+        "آنگولو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mendy-hul",
+      "name_en": "Nobel Mendy",
+      "name_fa": "نوبل مندی",
+      "team": "HUL",
+      "position": "DEF",
+      "aliases": [
+        "مندی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kluivert-bou",
+      "name_en": "Justin Kluivert",
+      "name_fa": "جاستین کلایورت",
+      "team": "BOU",
+      "position": "MID",
+      "aliases": [
+        "کلایورت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "caicedo-che",
+      "name_en": "Moisés Caicedo",
+      "name_fa": "مویسس کایسدو",
+      "team": "CHE",
+      "position": "MID",
+      "aliases": [
+        "کایسدو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "shaw-mun",
+      "name_en": "Luke Shaw",
+      "name_fa": "لوک شاو",
+      "team": "MUN",
+      "position": "DEF",
+      "aliases": [
+        "شاو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "johnson-eve",
+      "name_en": "Brennan Johnson",
+      "name_fa": "برنان جانسون",
+      "team": "EVE",
+      "position": "MID",
+      "aliases": [
+        "جانسون"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "bentancur-tot",
+      "name_en": "Rodrigo Bentancur",
+      "name_fa": "رودریگو بنتانکور",
+      "team": "TOT",
+      "position": "MID",
+      "aliases": [
+        "بنتانکور"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "doku-mci",
+      "name_en": "Jérémy Doku",
+      "name_fa": "جرمی دوکو",
+      "team": "MCI",
+      "position": "MID",
+      "aliases": [
+        "دوکو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "bruno-g-ars",
+      "name_en": "Bruno Guimarães",
+      "name_fa": "برونو گیمارش",
+      "team": "ARS",
+      "position": "MID",
+      "aliases": [
+        "گیمارش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "foden-mci",
+      "name_en": "Phil Foden",
+      "name_fa": "فیل فودن",
+      "team": "MCI",
+      "position": "MID",
+      "aliases": [
+        "فودن"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "rashford-mun",
+      "name_en": "Marcus Rashford",
+      "name_fa": "مارکوس رشفورد",
+      "team": "MUN",
+      "position": "MID",
+      "aliases": [
+        "رشفورد"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "j-timber-ars",
+      "name_en": "Jurriën Timber",
+      "name_fa": "یورین تیمبر",
+      "team": "ARS",
+      "position": "DEF",
+      "aliases": [
+        "تیمبر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "elanga-new",
+      "name_en": "Anthony Elanga",
+      "name_fa": "آنتونی الانگا",
+      "team": "NEW",
+      "position": "MID",
+      "aliases": [
+        "الانگا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "james-che",
+      "name_en": "Reece James",
+      "name_fa": "ریس جیمز",
+      "team": "CHE",
+      "position": "DEF",
+      "aliases": [
+        "جیمز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "eze-ars",
+      "name_en": "Eberechi Eze",
+      "name_fa": "ابرچی ازه",
+      "team": "ARS",
+      "position": "MID",
+      "aliases": [
+        "ازه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gy-keres-ars",
+      "name_en": "Viktor Gyökeres",
+      "name_fa": "ویکتور گیوکرش",
+      "team": "ARS",
+      "position": "FWD",
+      "aliases": [
+        "گیوکرش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "fofana-sun",
+      "name_en": "Malick Fofana",
+      "name_fa": "ملیک فوفانا",
+      "team": "SUN",
+      "position": "MID",
+      "aliases": [
+        "فوفانا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mbappe-rma",
+      "name_en": "Kylian Mbappé",
+      "name_fa": "کیلیان امباپه",
+      "team": "RMA",
+      "position": "FWD",
+      "aliases": [
+        "امباپه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "vinicius-rma",
+      "name_en": "Vinícius Júnior",
+      "name_fa": "وینیسیوس جونیور",
+      "team": "RMA",
+      "position": "FWD",
+      "aliases": [
+        "وینیسیوس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "bellingham-rma",
+      "name_en": "Jude Bellingham",
+      "name_fa": "جود بلینگام",
+      "team": "RMA",
+      "position": "MID",
+      "aliases": [
+        "بلینگام"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "valverde-rma",
+      "name_en": "Federico Valverde",
+      "name_fa": "فدریکو والورده",
+      "team": "RMA",
+      "position": "MID",
+      "aliases": [
+        "والورده"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "courtois-rma",
+      "name_en": "Thibaut Courtois",
+      "name_fa": "تیبو کورتوا",
+      "team": "RMA",
+      "position": "GK",
+      "aliases": [
+        "کورتوا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "yamal-bar",
+      "name_en": "Lamine Yamal",
+      "name_fa": "لامین یامال",
+      "team": "BAR",
+      "position": "FWD",
+      "aliases": [
+        "یامال"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "raphinha-bar",
+      "name_en": "Raphinha",
+      "name_fa": "رافینیا",
+      "team": "BAR",
+      "position": "FWD",
+      "aliases": [
+        "رافینیا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lewandowski-bar",
+      "name_en": "Robert Lewandowski",
+      "name_fa": "روبرت لواندوفسکی",
+      "team": "BAR",
+      "position": "FWD",
+      "aliases": [
+        "لواندوفسکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "pedri-bar",
+      "name_en": "Pedri",
+      "name_fa": "پدری",
+      "team": "BAR",
+      "position": "MID",
+      "aliases": [
+        "پدری"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "griezmann-atm",
+      "name_en": "Antoine Griezmann",
+      "name_fa": "آنتوان گریزمان",
+      "team": "ATM",
+      "position": "FWD",
+      "aliases": [
+        "گریزمان"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "alvarez-atm",
+      "name_en": "Julián Álvarez",
+      "name_fa": "خولیان آلوارز",
+      "team": "ATM",
+      "position": "FWD",
+      "aliases": [
+        "آلوارز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kane-bay",
+      "name_en": "Harry Kane",
+      "name_fa": "هری کین",
+      "team": "BAY",
+      "position": "FWD",
+      "aliases": [
+        "کین"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "musiala-bay",
+      "name_en": "Jamal Musiala",
+      "name_fa": "جمال موسیالا",
+      "team": "BAY",
+      "position": "MID",
+      "aliases": [
+        "موسیالا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "olise-bay",
+      "name_en": "Michael Olise",
+      "name_fa": "مایکل اولیسه",
+      "team": "BAY",
+      "position": "MID",
+      "aliases": [
+        "اولیسه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kimmich-bay",
+      "name_en": "Joshua Kimmich",
+      "name_fa": "یوشوا کیمیش",
+      "team": "BAY",
+      "position": "MID",
+      "aliases": [
+        "کیمیش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "guirassy-bvb",
+      "name_en": "Serhou Guirassy",
+      "name_fa": "سرهو گیراسی",
+      "team": "BVB",
+      "position": "FWD",
+      "aliases": [
+        "گیراسی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "brandt-bvb",
+      "name_en": "Julian Brandt",
+      "name_fa": "یولیان برانت",
+      "team": "BVB",
+      "position": "MID",
+      "aliases": [
+        "برانت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "wirtz-lev",
+      "name_en": "Florian Wirtz",
+      "name_fa": "فلوریان ویرتز",
+      "team": "LEV",
+      "position": "MID",
+      "aliases": [
+        "ویرتز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lautaro-int",
+      "name_en": "Lautaro Martínez",
+      "name_fa": "لائوتارو مارتینز",
+      "team": "INT",
+      "position": "FWD",
+      "aliases": [
+        "لائوتارو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "barella-int",
+      "name_en": "Nicolò Barella",
+      "name_fa": "نیکولو بارلا",
+      "team": "INT",
+      "position": "MID",
+      "aliases": [
+        "بارلا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "thuram-int",
+      "name_en": "Marcus Thuram",
+      "name_fa": "مارکوس تورام",
+      "team": "INT",
+      "position": "FWD",
+      "aliases": [
+        "تورام"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "leao-mil",
+      "name_en": "Rafael Leão",
+      "name_fa": "رافائل لیائو",
+      "team": "MIL",
+      "position": "FWD",
+      "aliases": [
+        "لیائو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "pulisic-mil",
+      "name_en": "Christian Pulisic",
+      "name_fa": "کریستین پولیسیچ",
+      "team": "MIL",
+      "position": "MID",
+      "aliases": [
+        "پولیسیچ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "vlahovic-juv",
+      "name_en": "Dušan Vlahović",
+      "name_fa": "دوشان ولاهوویچ",
+      "team": "JUV",
+      "position": "FWD",
+      "aliases": [
+        "ولاهوویچ"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "dembele-psg",
+      "name_en": "Ousmane Dembélé",
+      "name_fa": "عثمان دمبله",
+      "team": "PSG",
+      "position": "FWD",
+      "aliases": [
+        "دمبله"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "hakimi-psg",
+      "name_en": "Achraf Hakimi",
+      "name_fa": "اشرف حکیمی",
+      "team": "PSG",
+      "position": "DEF",
+      "aliases": [
+        "حکیمی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "vitinha-psg",
+      "name_en": "Vitinha",
+      "name_fa": "ویتینیا",
+      "team": "PSG",
+      "position": "MID",
+      "aliases": [
+        "ویتینیا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "gyokeres-scp",
+      "name_en": "Viktor Gyökeres",
+      "name_fa": "ویکتور گیوکرش",
+      "team": "SCP",
+      "position": "FWD",
+      "aliases": [
+        "گیوکرش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "taremi-int",
+      "name_en": "Mehdi Taremi",
+      "name_fa": "مهدی طارمی",
+      "team": "INT",
+      "position": "FWD",
+      "aliases": [
+        "طارمی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "nico-williams-ath",
+      "name_en": "Nico Williams",
+      "name_fa": "نیکو ویلیامز",
+      "team": "ATH",
+      "position": "FWD",
+      "aliases": [
+        "ویلیامز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "inaki-williams-ath",
+      "name_en": "Iñaki Williams",
+      "name_fa": "اینیاکی ویلیامز",
+      "team": "ATH",
+      "position": "FWD",
+      "aliases": [
+        "اینیاکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "sancet-ath",
+      "name_en": "Oihan Sancet",
+      "name_fa": "اویهان سانست",
+      "team": "ATH",
+      "position": "MID",
+      "aliases": [
+        "سانست"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kubo-rso",
+      "name_en": "Takefusa Kubo",
+      "name_fa": "تاکفوسا کوبو",
+      "team": "RSO",
+      "position": "MID",
+      "aliases": [
+        "کوبو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "oyarzabal-rso",
+      "name_en": "Mikel Oyarzabal",
+      "name_fa": "میکل اویارزابال",
+      "team": "RSO",
+      "position": "FWD",
+      "aliases": [
+        "اویارزابال"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "zubimendi-rso",
+      "name_en": "Martín Zubimendi",
+      "name_fa": "مارتین زوبیمندی",
+      "team": "RSO",
+      "position": "MID",
+      "aliases": [
+        "زوبیمندی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "baena-vil",
+      "name_en": "Álex Baena",
+      "name_fa": "الکس بائنا",
+      "team": "VIL",
+      "position": "MID",
+      "aliases": [
+        "بائنا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ayoze-vil",
+      "name_en": "Ayoze Pérez",
+      "name_fa": "آیوزه پرز",
+      "team": "VIL",
+      "position": "FWD",
+      "aliases": [
+        "آیوزه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "isco-bet",
+      "name_en": "Isco",
+      "name_fa": "ایسکو",
+      "team": "BET",
+      "position": "MID",
+      "aliases": [
+        "ایسکو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "locelso-bet",
+      "name_en": "Giovani Lo Celso",
+      "name_fa": "جیوانی لو سلسو",
+      "team": "BET",
+      "position": "MID",
+      "aliases": [
+        "لو سلسو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "aspas-cvg",
+      "name_en": "Iago Aspas",
+      "name_fa": "یاگو آسپاس",
+      "team": "CVG",
+      "position": "FWD",
+      "aliases": [
+        "آسپاس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "budimir-osa",
+      "name_en": "Ante Budimir",
+      "name_fa": "آنته بودیمیر",
+      "team": "OSA",
+      "position": "FWD",
+      "aliases": [
+        "بودیمیر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "muriqi-mll",
+      "name_en": "Vedat Muriqi",
+      "name_fa": "ودات موریکی",
+      "team": "MLL",
+      "position": "FWD",
+      "aliases": [
+        "موریکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lukaku-nap",
+      "name_en": "Romelu Lukaku",
+      "name_fa": "روملو لوکاکو",
+      "team": "NAP",
+      "position": "FWD",
+      "aliases": [
+        "لوکاکو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kvaratskhelia-nap",
+      "name_en": "Khvicha Kvaratskhelia",
+      "name_fa": "خویچا کواراتسخلیا",
+      "team": "NAP",
+      "position": "FWD",
+      "aliases": [
+        "کواراتسخلیا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "mctominay-nap",
+      "name_en": "Scott McTominay",
+      "name_fa": "اسکات مک‌تامینی",
+      "team": "NAP",
+      "position": "MID",
+      "aliases": [
+        "مک‌تامینی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lookman-ata",
+      "name_en": "Ademola Lookman",
+      "name_fa": "آدمولا لوکمن",
+      "team": "ATA",
+      "position": "FWD",
+      "aliases": [
+        "لوکمن"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "retegui-ata",
+      "name_en": "Mateo Retegui",
+      "name_fa": "ماتئو رتگی",
+      "team": "ATA",
+      "position": "FWD",
+      "aliases": [
+        "رتگی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "dybala-rom",
+      "name_en": "Paulo Dybala",
+      "name_fa": "پائولو دیبالا",
+      "team": "ROM",
+      "position": "FWD",
+      "aliases": [
+        "دیبالا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "zaccagni-laz",
+      "name_en": "Mattia Zaccagni",
+      "name_fa": "ماتیا زاکانی",
+      "team": "LAZ",
+      "position": "FWD",
+      "aliases": [
+        "زاکانی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kean-fio",
+      "name_en": "Moise Kean",
+      "name_fa": "مویز کین",
+      "team": "FIO",
+      "position": "FWD",
+      "aliases": [
+        "مویز کین"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "yildiz-juv",
+      "name_en": "Kenan Yıldız",
+      "name_fa": "کنعان ییلدیز",
+      "team": "JUV",
+      "position": "FWD",
+      "aliases": [
+        "ییلدیز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "reijnders-mil",
+      "name_en": "Tijjani Reijnders",
+      "name_fa": "تیجانی ریندرز",
+      "team": "MIL",
+      "position": "MID",
+      "aliases": [
+        "ریندرز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "dimarco-int",
+      "name_en": "Federico Dimarco",
+      "name_fa": "فدریکو دیمارکو",
+      "team": "INT",
+      "position": "DEF",
+      "aliases": [
+        "دیمارکو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "bastoni-int",
+      "name_en": "Alessandro Bastoni",
+      "name_fa": "الساندرو باستونی",
+      "team": "INT",
+      "position": "DEF",
+      "aliases": [
+        "باستونی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "nicopaz-com",
+      "name_en": "Nico Paz",
+      "name_fa": "نیکو پاز",
+      "team": "COM",
+      "position": "MID",
+      "aliases": [
+        "نیکو پاز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "marmoush-sge",
+      "name_en": "Omar Marmoush",
+      "name_fa": "عمر مرموش",
+      "team": "SGE",
+      "position": "FWD",
+      "aliases": [
+        "مرموش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "ekitike-sge",
+      "name_en": "Hugo Ekitike",
+      "name_fa": "هوگو اکیتیکه",
+      "team": "SGE",
+      "position": "FWD",
+      "aliases": [
+        "اکیتیکه"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "simons-rbl",
+      "name_en": "Xavi Simons",
+      "name_fa": "ژاوی سیمونز",
+      "team": "RBL",
+      "position": "MID",
+      "aliases": [
+        "سیمونز"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "openda-rbl",
+      "name_en": "Loïs Openda",
+      "name_fa": "لوییس اوپندا",
+      "team": "RBL",
+      "position": "FWD",
+      "aliases": [
+        "اوپندا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "sesko-rbl",
+      "name_en": "Benjamin Šeško",
+      "name_fa": "بنجامین ششکو",
+      "team": "RBL",
+      "position": "FWD",
+      "aliases": [
+        "ششکو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "boniface-lev",
+      "name_en": "Victor Boniface",
+      "name_fa": "ویکتور بونیفیس",
+      "team": "LEV",
+      "position": "FWD",
+      "aliases": [
+        "بونیفیس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "xhaka-lev",
+      "name_en": "Granit Xhaka",
+      "name_fa": "گرانیت ژاکا",
+      "team": "LEV",
+      "position": "MID",
+      "aliases": [
+        "ژاکا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "tah-lev",
+      "name_en": "Jonathan Tah",
+      "name_fa": "یوناتان تا",
+      "team": "LEV",
+      "position": "DEF",
+      "aliases": [
+        "یوناتان تا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "undav-stu",
+      "name_en": "Deniz Undav",
+      "name_fa": "دنیز اونداو",
+      "team": "STU",
+      "position": "FWD",
+      "aliases": [
+        "اونداو"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "stiller-stu",
+      "name_en": "Angelo Stiller",
+      "name_fa": "آنجلو اشتیلر",
+      "team": "STU",
+      "position": "MID",
+      "aliases": [
+        "اشتیلر"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "kleindienst-bmg",
+      "name_en": "Tim Kleindienst",
+      "name_fa": "تیم کلایندینست",
+      "team": "BMG",
+      "position": "FWD",
+      "aliases": [
+        "کلایندینست"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "burkardt-m05",
+      "name_en": "Jonathan Burkardt",
+      "name_fa": "یوناتان بورکارت",
+      "team": "M05",
+      "position": "FWD",
+      "aliases": [
+        "بورکارت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "barcola-psg",
+      "name_en": "Bradley Barcola",
+      "name_fa": "بردلی بارکولا",
+      "team": "PSG",
+      "position": "FWD",
+      "aliases": [
+        "بارکولا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "joaoneves-psg",
+      "name_en": "João Neves",
+      "name_fa": "ژائو نوس",
+      "team": "PSG",
+      "position": "MID",
+      "aliases": [
+        "نوس"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "zaireemery-psg",
+      "name_en": "Warren Zaïre-Emery",
+      "name_fa": "وارن زئیر-امری",
+      "team": "PSG",
+      "position": "MID",
+      "aliases": [
+        "زئیر امری"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "greenwood-mar",
+      "name_en": "Mason Greenwood",
+      "name_fa": "میسون گرین‌وود",
+      "team": "MAR",
+      "position": "FWD",
+      "aliases": [
+        "گرین‌وود"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "david-lil",
+      "name_en": "Jonathan David",
+      "name_fa": "جاناتان دیوید",
+      "team": "LIL",
+      "position": "FWD",
+      "aliases": [
+        "جاناتان دیوید"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "lacazette-lyo",
+      "name_en": "Alexandre Lacazette",
+      "name_fa": "الکساندر لاکازت",
+      "team": "LYO",
+      "position": "FWD",
+      "aliases": [
+        "لاکازت"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "cherki-lyo",
+      "name_en": "Rayan Cherki",
+      "name_fa": "رایان شرکی",
+      "team": "LYO",
+      "position": "MID",
+      "aliases": [
+        "شرکی"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "akliouche-mon",
+      "name_en": "Maghnes Akliouche",
+      "name_fa": "مغنس آکلیوش",
+      "team": "MON",
+      "position": "MID",
+      "aliases": [
+        "آکلیوش"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "guessand-nic",
+      "name_en": "Evann Guessand",
+      "name_fa": "ایوان گسان",
+      "team": "NIC",
+      "position": "FWD",
+      "aliases": [
+        "گسان"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    },
+    {
+      "id": "nakamura-rei",
+      "name_en": "Keito Nakamura",
+      "name_fa": "کیتو ناکامورا",
+      "team": "REI",
+      "position": "FWD",
+      "aliases": [
+        "ناکامورا"
+      ],
+      "stage": 1,
+      "file": null,
+      "source": null
+    }
+  ]
+}

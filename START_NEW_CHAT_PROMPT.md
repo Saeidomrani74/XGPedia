@@ -6,7 +6,7 @@
 
 ### خلاصهٔ وضعیت فعلی (v0.30.3) و محیط اجرا
 - **پروژه**: رسانهٔ فارسی تحلیل داده‌محور **فوتبال (Association Football / Soccer ONLY)** با برند **XGPedia (`@XGPedia`)**.
-- **محیط اجرای محلی**: ویندوز (`C:\Users\saeid\StudioProjects\XGPedia`)، **Python 3.14**، اجرای ربات با `python run.py bot` و اجرای تست‌ها با `python -m pytest tests/ -q`.
+- **محیط اجرای محلی**: ویندوز (`C:\Users\<USER>\StudioProjects\XGPedia`)، **Python 3.14**، اجرای ربات با `python run.py bot` و اجرای تست‌ها با `python -m pytest tests/ -q`.
 - **روش تحویل تغییرات**: هر زمان کدی تغییر دادی یا کارت/قابلیت جدیدی ساختی، فایل‌های تغییریافته/جدید را در یک فایل `.zip` با مسیر نسبی دقیق از ریشهٔ پروژه بسته‌بندی کن تا با `Expand-Archive -Force` روی پوشهٔ پروژه اعمال و تست کنم.
 - **۷ خانوادهٔ کارت فعلی روی سیستم واحد `src/xgpedia/render/card_kit/`**:
   1. **پیش‌بازی (Pre-Match — D43)** — ماژولار کامل + ذخیره تا ۵ قالب نام‌گذاری‌شده
