@@ -33,15 +33,7 @@ from src.xgpedia.config import (
     team_crest_path,
     team_identity,
 )
-from src.xgpedia.render.studio_engine import (
-    FORMATS,
-    PRE_MATCH_CAPTION_ONLY,
-    PRE_MATCH_PRIORITY,
-    STUDIO_TEMPLATES_DIR,
-    build_card_caption,
-    render_from_studio_template,
-    select_studio_modules,
-)
+from src.xgpedia.render.studio_engine import FORMATS, PRE_MATCH_CAPTION_ONLY, build_card_caption, render_from_studio_template, select_studio_modules
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 FONTS_DIR = ROOT / "brand" / "fonts"

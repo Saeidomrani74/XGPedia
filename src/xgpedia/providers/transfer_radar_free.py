@@ -22,15 +22,13 @@ import logging
 import re
 import time
 import urllib.request
-import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from src.xgpedia.core.safe_xml import safe_xml_fromstring
 from typing import Any
 
 from src.xgpedia.config import ROOT
 
 log = logging.getLogger(__name__)
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -129,7 +127,7 @@ def parse_transfer_rss_xml(
     """پارس ایمن RSS شایعات نقل‌وانتقالات فوتبال (با فیلتر سخت‌گیرانه Soccer-only)."""
     out: list[dict[str, Any]] = []
     try:
-        root = ET.fromstring(raw_xml)
+        root = safe_xml_fromstring(raw_xml)
     except Exception:
         return out
 
@@ -147,7 +145,7 @@ def parse_transfer_rss_xml(
             continue
 
         hotness, status, stage = compute_rumor_hotness(title, desc, tier=tier)
-        hid = hashlib.sha1(f"tr:{source_name}:{title[:48]}".encode("utf-8")).hexdigest()[:10]
+        hid = hashlib.sha1(f"tr:{source_name}:{title[:48]}".encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
         # استخراج مبلغ احتمالی از متن
         m_fee = re.search(r"[€£]\s*(\d+(?:\.\d+)?)\s*m", blob, re.IGNORECASE)
         fixed_val = float(m_fee.group(1)) if m_fee else None

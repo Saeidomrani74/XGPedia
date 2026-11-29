@@ -81,9 +81,9 @@ def validate(draft: DraftOutput, match: MatchFacts, derived_numbers: set[float])
         rep.check(False, "source", "پست دارای غیبت/خبر است اما source_note خالی است")
 
     # ۵) سازگاری درصدها
-    for pct in re.findall(r"(\d+(?:\.\d+)?)\s*٪|(\d+(?:\.\d+)?)\s*درصد", text):
-        v = float(pct[0] or pct[1])
-        rep.check(0 <= v <= 100, "consistency", f"درصد خارج از بازه: {v}")
+    for pct_m in _PCT_RE.finditer(text.translate(_DIGIT_TABLE)):
+        for v in _parse_number_token(pct_m.group(1)):
+            rep.check(0 <= v <= 100, "consistency", f"درصد خارج از بازه: {v}")
 
     # ۶) واژه‌های ممنوع
     brand = load_brand()
@@ -181,11 +181,7 @@ def _input_numbers(match: MatchFacts) -> set[float]:
                 except (TypeError, ValueError):
                     pass
         if getattr(side, "scorersText", None):
-            for raw_n in re.findall(r"\d+(?:\.\d+)?", str(side.scorersText)):
-                try:
-                    nums.add(float(raw_n))
-                except ValueError:
-                    pass
+            nums.update(extract_numbers(str(side.scorersText), lenient=True))
         for sh in getattr(side, "shotList", None) or []:
             if isinstance(sh, (list, tuple)) and len(sh) >= 6:
                 for idx in (2, 5):
@@ -196,11 +192,7 @@ def _input_numbers(match: MatchFacts) -> set[float]:
         kp = getattr(side, "kp", None)
         if isinstance(kp, dict):
             for k in ("s1", "s2"):
-                for raw_n in re.findall(r"\d+(?:\.\d+)?", str(kp.get(k) or "")):
-                    try:
-                        nums.add(float(raw_n))
-                    except ValueError:
-                        pass
+                nums.update(extract_numbers(str(kp.get(k) or ""), lenient=True))
     for tp in getattr(match, "topPlayers", None) or []:
         if isinstance(tp, dict):
             if tp.get("rating") is not None:
@@ -208,11 +200,7 @@ def _input_numbers(match: MatchFacts) -> set[float]:
                     nums.add(float(tp["rating"]))
                 except (TypeError, ValueError):
                     pass
-            for raw_n in re.findall(r"\d+(?:\.\d+)?", str(tp.get("stat") or "")):
-                try:
-                    nums.add(float(raw_n))
-                except ValueError:
-                    pass
+            nums.update(extract_numbers(str(tp.get("stat") or ""), lenient=True))
     motm = getattr(match, "motm", None)
     if isinstance(motm, dict):
         for mk in ("rating", "number"):
@@ -223,11 +211,7 @@ def _input_numbers(match: MatchFacts) -> set[float]:
                     pass
         for ch in motm.get("chips") or []:
             if isinstance(ch, dict):
-                for raw_n in re.findall(r"\d+(?:\.\d+)?", str(ch.get("val") or "")):
-                    try:
-                        nums.add(float(raw_n))
-                    except ValueError:
-                        pass
+                nums.update(extract_numbers(str(ch.get("val") or ""), lenient=True))
         ru = motm.get("runnerUp") or motm.get("runner_up")
         if isinstance(ru, dict):
             if ru.get("rating") is not None:
@@ -235,23 +219,61 @@ def _input_numbers(match: MatchFacts) -> set[float]:
                     nums.add(float(ru["rating"]))
                 except (TypeError, ValueError):
                     pass
-            for raw_n in re.findall(r"\d+(?:\.\d+)?", str(ru.get("stat") or "")):
-                try:
-                    nums.add(float(raw_n))
-                except ValueError:
-                    pass
+            nums.update(extract_numbers(str(ru.get("stat") or ""), lenient=True))
     for item in getattr(match, "recent_news", None) or []:
         title = str(item.get("title") or "") if isinstance(item, dict) else ""
-        for raw_n in re.findall(r"\d+(?:\.\d+)?", title):
-            try:
-                nums.add(float(raw_n))
-            except ValueError:
-                pass
+        nums.update(extract_numbers(title, lenient=True))
     return nums
 
 
-def _extract_numbers(text: str) -> list[float]:
-    return [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text)]
+# ─── استخراج عدد (v0.80.4) ────────────────────────────────────────────────────
+# قبلاً «۲٫۵»، «۲/۵» و «2,5» دو عدد جدا (۲ و ۵) خوانده می‌شدند و یک عدد ساختگی مثل «۶٫۷»
+# از دروازهٔ عددی رد می‌شد (۶ و ۷ جداگانه در فکت‌ها بودند). اکنون هر توکن عددی یک مقدار واحد است.
+_DIGIT_TABLE = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+_NUM_PAT = r"\d+(?:[.,٫٬/]\d+)*"
+_NUM_RE = re.compile(_NUM_PAT)
+_SEP_RE = re.compile(r"[.,٫٬/]")
+_THOUSANDS_RE = re.compile(r"^\d{1,3}(?:[,٬]\d{3})+$")
+_PCT_RE = re.compile(rf"({_NUM_PAT})\s*(?:٪|درصد)")
+
+
+def _parse_number_token(tok: str, *, lenient: bool = False) -> list[float]:
+    """یک توکن عددی (بعد از نرمال‌سازی ارقام) → مقدار(های) عددی.
+
+    strict (متن خروجی مدل): اعشار «.» «٫» «,» «/» ⇒ فقط یک عدد اعشاری.
+    lenient (ساخت مجموعهٔ مجاز از فکت‌ها): برای «,» و «/» علاوه بر اعشار، اجزا هم مجازند
+    (مثل «45,67» دقیقه‌های پشت‌سرهم یا «1/2» در متن فکت).
+    """
+    if tok.isdigit():
+        return [float(tok)]
+    seps = _SEP_RE.findall(tok)
+    parts = _SEP_RE.split(tok)
+    try:
+        if len(seps) == 1:
+            sep = seps[0]
+            a, b = parts
+            if sep in ".٫":
+                return [float(f"{a}.{b}")]
+            if sep in ",٬" and _THOUSANDS_RE.match(tok):  # 1,200
+                return [float(a + b)]
+            dec = float(f"{a}.{b}")  # 2,5 یا ۲/۵ (اعشار به‌سبک فارسی)
+            return [dec, float(a), float(b)] if lenient else [dec]
+        if _THOUSANDS_RE.match(tok):  # 1,234,567
+            return [float("".join(parts))]
+        return [float(p) for p in parts]  # تاریخ/نسخه/چندبخشی
+    except ValueError:
+        return []
+
+
+def extract_numbers(text: str, *, lenient: bool = False) -> list[float]:
+    """همهٔ اعداد یک متن (ارقام فارسی/عربی/لاتین، اعشار و هزارگان) به‌صورت float."""
+    out: list[float] = []
+    for m in _NUM_RE.finditer(str(text or "").translate(_DIGIT_TABLE)):
+        out.extend(_parse_number_token(m.group(0), lenient=lenient))
+    return out
+
+
+_extract_numbers = extract_numbers  # نام قدیمی (سازگاری)
 
 
 _NULL_METRIC_WORDS = {

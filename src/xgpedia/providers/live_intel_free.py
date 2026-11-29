@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import urllib.parse
 import xml.etree.ElementTree as ET
+from src.xgpedia.core.safe_xml import safe_xml_fromstring
 from typing import Any
 
 import httpx
@@ -483,7 +484,7 @@ def parse_rss_items(xml_text: str, team_en: str, default_source: str = "") -> li
     """پارس استاندارد خوراک RSS و استخراج تیتر، منبع، تاریخ و لینک."""
     items: list[dict[str, str]] = []
     try:
-        root = ET.fromstring(xml_text)
+        root = safe_xml_fromstring(xml_text)
     except ET.ParseError:
         return items
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import html
 import time
-from typing import Any, Callable
+from typing import Any
 
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -23,13 +23,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 
 from src.xgpedia import today_workflow as tw
 from src.xgpedia.db import PersistentStateDict
-from src.xgpedia.layout_templates import (
-    MAX_SAVED_TEMPLATES,
-    apply_template_to_modules,
-    delete_layout_template,
-    list_layout_templates,
-    save_layout_template,
-)
+from src.xgpedia.layout_templates import MAX_SAVED_TEMPLATES, apply_template_to_modules, delete_layout_template, list_layout_templates
 from src.xgpedia.publishers import telegram_publish as tp
 
 modular_router = Router()
@@ -37,7 +31,7 @@ modular_router = Router()
 # وضعیت مستقل هر کارت برای هر کاربر
 MODULAR_STATES: dict[str, Any] = {
     k: PersistentStateDict(f"modular_state_{k}", key_type=int)
-    for k in ('players_rating', 'standings', 'injury_lab', 'player_profile', 'h2h_teams', 'player_fc27', 'h2h_players', 'top_scorers', 'matchday_results', 'quote', 'debate', 'number_of_day', 'matchweek_wrapup', 'shotmap_xg', 'value_radar', 'lineup_injuries')
+    for k in ('players_rating', 'standings', 'injury_lab', 'player_profile', 'h2h_teams', 'player_fc27', 'h2h_players', 'top_scorers', 'matchday_results', 'quote', 'debate', 'number_of_day', 'matchweek_wrapup', 'shotmap_xg', 'value_radar', 'lineup_injuries', 'form_power', 'live_ticker')
 }
 MODULAR_ITEMS_MAP: dict[str, dict[str, dict[str, Any]]] = {
     "players_rating": {},
@@ -56,8 +50,11 @@ MODULAR_ITEMS_MAP: dict[str, dict[str, dict[str, Any]]] = {
     "shotmap_xg": {},
     "value_radar": {},
     "lineup_injuries": {},
+    "form_power": {},
+    "live_ticker": {},
 }
 REEL_PREVIEW_CACHE: dict[str, dict[str, Any]] = {}
+_REEL_PUBLISH_CLAIMS: set[str] = set()
 MODULAR_PICKER_STATE: Any = PersistentStateDict("modular_picker_state", key_type=str)
 
 MODULAR_LAST_DATA: dict[str, dict[str, list[dict[str, Any]]]] = {
@@ -77,6 +74,8 @@ MODULAR_LAST_DATA: dict[str, dict[str, list[dict[str, Any]]]] = {
     "shotmap_xg": {"live": [], "presets": []},
     "value_radar": {"live": [], "presets": []},
     "lineup_injuries": {"live": [], "presets": []},
+    "form_power": {"live": [], "presets": []},
+    "live_ticker": {"live": [], "presets": []},
 }
 
 # نقشهٔ مشخصات ۴ کارت
@@ -241,6 +240,26 @@ CARD_SPECS: dict[str, dict[str, Any]] = {
         "default_hm": "full",
         "hm_labels": ("هدر کامل", "هدر فشرده"),
     },
+    "form_power": {
+        "prefix": "fp",
+        "cprefix": "fpc",
+        "icon": "⚡",
+        "title": "قدرت فرم در برابر جایگاه جدول",
+        "cmd": "formpower",
+        "list_hint": "لیگ مورد نظر را برای رندر کارت ۵اسلایدی رتبه‌بندی قدرت فرم انتخاب کنید:",
+        "default_hm": "full",
+        "hm_labels": ("هدر کامل", "هدر فشرده"),
+    },
+    "live_ticker": {
+        "prefix": "lt",
+        "cprefix": "ltc",
+        "icon": "🔴",
+        "title": "تیکر زنده و کارت بین دو نیمه",
+        "cmd": "liveticker",
+        "list_hint": "بازی زنده یا بین دو نیمه را برای رندر کارت تیکر انتخاب کنید:",
+        "default_hm": "full",
+        "hm_labels": ("هدر کامل", "هدر فشرده"),
+    },
 }
 
 
@@ -384,7 +403,7 @@ def render_modular_customizer_view(card_kind: str, st: dict[str, Any]) -> tuple[
         extra_info = f"🎨 اتمسفر بصری: <b>{st.get('theme', 'classic')}</b>"
     elif card_kind == "number_of_day":
         extra_info = f"🔠 فونت عدد: <b>{st.get('theme', 'lalezar')}</b>"
-    elif card_kind in {"matchweek_wrapup", "shotmap_xg", "value_radar", "lineup_injuries"}:
+    elif card_kind in {"matchweek_wrapup", "shotmap_xg", "value_radar", "lineup_injuries", "form_power", "live_ticker"}:
         extra_info = f"🎨 تم بصری: <b>{st.get('theme', 'classic')}</b>"
 
     lines = [
@@ -924,7 +943,7 @@ def _register_card_handlers(card_kind: str) -> None:
             st["theme"] = "classic"
         elif card_kind == "number_of_day":
             st["theme"] = "lalezar"
-        elif card_kind in {"matchweek_wrapup", "shotmap_xg", "value_radar", "lineup_injuries"}:
+        elif card_kind in {"matchweek_wrapup", "shotmap_xg", "value_radar", "lineup_injuries", "form_power", "live_ticker"}:
             st["theme"] = "classic"
         MODULAR_STATES[card_kind][cb.from_user.id] = st
         text, kb = render_modular_customizer_view(card_kind, st)
@@ -1201,46 +1220,52 @@ def _register_card_handlers(card_kind: str) -> None:
                 await wait_msg.edit_text(full_txt)
             _reel_rep = LiveProgressReporter(_reel_edit, min_interval_sec=2.2, heartbeat_sec=5.0)
             _reel_rep.start_heartbeat()
-            async def _reel_progress(txt: str) -> None:
-                await _reel_rep.update(txt)
-
-            reel_res = await render_modular_card_reel_async(
-                card_kind=card_kind,
-                item=dict(st["item"]),
-                slides=slides_list,
-                render_fn=r_fn,
-                hydrate_fn=h_fn,
-                fmt="9:16",
-                theme=st.get("theme", "classic"),
-                header_mode=st["header_mode"],
-                custom_modules=st["modules"],
-                progress_cb=_reel_progress,
-            )
-            await _reel_rep.stop_heartbeat()
-            if not reel_res.ok or not reel_res.video_path:
-                await wait_msg.edit_text(f"❌ خطا در ساخت ریلز:\n<code>{html.escape(reel_res.error[:400])}</code>", parse_mode="HTML")
-                return
-            cap_reel = f"🎬 ریلز آمادهٔ انتشار | {spec['title']}\n📌 {_item_label(card_kind, st['item'])}\n⏱ مدت: {reel_res.duration_sec:.1f} ثانیه ({reel_res.slides_count} اسلاید)\n@XGPedia"
-            import uuid as _uuid
-            _rid = _uuid.uuid4().hex[:10]
-            REEL_PREVIEW_CACHE[_rid] = {
-                "video_path": str(reel_res.video_path),
-                "caption": cap_reel,
-                "title": f"{spec['title']} | {_item_label(card_kind, st['item'])}",
-            }
-            _reel_kb = InlineKeyboardMarkup(inline_keyboard=[
-                [InlineKeyboardButton(text="✅ انتشار ریلز در کانال + پلتفرم‌ها", callback_data=f"reel:pub:{_rid}")],
-                [
-                    InlineKeyboardButton(text="🌐 فقط پلتفرم‌های دیگر", callback_data=f"reel:omni:{_rid}"),
-                    InlineKeyboardButton(text="🗑 بستن", callback_data=f"reel:del:{_rid}"),
-                ],
-            ])
-            await bot.send_video(cb.from_user.id, video=FSInputFile(str(reel_res.video_path)), caption=cap_reel, reply_markup=_reel_kb)
             try:
-                await wait_msg.edit_text(f"✅ ریلز ویدیویی آماده و ارسال شد ({reel_res.duration_sec:.1f} ثانیه).")
-            except Exception as _em_exc:
-                from src.xgpedia.core.error_metrics import record_error as _rec_err
-                _rec_err('bot.modular_cards', _em_exc)
+                async def _reel_progress(txt: str) -> None:
+                    await _reel_rep.update(txt)
+
+                try:
+                    reel_res = await render_modular_card_reel_async(
+                        card_kind=card_kind,
+                        item=dict(st["item"]),
+                        slides=slides_list,
+                        render_fn=r_fn,
+                        hydrate_fn=h_fn,
+                        fmt="9:16",
+                        theme=st.get("theme", "classic"),
+                        header_mode=st["header_mode"],
+                        custom_modules=st["modules"],
+                        progress_cb=_reel_progress,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    await wait_msg.edit_text(f"❌ خطا در ساخت ریلز:\n<code>{html.escape(str(exc)[:400])}</code>", parse_mode="HTML")
+                    return
+                if not reel_res.ok or not reel_res.video_path:
+                    await wait_msg.edit_text(f"❌ خطا در ساخت ریلز:\n<code>{html.escape(reel_res.error[:400])}</code>", parse_mode="HTML")
+                    return
+                cap_reel = f"🎬 ریلز آمادهٔ انتشار | {spec['title']}\n📌 {_item_label(card_kind, st['item'])}\n⏱ مدت: {reel_res.duration_sec:.1f} ثانیه ({reel_res.slides_count} اسلاید)\n@XGPedia"
+                import uuid as _uuid
+                _rid = _uuid.uuid4().hex[:10]
+                REEL_PREVIEW_CACHE[_rid] = {
+                    "video_path": str(reel_res.video_path),
+                    "caption": cap_reel,
+                    "title": f"{spec['title']} | {_item_label(card_kind, st['item'])}",
+                }
+                _reel_kb = InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="✅ انتشار ریلز در کانال + پلتفرم‌ها", callback_data=f"reel:pub:{_rid}")],
+                    [
+                        InlineKeyboardButton(text="🌐 فقط پلتفرم‌های دیگر", callback_data=f"reel:omni:{_rid}"),
+                        InlineKeyboardButton(text="🗑 بستن", callback_data=f"reel:del:{_rid}"),
+                    ],
+                ])
+                await bot.send_video(cb.from_user.id, video=FSInputFile(str(reel_res.video_path)), caption=cap_reel, reply_markup=_reel_kb)
+                try:
+                    await wait_msg.edit_text(f"✅ ریلز ویدیویی آماده و ارسال شد ({reel_res.duration_sec:.1f} ثانیه).")
+                except Exception as _em_exc:
+                    from src.xgpedia.core.error_metrics import record_error as _rec_err
+                    _rec_err('bot.modular_cards', _em_exc)
+            finally:
+                await _reel_rep.stop_heartbeat()
             return
 
         text, kb = render_modular_customizer_view(card_kind, st)
@@ -1264,7 +1289,6 @@ async def _on_reel_publish_action(cb: CallbackQuery, bot: Bot) -> None:
         await _safe_answer(cb)
         return
     act, rid = parts[1], parts[2]
-    entry = REEL_PREVIEW_CACHE.get(rid)
     if act == "del":
         REEL_PREVIEW_CACHE.pop(rid, None)
         await _safe_answer(cb, "بسته شد.")
@@ -1275,6 +1299,8 @@ async def _on_reel_publish_action(cb: CallbackQuery, bot: Bot) -> None:
             _rec_err('bot.modular_cards', _em_exc)
         return
     from pathlib import Path as _Path
+    # claim اتمی (v0.80.4): pop هم‌زمان با خواندن — دابل‌تپ/هندلر هم‌زمانِ دوم «منقضی» می‌بیند و انتشار تکراری رخ نمی‌دهد
+    entry = REEL_PREVIEW_CACHE.pop(rid, None)
     if not entry or not _Path(entry["video_path"]).exists():
         await _safe_answer(cb, "فایل ریلز منقضی شده یا یافت نشد؛ دوباره بسازید.", show_alert=True)
         return
@@ -1283,36 +1309,43 @@ async def _on_reel_publish_action(cb: CallbackQuery, bot: Bot) -> None:
     from src.xgpedia.config import TELEGRAM_CHANNEL_ID
     from src.xgpedia.publishers.omnichannel import broadcast_video
 
-    await _safe_answer(cb, "در حال انتشار ریلز...")
+    if rid in _REEL_PUBLISH_CLAIMS:
+        await _safe_answer(cb, "همین ریلز در حال انتشار است؛ منتظر گزارش بمانید.", show_alert=True)
+        return
+    _REEL_PUBLISH_CLAIMS.add(rid)
     status_lines: list[str] = []
-
-    if act == "pub":
-        if not TELEGRAM_CHANNEL_ID:
-            status_lines.append("❌ تلگرام: TELEGRAM_CHANNEL_ID در .env تنظیم نشده است.")
-        else:
-            try:
-                ch = int(TELEGRAM_CHANNEL_ID) if str(TELEGRAM_CHANNEL_ID).lstrip("-").isdigit() else str(TELEGRAM_CHANNEL_ID)
-                msg = await bot.send_video(ch, video=FSInputFile(entry["video_path"]), caption=entry["caption"])
-                status_lines.append(f"✅ تلگرام: منتشر شد (پیام #{msg.message_id})")
-            except Exception as exc:
-                status_lines.append(f"❌ تلگرام: {type(exc).__name__}: {str(exc)[:140]}")
-
     try:
-        outs = await broadcast_video(entry["video_path"], entry["caption"], title=entry["title"])
-        for o in outs:
-            if o.ok:
-                status_lines.append(f"✅ {o.label_fa}: منتشر شد")
+        await _safe_answer(cb, "در حال انتشار ریلز...")
+        if act == "pub":
+            if not TELEGRAM_CHANNEL_ID:
+                status_lines.append("❌ تلگرام: TELEGRAM_CHANNEL_ID در .env تنظیم نشده است.")
             else:
-                status_lines.append(f"❌ {o.label_fa}: {o.error[:120]}")
-        if not outs and act == "omni":
-            status_lines.append("ℹ️ هیچ پلتفرم فرعی فعالی در .env تنظیم نشده است (/platforms).")
-    except Exception as exc:
-        status_lines.append(f"❌ انتشار چندپلتفرمی: {type(exc).__name__}: {str(exc)[:140]}")
+                try:
+                    ch = int(TELEGRAM_CHANNEL_ID) if str(TELEGRAM_CHANNEL_ID).lstrip("-").isdigit() else str(TELEGRAM_CHANNEL_ID)
+                    msg = await bot.send_video(ch, video=FSInputFile(entry["video_path"]), caption=entry["caption"])
+                    status_lines.append(f"✅ تلگرام: منتشر شد (پیام #{msg.message_id})")
+                except Exception as exc:
+                    status_lines.append(f"❌ تلگرام: {html.escape(type(exc).__name__)}: {html.escape(str(exc)[:140])}")
 
-    REEL_PREVIEW_CACHE.pop(rid, None)
-    try:
-        await cb.message.edit_reply_markup(reply_markup=None)
-    except Exception as _em_exc:
-        from src.xgpedia.core.error_metrics import record_error as _rec_err
-        _rec_err('bot.modular_cards', _em_exc)
+        try:
+            outs = await broadcast_video(entry["video_path"], entry["caption"], title=entry["title"])
+            for o in outs:
+                if o.ok:
+                    status_lines.append(f"✅ {html.escape(o.label_fa)}: منتشر شد")
+                else:
+                    status_lines.append(f"❌ {html.escape(o.label_fa)}: {html.escape(str(o.error)[:120])}")
+            if not outs and act == "omni":
+                status_lines.append("ℹ️ هیچ پلتفرم فرعی فعالی در .env تنظیم نشده است (/platforms).")
+        except Exception as exc:
+            status_lines.append(f"❌ انتشار چندپلتفرمی: {html.escape(type(exc).__name__)}: {html.escape(str(exc)[:140])}")
+    finally:
+        _REEL_PUBLISH_CLAIMS.discard(rid)
+        if any(_ln.startswith("✅") for _ln in status_lines):
+            try:
+                await cb.message.edit_reply_markup(reply_markup=None)
+            except Exception as _em_exc:
+                from src.xgpedia.core.error_metrics import record_error as _rec_err
+                _rec_err('bot.modular_cards', _em_exc)
+        else:
+            REEL_PREVIEW_CACHE[rid] = entry  # هیچ پلتفرمی موفق نبود → دکمه‌ها می‌مانند و تلاش مجدد ممکن است
     await cb.message.answer("🎬 <b>گزارش انتشار ریلز:</b>\n" + "\n".join(status_lines), parse_mode="HTML")

@@ -2,19 +2,17 @@
 from __future__ import annotations
 
 
-import json
+import os
 import re
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from src.xgpedia.config import CURRENT_SEASON_START, ROOT, team_name_fa
 from src.xgpedia.db import db, init_db
 from src.xgpedia.publishers import telegram_publish as tp
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+from src.xgpedia.config import TEHRAN_TZ
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
@@ -145,6 +143,23 @@ def list_pending_schedules() -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
+# سقف تأخیر مجاز اجرای یک زمان‌بندی (دقیقه) — پس از خاموشی طولانی ربات، پست کهنه منتشر نمی‌شود (v0.80.4).
+# XGPEDIA_MAX_SCHEDULE_LATENESS_MIN در .env قابل تنظیم است؛ مقدار ≤ ۰ یعنی غیرفعال.
+STALE_RUNNING_MINUTES = 15
+
+
+def _max_lateness_minutes() -> float:
+    raw = os.getenv("XGPEDIA_MAX_SCHEDULE_LATENESS_MIN", "").strip()
+    try:
+        return float(raw) if raw else 30.0
+    except ValueError:
+        return 30.0
+
+
+def _fmt_utc(dt: datetime) -> str:
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 async def run_due_scheduled_publishes(
     transport: tp.TelegramTransport,
     *,
@@ -152,15 +167,31 @@ async def run_due_scheduled_publishes(
     now_utc: datetime | None = None,
     notify_fn: Callable[[int, str], Awaitable[None]] | None = None,
 ) -> list[dict[str, Any]]:
-    """اجرای تمام زمان‌بندی‌هایی که زمان انتشارشان رسیده است (idempotent)."""
+    """اجرای زمان‌بندی‌های سررسید — idempotent، با claim اتمی، سقف تأخیر و ایزولهٔ اعلان‌ها (v0.80.4)."""
     init_db()
     now = _now_utc(now_utc)
-    now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_iso = _fmt_utc(now)
+    max_late_min = _max_lateness_minutes()
+    stale_cut = _fmt_utc(now - timedelta(minutes=STALE_RUNNING_MINUTES))
+    outcomes: list[dict[str, Any]] = []
+
+    async def _notify(admin_id: int, text: str) -> None:
+        # خطای اعلان نباید وضعیت یک انتشارِ انجام‌شده را به «failed» تغییر دهد
+        if notify_fn:
+            try:
+                await notify_fn(admin_id, text)
+            except Exception:
+                pass
 
     with db() as conn:
+        stale_rows = conn.execute(
+            "SELECT id, post_id, scheduled_time_tehran, scheduled_by_admin FROM scheduled_publishes "
+            "WHERE status='running' AND (executed_at IS NULL OR executed_at < ?)",
+            (stale_cut,),
+        ).fetchall()
         due_rows = conn.execute(
             """
-            SELECT id, post_id, scheduled_time_tehran, scheduled_by_admin
+            SELECT id, post_id, scheduled_time_tehran, scheduled_by_admin, scheduled_at_utc
             FROM scheduled_publishes
             WHERE status = 'pending' AND scheduled_at_utc <= ?
             ORDER BY scheduled_at_utc ASC
@@ -168,26 +199,71 @@ async def run_due_scheduled_publishes(
             (now_iso,),
         ).fetchall()
 
-    outcomes: list[dict[str, Any]] = []
+    # ردیف‌های 'running' رهاشده (کرش/ری‌استارت وسط انتشار): هرگز خودکار دوباره منتشر نمی‌شوند
+    for r in stale_rows:
+        sid, pid, admin_id, hhmm = r["id"], r["post_id"], r["scheduled_by_admin"], r["scheduled_time_tehran"]
+        if tp.already_published(pid):
+            with db() as conn:
+                conn.execute("UPDATE scheduled_publishes SET status='published', executed_at=? WHERE id=?", (now_iso, sid))
+            continue
+        err_msg = "interrupted: previous run did not finish (bot restart/crash?) - check the channel before retrying"
+        with db() as conn:
+            conn.execute(
+                "UPDATE scheduled_publishes SET status='failed', error_detail=?, executed_at=? WHERE id=?",
+                (err_msg, now_iso, sid),
+            )
+            conn.execute("UPDATE posts SET status='awaiting_approval' WHERE post_id=? AND status='scheduled'", (pid,))
+        outcomes.append({"schedule_id": sid, "post_id": pid, "ok": False, "error": err_msg})
+        await _notify(
+            admin_id,
+            f"⚠️ انتشار زمان‌بندی‌شدهٔ ساعت {hhmm} برای پست #{pid} نیمه‌کاره ماند (ری‌استارت/کرش).\n"
+            "پیش از تلاش دوباره، کانال را بررسی کنید که پست دوبار منتشر نشود.",
+        )
+
     for row in due_rows:
         sid = row["id"]
         pid = row["post_id"]
         admin_id = row["scheduled_by_admin"]
         hhmm = row["scheduled_time_tehran"]
+
+        late_min = 0.0
         try:
-            res = await tp.approve_and_publish(pid, admin_id, transport, channel_id=channel_id)
+            sched_dt = datetime.strptime(row["scheduled_at_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            late_min = (now - sched_dt).total_seconds() / 60.0
+        except (TypeError, ValueError):
+            pass
+        if max_late_min > 0 and late_min > max_late_min:
+            err_msg = f"expired: {late_min:.0f} min late (limit {max_late_min:.0f} min) - not published"
             with db() as conn:
                 conn.execute(
-                    "UPDATE scheduled_publishes SET status='published', executed_at=? WHERE id=?",
-                    (now_iso, sid),
+                    "UPDATE scheduled_publishes SET status='expired', error_detail=?, executed_at=? "
+                    "WHERE id=? AND status='pending'",
+                    (err_msg, now_iso, sid),
                 )
-            outcomes.append({"schedule_id": sid, "post_id": pid, "ok": True, "message_id": res["message_id"]})
-            if notify_fn:
-                await notify_fn(
-                    admin_id,
-                    f"✅ انتشار زمان‌بندی‌شده ساعت {hhmm} با موفقیت انجام شد!\n"
-                    f"پست #{pid} در کانال منتشر شد (شناسه پیام: {res['message_id']}).",
-                )
+                conn.execute("UPDATE posts SET status='awaiting_approval' WHERE post_id=? AND status='scheduled'", (pid,))
+            outcomes.append(
+                {"schedule_id": sid, "post_id": pid, "ok": False, "expired": True,
+                 "late_minutes": round(late_min, 1), "error": err_msg}
+            )
+            await _notify(
+                admin_id,
+                f"⏰ زمان‌بندی ساعت {hhmm} برای پست #{pid} منقضی شد (ربات {int(late_min)} دقیقه دیر فعال شد؛ "
+                f"سقف مجاز {int(max_late_min)} دقیقه). پست به صف تأیید برگشت — اگر هنوز مناسب است "
+                "دوباره زمان‌بندی یا فوری منتشر کنید.",
+            )
+            continue
+
+        # claim اتمی ردیف: اجرای هم‌زمان/تکراری همین زمان‌بندی ممکن نیست
+        with db() as conn:
+            claimed = conn.execute(
+                "UPDATE scheduled_publishes SET status='running', executed_at=? WHERE id=? AND status='pending'",
+                (now_iso, sid),
+            ).rowcount == 1
+        if not claimed:
+            continue
+
+        try:
+            res = await tp.approve_and_publish(pid, admin_id, transport, channel_id=channel_id)
         except Exception as e:
             err_msg = f"{type(e).__name__}: {e}"
             with db() as conn:
@@ -195,11 +271,35 @@ async def run_due_scheduled_publishes(
                     "UPDATE scheduled_publishes SET status='failed', error_detail=?, executed_at=? WHERE id=?",
                     (err_msg, now_iso, sid),
                 )
+                conn.execute("UPDATE posts SET status='awaiting_approval' WHERE post_id=? AND status='scheduled'", (pid,))
             outcomes.append({"schedule_id": sid, "post_id": pid, "ok": False, "error": err_msg})
-            if notify_fn:
-                await notify_fn(
-                    admin_id,
-                    f"❌ خطا در انتشار زمان‌بندی‌شده ساعت {hhmm} برای پست #{pid}!\n"
-                    f"علت دقیق: {err_msg}",
-                )
+            await _notify(
+                admin_id,
+                f"❌ خطا در انتشار زمان‌بندی‌شده ساعت {hhmm} برای پست #{pid}!\n"
+                f"علت دقیق: {err_msg}",
+            )
+            continue
+
+        with db() as conn:
+            conn.execute(
+                "UPDATE scheduled_publishes SET status='published', executed_at=? WHERE id=?",
+                (now_iso, sid),
+            )
+        try:
+            from src.xgpedia.db import record_post_metric
+            _post_row = tp.load_post(pid)
+            record_post_metric(
+                str(_post_row.get("post_type") or "match_post"),
+                "approved",
+                post_id=pid,
+                notes="scheduled",
+            )
+        except Exception:
+            pass
+        outcomes.append({"schedule_id": sid, "post_id": pid, "ok": True, "message_id": res["message_id"]})
+        await _notify(
+            admin_id,
+            f"✅ انتشار زمان‌بندی‌شده ساعت {hhmm} با موفقیت انجام شد!\n"
+            f"پست #{pid} در کانال منتشر شد (شناسه پیام: {res['message_id']}).",
+        )
     return outcomes

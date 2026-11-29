@@ -213,16 +213,37 @@ class XTwitterAdapter:
             tid = str(((data.get("data") or {}).get("id")) or "")
             if tid:
                 api_health.record_success(hk, (time.perf_counter() - t0) * 1000.0)
-                return PublishOutcome(self.platform_id, self.label_fa, True, message_id=tid)
+                lbl = f"{self.label_fa} (فقط متن)"
+                return PublishOutcome(self.platform_id, lbl, True, message_id=tid)
             return PublishOutcome(self.platform_id, self.label_fa, False, error=str(data)[:160])
         except Exception as e:
             api_health.record_failure(hk, f"{type(e).__name__}: {e}")
             return PublishOutcome(self.platform_id, self.label_fa, False, error=f"{type(e).__name__}: {e}")
 
+    @staticmethod
+    def _allow_text_only() -> bool:
+        return os.getenv("XGPEDIA_X_ALLOW_TEXT_ONLY", "0").strip().lower() in {"1", "true", "yes", "on"}
+
     async def publish_photo(self, image_path: Path, caption: str, *, title: str = "") -> PublishOutcome:
+        if not self._allow_text_only():
+            return PublishOutcome(
+                self.platform_id,
+                self.label_fa,
+                False,
+                skipped=True,
+                error="media upload not supported in X v2 adapter (set XGPEDIA_X_ALLOW_TEXT_ONLY=1 for explicit text-only)",
+            )
         return await self._post_tweet(caption)
 
     async def publish_video(self, video_path: Path, caption: str, *, title: str = "") -> PublishOutcome:
+        if not self._allow_text_only():
+            return PublishOutcome(
+                self.platform_id,
+                self.label_fa,
+                False,
+                skipped=True,
+                error="video upload not supported in X v2 adapter (set XGPEDIA_X_ALLOW_TEXT_ONLY=1 for explicit text-only)",
+            )
         return await self._post_tweet(caption)
 
 

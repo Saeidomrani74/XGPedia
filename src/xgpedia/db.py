@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import logging
 import sqlite3
 from contextlib import contextmanager
 
@@ -82,10 +83,12 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE TABLE IF NOT EXISTS publishing_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   post_id INTEGER NOT NULL REFERENCES posts(post_id),
+  platform TEXT NOT NULL DEFAULT 'telegram',
   platform_message_id TEXT,
   permalink TEXT,
   published_at TEXT NOT NULL,
-  result TEXT NOT NULL
+  result TEXT NOT NULL,
+  error_detail TEXT
 );
 
 CREATE TABLE IF NOT EXISTS moderation_logs (
@@ -197,6 +200,13 @@ CREATE TABLE IF NOT EXISTS post_metrics (
 
 CREATE INDEX IF NOT EXISTS idx_post_metrics_card_time ON post_metrics(card_type, recorded_at);
 
+-- قفل اتمی انتشار (v0.80.4): برای هر post_id فقط یک claim فعال؛ جلوگیری از انتشار دوبارهٔ هم‌زمان
+CREATE TABLE IF NOT EXISTS publish_claims (
+  post_id INTEGER PRIMARY KEY,
+  claimed_at REAL NOT NULL,
+  claimed_by INTEGER
+);
+
 
 
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);
@@ -205,7 +215,7 @@ CREATE INDEX IF NOT EXISTS idx_scheduled_status_time ON scheduled_publishes(stat
 """ + _BOT_KV_STATE_DDL
 
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 def get_schema_version(conn: sqlite3.Connection) -> int:
@@ -272,6 +282,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(posts)")}
     if "draft_json" not in cols:
         conn.execute("ALTER TABLE posts ADD COLUMN draft_json TEXT")
+    pub_cols = {r["name"] for r in conn.execute("PRAGMA table_info(publishing_logs)")}
+    if "platform" not in pub_cols:
+        conn.execute("ALTER TABLE publishing_logs ADD COLUMN platform TEXT NOT NULL DEFAULT 'telegram'")
+    if "error_detail" not in pub_cols:
+        conn.execute("ALTER TABLE publishing_logs ADD COLUMN error_detail TEXT")
     enr_cols = {r["name"] for r in conn.execute("PRAGMA table_info(team_enrichments)")}
     if "wave_json" not in enr_cols:
         conn.execute("ALTER TABLE team_enrichments ADD COLUMN wave_json TEXT")
@@ -337,8 +352,8 @@ class PersistentStateDict:
                     self._mem[self._to_key(r["state_key"])] = _json.loads(r["value_json"])
                 except Exception:
                     pass
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("bot_kv_state load failed (ns=%s): %s", self._ns, exc)
 
     def _persist_set(self, key, value) -> None:
         try:
@@ -353,8 +368,8 @@ class PersistentStateDict:
                     "INSERT OR REPLACE INTO bot_kv_state (namespace, state_key, value_json, updated_at) VALUES (?, ?, ?, ?)",
                     (self._ns, str(key), payload, now),
                 )
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("bot_kv_state persist failed (ns=%s key=%s): %s", self._ns, key, exc)
 
     def _persist_del(self, key) -> None:
         try:
@@ -365,8 +380,8 @@ class PersistentStateDict:
                     "DELETE FROM bot_kv_state WHERE namespace = ? AND state_key = ?",
                     (self._ns, str(key)),
                 )
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("bot_kv_state delete failed (ns=%s key=%s): %s", self._ns, key, exc)
 
     def __getitem__(self, key):
         self._ensure_loaded()

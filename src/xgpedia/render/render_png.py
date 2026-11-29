@@ -10,9 +10,7 @@ Pillow/Matplotlib/FFmpeg به reshaper نیاز دارد به‌طور طبیع�
 from __future__ import annotations
 
 import asyncio
-import atexit
 import pathlib
-import threading
 import weakref
 from typing import Any, Literal
 
@@ -102,6 +100,7 @@ async def render(
     """رندر یک قالب HTML استودیویی به تصویر با استفادهٔ مجدد از Chromium و کانتکست ایزوله."""
     browser = await _get_shared_browser(timeout_ms=timeout_ms)
     ctx = await browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1)
+    pg = None
     try:
         pg = await ctx.new_page()
         await pg.goto(
@@ -122,15 +121,23 @@ async def render(
         kw = {"type": "jpeg", "quality": 90} if fmt == "jpeg" else {"type": "png"}
         await pg.screenshot(path=out_path, timeout=timeout_ms, **kw)
     finally:
-        await ctx.close()
+        if pg is not None:
+            try:
+                await asyncio.wait_for(pg.close(), timeout=5.0)
+            except Exception:
+                pass
+        try:
+            await asyncio.wait_for(ctx.close(), timeout=5.0)
+        except Exception:
+            pass
 
 
 def render_sync(html_path: str, out_path: str, w: int = 1080, h: int = 1350, fmt: Format = "png") -> None:
-    """رندر همزمان یک کارت با بستن تضمینی استخر مرورگر روی رشتهٔ فعلی (بدون deadlock روی ویندوز)."""
+    """رندر همزمان یک کارت با بستن تضمینی استخر مرورگر روی رشتهٔ فعلی (حتی در صورت timeout)."""
     async def _oneshot() -> None:
         try:
-            await render(html_path, out_path, w, h, fmt)
+            await asyncio.wait_for(render(html_path, out_path, w, h, fmt), timeout=45.0)
         finally:
             await close_browser_pool()
 
-    asyncio.run(asyncio.wait_for(_oneshot(), timeout=45.0))
+    asyncio.run(_oneshot())

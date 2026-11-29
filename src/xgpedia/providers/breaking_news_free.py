@@ -12,12 +12,13 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import logging
 import re
 import time
 import urllib.request
-import xml.etree.ElementTree as ET
+from src.xgpedia.core.safe_xml import safe_xml_fromstring
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -89,7 +90,9 @@ def classify_news_mode(headline: str, lead: str = "") -> str:
 
 
 def _clean_html_text(raw: str) -> str:
-    s = re.sub(r"<[^>]+>", " ", str(raw or ""))
+    s = html.unescape(str(raw or ""))
+    s = re.sub(r"<[^>]+>", " ", s)
+    s = html.unescape(s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
 
@@ -229,7 +232,7 @@ def parse_espn_news_payload(
         images = art.get("images") if isinstance(art.get("images"), list) else []
         img_url = str((images[0] or {}).get("url") or "").strip() if images and isinstance(images[0], dict) else None
 
-        slug = hashlib.sha1(f"espn:{headline}".encode("utf-8")).hexdigest()[:8]
+        slug = hashlib.sha1(f"espn:{headline}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
         out.append({
             "id": f"espn_{slug}",
             "is_live": True,
@@ -275,7 +278,7 @@ def parse_rss_football_xml(
 ) -> list[dict[str, Any]]:
     """پارس ایمن RSS 2.0 اخبار فوتبال (BBC Sport / The Guardian) بدون ساخت دیتای جعلی."""
     try:
-        root = ET.fromstring(xml_bytes if isinstance(xml_bytes, (bytes, bytearray)) else xml_bytes.encode("utf-8"))
+        root = safe_xml_fromstring(xml_bytes if isinstance(xml_bytes, (bytes, bytearray)) else xml_bytes.encode("utf-8"))
     except Exception as e:
         log.warning("rss xml parse failed for %s: %s", source_name, e)
         return []
@@ -302,7 +305,7 @@ def parse_rss_football_xml(
                     img_url = str(u)
                     break
 
-        slug = hashlib.sha1(f"{source_name}:{headline}".encode("utf-8")).hexdigest()[:8]
+        slug = hashlib.sha1(f"{source_name}:{headline}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
         out.append({
             "id": f"rss_{slug}",
             "is_live": True,

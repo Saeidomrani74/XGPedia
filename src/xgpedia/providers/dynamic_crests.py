@@ -12,7 +12,6 @@ import json
 import re
 import threading
 import urllib.request
-from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT, canonical_team_name

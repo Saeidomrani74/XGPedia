@@ -1,7 +1,6 @@
 """استخراج‌کننده‌های Playwright برای FotMob و SofaScore (استخراج‌شده از xg_engine.py در v0.76.0)."""
 from __future__ import annotations
 
-import json
 import re
 import threading
 import time

@@ -50,7 +50,7 @@
     },
     "Coventry City": {
       "csv_short": "Coventry",
-      "fdo_id": 351,
+      "fdo_id": null,
       "name_fa": "کاونتری",
       "aliases": [
         "کاونتری سیتی",
@@ -73,7 +73,7 @@
     },
     "Fulham": {
       "csv_short": "Fulham",
-      "fdo_id": 36,
+      "fdo_id": null,
       "name_fa": "فولام",
       "aliases": []
     },

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -62,8 +63,9 @@ def warm_hydration_cycle(*, max_post_match: int = 2, max_understat: int = 1) -> 
                     continue
                 if not hc.can_spend_budget("understat_league_xhr"):
                     break
+                hc.record_budget_spend("understat_league_xhr")
                 data = _fetch_understat_league_player_stats(slug, season_years=[cur_yr])
-                if data:
+                if data and hc.set_cached(ck, "understat_league_xhr", data):
                     stats["understat_warmed"] += 1
         except Exception as exc:
             from src.xgpedia.core.error_metrics import record_error
@@ -72,10 +74,11 @@ def warm_hydration_cycle(*, max_post_match: int = 2, max_understat: int = 1) -> 
     # ۳) قطره‌چکانی FPL Bootstrap (اگر کش ۶ ساعته رو به انقضاست)
     if hc.can_spend_budget("fpl_bootstrap") and not hc.is_fresh("fpl_bootstrap:current", lead_sec=1800):
         try:
-            from src.xgpedia.providers.fpl_free import fetch_fpl_bootstrap
-            boot = fetch_fpl_bootstrap()
+            from src.xgpedia.providers import fpl_free
+            boot = fpl_free.fetch_fpl_bootstrap()
             if boot:
-                hc.set_cached("fpl_bootstrap:current", "fpl_bootstrap", {"ok": True, "events": len(boot.get("events") or [])})
+                fpl_free._FPL_CACHE["bootstrap"] = (time.monotonic(), boot)
+                hc.set_cached("fpl_bootstrap:current", "fpl_bootstrap", boot)
                 stats["fpl_warmed"] = True
         except Exception as exc:
             from src.xgpedia.core.error_metrics import record_error

@@ -22,7 +22,6 @@ import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT
@@ -330,10 +329,14 @@ def _fetch_fpl_player_form(pid: int) -> list[dict[str, Any]] | None:
         team_short = {int(t["id"]): str(t.get("short_name") or "OPP")[:3].upper() for t in (bs.get("teams") or []) if isinstance(t, dict) and t.get("id") is not None}
         out = []
         for h in hist[-6:]:
-            bps = float(h.get("bps") or 12)
+            raw_bps = h.get("bps")
             g = int(h.get("goals_scored") or 0)
             a = int(h.get("assists") or 0)
-            rat = round(min(9.9, max(5.2, 5.6 + bps / 11.2 + (0.25 if g else 0) + (0.15 if a else 0))), 1)
+            if raw_bps is None:
+                rat = None
+            else:
+                bps = float(raw_bps)
+                rat = round(min(9.9, max(5.2, 5.6 + bps / 11.2 + (0.25 if g else 0) + (0.15 if a else 0))), 1)
             opp_id = int(h.get("opponent_team") or 0)
             out.append({"opp": team_short.get(opp_id, "OPP"), "rat": rat, "g": g, "a": a})
         return out

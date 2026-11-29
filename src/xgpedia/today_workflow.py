@@ -12,7 +12,6 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -23,7 +22,7 @@ from src.xgpedia.config import CURRENT_SEASON_START, ROOT, team_name_fa
 from src.xgpedia.db import db, init_db
 from src.xgpedia.publishers import telegram_publish as tp
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+from src.xgpedia.config import TEHRAN_TZ
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
@@ -1227,6 +1226,8 @@ from src.xgpedia.workflows.studio_generators import (  # noqa: E402, F401
     generate_h2h_players_post_async,
     generate_h2h_teams_post_async,
     generate_injury_post_async,
+    generate_form_power_post_async,
+    generate_live_ticker_post_async,
     generate_lineup_injuries_post_async,
     generate_matchday_results_post_async,
     generate_matchweek_wrapup_post_async,

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import html
 import json
 import os
 import secrets
@@ -190,7 +191,8 @@ def run_interactive_x_oauth_login(*, store_path: Path | None = None) -> dict[str
                 self.send_response(200)
             else:
                 result_box["error"] = (qs.get("error") or ["unknown_error"])[0]
-                body = f"<h2>XGPedia: Authorization failed ({result_box['error']})</h2>".encode("utf-8")
+                safe_err = html.escape(str(result_box["error"]))
+                body = f"<h2>XGPedia: Authorization failed ({safe_err})</h2>".encode("utf-8")
                 self.send_response(400)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()

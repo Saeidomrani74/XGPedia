@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from src.xgpedia.render.card_kit.helpers import f1, fa, module_header, team_legend_html
+from src.xgpedia.render.card_kit.helpers import f1, fa, module_header
 
 LABELS = ["خلق موقعیت", "شدت پرس", "ایستگاهی", "صلابت دفاعی", "مالکیت مؤثر", "تهدید پاس"]
 

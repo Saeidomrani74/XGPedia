@@ -14,16 +14,14 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import threading
-import time
 import unicodedata
 from datetime import datetime, timedelta
 from typing import Any
 
-from src.xgpedia.config import CURRENT_SEASON_START, canonical_team_name, translate_player_fa
-from src.xgpedia.core import api_health
+from src.xgpedia.core import api_health  # noqa: F401
+from src.xgpedia.config import canonical_team_name, translate_player_fa
 
 log = logging.getLogger(__name__)
 
@@ -120,25 +118,19 @@ def _strip_accents_lower(text: str) -> str:
 
 
 def _teams_match(name_a: str, name_b: str) -> bool:
-    """تطبیق هوشمند نام تیم‌ها بین ESPN/FDO و SofaScore/FotMob (با حذف اعراب و پسوندها)."""
+    """Match canonical club identities only; shared city/prefix tokens are not identity."""
     if not (name_a and name_b):
         return False
     ca = _strip_accents_lower(canonical_team_name(name_a))
     cb = _strip_accents_lower(canonical_team_name(name_b))
     ra = _strip_accents_lower(name_a)
     rb = _strip_accents_lower(name_b)
-    if ca and cb and (ca == cb or ca in cb or cb in ca):
-        return True
-    if ra and rb and (ra == rb or ra in rb or rb in ra):
-        return True
-    ta = {t for t in (ca + " " + ra).split() if len(t) >= 3}
-    tb = {t for t in (cb + " " + rb).split() if len(t) >= 3}
-    if not (ta and tb):
-        return False
-    common = ta & tb
-    generic = {"madrid", "milan", "united", "city", "real", "sporting", "inter", "athletic", "olympique", "stade", "dinamo"}
-    strong = common - generic
-    return bool(strong) or (len(common) >= 2)
+    return bool(
+        (ca and cb and ca == cb)
+        or (ra and rb and ra == rb)
+        or (ca and rb and ca == rb)
+        or (ra and cb and ra == cb)
+    )
 
 
 def _http_get_text(url: str, *, headers: dict[str, str] | None = None, timeout: float = 10.0) -> tuple[int, str]:

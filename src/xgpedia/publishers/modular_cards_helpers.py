@@ -4,7 +4,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery
 
 log = logging.getLogger("xgpedia.modular_bot")
@@ -220,6 +219,12 @@ def _fetch_provider_data(card_kind: str, *, include_live: bool = True, force_ref
     if card_kind == "lineup_injuries":
         from src.xgpedia.providers.lineup_injuries_free import fetch_live_lineup_injuries_items, load_lineup_injuries_presets
         return {"live": fetch_live_lineup_injuries_items(force_refresh=force_refresh) if include_live else [], "presets": load_lineup_injuries_presets()}
+    if card_kind == "form_power":
+        from src.xgpedia.providers.form_power_free import fetch_live_form_power_items, load_form_power_presets
+        return {"live": fetch_live_form_power_items(force_refresh=force_refresh) if include_live else [], "presets": load_form_power_presets()}
+    if card_kind == "live_ticker":
+        from src.xgpedia.providers.live_ticker_free import fetch_live_ticker_items, load_live_ticker_presets
+        return {"live": fetch_live_ticker_items(force_refresh=force_refresh) if include_live else [], "presets": load_live_ticker_presets()}
     from src.xgpedia.providers.player_profile_free import list_player_profile_items
     return list_player_profile_items(include_live=include_live, force_refresh=force_refresh)
 
@@ -241,6 +246,14 @@ def _resolve_reel_pipeline(card_kind: str):
         from src.xgpedia.providers.lineup_injuries_free import hydrate_lineup_injuries_item
         from src.xgpedia.render.card_kit.lineup_injuries_card import LINEUP_SLIDES, render_lineup_injuries_html
         return [s[0] for s in LINEUP_SLIDES], render_lineup_injuries_html, hydrate_lineup_injuries_item
+    if card_kind == "form_power":
+        from src.xgpedia.providers.form_power_free import hydrate_form_power_item
+        from src.xgpedia.render.card_kit.form_power_card import FORM_POWER_SLIDES, render_form_power_html
+        return [s[0] for s in FORM_POWER_SLIDES], render_form_power_html, hydrate_form_power_item
+    if card_kind == "live_ticker":
+        from src.xgpedia.providers.live_ticker_free import hydrate_live_ticker_item
+        from src.xgpedia.render.card_kit.live_ticker_card import LIVE_TICKER_SLIDES, render_live_ticker_html
+        return [s[0] for s in LIVE_TICKER_SLIDES], render_live_ticker_html, hydrate_live_ticker_item
     if card_kind == "quote":
         from src.xgpedia.providers.quote_free import hydrate_quote_item
         from src.xgpedia.render.card_kit.quote_card import QUOTE_SLIDES, render_quote_html

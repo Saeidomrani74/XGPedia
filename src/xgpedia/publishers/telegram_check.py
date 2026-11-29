@@ -84,7 +84,11 @@ async def check_telegram(
     if member.get("ok"):
         status = member.get("result", {}).get("status")
         if status == "administrator":
-            ok("bot is an administrator of the channel (can post)")
+            can_post = member.get("result", {}).get("can_post_messages")
+            if ctype == "channel" and can_post is False:
+                fail("bot is an administrator but lacks 'can_post_messages' permission - enable Post Messages in channel admin settings")
+            else:
+                ok("bot is an administrator of the channel (can post)")
         elif status == "member":
             fail("bot is only a member - channel settings -> Administrators -> Add admin")
         elif status in ("left", "kicked"):

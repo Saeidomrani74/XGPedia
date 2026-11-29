@@ -45,6 +45,18 @@ def weekly_report(days: int = 7, end: date | None = None) -> str:
                 (start_s, end_s),
             ).fetchall()
         )
+        unique_posts_ok = int(
+            conn.execute(
+                f"SELECT COUNT(DISTINCT post_id) FROM publishing_logs WHERE {_between('published_at')} AND result = 'ok'",
+                (start_s, end_s),
+            ).fetchone()[0]
+            or 0
+        )
+        platform_rows = conn.execute(
+            f"SELECT COALESCE(platform, 'telegram') AS plat, result, COUNT(*) AS cnt "
+            f"FROM publishing_logs WHERE {_between('published_at')} GROUP BY plat, result",
+            (start_s, end_s),
+        ).fetchall()
         mod_by_action = dict(
             conn.execute(
                 f"SELECT action, COUNT(*) FROM moderation_logs WHERE {_between('created_at')} GROUP BY action",
@@ -65,6 +77,7 @@ def weekly_report(days: int = 7, end: date | None = None) -> str:
     important_errors = sum(
         n for r, n in pub_by_result.items() if r not in ("ok", "dry_run")
     )
+    rejected = sum(n for action, n in mod_by_action.items() if action == "reject" or action.startswith("reject:"))
     pending = posts_by_status.get("awaiting_approval", 0)
 
     if important_errors >= STOP_RULE_ERRORS:
@@ -90,12 +103,17 @@ def weekly_report(days: int = 7, end: date | None = None) -> str:
         f"| ردشده/ناتمام (failed) | {posts_by_status.get('failed', 0)} |",
         f"| پیش‌نویس باقی‌مانده | {posts_by_status.get('draft', 0)} |",
         f"| اصلاح‌شده | {corrected} |",
+        f"| پست یکتای منتشرشده (KPI-1) | {unique_posts_ok} |",
         f"| ارسال موفق (publishing_logs ok) | {ok_sends} |",
         f"| dry-run | {dry_runs} |",
         f"| **خطای مهم** | **{important_errors}** |",
         f"| تأیید / رد / ویرایش ادمین | {mod_by_action.get('approve', 0)}"
-        f" / {mod_by_action.get('reject', 0)} / {mod_by_action.get('edit', 0)} |",
+        f" / {rejected} / {mod_by_action.get('edit', 0)} |",
         f"| آخرین دادهٔ مسابقهٔ تمام‌شده | {last_finished} |",
+        *(
+            [f"| پلتفرم `{r['plat']}` ({r['result']}) | {r['cnt']} |" for r in platform_rows]
+            if platform_rows else []
+        ),
         "",
         f"**رأی: {verdict}**",
         "",

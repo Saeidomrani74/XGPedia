@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from src.xgpedia.db import db
 from src.xgpedia.editorial.llm_provider import DraftOutput, LLMProvider
 from src.xgpedia.editorial.narrative import build_system_prompt, extract_narrative_hooks, normalize_tone
-from src.xgpedia.editorial.prompt import SYSTEM_PROMPT, derived_numbers
+from src.xgpedia.editorial.prompt import derived_numbers
 from src.xgpedia.editorial.validate import ValidationReport, validate
 from src.xgpedia.normalization.models import MatchFacts
 

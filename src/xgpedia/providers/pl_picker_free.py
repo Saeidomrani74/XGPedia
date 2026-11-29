@@ -272,8 +272,8 @@ def _collect_football_data_couk_pl_h2h(t1_en: str, t2_en: str, *, fpl_season_yr:
             for r in rows:
                 dh = _norm_pl_team_h2h(r.get("h") or "")
                 da = _norm_pl_team_h2h(r.get("a") or "")
-                m1 = (n1 == dh or (len(n1) >= 5 and (n1[:5] in dh or dh[:5] in n1))) and (n2 == da or (len(n2) >= 5 and (n2[:5] in da or da[:5] in n2)))
-                m2 = (n2 == dh or (len(n2) >= 5 and (n2[:5] in dh or dh[:5] in n2))) and (n1 == da or (len(n1) >= 5 and (n1[:5] in da or da[:5] in n1)))
+                m1 = n1 == dh and n2 == da
+                m2 = n2 == dh and n1 == da
                 if not (m1 or m2):
                     continue
                 t1_is_home = bool(m1)
@@ -296,20 +296,8 @@ def _collect_football_data_couk_pl_h2h(t1_en: str, t2_en: str, *, fpl_season_yr:
 def _collect_multi_season_pl_h2h(t1_en: str, t2_en: str, *, fpl_season_yr: int) -> list[dict[str, Any]]:
     """جمع‌آوری موازی تمام تقابل‌های تاریخی دو تیم در لیگ برتر انگلیس از ۲۰۱۴ تا امروز همراه با xG واقعی."""
     import concurrent.futures
-    import unicodedata as _ud
 
-    def _norm(s: str) -> str:
-        s = "".join(c for c in _ud.normalize("NFKD", str(s or "").lower()) if not _ud.combining(c))
-        aliases = {
-            "man city": "manchester city", "man utd": "manchester united",
-            "spurs": "tottenham", "nott'm forest": "nottingham forest",
-            "wolves": "wolverhampton wanderers", "newcastle": "newcastle united",
-            "west ham": "west ham united", "leicester": "leicester city",
-            "brighton": "brighton", "leeds": "leeds",
-        }
-        return aliases.get(s.strip(), s.strip())
-
-    n1, n2 = _norm(t1_en), _norm(t2_en)
+    n1, n2 = _norm_pl_team_h2h(t1_en), _norm_pl_team_h2h(t2_en)
     seasons = list(range(2014, fpl_season_yr + 1))
     all_games: list[dict[str, Any]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
@@ -317,11 +305,11 @@ def _collect_multi_season_pl_h2h(t1_en: str, t2_en: str, *, fpl_season_yr: int) 
             for d in dates:
                 if not isinstance(d, dict) or not d.get("isResult"):
                     continue
-                dh = _norm(str((d.get("h") or {}).get("title") or ""))
-                da = _norm(str((d.get("a") or {}).get("title") or ""))
-                if not ((n1[:5] in dh or dh[:5] in n1) and (n2[:5] in da or da[:5] in n2)) and not ((n2[:5] in dh or dh[:5] in n2) and (n1[:5] in da or da[:5] in n1)):
+                dh = _norm_pl_team_h2h(str((d.get("h") or {}).get("title") or ""))
+                da = _norm_pl_team_h2h(str((d.get("a") or {}).get("title") or ""))
+                if not ((n1 == dh and n2 == da) or (n2 == dh and n1 == da)):
                     continue
-                t1_is_home = (n1[:5] in dh or dh[:5] in n1)
+                t1_is_home = n1 == dh and n2 == da
                 g_obj = d.get("goals") or {}
                 x_obj = d.get("xG") or {}
                 try:
@@ -422,7 +410,16 @@ def build_pl_h2h_teams_item(
             for rg in (of_res.get("recent") or []):
                 dt_k = str(rg.get("date") or "")[:10]
                 if dt_k and dt_k not in by_date:
-                    t1_h = _norm_pl_team_h2h(str(rg.get("team1") or ""))[:5] == _norm_pl_team_h2h(t1["raw_name"])[:5]
+                    r1 = _norm_pl_team_h2h(str(rg.get("team1") or ""))
+                    r2 = _norm_pl_team_h2h(str(rg.get("team2") or ""))
+                    n1 = _norm_pl_team_h2h(t1["raw_name"])
+                    n2 = _norm_pl_team_h2h(t2["raw_name"])
+                    if r1 == n1 and r2 == n2:
+                        t1_h = True
+                    elif r1 == n2 and r2 == n1:
+                        t1_h = False
+                    else:
+                        continue
                     s1, s2 = int(rg.get("g1") or 0), int(rg.get("g2") or 0)
                     hist.append({
                         "date": dt_k, "year": dt_k[:4], "comp": "لیگ برتر", "t1_is_home": t1_h,

@@ -1,5 +1,5 @@
 {
-  "version": "0.80.3",
+  "version": "0.83.3",
   "description": "رجیستری مرکزی و زنجیرهٔ اولویت‌بندی منابع داده (مرتب‌شده بر اساس امتیاز اعتبار 0 تا 100) برای تمامی ۲۳ کارت XGPedia",
   "authority_tiers": {
     "official_opta": "۹۵–۱۰۰ (دیتای مستقیم و رسمی Opta / Stats Perform با لایسنس)",
@@ -762,6 +762,37 @@
       "domains": [
         "player_season_stats",
         "history_and_bios",
+        "club_crests"
+      ]
+    },
+    "form_power": {
+      "title_fa": "رتبه‌بندی قدرت فرم در برابر جایگاه جدول (Form Power vs Table)",
+      "required_fields": [
+        "table_rank",
+        "form_rank",
+        "rank_delta",
+        "form_last5",
+        "season_ppg",
+        "form_ppg",
+        "club_crests"
+      ],
+      "domains": [
+        "league_standings",
+        "fixtures_and_results",
+        "club_crests"
+      ]
+    },
+    "live_ticker": {
+      "title_fa": "تیکر زندهٔ دقیقه‌به‌دقیقه و کارت بین دو نیمه (Live Ticker)",
+      "required_fields": [
+        "score",
+        "clock",
+        "events",
+        "club_crests"
+      ],
+      "domains": [
+        "live_match_events",
+        "fixtures_and_results",
         "club_crests"
       ]
     }

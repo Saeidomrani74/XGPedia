@@ -18,7 +18,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
-from src.xgpedia.config import CURRENT_SEASON_START, canonical_team_name, team_identity, team_name_fa, translate_player_fa
+from src.xgpedia.config import CURRENT_SEASON_START, canonical_team_name, team_identity, team_name_fa
 from src.xgpedia.core.leagues import competition_name_fa
 from src.xgpedia.db import db, init_db
 from src.xgpedia.providers.xg_engine import _teams_match
@@ -58,10 +58,23 @@ def lookup_db_match_opta(
             ).fetchall()
             matched_fx = None
             swapped = False
+            target_day = None
+            if match_date:
+                try:
+                    from datetime import date as _date
+                    target_day = _date.fromisoformat(str(match_date)[:10])
+                except ValueError:
+                    target_day = None
             for r in rows:
-                if match_date and str(r["kickoff_utc"] or "")[:10] not in (match_date[:10],):
-                    # اجازهٔ اختلاف ۱ روزه به خاطر منطقهٔ زمانی
-                    pass
+                if target_day is not None:
+                    raw_day = str(r["kickoff_utc"] or "")[:10]
+                    try:
+                        from datetime import date as _date
+                        row_day = _date.fromisoformat(raw_day)
+                        if abs((row_day - target_day).days) > 1:
+                            continue
+                    except ValueError:
+                        continue
                 if _teams_match(home_en, r["home_team"]) and _teams_match(away_en, r["away_team"]):
                     matched_fx, swapped = r, False
                     break

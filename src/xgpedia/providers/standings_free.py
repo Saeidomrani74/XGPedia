@@ -21,7 +21,6 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT
@@ -373,7 +372,11 @@ def parse_espn_standings(
         raw_form = re.sub(r"[^WDL]", "", str(stats.get("form_str") or "").upper())[-5:]
         form = list(raw_form) if raw_form else (u_hit.get("form", []) if u_hit else [])
 
+        raw_rank = stats.get("rank")
+        official_rank = int(raw_rank) if raw_rank is not None and str(raw_rank).isdigit() else None
         teams.append({
+            "official_rank": official_rank,
+            "rank": official_rank,
             "name": t_fa,
             "code": t_code,
             "color": t_col,
@@ -398,9 +401,14 @@ def parse_espn_standings(
 
     if not teams:
         return None
-    teams.sort(key=lambda t: (t["pts"], t["gf"] - t["ga"], t["gf"]), reverse=True)
-    for idx, t in enumerate(teams, 1):
-        t["rank"] = idx
+    if all(t.get("official_rank") is not None for t in teams):
+        teams.sort(key=lambda t: int(t["official_rank"]))
+        for t in teams:
+            t["rank"] = int(t["official_rank"])
+    else:
+        teams.sort(key=lambda t: (t["pts"], t["gf"] - t["ga"], t["gf"]), reverse=True)
+        for idx, t in enumerate(teams, 1):
+            t["rank"] = t.get("official_rank") if t.get("official_rank") is not None else idx
 
     max_mp = max((t["mp"] for t in teams), default=1)
     now = datetime.now(timezone.utc)
@@ -624,8 +632,13 @@ def list_standings_leagues(
 def enrich_standings_league(item: dict[str, Any], *, fetch_network: bool = True) -> dict[str, Any]:
     out = json.loads(json.dumps(item))
     teams = out.get("teams") or []
-    teams.sort(key=lambda t: (t.get("pts") or 0, (t.get("gf") or 0) - (t.get("ga") or 0), t.get("gf") or 0), reverse=True)
-    for idx, t in enumerate(teams, 1):
-        t["rank"] = idx
+    if teams and all(t.get("official_rank") is not None for t in teams):
+        teams.sort(key=lambda t: int(t["official_rank"]))
+        for t in teams:
+            t["rank"] = int(t["official_rank"])
+    else:
+        teams.sort(key=lambda t: (t.get("pts") or 0, (t.get("gf") or 0) - (t.get("ga") or 0), t.get("gf") or 0), reverse=True)
+        for idx, t in enumerate(teams, 1):
+            t["rank"] = t.get("official_rank") if t.get("official_rank") is not None else idx
     out["teams"] = teams
     return out

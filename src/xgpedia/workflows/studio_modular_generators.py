@@ -3,23 +3,19 @@ from __future__ import annotations
 
 
 import json
-import re
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from src.xgpedia.config import CURRENT_SEASON_START, ROOT, team_name_fa
+from src.xgpedia.config import ROOT
 from src.xgpedia.db import db, init_db
-from src.xgpedia.publishers import telegram_publish as tp
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
 
-from src.xgpedia.today_workflow import PostGenerationResult, _diagnose_exception, _now_utc
+from src.xgpedia.today_workflow import PostGenerationResult, _diagnose_exception
 
 
 
@@ -329,6 +325,43 @@ async def generate_lineup_injuries_post_async(
     return await _generate_v32_modular_post_async(
         post_type="lineup_injuries", item=item, hydrate_fn=hydrate_lineup_injuries_item, render_fn=render_lineup_injuries_html,
         formats_map=LINEUP_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
+        fmt=fmt, theme=theme, custom_modules=custom_modules,
+        platform=platform, out_dir=out_dir, progress_cb=progress_cb,
+    )
+
+
+async def generate_form_power_post_async(
+    item: dict[str, Any], *, slide: str = "slide1", header_mode: str = "full", fmt: str = "4:5",
+    theme: str = "classic", custom_modules: list[dict[str, Any]] | None = None,
+    platform: str = "telegram", out_dir: Path | None = None, progress_cb: Callable[[str], Awaitable[None]] | None = None,
+) -> PostGenerationResult:
+    from src.xgpedia.providers.form_power_free import hydrate_form_power_item
+    from src.xgpedia.render.card_kit.form_power_card import FORM_POWER_FORMATS, render_form_power_html
+    ttl = str(item.get("title") or "قدرت فرم در برابر جایگاه جدول")
+    verdict = str(item.get("editorial_verdict") or "")
+    title = f"قدرت فرم در برابر جدول | {ttl}"
+    cap = f"⚡ {ttl}\n{verdict}\n📊 منبع: {item.get('source', 'ESPN / Understat / XGPedia')}\n@XGPedia"
+    return await _generate_v32_modular_post_async(
+        post_type="form_power", item=item, hydrate_fn=hydrate_form_power_item, render_fn=render_form_power_html,
+        formats_map=FORM_POWER_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
+        fmt=fmt, theme=theme, custom_modules=custom_modules,
+        platform=platform, out_dir=out_dir, progress_cb=progress_cb,
+    )
+
+
+async def generate_live_ticker_post_async(
+    item: dict[str, Any], *, slide: str = "slide1", header_mode: str = "full", fmt: str = "4:5",
+    theme: str = "classic", custom_modules: list[dict[str, Any]] | None = None,
+    platform: str = "telegram", out_dir: Path | None = None, progress_cb: Callable[[str], Awaitable[None]] | None = None,
+) -> PostGenerationResult:
+    from src.xgpedia.providers.live_ticker_free import format_live_ticker_text_fa, hydrate_live_ticker_item
+    from src.xgpedia.render.card_kit.live_ticker_card import LIVE_TICKER_FORMATS, render_live_ticker_html
+    ttl = str(item.get("title") or "تیکر زنده و بین دو نیمه")
+    title = f"تیکر زنده | {ttl}"
+    cap = format_live_ticker_text_fa(item)
+    return await _generate_v32_modular_post_async(
+        post_type="live_ticker", item=item, hydrate_fn=hydrate_live_ticker_item, render_fn=render_live_ticker_html,
+        formats_map=LIVE_TICKER_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
         fmt=fmt, theme=theme, custom_modules=custom_modules,
         platform=platform, out_dir=out_dir, progress_cb=progress_cb,
     )

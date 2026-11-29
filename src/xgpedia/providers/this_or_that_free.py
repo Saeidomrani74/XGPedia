@@ -46,7 +46,7 @@ def build_today_match_debates(max_items: int = 3) -> list[dict[str, Any]]:
             continue
         comp = str(m.get("competition_fa") or m.get("competition_code") or "فوتبال اروپا").strip()
         fid = str(m.get("fixture_id") or f"{h_fa}_{a_fa}")
-        hid = hashlib.sha1(f"tot_m:{fid}".encode("utf-8")).hexdigest()[:8]
+        hid = hashlib.sha1(f"tot_m:{fid}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
         h_code = str(m.get("home_tla") or h_fa[:3]).upper()[:4]
         a_code = str(m.get("away_tla") or a_fa[:3]).upper()[:4]
         debates.append({
@@ -179,7 +179,7 @@ def generate_ai_debate_proposal(
             if parsed_st:
                 stats = parsed_st[:3]
 
-    hid = hashlib.sha1(f"tot_ai:{side_a['name']}:{side_b['name']}".encode("utf-8")).hexdigest()[:8]
+    hid = hashlib.sha1(f"tot_ai:{side_a['name']}:{side_b['name']}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
     return {
         "id": f"tot_ai_{hid}",
         "label": f"✨ {side_a['name']} × {side_b['name']}",

@@ -1,0 +1,47 @@
+{
+  "presets": [
+    {
+      "id": "preset_fp_pl",
+      "is_preset": true,
+      "league_code": "PL",
+      "league_fa": "لیگ برتر انگلیس",
+      "league_en": "PREMIER LEAGUE",
+      "season": "26/27",
+      "round_fa": "فرم ۵ بازی اخیر در برابر جایگاه جدول",
+      "title": "قدرت فرم در برابر جایگاه جدول — لیگ برتر انگلیس",
+      "subtitle": "کشف تیم‌های داغِ فراتر از رتبه و تیم‌های در حال افت",
+      "source": "نمونه استودیو • XGPedia Sample",
+      "editorial_verdict": "برخی تیم‌های میانهٔ جدول در ۵ هفتهٔ اخیر امتیازگیری در حد مدعیان سهمیه داشته‌اند؛ در مقابل چند تیم بالانشین نسبت به میانگین فصل خود افت محسوسی نشان می‌دهند.",
+      "teams": [
+        {"name": "آرسنال", "name_en": "Arsenal", "code": "ARS", "color": "#EF0107", "table_rank": 1, "form_rank": 1, "rank_delta": 0, "mp": 13, "pts": 31, "season_ppg": 2.38, "form": ["W", "W", "D", "W", "W"], "form_pts": 13, "form_ppg": 2.60, "ppg_delta": 0.22, "xg_l5": 2.15},
+        {"name": "استون ویلا", "name_en": "Aston Villa", "code": "AVL", "color": "#670E36", "table_rank": 7, "form_rank": 2, "rank_delta": 5, "mp": 13, "pts": 22, "season_ppg": 1.69, "form": ["W", "W", "W", "D", "W"], "form_pts": 13, "form_ppg": 2.60, "ppg_delta": 0.91, "xg_l5": 1.92},
+        {"name": "لیورپول", "name_en": "Liverpool", "code": "LIV", "color": "#C8102E", "table_rank": 2, "form_rank": 3, "rank_delta": -1, "mp": 13, "pts": 29, "season_ppg": 2.23, "form": ["W", "D", "W", "W", "D"], "form_pts": 11, "form_ppg": 2.20, "ppg_delta": -0.03, "xg_l5": 2.04},
+        {"name": "برنتفورد", "name_en": "Brentford", "code": "BRE", "color": "#E30613", "table_rank": 11, "form_rank": 4, "rank_delta": 7, "mp": 13, "pts": 18, "season_ppg": 1.38, "form": ["W", "W", "L", "W", "W"], "form_pts": 12, "form_ppg": 2.40, "ppg_delta": 1.02, "xg_l5": 1.78},
+        {"name": "چلسی", "name_en": "Chelsea", "code": "CHE", "color": "#034694", "table_rank": 4, "form_rank": 5, "rank_delta": -1, "mp": 13, "pts": 25, "season_ppg": 1.92, "form": ["W", "D", "W", "L", "W"], "form_pts": 10, "form_ppg": 2.00, "ppg_delta": 0.08, "xg_l5": 1.85},
+        {"name": "نیوکاسل", "name_en": "Newcastle United", "code": "NEW", "color": "#241F20", "table_rank": 9, "form_rank": 6, "rank_delta": 3, "mp": 13, "pts": 20, "season_ppg": 1.54, "form": ["D", "W", "W", "D", "W"], "form_pts": 11, "form_ppg": 2.20, "ppg_delta": 0.66, "xg_l5": 1.64},
+        {"name": "منچسترسیتی", "name_en": "Manchester City", "code": "MCI", "color": "#6CABDD", "table_rank": 3, "form_rank": 9, "rank_delta": -6, "mp": 13, "pts": 26, "season_ppg": 2.00, "form": ["L", "D", "W", "L", "D"], "form_pts": 5, "form_ppg": 1.00, "ppg_delta": -1.00, "xg_l5": 1.48},
+        {"name": "تاتنهام", "name_en": "Tottenham Hotspur", "code": "TOT", "color": "#132257", "table_rank": 6, "form_rank": 11, "rank_delta": -5, "mp": 13, "pts": 22, "season_ppg": 1.69, "form": ["L", "W", "L", "L", "D"], "form_pts": 4, "form_ppg": 0.80, "ppg_delta": -0.89, "xg_l5": 1.31}
+      ]
+    },
+    {
+      "id": "preset_fp_pd",
+      "is_preset": true,
+      "league_code": "PD",
+      "league_fa": "لالیگا اسپانیا",
+      "league_en": "LA LIGA",
+      "season": "26/27",
+      "round_fa": "فرم ۵ بازی اخیر در برابر جایگاه جدول",
+      "title": "قدرت فرم در برابر جایگاه جدول — لالیگا اسپانیا",
+      "subtitle": "رصد موج صعودی و افت مقطعی تیم‌های لالیگا",
+      "source": "نمونه استودیو • XGPedia Sample",
+      "editorial_verdict": "رئال بتیس و ویارئال با جهش فرم ۵ بازی اخیر از جایگاه جدولی خود پیشی گرفته‌اند، در حالی که چند مدعی بالانشین امتیازهای حساسی از دست داده‌اند.",
+      "teams": [
+        {"name": "بارسلونا", "name_en": "Barcelona", "code": "BAR", "color": "#A50044", "table_rank": 1, "form_rank": 1, "rank_delta": 0, "mp": 13, "pts": 33, "season_ppg": 2.54, "form": ["W", "W", "W", "D", "W"], "form_pts": 13, "form_ppg": 2.60, "ppg_delta": 0.06, "xg_l5": 2.35},
+        {"name": "ویارئال", "name_en": "Villarreal", "code": "VIL", "color": "#FFE667", "table_rank": 6, "form_rank": 2, "rank_delta": 4, "mp": 13, "pts": 23, "season_ppg": 1.77, "form": ["W", "W", "W", "W", "D"], "form_pts": 13, "form_ppg": 2.60, "ppg_delta": 0.83, "xg_l5": 1.88},
+        {"name": "رئال بتیس", "name_en": "Real Betis", "code": "BET", "color": "#0BB363", "table_rank": 10, "form_rank": 3, "rank_delta": 7, "mp": 13, "pts": 19, "season_ppg": 1.46, "form": ["W", "W", "D", "W", "W"], "form_pts": 13, "form_ppg": 2.60, "ppg_delta": 1.14, "xg_l5": 1.72},
+        {"name": "رئال مادرید", "name_en": "Real Madrid", "code": "RMA", "color": "#FEBE10", "table_rank": 2, "form_rank": 5, "rank_delta": -3, "mp": 13, "pts": 28, "season_ppg": 2.15, "form": ["W", "D", "L", "W", "D"], "form_pts": 8, "form_ppg": 1.60, "ppg_delta": -0.55, "xg_l5": 1.79},
+        {"name": "اتلتیکو مادرید", "name_en": "Atletico Madrid", "code": "ATM", "color": "#CB3524", "table_rank": 3, "form_rank": 8, "rank_delta": -5, "mp": 13, "pts": 25, "season_ppg": 1.92, "form": ["D", "L", "W", "L", "D"], "form_pts": 5, "form_ppg": 1.00, "ppg_delta": -0.92, "xg_l5": 1.24}
+      ]
+    }
+  ]
+}

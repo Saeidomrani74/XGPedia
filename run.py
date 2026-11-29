@@ -778,6 +778,12 @@ def main(argv: list[str] | None = None) -> int:
 
     p_dc = sub.add_parser("data-chains", help="List all 23 cards, required fields, and credibility-ranked data source chains")
     p_dc.add_argument("--card", default=None, help="Filter by card ID (e.g. post_match, pre_match, player_profile)")
+    p_cp = sub.add_parser("correct-post", help="ثبت اصلاحیه رسمی برای پست منتشرشده در moderation_logs")
+    p_cp.add_argument("post_id", type=int, help="شناسهٔ عددی پست")
+    p_cp.add_argument("--reason", required=True, help="شرح علت اصلاحیه")
+    p_cp.add_argument("--old", default=None, help="مقدار قبلی (اختیاری)")
+    p_cp.add_argument("--new", default=None, help="مقدار اصلاح‌شده (اختیاری)")
+    p_cp.add_argument("--admin-id", type=int, default=0, help="شناسهٔ ادمین ثبت‌کننده")
     sub.add_parser("gate3-check", help="بررسی آمادگی ۷ روزهٔ دروازهٔ ۳، توکن‌ها و کانال هشدار")
     p_al = sub.add_parser("send-alerts", help="ارسال گزارش هشدار/خطا به کانال هشدار تلگرام")
     p_al.add_argument("--dry-run", action="store_true", help="نمایش متن گزارش بدون ارسال به تلگرام")
@@ -869,6 +875,13 @@ def main(argv: list[str] | None = None) -> int:
                 failed += 1
         print(f"Visual QA summary: {len(results) - failed}/{len(results)} passed")
         return 1 if failed else 0
+    elif args.cmd == "correct-post":
+        from src.xgpedia.core.corrections import record_post_correction
+        out_cp = record_post_correction(
+            args.post_id, args.reason, admin_id=args.admin_id, old_value=args.old, new_value=args.new
+        )
+        print(f"OK - correction recorded for post #{out_cp['post_id']} at {out_cp['recorded_at']}")
+        print(out_cp["notice_fa"])
     elif args.cmd == "gate3-check":
         from src.xgpedia.core.alerting import format_gate3_report_ascii
         print(format_gate3_report_ascii())

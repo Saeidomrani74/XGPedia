@@ -41,7 +41,7 @@ _INFLIGHT_LOCK = threading.Lock()
 _INFLIGHT_KEYS: set[str] = set()
 
 
-def can_spend_budget(namespace: str, *, now: float | None = None) -> bool:
+def can_spend_budget(namespace: str, *, now: float | None = None, check_min_gap: bool = True) -> bool:
     """بررسی اینکه آیا ارسال درخواست جدید در این namespace در سقف مجاز ساعتی/فاصله‌ای است یا نه."""
     min_gap, max_hr = DEFAULT_RATE_BUDGETS.get(namespace, (1.0, 120))
     ts = time.time() if now is None else now
@@ -52,7 +52,7 @@ def can_spend_budget(namespace: str, *, now: float | None = None) -> bool:
             dq.popleft()
         if len(dq) >= max_hr:
             return False
-        if dq and (ts - dq[-1]) < min_gap:
+        if check_min_gap and dq and (ts - dq[-1]) < min_gap:
             return False
         return True
 
@@ -199,12 +199,27 @@ def get_or_fetch(
         _schedule_bg_refresh(cache_key, namespace, fetcher, ttl_sec)
         return val
 
-    # Cold miss: دریافت همزمان و ذخیره در SQLite
-    record_budget_spend(namespace)
-    fresh = fetcher()
-    if fresh is not None and fresh != {} and fresh != []:
-        set_cached(cache_key, namespace, fresh, ttl_sec=ttl_sec)
-    return fresh
+    # Cold miss: single-flight + بودجهٔ مشترک (R11)
+    if not can_spend_budget(namespace, check_min_gap=False):
+        return None
+    with _INFLIGHT_LOCK:
+        if cache_key in _INFLIGHT_KEYS:
+            already_inflight = True
+        else:
+            _INFLIGHT_KEYS.add(cache_key)
+            already_inflight = False
+    if already_inflight:
+        hit2, val2, _ = get_cached(cache_key, allow_stale_sec=stale_grace_sec if allow_swr else 0)
+        return val2 if hit2 else None
+    try:
+        record_budget_spend(namespace)
+        fresh = fetcher()
+        if fresh is not None and fresh != {} and fresh != []:
+            set_cached(cache_key, namespace, fresh, ttl_sec=ttl_sec)
+        return fresh
+    finally:
+        with _INFLIGHT_LOCK:
+            _INFLIGHT_KEYS.discard(cache_key)
 
 
 def is_fresh(cache_key: str, *, lead_sec: int = 0, now: float | None = None) -> bool:

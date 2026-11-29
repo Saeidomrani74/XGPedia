@@ -92,7 +92,10 @@ def _fetch_understat_league_xg_matches(u_league: str, *, timeout: float = 7.0) -
     return []
 
 
-def _match_understat_xg(dates: list[dict[str, Any]], home_en: str, away_en: str, hs: int, as_: int) -> tuple[float, float] | None:
+def _match_understat_xg(
+    dates: list[dict[str, Any]], home_en: str, away_en: str, hs: int, as_: int,
+    *, match_date: str = "",
+) -> tuple[float, float] | None:
     hn = _norm_team_key(home_en)
     an = _norm_team_key(away_en)
     if not hn or not an:
@@ -104,7 +107,9 @@ def _match_understat_xg(dates: list[dict[str, Any]], home_en: str, away_en: str,
         dxg = d.get("xG") or {}
         if not dh or not da or dxg.get("h") is None or dxg.get("a") is None:
             continue
-        if (hn[:4] in dh or dh[:4] in hn) and (an[:4] in da or da[:4] in an):
+        if match_date and str(d.get("datetime") or d.get("date") or "")[:10] != match_date[:10]:
+            continue
+        if hn == dh and an == da:
             try:
                 if int(dg.get("h")) == hs and int(dg.get("a")) == as_:
                     return round(float(dxg["h"]), 2), round(float(dxg["a"]), 2)
@@ -223,7 +228,10 @@ def enrich_matches_with_real_xg(
             from src.xgpedia.core.error_metrics import record_error as _rec_err
             _rec_err("provider.matchday_results", _em_exc)
         if hit is None and ul and u_cache.get(ul):
-            hit = _match_understat_xg(u_cache[ul], h_en, a_en, hs, as_)
+            hit = _match_understat_xg(
+                u_cache[ul], h_en, a_en, hs, as_,
+                match_date=str(m.get("date") or m.get("match_date") or m.get("kickoff_utc") or ""),
+            )
         if hit is not None:
             h["xg"], a["xg"] = hit[0], hit[1]
         elif m.get("event_id"):
@@ -520,7 +528,7 @@ def _fetch_thesportsdb_pl_goals_and_ht(
                     m_min = re.search(r"(\d{1,2})(?:\+(\d{1,2}))?'", tok)
                     mn = int(m_min.group(1)) if m_min else 45
                     pname = re.sub(r"\d{1,2}(?:\+\d{1,2})?'?:?", "", tok).strip(" :-")
-                    pname_fa = transliterate_player_name_fa(pname or "گلزن")
+                    pname_fa = transliterate_player_name_fa(pname) if pname else "—"
                     goals_out.append({"min": mn, "team": tflag, "scorer": pname_fa})
                     if mn <= 45:
                         if tflag == "h":
@@ -582,7 +590,8 @@ def _fetch_understat_match_goals_and_ht(
                     continue
                 if sh.get("result") == "Goal":
                     mn = int(sh.get("minute") or 45)
-                    pname = transliterate_player_name_fa(str(sh.get("player") or "گلزن"))
+                    raw_p = str(sh.get("player") or "").strip()
+                    pname = transliterate_player_name_fa(raw_p) if raw_p else "—"
                     goals_out.append({"min": mn, "team": tflag, "scorer": pname})
                     if mn <= 45:
                         if tflag == "h":
@@ -726,7 +735,7 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
                         pid = entry.get("element")
                         cnt = int(entry.get("value") or 1)
                         pobj = players_by_id.get(int(pid)) if pid is not None else None
-                        raw_p = str((pobj or {}).get("web_name") or "گلزن")
+                        raw_p = str((pobj or {}).get("web_name") or "—")
                         pname = transliterate_player_name_fa(raw_p)
                         sc_list.append(f"{pname} ({cnt}×)" if cnt > 1 else pname)
                         for _ in range(cnt):

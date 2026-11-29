@@ -17,6 +17,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from datetime import timedelta as _td, timezone as _tz
+
+TEHRAN_TZ = _tz(_td(hours=3, minutes=30))
 ROOT = Path(__file__).resolve().parents[2]
 
 # بارگذاری .env از ریشهٔ پکیج — قبل از هر خواندن os.environ (توکن‌ها و مسیر DB).
@@ -64,10 +67,20 @@ DISPLAY_TZ = "Asia/Tehran"  # ذخیره همیشه UTC؛ نمایش «به وق
 # هنوز فصل قبلِ در جریان است. محاسبهٔ خودکار تا وقتی دادهٔ جدید فصل تازه منتشر
 # نشده ممکن است به فصلِ بدون داده اشاره کند — برای این حالت XGPEDIA_SEASON_START
 # در .env قابل override است (مثلاً =2026 در هفته‌های اول اوت).
-_OVERR = os.environ.get("XGPEDIA_SEASON_START")
+_OVERR = (os.environ.get("XGPEDIA_SEASON_START") or "").strip()
+CURRENT_SEASON_START = 0
 if _OVERR:
-    CURRENT_SEASON_START = int(_OVERR)
-else:
+    try:
+        CURRENT_SEASON_START = int(_OVERR)
+        if not 2000 <= CURRENT_SEASON_START <= 2100:
+            raise ValueError("out of range")
+    except ValueError:
+        import logging as _logging
+        _logging.getLogger(__name__).warning(
+            "XGPEDIA_SEASON_START=%r نامعتبر است (سال چهاررقمی مثل 2026 لازم است) — تشخیص خودکار فصل استفاده شد", _OVERR
+        )
+        CURRENT_SEASON_START = 0
+if not CURRENT_SEASON_START:
     _today = date.today()
     CURRENT_SEASON_START = _today.year if _today.month >= 8 else _today.year - 1
 
