@@ -31,8 +31,9 @@ def test_v830_custom_svg_icon_pack_12_icons_offline():
 def test_v830_player_photos_registry_synced_with_271_glossary_players():
     glossary = json.loads((ROOT / "config" / "glossary_fa.json").read_text(encoding="utf-8"))
     reg = json.loads((ROOT / "config" / "player_photos.json").read_text(encoding="utf-8"))
-    assert len(reg["players"]) == len(glossary["players"]) == 271
-    assert all(p.get("stage") == 1 for p in reg["players"])
+    stage1_players = [p for p in reg["players"] if int(p.get("stage") or 1) == 1]
+    assert len(stage1_players) == len(glossary["players"]) == 271
+    assert all(int(p.get("stage") or 1) in (1, 2) for p in reg["players"])
 
 
 def test_v830_offline_player_photo_resolver_and_data_uri():

@@ -156,6 +156,7 @@ ALL_DESIGN_SYSTEM_CARDS: frozenset[str] = frozenset(
         "on_this_day",
         "birthday",
         "this_or_that",
+        "special_poster",
     }
 )
 

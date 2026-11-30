@@ -1,0 +1,210 @@
+{
+  "version": "0.87.0",
+  "presets": [
+    {
+      "id": "derby_north_london",
+      "mode": "derby",
+      "label": "دربی شمال لندن (آرسنال × تاتنهام)",
+      "subbrand": "main",
+      "brand_mono": false,
+      "competition": "لیگ برتر انگلیس",
+      "round": "هفته ۲۹ • دربی شمال لندن",
+      "kickoff": "یکشنبه ۱۹:۰۰",
+      "stadium": "ورزشگاه امارات، لندن",
+      "broadcast": "شبکه ورزش",
+      "title_fa": "نبرد شمال لندن",
+      "subtitle_en": "NORTH LONDON DERBY",
+      "tagline": "آرسنال برای تثبیت صدر، تاتنهام برای برهم‌زدن معادلات قهرمانی",
+      "home": {
+        "name": "Arsenal",
+        "name_fa": "آرسنال",
+        "color": "#EF0107",
+        "form": "W W D W W",
+        "star_player": "Bukayo Saka",
+        "star_fa": "بوکایو ساکا",
+        "star_stat": "0.74 xG+xA / 90"
+      },
+      "away": {
+        "name": "Tottenham",
+        "name_fa": "تاتنهام",
+        "color": "#38BDF8",
+        "form": "W L W D W",
+        "star_player": "Omar Marmoush",
+        "star_fa": "عمر مرموش",
+        "star_stat": "0.68 xG+xA / 90"
+      },
+      "metrics": [
+        {"label": "تقابل‌های اخیر", "value": "۵ بازی: ۳ آرسنال • ۱ تساوی • ۱ تاتنهام"},
+        {"label": "میانگین گل دربی", "value": "3.4 گل در هر بازی"},
+        {"label": "شانس برد مدل xG", "value": "56% — 23% — 21%"}
+      ],
+      "source": "FPL / ESPN / XGPedia Model",
+      "micro_tag": "SPECIAL POSTER • DERBY • 26/27"
+    },
+    {
+      "id": "final_ucl",
+      "mode": "final",
+      "label": "فینال لیگ قهرمانان اروپا",
+      "subbrand": "mono",
+      "brand_mono": true,
+      "competition": "لیگ قهرمانان اروپا",
+      "round": "فینال بزرگ ۲۰۲۷",
+      "kickoff": "شنبه ۲۲:۳۰",
+      "stadium": "متروپولیتانو، مادرید",
+      "broadcast": "شبکه سه",
+      "title_fa": "شبِ تاج‌گذاری اروپا",
+      "subtitle_en": "UEFA CHAMPIONS LEAGUE FINAL",
+      "tagline": "نود دقیقه تا جاودانگی در مهم‌ترین شب فصل فوتبال اروپا",
+      "home": {
+        "name": "Real Madrid",
+        "name_fa": "رئال مادرید",
+        "color": "#F5C451",
+        "form": "W W W D W",
+        "star_player": "Kylian Mbappe",
+        "star_fa": "کیلیان امباپه",
+        "star_stat": "11 گل در UCL"
+      },
+      "away": {
+        "name": "Liverpool",
+        "name_fa": "لیورپول",
+        "color": "#E62E45",
+        "form": "W W W W L",
+        "star_player": "Florian Wirtz",
+        "star_fa": "فلوریان ویرتز",
+        "star_stat": "9 پاس کلیدی حذفی"
+      },
+      "metrics": [
+        {"label": "قهرمانی‌های قبلی", "value": "رئال ۱۵ جام • لیورپول ۶ جام"},
+        {"label": "xG مسیر تا فینال", "value": "24.8 در برابر 23.1"},
+        {"label": "کلین‌شیت حذفی", "value": "۳ در برابر ۴"}
+      ],
+      "source": "UEFA / ESPN / XGPedia",
+      "micro_tag": "SPECIAL POSTER • FINAL • 26/27"
+    },
+    {
+      "id": "matchday_city",
+      "mode": "matchday",
+      "label": "روز مسابقه (Matchday — منچسترسیتی)",
+      "subbrand": "light",
+      "brand_mono": false,
+      "competition": "لیگ برتر انگلیس",
+      "round": "روز مسابقه • هفته ۳۰",
+      "kickoff": "امروز ۱۷:۳۰",
+      "stadium": "اتحاد، منچستر",
+      "broadcast": "شبکه ورزش",
+      "title_fa": "روزِ مسابقه",
+      "subtitle_en": "MATCHDAY SPOTLIGHT",
+      "tagline": "سیتیزن‌ها در خانه به‌دنبال ششمین برد متوالی لیگ",
+      "home": {
+        "name": "Manchester City",
+        "name_fa": "منچسترسیتی",
+        "color": "#6CABDD",
+        "form": "W W W W W",
+        "star_player": "Erling Haaland",
+        "star_fa": "ارلینگ هالند",
+        "star_stat": "1.08 xG / 90"
+      },
+      "away": {
+        "name": "Chelsea",
+        "name_fa": "چلسی",
+        "color": "#034694",
+        "form": "W D W W L",
+        "star_player": "Cole Palmer",
+        "star_fa": "کول پالمر",
+        "star_stat": "0.81 xGI / 90"
+      },
+      "metrics": [
+        {"label": "مالکیت خانگی سیتی", "value": "66.4%"},
+        {"label": "امید گل ۵ بازی اخیر", "value": "12.4 xG"},
+        {"label": "وضعیت ترکیب", "value": "آماده • ۲ غایب احتمالی"}
+      ],
+      "source": "FPL / Understat",
+      "micro_tag": "SPECIAL POSTER • MATCHDAY • 26/27"
+    },
+    {
+      "id": "big_win_barca",
+      "mode": "big_win",
+      "label": "نتیجه سنگین و پرگل (بارسلونا ۵-۰)",
+      "subbrand": "main",
+      "brand_mono": false,
+      "competition": "لالیگا اسپانیا",
+      "round": "نتیجه نهایی • طوفان کاتالان",
+      "kickoff": "پایان بازی",
+      "stadium": "کمپ نو، بارسلونا",
+      "broadcast": "",
+      "title_fa": "نمایشِ ویرانگر در کاتالونیا",
+      "subtitle_en": "DOMINANT VICTORY",
+      "tagline": "برتری مطلق در شوت، امید گل و پرس از بالا در تمام ۹۰ دقیقه",
+      "score_home": 5,
+      "score_away": 0,
+      "xg_home": 3.84,
+      "xg_away": 0.42,
+      "scorers": [
+        "یامال '14",
+        "پدری '31",
+        "رافینیا '52، '68",
+        "اولمو '83"
+      ],
+      "home": {
+        "name": "Barcelona",
+        "name_fa": "بارسلونا",
+        "color": "#A50044",
+        "star_player": "Lamine Yamal",
+        "star_fa": "لامین یامال",
+        "star_stat": "نمره 9.4 • ۱ گل و ۲ پاس‌گل"
+      },
+      "away": {
+        "name": "Sevilla",
+        "name_fa": "سویا",
+        "color": "#E62E45",
+        "star_player": "",
+        "star_fa": "",
+        "star_stat": ""
+      },
+      "metrics": [
+        {"label": "شوت در چارچوب", "value": "11 در برابر 1"},
+        {"label": "امید گل (xG)", "value": "3.84 — 0.42"},
+        {"label": "موقعیت بزرگ", "value": "7 در برابر 0"}
+      ],
+      "source": "ESPN / Understat",
+      "micro_tag": "SPECIAL POSTER • BIG WIN • 26/27"
+    },
+    {
+      "id": "record_milestone",
+      "mode": "record",
+      "label": "رکورد و نقطه عطف تاریخی (محمد صلاح)",
+      "subbrand": "iran",
+      "brand_mono": false,
+      "competition": "لیگ برتر انگلیس",
+      "round": "رکورد تاریخی • نقطه عطف",
+      "kickoff": "ثبت‌شده در تاریخ",
+      "stadium": "آنفیلد، لیورپول",
+      "broadcast": "",
+      "title_fa": "ورود به باشگاهِ جاودانه‌ها",
+      "subtitle_en": "HISTORIC MILESTONE",
+      "tagline": "عبور از مرز ۲۰۰ مشارکت گل لیگ برتری در آنفیلد با پیراهن لیورپول",
+      "milestone_number": "200+",
+      "milestone_unit": "گل و پاس‌گل در آنفیلد",
+      "home": {
+        "name": "Liverpool",
+        "name_fa": "لیورپول",
+        "color": "#C8102E",
+        "star_player": "Mohamed Salah",
+        "star_fa": "محمد صلاح",
+        "star_stat": "0.96 مشارکت گل در هر ۹۰ دقیقه"
+      },
+      "away": {
+        "name": "",
+        "name_fa": "",
+        "color": "#F5C451"
+      },
+      "metrics": [
+        {"label": "رکورددار قبلی باشگاه", "value": "استیون جرارد (۱۸۶)"},
+        {"label": "تعداد بازی تا رکورد", "value": "194 مسابقه"},
+        {"label": "میانگین نرخ ثبت", "value": "1.03 در هر بازی"}
+      ],
+      "source": "FPL / Premier League Archive",
+      "micro_tag": "SPECIAL POSTER • RECORD • 26/27"
+    }
+  ]
+}

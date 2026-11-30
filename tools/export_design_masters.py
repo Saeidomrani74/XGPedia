@@ -372,7 +372,20 @@ def _render_master_this_or_that(fmt: str) -> str:
     return render_this_or_that_html(item, fmt=fmt)
 
 
-# رجیستری مرکزی کل ۲۵ کارت مهاجرت‌یافته به دیزاین‌سیستم واحد (فاز ۰ + موج ۱ تا ۶ = ۲۵/۲۵)
+
+def _render_master_special_poster(fmt: str) -> str:
+    from src.xgpedia.render.card_kit.special_poster_card import (
+        load_special_poster_presets,
+        render_special_poster_html,
+    )
+
+    item = dict(load_special_poster_presets()[0])
+    item["is_preset"] = False
+    item["id"] = "master_special_poster"
+    return render_special_poster_html(item, fmt=fmt)
+
+
+# رجیستری مرکزی کل ۲۶ کارت مهاجرت‌یافته به دیزاین‌سیستم واحد (فاز ۰ + موج ۱ تا ۶ = ۲۵/۲۵)
 MASTER_EXPORTERS: dict[str, Callable[[str], str]] = {
     "pre_match": _render_master_pre_match,
     "post_match": _render_master_post_match,
@@ -399,6 +412,7 @@ MASTER_EXPORTERS: dict[str, Callable[[str], str]] = {
     "on_this_day": _render_master_on_this_day,
     "birthday": _render_master_birthday,
     "this_or_that": _render_master_this_or_that,
+    "special_poster": _render_master_special_poster,
 }
 
 
@@ -519,6 +533,37 @@ def _build_showcase_variants(card_id: str, default_html_4x5: str) -> tuple[list[
         p0 = _prep(ps[0], 0)
         for lid, lfa, *_ in NEWS_LAYOUTS:
             _add(f"l_{lid}", "slide", lfa, "4:5", render_news_html(p0, layout=lid, fmt="4:5"))
+            slides_cnt += 1
+    elif card_id == "special_poster":
+        from src.xgpedia.render.card_kit.special_poster_card import (
+            load_special_poster_presets,
+            render_special_poster_html,
+        )
+
+        ps = load_special_poster_presets()
+        presets_cnt = max(1, len(ps))
+        for i, p in enumerate(ps):
+            _add(
+                f"p{i}",
+                "preset",
+                _preset_label(p, i),
+                "4:5",
+                default_html_4x5 if i == 0 else render_special_poster_html(_prep(p, i), fmt="4:5"),
+            )
+        p0 = _prep(ps[0], 0)
+        for sb_id, sb_lbl, is_mono in (
+            ("main", "برند اصلی (XGPedia)", False),
+            ("mono", "تک‌رنگ (brand_mono)", True),
+            ("light", "زیربرند Light", False),
+            ("iran", "زیربرند Iran", False),
+        ):
+            _add(
+                f"sb_{sb_id}",
+                "slide",
+                sb_lbl,
+                "4:5",
+                render_special_poster_html(p0, fmt="4:5", subbrand=sb_id, brand_mono=is_mono),
+            )
             slides_cnt += 1
     else:
         # All 18 modular cards: load ALL presets from their respective loader

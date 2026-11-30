@@ -6,7 +6,7 @@ import re
 from typing import Any
 
 from src.xgpedia.config import translate_player_fa
-from src.xgpedia.providers.xg_engine import _to_float
+from src.xgpedia.providers.xg_engine_common import _to_float
 
 
 def _fotmob_pos_fa(raw_pos: Any, *, usual_position: Any = None) -> str:

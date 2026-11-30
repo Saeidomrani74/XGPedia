@@ -38,6 +38,7 @@ from src.xgpedia.render.card_kit.design_tokens import (
     get_cached_font_css,
     get_stage_padding,
 )
+from src.xgpedia.render.card_kit.brand_logos import subbrand_css, subbrand_logo_html
 from src.xgpedia.render.card_kit.helpers import esc
 from src.xgpedia.render.card_kit.icons import icon_svg
 
@@ -119,13 +120,26 @@ def build_unified_header(
     extra_right_html: str = "",
     league_icon: str = "trophy",
     brand_mono: bool = False,
+    subbrand: str = "main",
+    subbrand_label: str = "",
+    subbrand_accent: str = "",
     logo_uri: str | None = None,
 ) -> str:
     """سرصفحهٔ ۲ خطی یکپارچه (تصمیم ۴، ۵ و ۱۱): قرص رقابت + قرص قرمز وضعیت + زیرعنوان + لوگوی 46px."""
     ic_html = icon_svg(league_icon, size=20, color=PALETTE["brand"], css_class="xg-hd-ic")
     round_pill = f'<span class="pill-round">{esc(round_text)}</span>' if round_text else ""
     line2_block = f'<div class="hd-line2">{line2_html}</div>' if line2_html else ""
-    logo_html = brand_logo_html(mono=brand_mono, logo_uri_override=logo_uri)
+    logo_html = (
+        subbrand_logo_html(
+            subbrand=subbrand,
+            mono=brand_mono,
+            custom_label=subbrand_label,
+            custom_accent=subbrand_accent,
+            logo_uri_override=logo_uri,
+        )
+        if (subbrand and subbrand != "main") or subbrand_label
+        else brand_logo_html(mono=brand_mono, logo_uri_override=logo_uri)
+    )
     right_slot = (
         f'<div class="xg-hdr-left">{extra_right_html}<div id="bl" dir="ltr">{logo_html}</div></div>'
         if extra_right_html
@@ -216,6 +230,7 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;backgroun
 #bl{{display:flex;align-items:center;gap:10px;flex-shrink:0}}
 .bl-img,.xg-brand-logo{{height:{BRAND_LOGO_HEIGHT_PX}px;width:auto;display:block;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.35))}}
 .bl-word{{font-size:32px;font-weight:800;line-height:1;letter-spacing:-0.02em}}
+{subbrand_css()}
 
 /* ─── Unified Inner Module Cards (.xm / .xe — Decision 8) ─── */
 .xm,.xe{{position:relative;border-radius:{MODULE_RADIUS_PX}px;

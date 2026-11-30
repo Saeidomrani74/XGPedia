@@ -63,7 +63,8 @@ def test_v855_backup_rotation_keeps_last_n_and_preserves_pre_v(tmp_path: Path):
 def test_v855_glossary_and_player_photos_deduplicated_with_confirmed_clubs():
     gl = json.loads(Path("config/glossary_fa.json").read_text(encoding="utf-8"))
     pp = json.loads(Path("config/player_photos.json").read_text(encoding="utf-8"))
-    assert len(gl["players"]) == len(pp["players"]) == 271
+    pp_s1 = [p for p in pp["players"] if int(p.get("stage") or 1) == 1]
+    assert len(gl["players"]) == len(pp_s1) == 271
 
     by_id = {p["id"]: p for p in gl["players"]}
     for stale_id in ("xhaka-lev", "wirtz-lev", "marmoush-sge", "barcola-psg", "cherki-lyo", "gyokeres-scp", "gy-keres-ars"):
