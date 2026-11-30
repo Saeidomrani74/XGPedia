@@ -303,7 +303,7 @@
       "id": "BVB",
       "name_en": "Borussia Dortmund",
       "name_fa": "بوروسیا دورتموند",
-      "nickname_fa": "زنبورها",
+      "nickname_fa": "زردومشکی‌ها",
       "aliases": [
         "دورتموند",
         "زردپوشان وستفالن"
@@ -346,7 +346,7 @@
       "id": "SGE",
       "name_en": "Eintracht Frankfurt",
       "name_fa": "آینتراخت فرانکفورت",
-      "nickname_fa": "عقاب‌ها",
+      "nickname_fa": "عقاب‌های فرانکفورت",
       "aliases": [
         "فرانکفورت",
         "آینتراخت",
@@ -807,7 +807,7 @@
       "id": "GEN",
       "name_en": "Genoa",
       "name_fa": "جنوا",
-      "nickname_fa": "روسوبلو",
+      "nickname_fa": "گریفونه",
       "aliases": [
         "جنوا سی‌اف‌سی",
         "Genoa CFC"
@@ -845,7 +845,7 @@
       "id": "LEC",
       "name_en": "Lecce",
       "name_fa": "لچه",
-      "nickname_fa": "جالوروسی",
+      "nickname_fa": "جالوروسی سالنتو",
       "aliases": [
         "یو‌اس لچه"
       ]

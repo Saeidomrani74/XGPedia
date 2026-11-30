@@ -318,6 +318,36 @@ def prune_backups(db_path: Path | None = None, *, keep_last: int = 14) -> int:
     return removed
 
 
+
+
+def prune_raw_payloads(
+    raw_dir: Path | None = None,
+    *,
+    max_age_days: int = 14,
+    keep_min_files: int = 20,
+) -> int:
+    """چرخش و پاک‌سازی فایل‌های خام `data/raw` قدیمی‌تر از `max_age_days` روز با حفظ حداقل N فایل اخیر."""
+    import time as _time
+
+    target = Path(raw_dir) if raw_dir is not None else (DATABASE_PATH.parent / "raw")
+    if not target.exists() or not target.is_dir():
+        return 0
+    files = [p for p in target.rglob("*") if p.is_file()]
+    files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    cutoff = _time.time() - max(1, int(max_age_days)) * 86400
+    removed = 0
+    for idx, f in enumerate(files):
+        if idx < max(0, int(keep_min_files)):
+            continue
+        try:
+            if f.stat().st_mtime < cutoff:
+                f.unlink()
+                removed += 1
+        except OSError:
+            pass
+    return removed
+
+
 def _migrate(conn: sqlite3.Connection) -> None:
     """مهاجرت سبک و idempotent برای DBهای نسخه‌های قبل (با مرجع یگانهٔ SCHEMA و بکاپ خودکار)."""
     cur_ver = get_schema_version(conn)

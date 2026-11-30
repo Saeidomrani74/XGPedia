@@ -1,6 +1,6 @@
 {
   "updated": "2026-11-15",
-  "note": "نگاشت نام تیم بین سه منبع + واژه‌نامهٔ فارسی. کلید هر ردیف canonical (نام کامل استاندارد) است. فصل ۲۰۲۷–۲۰۲۶: Coventry، Hull، Ipswich و Sunderland جای Burnley، Southampton، West Ham و Wolves را گرفته‌اند.",
+  "note": "نگاشت رسمی ۱۵۱ باشگاه در ۷ لیگ تحت پوشش XGPedia. تعداد 46 باشگاه غیر Big-5 / صعودکرده فاقد fdo_id در پلن رایگان Football-Data.org هستند و داده‌هایشان از ESPN/FPL/Understat تأمین می‌شود.",
   "teams": {
     "Arsenal": {
       "csv_short": "Arsenal",

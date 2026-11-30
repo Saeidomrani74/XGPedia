@@ -10,6 +10,7 @@ from __future__ import annotations
 import atexit
 import os
 import shutil
+import socket
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -118,6 +119,32 @@ def _block_accidental_live_http_and_llm(monkeypatch, tmp_path):
         raise RuntimeError(f"Live external urllib disabled in unit tests: {u[:80]}")
 
     monkeypatch.setattr(urllib.request, "urlopen", _offline_urlopen)
+
+    # ۵) محافظ آفلاین در سطح socket (Review 4 — جلوگیری از نشت httpx.get / httpx.Client / curl_cffi به اینترنت)
+    if not os.environ.get("XGPEDIA_TEST_ALLOW_NET"):
+        _orig_sock_connect = socket.socket.connect
+        _orig_create_conn = socket.create_connection
+
+        def _is_loopback_host(host: object) -> bool:
+            h = str(host or "").strip().lower()
+            return h in ("", "localhost", "127.0.0.1", "::1", "0.0.0.0") or h.startswith("127.")
+
+        def _offline_socket_connect(self, address):
+            if getattr(self, "family", None) not in (socket.AF_INET, socket.AF_INET6):
+                return _orig_sock_connect(self, address)
+            host = address[0] if isinstance(address, tuple) and address else ""
+            if _is_loopback_host(host):
+                return _orig_sock_connect(self, address)
+            raise RuntimeError(f"Live external socket disabled in unit tests: {host}")
+
+        def _offline_create_connection(address, *a, **kw):
+            host = address[0] if isinstance(address, tuple) and address else ""
+            if _is_loopback_host(host):
+                return _orig_create_conn(address, *a, **kw)
+            raise RuntimeError(f"Live external socket disabled in unit tests: {host}")
+
+        monkeypatch.setattr(socket.socket, "connect", _offline_socket_connect)
+        monkeypatch.setattr(socket, "create_connection", _offline_create_connection)
 
 
 def require_chromium() -> None:
