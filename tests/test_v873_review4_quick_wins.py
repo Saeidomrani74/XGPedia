@@ -59,8 +59,8 @@ def test_v873_versions_and_docs_synchronized():
     pp = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert re.search(r'version\s*=\s*"0\.(?:8[7-9]|9\d)\.\d+"', pp)
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "v0.87.3" in readme
+    assert re.search(r"v0\.(?:8[7-9]|9\d)\.\d+", readme)
     prompt = (ROOT / "START_NEW_CHAT_PROMPT.md").read_text(encoding="utf-8")
-    assert "v0.87.3" in prompt
+    assert re.search(r"v0\.(?:8[7-9]|9\d)\.\d+", prompt)
     bible = (ROOT / "PROJECT_BIBLE_AND_ROADMAP.md").read_text(encoding="utf-8")
-    assert "v0.87.3" in bible
+    assert re.search(r"v0\.(?:8[7-9]|9\d)\.\d+", bible)

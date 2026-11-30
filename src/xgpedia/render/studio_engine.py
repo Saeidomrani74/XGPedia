@@ -271,6 +271,15 @@ def build_card_caption(
                     watch_lines.append(f"• {str(item).strip()}")
 
         if not watch_lines:
+            if not (home_f.get("watchout") and away_f.get("watchout")):
+                try:
+                    from src.xgpedia.editorial.watchout import enrich_match_watchouts as _enrich_wo
+
+                    _wo_facts = _enrich_wo(facts)
+                    home_f = _wo_facts.get("home") or home_f
+                    away_f = _wo_facts.get("away") or away_f
+                except Exception:
+                    pass
             if home_f.get("watchout"):
                 watch_lines.append(f"• {h_name}: {str(home_f['watchout']).strip()}")
             if away_f.get("watchout"):
