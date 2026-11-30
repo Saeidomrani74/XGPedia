@@ -318,7 +318,10 @@ def _main_panel_markup() -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="📡 مرکز دیتای زنده", callback_data="nav:sync"),
             ],
             [
+                InlineKeyboardButton(text="📅 روتین‌های خودکار", callback_data="rt:home"),
                 InlineKeyboardButton(text="🩺 سلامت APIها", callback_data="api:health"),
+            ],
+            [
                 InlineKeyboardButton(text="⚙️ تنظیمات AI", callback_data="llm:menu"),
             ],
         ]
@@ -857,6 +860,170 @@ async def cmd_capabilities(m: Message) -> None:
     await m.answer(format_capability_report_text(rep)[:4000])
 
 
+def _rt_markup(rows: list[list[dict[str, str]]]) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=b["text"], callback_data=b["callback_data"]) for b in row]
+            for row in rows
+        ]
+    )
+
+
+@router.message(Command("routines"))
+async def cmd_routines(m: Message) -> None:
+    if not tp.is_admin(m.from_user.id):
+        await m.answer("دسترسی غیرمجاز.")
+        return
+    from src.xgpedia.publishers.routine_bot_ui import render_routines_home
+
+    text, rows = render_routines_home()
+    await m.answer(text, parse_mode="HTML", reply_markup=_rt_markup(rows))
+
+
+async def _deliver_routine_generation(
+    bot: Bot,
+    admin_ids: list[int],
+    routine_id: str,
+    *,
+    target_ref: str = "manual",
+    target_label: str = "اجرای خودکار",
+    run_key: str | None = None,
+    wait_msg: Message | None = None,
+) -> None:
+    """ساخت واقعی کارت PNG + کپشن برای یک روتین و ارسال پیش‌نمایش با دکمه «✅ انتشار فوری در کانال» (یا انتشار خودکار)."""
+    from src.xgpedia.core.routine_runner import generate_routine_post_async
+
+    async def _prog(msg_t: str) -> None:
+        if wait_msg is not None:
+            try:
+                await wait_msg.edit_text(msg_t, parse_mode="HTML")
+            except Exception:
+                pass
+
+    try:
+        routine, res = await generate_routine_post_async(
+            routine_id,
+            target_ref=target_ref,
+            target_label=target_label,
+            run_key=run_key,
+            progress_cb=_prog if wait_msg is not None else None,
+        )
+    except Exception as exc:
+        err_txt = (
+            f"❌ خطا در ساخت خودکار روتین <code>{html.escape(routine_id)}</code>:\n"
+            f"<code>{html.escape(type(exc).__name__)}: {html.escape(str(exc)[:350])}</code>"
+        )
+        if wait_msg is not None:
+            try:
+                await wait_msg.edit_text(err_txt, parse_mode="HTML")
+                return
+            except Exception:
+                pass
+        for aid in admin_ids:
+            try:
+                await bot.send_message(aid, err_txt, parse_mode="HTML")
+            except Exception:
+                pass
+        return
+
+    if not getattr(res, "ok", False):
+        err_msg = html.escape(res.format_error_fa())[:3800] if hasattr(res, "format_error_fa") else "❌ ساخت کارت ناموفق بود."
+        if wait_msg is not None:
+            try:
+                await wait_msg.edit_text(err_msg, parse_mode="HTML")
+                return
+            except Exception:
+                pass
+        for aid in admin_ids:
+            try:
+                await bot.send_message(aid, err_msg, parse_mode="HTML")
+            except Exception:
+                pass
+        return
+
+    # اگر انتشار خودکار برای این روتین روشن باشد -> انتشار مستقیم در کانال تلگرام و پلتفرم‌های متصل
+    if routine.get("auto_publish"):
+        transport = make_transport(bot)
+        pub_admin = admin_ids[0] if admin_ids else (min(ADMIN_TELEGRAM_IDS) if ADMIN_TELEGRAM_IDS else 0)
+        try:
+            pub_out = await tp.approve_and_publish(res.post_id, pub_admin, transport)
+            ok_txt = (
+                f"🤖✅ <b>روتین «{html.escape(routine['title_fa'])}» به‌صورت خودکار ساخته و در کانال منتشر شد!</b>\n"
+                f"• پست: <code>#{res.post_id}</code> | شناسه پیام: <code>{pub_out.get('message_id', '-')}</code>"
+            )
+            if wait_msg is not None:
+                try:
+                    await wait_msg.edit_text(ok_txt, parse_mode="HTML")
+                    return
+                except Exception:
+                    pass
+            for aid in admin_ids:
+                await bot.send_message(aid, ok_txt, parse_mode="HTML")
+            return
+        except Exception as exc:
+            log.warning("auto_publish failed for routine %s post #%s: %s", routine_id, res.post_id, exc)
+
+    # حالت پیش‌فرض (👤 منتظر تأیید شما): ارسال عکس کارت + کپشن + دکمه «✅ انتشار فوری در کانال»
+    note_txt = (
+        f"✅ روتین <b>«{html.escape(routine['title_fa'])}»</b> آماده شد (پست #{res.post_id}).\n"
+        "برای ارسال در کانال، زیر عکس بالا دکمهٔ <b>«✅ انتشار فوری در کانال»</b> را بزنید."
+    )
+    for aid in admin_ids:
+        w = wait_msg if (wait_msg is not None and aid == admin_ids[0]) else await bot.send_message(
+            aid, f"⏳ در حال ارسال پیش‌نمایش روتین «{html.escape(routine['title_fa'])}»...", parse_mode="HTML"
+        )
+        await _send_post_preview(bot, aid, res, w, note=note_txt)
+
+
+@router.callback_query(F.data.startswith("rt:"))
+async def cb_routines(cb: CallbackQuery, bot: Bot) -> None:
+    from src.xgpedia.core.routine_runner import evaluate_due_routines
+    from src.xgpedia.publishers.routine_bot_ui import handle_routine_callback
+
+    uid = cb.from_user.id if cb.from_user else 0
+    data = cb.data or "rt:home"
+
+    # اجرای واقعی و ساخت کارت + دکمه «✅ انتشار فوری در کانال» برای یک روتین مشخص
+    if data.startswith("rt:run:"):
+        rid = data.split(":", 2)[2]
+        await _safe_cb_answer(cb, "⏳ در حال ساخت واقعی کارت و آماده‌سازی پیش‌نمایش...")
+        if cb.message is not None:
+            wait = await cb.message.answer("⏳ در حال دریافت دیتای زنده و ساخت کارت...")
+            await _deliver_routine_generation(
+                bot, [uid], rid, target_ref="manual", target_label="اجرای دستی از ربات", wait_msg=wait
+            )
+        return
+
+    # اجرای واقعی تمام روتین‌های در نوبت الان
+    if data == "rt:tick":
+        due = await asyncio.to_thread(evaluate_due_routines)
+        if not due:
+            await _safe_cb_answer(cb, "الان روتین تازه‌ای در نوبت اجرا نیست", show_alert=True)
+            return
+        await _safe_cb_answer(cb, f"⏳ در حال ساخت {len(due)} روتین در نوبت...")
+        if cb.message is not None:
+            for it in due:
+                wait = await cb.message.answer(f"⏳ در حال ساخت روتین «{html.escape(it['title_fa'])}»...", parse_mode="HTML")
+                await _deliver_routine_generation(
+                    bot,
+                    [uid],
+                    it["routine_id"],
+                    target_ref=it["target_ref"],
+                    target_label=it["target_label"],
+                    run_key=it["run_key"],
+                    wait_msg=wait,
+                )
+        return
+
+    text, rows, toast = handle_routine_callback(data, uid)
+    await _safe_cb_answer(cb, toast)
+    if cb.message is not None:
+        try:
+            await cb.message.edit_text(text[:4000], parse_mode="HTML", reply_markup=_rt_markup(rows))
+        except Exception:
+            await cb.message.answer(text[:4000], parse_mode="HTML", reply_markup=_rt_markup(rows))
+
+
 @router.message(Command("gallery"))
 async def cmd_gallery(m: Message) -> None:
     if not tp.is_admin(m.from_user.id):
@@ -1032,6 +1199,18 @@ async def on_any_text(m: Message, bot: Bot | None = None) -> None:
         text, markup = _render_ai_status_view(page=1)
         await m.answer(text, parse_mode="HTML", reply_markup=markup)
         return
+
+    # ۰-۰) حالت ویرایش یا افزودن روتین خودکارسازی
+    from src.xgpedia.publishers.routine_bot_ui import (
+        AWAITING_ROUTINE_INPUT,
+        handle_routine_text_input,
+    )
+    if user_id in AWAITING_ROUTINE_INPUT:
+        rt_res = handle_routine_text_input(user_id, raw_text)
+        if rt_res is not None:
+            rt_text, rt_rows = rt_res
+            await m.answer(rt_text[:4000], parse_mode="HTML", reply_markup=_rt_markup(rt_rows))
+            return
 
     # ۰-الف) حالت ذخیرهٔ نام قالب سفارشی (تا ۵ قالب برای هر کارت ماژولار)
     if user_id in _AWAITING_TEMPLATE_NAME:
@@ -2001,7 +2180,8 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
         except Exception as exc:
             log.warning("failed to notify admin %s: %s", admin_id, exc)
 
-    log.info("background publish scheduler started (every %ss)", interval_seconds)
+    log.info("background publish + routine scheduler started (every %ss)", interval_seconds)
+    _rt_tick_counter = 0
     while True:
         try:
             outcomes = await tw.run_due_scheduled_publishes(transport, notify_fn=_notify)
@@ -2009,6 +2189,27 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
                 log.info("scheduled publish outcome: %s", out)
         except Exception as exc:
             log.exception("scheduler loop error: %s", exc)
+
+        # اجرای تیک موتور روتین‌های خودکار هر ۶۰ ثانیه (هر ۴ چرخه ۱۵ ثانیه‌ای)
+        if _rt_tick_counter % 4 == 0:
+            try:
+                from src.xgpedia.core.routine_runner import evaluate_due_routines, is_engine_enabled
+                if await asyncio.to_thread(is_engine_enabled):
+                    due_list = await asyncio.to_thread(evaluate_due_routines)
+                    admin_list = sorted(ADMIN_TELEGRAM_IDS)
+                    for it in due_list:
+                        log.info("routine due -> building card: %s (%s)", it["routine_id"], it["target_label"])
+                        await _deliver_routine_generation(
+                            bot,
+                            admin_list,
+                            it["routine_id"],
+                            target_ref=it["target_ref"],
+                            target_label=it["target_label"],
+                            run_key=it["run_key"],
+                        )
+            except Exception as exc:
+                log.exception("routine runner tick error: %s", exc)
+        _rt_tick_counter += 1
         await asyncio.sleep(interval_seconds)
 
 
@@ -2169,6 +2370,7 @@ async def main() -> None:
             BotCommand(command="shotmap", description="🎯 نقشهٔ شوت و مومنتوم امید گل"),
             BotCommand(command="value", description="💎 رادار ارزش بازار و شکار (+EV)"),
             BotCommand(command="lineup", description="📋 ترکیب احتمالی و غایبان"),
+            BotCommand(command="routines", description="📅 روتین‌های خودکار و اجرای زنده"),
             BotCommand(command="health", description="🩺 گزارش سلامت و یادگیری هوشمند APIها"),
             BotCommand(command="platforms", description="🌐 وضعیت انتشار همزمان (بله، ایتا، ایکس، اینستاگرام)"),
         ])

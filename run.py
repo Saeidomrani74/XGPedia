@@ -793,6 +793,14 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("restore-drill", help="تست خودکار بکاپ و بازیابی WAL دیتابیس در محیط ایزوله (R27)")
     sp_cap = sub.add_parser("capability-report", help="گزارش زنده تعداد و وضعیت واقعی ماژول‌ها، کپشن‌ها و اندپوینت‌ها")
     sp_cap.add_argument("--detail", action="store_true", help="نمایش تفکیک تک‌تک زیرماژول‌های هر ۲۶ کارت")
+    sp_rt = sub.add_parser("routines", help="نمایش و مدیریت روتین‌های خودکارسازی (روزانه/هفتگی/ماهانه/رویدادمحور)")
+    sp_rt.add_argument("--horizon", choices=["daily", "weekly", "monthly", "event"], default=None, help="فیلتر افق زمانی")
+    sp_rt.add_argument("--week-pattern", choices=["standard_1m", "congested_2m", "league_plus_cup", "league_plus_euro"], default=None, help="تغییر الگوی هفته")
+    sp_rt.add_argument("--month-mode", choices=["normal", "fifa_break", "off_season"], default=None, help="تغییر حالت ماه")
+    sp_rt.add_argument("--plan-today", action="store_true", help="نمایش جدول زمانی زندهٔ اجرای امروز به وقت تهران")
+    sp_rt.add_argument("--tick", action="store_true", help="اجرای فوری همهٔ روتین‌های در نوبت الان")
+    sp_rt.add_argument("--run-now", default=None, help="اجرای فوری یک روتین مشخص با شناسه (مثلاً d_otd_history)")
+    sp_rt.add_argument("--engine", choices=["on", "off"], default=None, help="روشن یا خاموش کردن موتور اجرای خودکار")
     sp_gal = sub.add_parser("gallery", help="راه‌اندازی سرور محلی گالری ۲۶کارته design_masters (آماده اتصال به Telegram Mini App)")
     sp_gal.add_argument("--port", type=int, default=8765, help="پورت سرور محلی (پیش‌فرض 8765)")
     p_al = sub.add_parser("send-alerts", help="ارسال گزارش هشدار/خطا به کانال هشدار تلگرام")
@@ -927,6 +935,38 @@ def main(argv: list[str] | None = None) -> int:
         except KeyboardInterrupt:
             h.stop()
             print("Gallery server stopped.")
+    elif args.cmd == "routines":
+        import re as _re_rt
+        from src.xgpedia.core.routine_manager import (
+            format_routines_summary,
+            set_calendar_mode,
+        )
+        from src.xgpedia.core.routine_runner import (
+            execute_routine_slot,
+            format_today_plan_text,
+            run_due_routine_tick,
+            set_engine_enabled,
+        )
+
+        if args.week_pattern or args.month_mode:
+            set_calendar_mode(week_pattern=args.week_pattern, month_mode=args.month_mode)
+        if args.engine:
+            on_flag = args.engine == "on"
+            set_engine_enabled(on_flag)
+            print(f"OK - routine engine set to: {'ON' if on_flag else 'OFF'}")
+        if args.run_now:
+            out_rn = execute_routine_slot(args.run_now, target_ref="cli_manual", target_label="اجرای دستی CLI")
+            print(f"OK - ran {out_rn['routine_id']} ({out_rn['status']}): {out_rn['summary_fa']}")
+        elif args.tick:
+            fired = run_due_routine_tick()
+            print(f"OK - routine tick executed {len(fired)} due routine(s).")
+            for f_item in fired:
+                print(f"  • {f_item['routine_id']}: {f_item['summary_fa']}")
+        elif args.plan_today:
+            clean = _re_rt.sub(r"<[^>]+>", "", format_today_plan_text())
+            print(clean)
+        else:
+            print(format_routines_summary(horizon=args.horizon))
     elif args.cmd == "capability-report":
         from src.xgpedia.core.capability_telemetry import (
             build_capability_report,

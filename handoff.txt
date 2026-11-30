@@ -1,0 +1,10 @@
+python -c "import zipfile; from pathlib import Path
+skip_dirs = {'.git','.venv','venv','__pycache__','.pytest_cache','.pytest_tmp_run','.ruff_cache','design_masters','data','output','player_photos','crests','backgrounds','fonts'}
+skip_files = {'.env','XGPedia_handoff.zip'}
+root = Path('.')
+with zipfile.ZipFile('XGPedia_handoff.zip','w',zipfile.ZIP_DEFLATED) as z:
+    for p in root.rglob('*'):
+        if p.is_file() and p.name not in skip_files and not any(part in skip_dirs for part in p.parts):
+            if p.suffix.lower() not in {'.pyc','.sqlite','.db','.mp4','.zip'}:
+                z.write(p, p.as_posix())
+print('Done:', round(Path('XGPedia_handoff.zip').stat().st_size/1024/1024, 2), 'MB')"
