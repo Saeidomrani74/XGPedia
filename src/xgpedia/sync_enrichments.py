@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Any
 from src.xgpedia.config import CURRENT_SEASON_START, canonical_team_name, translate_coach_fa
 
 if TYPE_CHECKING:
-    from src.xgpedia.normalization.models import TeamSide
     from src.xgpedia.providers.base import RawResponse
 
 

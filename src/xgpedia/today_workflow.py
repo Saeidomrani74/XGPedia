@@ -447,7 +447,7 @@ def sync_today_matches(
         def _default_sync_fixtures() -> str:
             from src.xgpedia.core.leagues import EUROPEAN_LEAGUES
             from src.xgpedia.providers.football_data_org import FootballDataOrg
-            from src.xgpedia.sync import sync_fdo_scorers, sync_team_metadata, sync_upcoming_fixtures
+            from src.xgpedia.sync import sync_team_metadata, sync_upcoming_fixtures
 
             api = FootballDataOrg()
             total_in = 0

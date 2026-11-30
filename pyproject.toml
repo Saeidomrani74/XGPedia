@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xgpedia"
-version = "0.87.3"
+version = "0.88.0"
 description = "XGPedia — خط تولید محتوای تحلیلی فوتبال داده‌محور (عدد را API می‌دهد، متن را مدل می‌نویسد، تصویر را قالب HTML می‌سازد)"
 requires-python = ">=3.12"
 dependencies = [
@@ -52,4 +52,4 @@ testpaths = ["tests"]
 
 [tool.ruff.lint]
 # مطابق دروازهٔ CI (pr_ci.yml) — خروجی محلی با CI یکسان و مستقل از تغییر پیش‌فرض‌های نسخه‌های ruff
-select = ["E9", "F63", "F7", "F82", "F821", "F811", "B023"]
+select = ["E9", "F401", "F601", "F63", "F7", "F811", "F82", "F821", "B023"]

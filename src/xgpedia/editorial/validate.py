@@ -371,14 +371,21 @@ def _extract_role_bound_entities(text: str) -> list[str]:
 
 
 def _is_known_entity(token: str, known: set[str]) -> bool:
+    """تطبیق دقیق در سطح توکن با واژه‌نامه (جلوگیری از عبور نام ساختگی با تطبیق زیررشته‌ای سست)."""
     if token in known:
         return True
-    tok_norm = token.replace("\u200c", " ").strip()
+    tok_norm = " ".join(token.replace("\u200c", " ").split())
+    tok_words = set(tok_norm.split())
+    if not tok_words:
+        return False
     for k in known:
-        k_norm = k.replace("\u200c", " ").strip()
+        k_norm = " ".join(k.replace("\u200c", " ").split())
         if not k_norm:
             continue
-        if tok_norm == k_norm or k_norm in tok_norm or tok_norm in k_norm:
+        if tok_norm == k_norm:
+            return True
+        k_words = set(k_norm.split())
+        if tok_words.issubset(k_words) or (len(k_words) >= 2 and k_words == tok_words):
             return True
     return False
 
@@ -396,11 +403,19 @@ _METRIC_BINDING_KEYWORDS = {
     "points": ("امتیاز",),
     "xg": ("xg", "امید گل"),
     "corners": ("کرنر",),
+    "goals": ("گل زده", "گل خورده", "گل"),
+    "possession": ("مالکیت",),
+    "sot": ("شوت در چارچوب", "در چارچوب"),
+    "shots": ("شوت",),
+    "big_chances": ("موقعیت بزرگ", "موقعیت خطرناک"),
+    "fouls": ("خطا",),
+    "cards": ("کارت زرد", "کارت قرمز"),
 }
 
 
 def _side_metric_values(side, metric: str) -> set[float]:
     vals: set[float] = set()
+    ms = getattr(side, "match_stats", None)
     if metric == "points":
         if side.last5 and side.last5.points is not None:
             vals.add(float(side.last5.points))
@@ -410,7 +425,6 @@ def _side_metric_values(side, metric: str) -> set[float]:
             vals.add(float(side.xg_for_avg.value))
         if side.xg_against_avg and side.xg_against_avg.value is not None:
             vals.add(float(side.xg_against_avg.value))
-        ms = getattr(side, "match_stats", None)
         if ms and getattr(ms, "expected_goals", None) and ms.expected_goals.value is not None:
             vals.add(float(ms.expected_goals.value))
         for v in getattr(side, "xg_series", None) or []:
@@ -420,9 +434,50 @@ def _side_metric_values(side, metric: str) -> set[float]:
     if metric == "corners":
         if side.corners_avg and side.corners_avg.value is not None:
             vals.add(float(side.corners_avg.value))
-        ms = getattr(side, "match_stats", None)
         if ms:
             for attr in ("corner_kicks", "corners"):
+                sv = getattr(ms, attr, None)
+                if sv and getattr(sv, "value", None) is not None:
+                    vals.add(float(sv.value))
+        return vals
+    if metric == "goals":
+        if side.last5:
+            for g in (side.last5.goals_for, side.last5.goals_against):
+                if g is not None:
+                    vals.add(float(g))
+        if ms and getattr(ms, "goals", None) and ms.goals.value is not None:
+            vals.add(float(ms.goals.value))
+        return vals
+    if metric == "possession":
+        if ms and getattr(ms, "possession", None) and ms.possession.value is not None:
+            vals.add(float(ms.possession.value))
+        return vals
+    if metric == "sot":
+        if side.sot_avg and side.sot_avg.value is not None:
+            vals.add(float(side.sot_avg.value))
+        if ms and getattr(ms, "shots_on_target", None) and ms.shots_on_target.value is not None:
+            vals.add(float(ms.shots_on_target.value))
+        return vals
+    if metric == "shots":
+        if side.sot_avg and side.sot_avg.value is not None:
+            vals.add(float(side.sot_avg.value))
+        if ms:
+            for attr in ("total_shots", "shots_on_target"):
+                sv = getattr(ms, attr, None)
+                if sv and getattr(sv, "value", None) is not None:
+                    vals.add(float(sv.value))
+        return vals
+    if metric == "big_chances":
+        if ms and getattr(ms, "big_chances", None) and ms.big_chances.value is not None:
+            vals.add(float(ms.big_chances.value))
+        return vals
+    if metric == "fouls":
+        if ms and getattr(ms, "fouls", None) and ms.fouls.value is not None:
+            vals.add(float(ms.fouls.value))
+        return vals
+    if metric == "cards":
+        if ms:
+            for attr in ("yellow_cards", "red_cards"):
                 sv = getattr(ms, attr, None)
                 if sv and getattr(sv, "value", None) is not None:
                     vals.add(float(sv.value))
@@ -441,11 +496,11 @@ def _side_window_numbers(side) -> set[float]:
 
 
 def _check_side_metric_bindings(text: str, match: MatchFacts, derived_numbers: set[float]) -> list[str]:
-    """اگر جمله‌ای صراحتاً فقط از یک تیم و یک شاخص (امتیاز/xG/کرنر) نام ببرد ولی عدد تیم مقابل را بیاورد، رد می‌شود."""
+    """اتصال عدد به تیم برای ۱۰ شاخص اصلی + جلوگیری از عبور تصادفی اعداد کوچک نامرتبط."""
     issues: list[str] = []
     home_tokens = [x.lower() for x in (match.home.name_fa, match.home.name_en, "میزبان") if x]
     away_tokens = [x.lower() for x in (match.away.name_fa, match.away.name_en, "میهمان") if x]
-    clauses = re.split(r"[.!؟؛\n،]+", text)
+    clauses = re.split(r"(?:(?<!\d)\.(?!\d)|[!؟؛\n،])+", text)
     for clause in clauses:
         low = clause.lower().strip()
         if not low:
@@ -453,24 +508,35 @@ def _check_side_metric_bindings(text: str, match: MatchFacts, derived_numbers: s
         has_home = any(t in low for t in home_tokens)
         has_away = any(t in low for t in away_tokens)
         if has_home == has_away:
-            continue  # یا هیچ تیمی ذکر نشده یا هر دو تیم در یک جمله مقایسه شده‌اند
+            continue
         side, other, side_lbl = (match.home, match.away, match.home.name_fa) if has_home else (match.away, match.home, match.away.name_fa)
         win_nums = _side_window_numbers(side)
-        for metric, kws in _METRIC_BINDING_KEYWORDS.items():
-            if not any(kw in low for kw in kws):
-                continue
+        matched_metrics = [
+            metric for metric, kws in _METRIC_BINDING_KEYWORDS.items()
+            if any(kw in low for kw in kws)
+        ]
+        if not matched_metrics:
+            continue
+        # همهٔ مقادیر مجاز همین تیم در کل شاخص‌های ذکرشده در همین بند
+        own_union: set[float] = set()
+        for m_name in matched_metrics:
+            own_union |= _side_metric_values(side, m_name)
+        for metric in matched_metrics:
             own_vals = _side_metric_values(side, metric)
             other_vals = _side_metric_values(other, metric)
-            if not other_vals:
+            if not own_vals and not other_vals:
                 continue
-            # عددهای چسبیده به این شاخص در همین جمله
-            for num in _extract_numbers(low):
+            # حذف اعداد نتیجه مسابقه (مثل 2-0 یا ۰-۲) هنگام بررسی شاخص‌های غیرگل
+            low_clean = re.sub(r"\d+\s*[-–—]\s*\d+", " ", low.translate(_DIGIT_TABLE)) if metric != "goals" else low
+            for num in _extract_numbers(low_clean):
                 if any(abs(num - w) < 1e-9 for w in win_nums):
                     continue
                 if any(abs(num - d) < 1e-9 for d in derived_numbers):
                     continue
-                in_own = any(abs(num - v) < 1e-9 for v in own_vals)
+                in_own = any(abs(num - v) < 1e-9 for v in own_union)
                 in_other = any(abs(num - v) < 1e-9 for v in other_vals)
                 if in_other and not in_own:
                     issues.append(f"عدد {num} برای شاخص {metric} متعلق به {side_lbl} نیست (جابه‌جایی میزبان/میهمان)")
+                elif len(matched_metrics) == 1 and own_vals and not in_own:
+                    issues.append(f"عدد {num} با مقدار ثبت‌شدهٔ {metric} برای {side_lbl} همخوانی ندارد")
     return issues

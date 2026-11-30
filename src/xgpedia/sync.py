@@ -30,7 +30,6 @@ from src.xgpedia.db import db
 
 if TYPE_CHECKING:
     from src.xgpedia.normalization.models import TeamSide
-    from src.xgpedia.providers.base import RawResponse
 
 
 def _safe_team_code(team_name: str | None) -> str | None:

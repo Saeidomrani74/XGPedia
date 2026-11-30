@@ -14,13 +14,17 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
+import ssl
 from urllib.parse import urlparse
 from dataclasses import dataclass
 
 import httpx
 
-from src.xgpedia.config import team_name_fa
+from src.xgpedia.config import ROOT, team_name_fa
+
+IRIB_CA_BUNDLE = ROOT / "config" / "certs" / "irib_ca_bundle.pem"
 
 VARZESH_CONDUCTOR_URL = "https://varzeshtv.ir/conductor"
 _IRIB_LOG = logging.getLogger(__name__)
@@ -231,6 +235,19 @@ def match_fixture_broadcast(
     return candidates[0][1]
 
 
+
+
+def build_irib_ssl_verify() -> bool | ssl.SSLContext:
+    """تعیین سیاست تأیید TLS برای میزبان‌های صداوسیما (گواهی بسته‌بندی‌شده یا TLS استاندارد)."""
+    if IRIB_CA_BUNDLE.exists():
+        try:
+            if "-----BEGIN CERTIFICATE-----" in IRIB_CA_BUNDLE.read_text(encoding="utf-8", errors="ignore"):
+                return ssl.create_default_context(cafile=str(IRIB_CA_BUNDLE))
+        except OSError:
+            pass
+    return True
+
+
 class IRIBConductorProvider:
     """دریافت جدول پخش امروز شبکه ورزش و شبکه سه."""
 
@@ -238,6 +255,7 @@ class IRIBConductorProvider:
         self._client = httpx.Client(
             timeout=timeout,
             follow_redirects=True,
+            verify=build_irib_ssl_verify(),
             headers={
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
                 "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.5",
@@ -260,18 +278,23 @@ class IRIBConductorProvider:
                 try:
                     r = self._client.get(url)
                 except httpx.ConnectError as ssl_err:
-                    # برخی سایت‌های صداوسیما (tv3.ir / varzeshtv.ir) روی ویندوز زنجیرهٔ گواهی ناقص دارند
                     host = (urlparse(url).hostname or "").lower()
-                    allowed_insecure = any(host == h or host.endswith("." + h) for h in _IRIB_INSECURE_HOSTS)
-                    if allowed_insecure and ("CERTIFICATE_VERIFY_FAILED" in str(ssl_err) or "SSL" in str(ssl_err).upper()):
-                        _IRIB_LOG.warning("IRIB TLS verify disabled for allowlisted host %s: %s", host, ssl_err)
+                    allowed_host = any(host == h or host.endswith("." + h) for h in _IRIB_INSECURE_HOSTS)
+                    opt_in = os.environ.get("XGPEDIA_IRIB_ALLOW_INSECURE_TLS", "").strip() == "1"
+                    if allowed_host and opt_in and ("CERTIFICATE_VERIFY_FAILED" in str(ssl_err) or "SSL" in str(ssl_err).upper()):
+                        _IRIB_LOG.warning(
+                            "IRIB TLS fallback enabled via XGPEDIA_IRIB_ALLOW_INSECURE_TLS=1 for %s (add PEM to %s)",
+                            host,
+                            IRIB_CA_BUNDLE,
+                        )
+                        verify_flag = not opt_in
                         with httpx.Client(
                             timeout=self._client.timeout,
                             follow_redirects=True,
-                            verify=False,
+                            verify=verify_flag,
                             headers=dict(self._client.headers),
-                        ) as insecure_client:
-                            r = insecure_client.get(url)
+                        ) as fallback_client:
+                            r = fallback_client.get(url)
                     else:
                         raise
                 r.raise_for_status()
