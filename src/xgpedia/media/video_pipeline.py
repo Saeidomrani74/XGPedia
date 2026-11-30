@@ -222,23 +222,46 @@ def build_watermark_ffmpeg_cmd(
 
 def add_cover_and_watermark(
     input_mp4: Path | str,
-    watermark_png: Path | str,
+    watermark_png: Path | str | None,
     output_mp4: Path | str,
     *,
+    cover_png: Path | str | None = None,
+    cover_duration: float = 1.8,
     position: str = "top-left",
     scale_width: int = 160,
     opacity: float = 0.85,
     timeout_sec: float = 120.0,
 ) -> ReelBuildResult:
-    """اعمال واترمارک رسمی XGPedia روی کلیپ ویدیویی."""
+    """اعمال کاور آغازین (اختیاری) و واترمارک رسمی XGPedia روی کلیپ ویدیویی."""
+    from src.xgpedia.media.clip_cover_and_slideshow import (
+        build_cover_watermark_ffmpeg_cmd,
+        default_watermark_png_path,
+    )
+
     ffmpeg = find_ffmpeg()
     if not ffmpeg:
         return ReelBuildResult(ok=False, error="FFmpeg نصب نیست (`winget install Gyan.FFmpeg`).")
-    in_p, wm_p, out_p = Path(input_mp4), Path(watermark_png), Path(output_mp4)
-    if not in_p.exists() or not wm_p.exists():
-        return ReelBuildResult(ok=False, error="فایل ویدیو یا تصویر واترمارک یافت نشد.")
+    in_p, out_p = Path(input_mp4), Path(output_mp4)
+    wm_p = Path(watermark_png) if watermark_png else default_watermark_png_path(mono=True)
+    cov_p = Path(cover_png) if cover_png else None
+    if not in_p.exists() or (wm_p is not None and not wm_p.exists()) or (cov_p is not None and not cov_p.exists()):
+        return ReelBuildResult(ok=False, error="فایل ویدیو، کاور یا تصویر واترمارک یافت نشد.")
     out_p.parent.mkdir(parents=True, exist_ok=True)
-    cmd = build_watermark_ffmpeg_cmd(in_p, wm_p, out_p, ffmpeg_bin=ffmpeg, position=position, scale_width=scale_width, opacity=opacity)
+    if cov_p is not None:
+        cmd = build_cover_watermark_ffmpeg_cmd(
+            in_p,
+            out_p,
+            watermark_png=wm_p,
+            cover_png=cov_p,
+            cover_duration=cover_duration,
+            position=position,
+            scale_width=scale_width,
+            opacity=opacity,
+            ffmpeg_bin=ffmpeg,
+        )
+    else:
+        assert wm_p is not None
+        cmd = build_watermark_ffmpeg_cmd(in_p, wm_p, out_p, ffmpeg_bin=ffmpeg, position=position, scale_width=scale_width, opacity=opacity)
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec)
         if proc.returncode != 0 or not out_p.exists():
