@@ -291,7 +291,31 @@ def backup_database(db_path: Path | None = None, *, reason: str = "manual") -> P
     finally:
         dst_conn.close()
         src_conn.close()
+    if not safe_reason.startswith("pre_v"):
+        prune_backups(src_path, keep_last=14)
     return dst_path
+
+
+def prune_backups(db_path: Path | None = None, *, keep_last: int = 14) -> int:
+    """چرخش بکاپ‌های SQLite: نگه‌داری N بکاپ اخیر و حفظ همیشگی بکاپ‌های مهاجرت `pre_v*`."""
+    src_path = Path(db_path) if db_path is not None else DATABASE_PATH
+    backup_dir = src_path.parent / "backups"
+    if not backup_dir.exists():
+        return 0
+    stem = src_path.stem
+    cands = [
+        p for p in backup_dir.glob(f"{stem}_*.sqlite")
+        if p.is_file() and f"{stem}_pre_v" not in p.name
+    ]
+    cands.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    removed = 0
+    for old_f in cands[max(1, int(keep_last)):]:
+        try:
+            old_f.unlink()
+            removed += 1
+        except OSError:
+            pass
+    return removed
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
@@ -300,8 +324,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if 0 < cur_ver < SCHEMA_VERSION and DATABASE_PATH.exists():
         try:
             backup_database(DATABASE_PATH, reason=f"pre_v{SCHEMA_VERSION}_from_v{cur_ver}")
-        except Exception:
-            pass
+        except Exception as _bkp_exc:
+            import logging as _lg
+
+            _lg.getLogger(__name__).warning("pre-migration backup failed: %s", _bkp_exc)
     # تضمین وجود تمام جدول‌ها و ایندکس‌ها از روی تعریف یگانهٔ SCHEMA
     conn.executescript(SCHEMA)
 

@@ -96,7 +96,12 @@ class TheOddsAPIProvider:
                 "oddsFormat": "decimal",
             },
         )
-        r.raise_for_status()
+        try:
+            r.raise_for_status()
+        except Exception as exc:
+            from src.xgpedia.core.redact import safe_error_text
+
+            raise RuntimeError(safe_error_text(exc)) from None
         return parse_odds_api_events(r.json())
 
     def fetch_all_european_odds(self) -> list[dict[str, Any]]:

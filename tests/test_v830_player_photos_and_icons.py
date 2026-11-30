@@ -28,10 +28,10 @@ def test_v830_custom_svg_icon_pack_12_icons_offline():
         assert uri and uri.startswith("data:image/svg+xml;base64,")
 
 
-def test_v830_player_photos_registry_synced_with_277_glossary_players():
+def test_v830_player_photos_registry_synced_with_271_glossary_players():
     glossary = json.loads((ROOT / "config" / "glossary_fa.json").read_text(encoding="utf-8"))
     reg = json.loads((ROOT / "config" / "player_photos.json").read_text(encoding="utf-8"))
-    assert len(reg["players"]) == len(glossary["players"]) == 277
+    assert len(reg["players"]) == len(glossary["players"]) == 271
     assert all(p.get("stage") == 1 for p in reg["players"])
 
 
@@ -82,4 +82,4 @@ def test_v830_fetch_player_photos_rules_no_requests_soccer_only_and_infobox():
         ]
     }
     assert mod.filter_thesportsdb_soccer_photo(mixed) == "https://ex.com/saka.png"
-    assert len(mod.load_stage1_key_players()) == 277
+    assert len(mod.load_stage1_key_players()) == 271

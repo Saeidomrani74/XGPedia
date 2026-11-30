@@ -11,6 +11,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.core.redact import safe_error_text
+
 import asyncio
 import html
 import logging
@@ -106,8 +108,8 @@ class BaleAdapter:
             api_health.record_failure(hk, err)
             return PublishOutcome(self.platform_id, self.label_fa, False, error=err)
         except Exception as e:
-            api_health.record_failure(hk, f"{type(e).__name__}: {e}")
-            return PublishOutcome(self.platform_id, self.label_fa, False, error=f"{type(e).__name__}: {e}")
+            api_health.record_failure(hk, safe_error_text(e))
+            return PublishOutcome(self.platform_id, self.label_fa, False, error=safe_error_text(e))
 
     async def publish_photo(self, image_path: Path, caption: str, *, title: str = "") -> PublishOutcome:
         return await self._send_media("sendPhoto", "photo", image_path, caption)
@@ -158,8 +160,8 @@ class EitaaAdapter:
             api_health.record_failure(hk, err)
             return PublishOutcome(self.platform_id, self.label_fa, False, error=err)
         except Exception as e:
-            api_health.record_failure(hk, f"{type(e).__name__}: {e}")
-            return PublishOutcome(self.platform_id, self.label_fa, False, error=f"{type(e).__name__}: {e}")
+            api_health.record_failure(hk, safe_error_text(e))
+            return PublishOutcome(self.platform_id, self.label_fa, False, error=safe_error_text(e))
 
     async def publish_photo(self, image_path: Path, caption: str, *, title: str = "") -> PublishOutcome:
         return await self._send_file(image_path, caption, title=title)
@@ -217,8 +219,8 @@ class XTwitterAdapter:
                 return PublishOutcome(self.platform_id, lbl, True, message_id=tid)
             return PublishOutcome(self.platform_id, self.label_fa, False, error=str(data)[:160])
         except Exception as e:
-            api_health.record_failure(hk, f"{type(e).__name__}: {e}")
-            return PublishOutcome(self.platform_id, self.label_fa, False, error=f"{type(e).__name__}: {e}")
+            api_health.record_failure(hk, safe_error_text(e))
+            return PublishOutcome(self.platform_id, self.label_fa, False, error=safe_error_text(e))
 
     @staticmethod
     def _allow_text_only() -> bool:
@@ -508,8 +510,8 @@ class InstagramAdapter:
             api_health.record_success(hk, (time.perf_counter() - t0) * 1000.0)
             return PublishOutcome(self.platform_id, self.label_fa, True, message_id=mid)
         except Exception as e:
-            api_health.record_failure(hk, f"{type(e).__name__}: {e}")
-            return PublishOutcome(self.platform_id, self.label_fa, False, error=f"{type(e).__name__}: {e}")
+            api_health.record_failure(hk, safe_error_text(e))
+            return PublishOutcome(self.platform_id, self.label_fa, False, error=safe_error_text(e))
 
     async def publish_photo(self, image_path: Path, caption: str, *, title: str = "") -> PublishOutcome:
         return await self._publish_ig(image_path, caption, is_video=False)
@@ -652,5 +654,5 @@ def verify_omnichannel_connections(*, timeout: float = 10.0) -> list[dict[str, A
                     detail = f"متصل شد (@{uname})" if ok else str(j)[:120]
             results.append({"platform": ad.platform_id, "label_fa": ad.label_fa, "configured": True, "ok": ok, "detail": detail})
         except Exception as e:
-            results.append({"platform": ad.platform_id, "label_fa": ad.label_fa, "configured": True, "ok": False, "detail": f"{type(e).__name__}: {e}"})
+            results.append({"platform": ad.platform_id, "label_fa": ad.label_fa, "configured": True, "ok": False, "detail": safe_error_text(e)})
     return results

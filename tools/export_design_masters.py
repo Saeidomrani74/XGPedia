@@ -402,16 +402,190 @@ MASTER_EXPORTERS: dict[str, Callable[[str], str]] = {
 }
 
 
+def _preset_label(item: dict[str, Any], idx: int) -> str:
+    for k in ("title", "label", "nameFa", "name", "competition", "speaker", "headline", "question"):
+        v = item.get(k)
+        if isinstance(v, str) and v.strip():
+            return f"{idx + 1}. {v.strip()[:28]}"
+        if isinstance(v, dict) and v.get("name"):
+            return f"{idx + 1}. {str(v['name']).strip()[:28]}"
+    h = (item.get("home") or {}).get("name") if isinstance(item.get("home"), dict) else ""
+    a = (item.get("away") or {}).get("name") if isinstance(item.get("away"), dict) else ""
+    if h and a:
+        return f"{idx + 1}. {h} × {a}"[:30]
+    return f"پریست {idx + 1}"
+
+
+def _build_showcase_variants(card_id: str, default_html_4x5: str) -> tuple[list[dict[str, Any]], int, int, int]:
+    """تولید تمام پریست‌ها، اسلایدها/سبک‌ها و ۳ فرمت هر کارت برای ویوئر تعاملی `design_masters/*.html`."""
+    variants: list[dict[str, Any]] = []
+    presets_cnt = 1
+    slides_cnt = 0
+
+    def _add(vid: str, group: str, label: str, fmt: str, html_str: str) -> None:
+        variants.append({"id": vid, "group": group, "label": label, "fmt": fmt, "html": html_str})
+
+    def _prep(raw: dict[str, Any], idx: int) -> dict[str, Any]:
+        it = dict(raw)
+        it["is_preset"] = False
+        it["id"] = f"master_{card_id}_{idx}"
+        return it
+
+    # Load all presets + slide/mode/layout renderers per card family
+    if card_id == "on_this_day":
+        from src.xgpedia.providers.on_this_day_free import load_archive_presets
+        from src.xgpedia.render.card_kit.on_this_day_card import OTD_SLIDES, OTD_THEMES, render_on_this_day_html
+
+        ps = load_archive_presets()
+        presets_cnt = len(ps)
+        for i, p in enumerate(ps):
+            _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else render_on_this_day_html(_prep(p, i), fmt="4:5"))
+        p0 = _prep(ps[0], 0)
+        for sid, sfa, _ in OTD_SLIDES:
+            _add(f"s_{sid}", "slide", sfa, "4:5", render_on_this_day_html(p0, slide=sid, fmt="4:5"))
+            slides_cnt += 1
+        for tid, tmeta in OTD_THEMES.items():
+            if tid != "core":
+                _add(f"t_{tid}", "slide", f"تم: {tmeta['label_fa']}", "4:5", render_on_this_day_html(p0, slide="cover", theme=tid, fmt="4:5"))
+                slides_cnt += 1
+    elif card_id == "birthday":
+        from src.xgpedia.providers.birthday_free import load_birthday_presets
+        from src.xgpedia.render.card_kit.birthday_card import BIRTHDAY_MODES, render_birthday_html
+
+        ps = load_birthday_presets()
+        presets_cnt = len(ps)
+        for i, p in enumerate(ps):
+            _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else render_birthday_html(_prep(p, i), fmt="4:5"))
+        p0 = _prep(ps[0], 0)
+        for mid, mfa, _ in BIRTHDAY_MODES:
+            _add(f"m_{mid}", "slide", mfa, "4:5", render_birthday_html(p0, mode=mid, fmt="4:5"))
+            slides_cnt += 1
+    elif card_id == "this_or_that":
+        from src.xgpedia.providers.this_or_that_free import load_this_or_that_presets
+        from src.xgpedia.render.card_kit.this_or_that_card import TOT_LAYOUTS, render_this_or_that_html
+
+        ps = load_this_or_that_presets()
+        presets_cnt = len(ps)
+        for i, p in enumerate(ps):
+            _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else render_this_or_that_html(_prep(p, i), fmt="4:5"))
+        p0 = _prep(ps[0], 0)
+        for lid, lfa, _ in TOT_LAYOUTS:
+            _add(f"l_{lid}", "slide", lfa, "4:5", render_this_or_that_html(p0, layout=lid, fmt="4:5"))
+            slides_cnt += 1
+    elif card_id == "quote":
+        from src.xgpedia.providers.quote_free import load_quote_presets
+        from src.xgpedia.render.card_kit.quote_card import QUOTE_SLIDES, render_quote_html
+
+        ps = load_quote_presets()
+        presets_cnt = len(ps)
+        for i, p in enumerate(ps):
+            _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else render_quote_html(_prep(p, i), fmt="4:5"))
+        p0 = _prep(ps[0], 0)
+        for sid, sfa, _ in QUOTE_SLIDES:
+            _add(f"s_{sid}", "slide", sfa, "4:5", render_quote_html(p0, slide=sid, fmt="4:5"))
+            slides_cnt += 1
+    elif card_id == "debate":
+        from src.xgpedia.providers.debate_free import load_debate_presets
+        from src.xgpedia.render.card_kit.debate_card import DEBATE_SLIDES, render_debate_html
+
+        ps = load_debate_presets()
+        presets_cnt = len(ps)
+        for i, p in enumerate(ps):
+            _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else render_debate_html(_prep(p, i), fmt="4:5"))
+        p0 = _prep(ps[0], 0)
+        for sid, sfa, _ in DEBATE_SLIDES:
+            _add(f"s_{sid}", "slide", sfa, "4:5", render_debate_html(p0, slide=sid, fmt="4:5"))
+            slides_cnt += 1
+    elif card_id == "number_of_day":
+        from src.xgpedia.providers.number_of_day_free import load_number_of_day_presets
+        from src.xgpedia.render.card_kit.number_of_day_card import NOD_SLIDES, render_number_of_day_html
+
+        ps = load_number_of_day_presets()
+        presets_cnt = len(ps)
+        for i, p in enumerate(ps):
+            _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else render_number_of_day_html(_prep(p, i), fmt="4:5"))
+        p0 = _prep(ps[0], 0)
+        for sid, sfa, _ in NOD_SLIDES:
+            _add(f"s_{sid}", "slide", sfa, "4:5", render_number_of_day_html(p0, slide=sid, fmt="4:5"))
+            slides_cnt += 1
+    elif card_id == "news":
+        from src.xgpedia.providers.breaking_news_free import load_news_presets
+        from src.xgpedia.render.card_kit.news_card import NEWS_LAYOUTS, render_news_html
+
+        ps = load_news_presets()
+        presets_cnt = len(ps)
+        for i, p in enumerate(ps):
+            _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else render_news_html(_prep(p, i), fmt="4:5"))
+        p0 = _prep(ps[0], 0)
+        for lid, lfa, *_ in NEWS_LAYOUTS:
+            _add(f"l_{lid}", "slide", lfa, "4:5", render_news_html(p0, layout=lid, fmt="4:5"))
+            slides_cnt += 1
+    else:
+        # All 18 modular cards: load ALL presets from their respective loader
+        preset_loaders: dict[str, tuple[str, str, str, str]] = {
+            "standings": ("src.xgpedia.providers.standings_free", "load_standings_presets", "src.xgpedia.render.card_kit.standings_card", "render_standings_html"),
+            "form_power": ("src.xgpedia.providers.form_power_free", "load_form_power_presets", "src.xgpedia.render.card_kit.form_power_card", "render_form_power_html"),
+            "top_scorers": ("src.xgpedia.providers.top_scorers_free", "load_top_scorers_presets", "src.xgpedia.render.card_kit.top_scorers_card", "render_top_scorers_html"),
+            "matchday_results": ("src.xgpedia.providers.matchday_results_free", "load_matchday_results_presets", "src.xgpedia.render.card_kit.matchday_results_card", "render_matchday_results_html"),
+            "live_ticker": ("src.xgpedia.providers.live_ticker_free", "load_live_ticker_presets", "src.xgpedia.render.card_kit.live_ticker_card", "render_live_ticker_html"),
+            "shotmap_xg": ("src.xgpedia.providers.shotmap_xg_free", "load_shotmap_xg_presets", "src.xgpedia.render.card_kit.shotmap_xg_card", "render_shotmap_xg_html"),
+            "lineup_injuries": ("src.xgpedia.providers.lineup_injuries_free", "load_lineup_injuries_presets", "src.xgpedia.render.card_kit.lineup_injuries_card", "render_lineup_injuries_html"),
+            "matchweek_wrapup": ("src.xgpedia.providers.matchweek_wrapup_free", "load_matchweek_wrapup_presets", "src.xgpedia.render.card_kit.matchweek_wrapup_card", "render_matchweek_wrapup_html"),
+            "player_card": ("src.xgpedia.providers.player_profile_free", "load_player_profile_presets", "src.xgpedia.render.card_kit.player_card", "render_player_html"),
+            "player_fc27": ("src.xgpedia.providers.player_fc27_free", "load_player_fc27_presets", "src.xgpedia.render.card_kit.player_fc27_card", "render_player_fc27_html"),
+            "h2h_players": ("src.xgpedia.providers.h2h_players_free", "load_h2h_players_presets", "src.xgpedia.render.card_kit.h2h_players_card", "render_h2h_players_html"),
+            "h2h_teams": ("src.xgpedia.providers.h2h_teams_free", "load_h2h_teams_presets", "src.xgpedia.render.card_kit.h2h_teams_card", "render_h2h_teams_html"),
+            "players_rating": ("src.xgpedia.providers.players_rating_free", "load_players_rating_presets", "src.xgpedia.render.card_kit.players_rating_card", "render_players_rating_html"),
+            "value_radar": ("src.xgpedia.providers.value_radar_free", "load_value_radar_presets", "src.xgpedia.render.card_kit.value_radar_card", "render_value_radar_html"),
+            "transfer_radar": ("src.xgpedia.providers.transfer_radar_free", "load_transfer_presets", "src.xgpedia.render.card_kit.transfer_radar_card", "render_transfer_radar_html"),
+            "injury_lab": ("src.xgpedia.providers.injury_free", "load_injury_presets", "src.xgpedia.render.card_kit.injury_card", "render_injury_html"),
+        }
+        spec = preset_loaders.get(card_id)
+        if spec:
+            import importlib
+
+            pmod = importlib.import_module(spec[0])
+            rmod = importlib.import_module(spec[2])
+            ps = getattr(pmod, spec[1])()
+            rfn = getattr(rmod, spec[3])
+            presets_cnt = max(1, len(ps))
+            for i, p in enumerate(ps):
+                _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else rfn(_prep(p, i), fmt="4:5"))
+        else:
+            _add("p0", "preset", "۱. نمونهٔ اصلی", "4:5", default_html_4x5)
+
+    # Always include all 3 formats (4:5, 9:16, 16:9) for preset 0
+    renderer = MASTER_EXPORTERS[card_id]
+    _add("fmt_4x5", "format", "4:5 فید (1080×1350)", "4:5", default_html_4x5)
+    _add("fmt_9x16", "format", "9:16 استوری (1080×1920)", "9:16", renderer("9:16"))
+    _add("fmt_16x9", "format", "16:9 عریض (1920×1080)", "16:9", renderer("16:9"))
+    return variants, presets_cnt, slides_cnt, 3
+
+
 def export_design_masters(
     out_dir: Path | None = None,
     *,
     cards: list[str] | None = None,
     formats: list[str] | None = None,
     strict: bool = True,
+    interactive: bool = True,
+    asset_mode: str = "shared",
 ) -> dict[str, Any]:
-    """تولید فایل‌های HTML طراحی مرجع و اعتبارسنجی انطباق آن‌ها با دیزاین‌سیستم."""
+    """تولید فایل‌های HTML طراحی مرجع (حالت تعاملی چندپریست/چنداسلاید با دارایی مشترک سبک یا تک‌فایلی)."""
+    from src.xgpedia.render.card_kit.design_tokens import get_cached_font_css
+    from tools.design_master_showcase import (
+        build_gallery_index_html,
+        build_interactive_master_html,
+        strip_inline_fonts,
+    )
+
     target_dir = Path(out_dir) if out_dir is not None else (ROOT / "design_masters")
     target_dir.mkdir(parents=True, exist_ok=True)
+
+    if asset_mode == "shared":
+        assets_dir = target_dir / "_assets"
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        (assets_dir / "fonts.css").write_text(get_cached_font_css(), encoding="utf-8")
 
     selected_cards = cards if cards is not None else list(MASTER_EXPORTERS.keys())
     selected_formats = formats if formats is not None else ["4:5"]
@@ -426,28 +600,51 @@ def export_design_masters(
         for fmt in selected_formats:
             if fmt not in FORMATS:
                 raise ValueError(f"Unsupported format: {fmt}")
-            html_str = renderer(fmt)
+            raw_html = renderer(fmt)
             label = f"{card_id}({fmt})"
-            issues = check_offline_html(html_str, label) + check_design_system_compliance(html_str, label, fmt=fmt)
+            issues = check_offline_html(raw_html, label) + check_design_system_compliance(raw_html, label, fmt=fmt)
             if issues:
                 all_issues.extend(issues)
 
             suffix = "" if fmt == "4:5" else f"_{fmt.replace(':', 'x')}"
             out_path = target_dir / f"{card_id}{suffix}.html"
-            out_path.write_text(html_str, encoding="utf-8")
+
+            if interactive and fmt == "4:5":
+                variants, p_cnt, s_cnt, f_cnt = _build_showcase_variants(card_id, raw_html)
+                final_html = build_interactive_master_html(
+                    card_id=card_id,
+                    variants=variants,
+                    asset_mode=asset_mode,
+                )
+            else:
+                p_cnt, s_cnt, f_cnt = 1, 0, 1
+                variants = [{"id": "raw"}]
+                final_html = strip_inline_fonts(raw_html) if asset_mode == "shared" else raw_html
+
+            out_path.write_text(final_html, encoding="utf-8")
             exported.append(
                 {
                     "card_id": card_id,
                     "fmt": fmt,
                     "file": out_path.name,
-                    "bytes": len(html_str.encode("utf-8")),
+                    "bytes": len(final_html.encode("utf-8")),
+                    "presets_count": p_cnt,
+                    "slides_count": s_cnt,
+                    "formats_count": f_cnt,
+                    "variants_count": len(variants),
                     "compliant": not issues,
                     "issues": issues,
                 }
             )
 
+    if interactive:
+        gallery_html = build_gallery_index_html(exported, asset_mode=asset_mode)
+        (target_dir / "index.html").write_text(gallery_html, encoding="utf-8")
+
     manifest = {
         "design_system_version": DESIGN_SYSTEM_VERSION,
+        "interactive": interactive,
+        "asset_mode": asset_mode,
         "total_exported": len(exported),
         "all_compliant": not all_issues,
         "items": exported,
@@ -472,6 +669,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--fmt", default="4:5", choices=list(FORMATS.keys()), help="Target format (default: 4:5)")
     parser.add_argument("--all-formats", action="store_true", help="Export 4:5, 9:16, and 16:9 for every card")
+    parser.add_argument("--static", action="store_true", help="Export raw single-snapshot HTML instead of interactive showcase")
+    parser.add_argument("--asset-mode", choices=["shared", "standalone"], default="shared", help="Shared _assets/fonts.css or standalone inline fonts")
     args = parser.parse_args(argv)
 
     cards = [c.strip() for c in args.cards.split(",") if c.strip()] if args.cards else None
@@ -481,10 +680,12 @@ def main(argv: list[str] | None = None) -> int:
         cards=cards,
         formats=fmts,
         strict=True,
+        interactive=not args.static,
+        asset_mode=args.asset_mode,
     )
-    print(f"Exported {manifest['total_exported']} design master(s) (DS v{manifest['design_system_version']}) -> OK")
+    print(f"Exported {manifest['total_exported']} design master(s) (DS v{manifest['design_system_version']}, interactive={manifest['interactive']}, asset_mode={manifest['asset_mode']}) -> OK")
     for item in manifest["items"]:
-        print(f"  - {item['file']} ({item['bytes']:,} B) [compliant={item['compliant']}]")
+        print(f"  - {item['file']} ({item['bytes']:,} B) [presets={item['presets_count']}, slides={item['slides_count']}, fmts={item['formats_count']}, compliant={item['compliant']}]")
     return 0
 
 

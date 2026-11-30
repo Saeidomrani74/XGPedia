@@ -3613,7 +3613,7 @@
       ]
     },
     {
-      "id": "gy-keres-ars",
+      "id": "gyokeres-ars",
       "name_en": "Viktor Gyökeres",
       "name_fa": "ویکتور گیوکرش",
       "team": "ARS",
@@ -3804,16 +3804,6 @@
       ]
     },
     {
-      "id": "wirtz-lev",
-      "name_en": "Florian Wirtz",
-      "name_fa": "فلوریان ویرتز",
-      "team": "LEV",
-      "position": "MID",
-      "aliases": [
-        "ویرتز"
-      ]
-    },
-    {
       "id": "lautaro-int",
       "name_en": "Lautaro Martínez",
       "name_fa": "لائوتارو مارتینز",
@@ -3901,16 +3891,6 @@
       "position": "MID",
       "aliases": [
         "ویتینیا"
-      ]
-    },
-    {
-      "id": "gyokeres-scp",
-      "name_en": "Viktor Gyökeres",
-      "name_fa": "ویکتور گیوکرش",
-      "team": "SCP",
-      "position": "FWD",
-      "aliases": [
-        "گیوکرش"
       ]
     },
     {
@@ -4184,16 +4164,6 @@
       ]
     },
     {
-      "id": "marmoush-sge",
-      "name_en": "Omar Marmoush",
-      "name_fa": "عمر مرموش",
-      "team": "SGE",
-      "position": "FWD",
-      "aliases": [
-        "مرموش"
-      ]
-    },
-    {
       "id": "ekitike-sge",
       "name_en": "Hugo Ekitike",
       "name_fa": "هوگو اکیتیکه",
@@ -4241,16 +4211,6 @@
       "position": "FWD",
       "aliases": [
         "بونیفیس"
-      ]
-    },
-    {
-      "id": "xhaka-lev",
-      "name_en": "Granit Xhaka",
-      "name_fa": "گرانیت ژاکا",
-      "team": "LEV",
-      "position": "MID",
-      "aliases": [
-        "ژاکا"
       ]
     },
     {
@@ -4304,16 +4264,6 @@
       ]
     },
     {
-      "id": "barcola-psg",
-      "name_en": "Bradley Barcola",
-      "name_fa": "بردلی بارکولا",
-      "team": "PSG",
-      "position": "FWD",
-      "aliases": [
-        "بارکولا"
-      ]
-    },
-    {
       "id": "joaoneves-psg",
       "name_en": "João Neves",
       "name_fa": "ژائو نوس",
@@ -4361,16 +4311,6 @@
       "position": "FWD",
       "aliases": [
         "لاکازت"
-      ]
-    },
-    {
-      "id": "cherki-lyo",
-      "name_en": "Rayan Cherki",
-      "name_fa": "رایان شرکی",
-      "team": "LYO",
-      "position": "MID",
-      "aliases": [
-        "شرکی"
       ]
     },
     {

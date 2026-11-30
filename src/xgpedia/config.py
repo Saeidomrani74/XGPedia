@@ -84,6 +84,12 @@ if not CURRENT_SEASON_START:
     _today = date.today()
     CURRENT_SEASON_START = _today.year if _today.month >= 8 else _today.year - 1
 
+
+def current_season_label(season_start: int | None = None) -> str:
+    """برچسب پویای فصل جاری مثل '26/27' بر پایهٔ CURRENT_SEASON_START."""
+    y = int(season_start if season_start is not None else CURRENT_SEASON_START)
+    return f"{y % 100:02d}/{(y + 1) % 100:02d}"
+
 # providerهای فعال به ترتیب اولویت — منبع xG همیشه یکی است (قاعدهٔ D5)
 PRIMARY_STATS_PROVIDER = "football-data-co-uk"   # xG + شوت + کرنر مسابقه
 PRIMARY_FIXTURES_PROVIDER = "football-data-org"  # بازی‌های پیش‌رو + جدول

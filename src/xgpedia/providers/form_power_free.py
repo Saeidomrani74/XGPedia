@@ -104,12 +104,8 @@ def compute_form_power_table(
             continue
 
         ppg_delta = round(f_ppg - season_ppg, 2) if (season_ppg is not None) else None
+        # قانون null ≠ 0 (ممیزی دور ۴): xg_l5 فقط از ۵ بازی اخیر می‌آید و با xg90 کل فصل جایگزین نمی‌شود
         xg_l5 = xg_map.get(name_en) if name_en else None
-        if xg_l5 is None and t.get("xg90") is not None:
-            try:
-                xg_l5 = round(float(t["xg90"]), 2)
-            except (TypeError, ValueError):
-                xg_l5 = None
 
         enriched.append({
             "name": name_fa,

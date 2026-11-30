@@ -170,7 +170,7 @@ def detect_injury_zone(news_text: str) -> str:
         return "shoulder"
     if any(k in t for k in ("head", "concussion", "face", "jaw", "eye")):
         return "head"
-    return "hamstring"
+    return "unspecified"
 
 
 def load_injury_presets() -> list[dict[str, Any]]:

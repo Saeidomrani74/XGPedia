@@ -36,6 +36,7 @@ INJURY_ZONES: dict[str, dict[str, Any]] = {
     "acl": {"x": 94, "y": 248, "lx": 178, "ly": 244, "fa": "رباط صلیبی زانو"},
     "calf": {"x": 93, "y": 286, "lx": 178, "ly": 282, "fa": "ساق پا / تاندون آشیل"},
     "ankle": {"x": 93, "y": 316, "lx": 178, "ly": 312, "fa": "رباط مچ پای راست"},
+    "unspecified": {"x": 96, "y": 145, "lx": 178, "ly": 140, "fa": "ناحیهٔ مصدومیت نامشخص"},
 }
 
 INJURY_SEVERITIES: dict[str, dict[str, str]] = {
@@ -172,7 +173,7 @@ def _avatar_html(pl: dict[str, Any], sev: dict[str, str], size: int) -> str:
 
 
 def _body_scanner_svg(zone_key: str, color: str, compact: bool) -> str:
-    z = INJURY_ZONES.get(zone_key, INJURY_ZONES["hamstring"])
+    z = INJURY_ZONES.get(zone_key, INJURY_ZONES["unspecified"])
     mh = 215 if compact else 255
     return (
         f'<svg viewBox="0 0 278 340" style="width:100%;height:auto;max-height:{mh}px;display:block" fill="none">'

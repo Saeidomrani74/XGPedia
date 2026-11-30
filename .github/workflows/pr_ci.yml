@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: pip install -e ".[render,publish,scrape,dev]"
       - name: Ruff static safety gate (undefined names & loop closures)
-        run: ruff check src/ run.py --select E9,F63,F7,F82,F811,B023
+        run: ruff check src/ run.py --select E9,F63,F7,F82,F821,F811,B023
       - name: Run full offline pytest suite
         run: python -m pytest tests/ -q
       - name: Install Chromium (Python 3.12)

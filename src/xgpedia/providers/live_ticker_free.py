@@ -337,7 +337,12 @@ def fetch_live_ticker_items(*, force_refresh: bool = False, timeout: float = 8.0
                     plays_payload = None
                     if ev_id:
                         try:
-                            rp = client.get(f"{WC26_BASE}/{slug}/events/{ev_id}/plays")
+                            plays_url = (
+                                f"{WC26_BASE}/{slug}/events/{ev_id}/plays"
+                                if base == WC26_BASE
+                                else f"{ESPN_BASE}/{slug}/summary?event={ev_id}"
+                            )
+                            rp = client.get(plays_url)
                             if rp.status_code == 200:
                                 plays_payload = rp.json()
                         except Exception:
@@ -345,6 +350,10 @@ def fetch_live_ticker_items(*, force_refresh: bool = False, timeout: float = 8.0
                     item = build_live_ticker_item(
                         ev, plays_payload, league_slug=slug, competition_fa=comp_fa, competition_en=comp_en
                     )
+                    if item:
+                        src_tag = "worldcup26.ir" if base == WC26_BASE else "ESPN"
+                        item["source"] = f"{src_tag} Live"
+                        item["events_source"] = src_tag
                     if item:
                         out.append(item)
                 if len(out) >= 12:

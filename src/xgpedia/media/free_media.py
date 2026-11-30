@@ -28,8 +28,6 @@ from pathlib import Path
 
 import httpx
 
-import re as _re_redact
-
 
 ALLOWED_MEDIA_HOSTS: tuple[str, ...] = (
     "pollinations.ai",
@@ -131,8 +129,9 @@ def _make_safe_httpx_client(timeout: float) -> httpx.Client:
 
 
 def _redact_secrets(text: str) -> str:
-    """کلید/توکن را از متن خطا پاک می‌کند (URL با key=... یا هدر Bearer) — v0.80.4."""
-    return _re_redact.sub(r"(?i)((?:key|token|api_key|access_token)=|Bearer\s+)[^&\s'\"]+", r"\1***", text)
+    from src.xgpedia.core.redact import redact_secrets
+
+    return redact_secrets(text)
 
 
 @dataclass
