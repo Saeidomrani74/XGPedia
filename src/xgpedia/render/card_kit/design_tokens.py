@@ -53,8 +53,8 @@ class StagePadding:
 
 
 STAGE_PADDING: dict[str, StagePadding] = {
-    "4:5": StagePadding(top=24, bottom=20, sides=38),
-    "16:9": StagePadding(top=20, bottom=18, sides=38),
+    "4:5": StagePadding(top=24, bottom=26, sides=38),
+    "16:9": StagePadding(top=20, bottom=24, sides=38),
     "9:16": StagePadding(top=140, bottom=170, sides=38),
 }
 
@@ -63,7 +63,7 @@ BRAND_LOGO_HEIGHT_PX = 46
 
 # ─── تصمیم ۵ و ۶: هدر و فوتر یکپارچه ───
 HEADER_PADDING = "12px 38px 8px"
-FOOTER_PADDING = "8px 38px 0"
+FOOTER_PADDING = "10px 44px 10px"
 FOOTER_FONT_SIZE_PX = "13.5px"
 
 # ─── تصمیم ۷: پالت رنگ سمانتیک (`--xg-*`) ───

@@ -494,7 +494,7 @@ def render_number_of_day_html(
         body_html = f'<div class="grid-2-16"><div>{col_html}</div><div></div></div>' if is16 else f'<div class="grid-2-16"><div></div><div>{col_html}</div></div>'
 
     pad_top = 139 if is9 else (24 if is16 else 22)
-    pad_bot = 171 if is9 else (20 if is16 else 16)
+    pad_bot = 171 if is9 else (24 if is16 else 26)
     rx1, rx2, by1, by2 = w - 24, w - 44, h - 24, h - 44
     cat_txt = esc(item.get("category") or "عدد روز فوتبال")
     date_txt = fa(esc(item.get("date") or "فصل جاری"))

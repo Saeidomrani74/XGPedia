@@ -520,7 +520,7 @@ def render_debate_html(
         )
 
     pad_top = 139 if is9 else (24 if is16 else 22)
-    pad_bot = 171 if is9 else (20 if is16 else 16)
+    pad_bot = 171 if is9 else (24 if is16 else 26)
     rx1, rx2, by1, by2 = w - 24, w - 44, h - 24, h - 44
 
     cat_txt = esc(item.get("category") or "مناظره فوتبالی")
