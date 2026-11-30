@@ -1,0 +1,207 @@
+{
+  "competition": "لیگ برتر خلیج فارس (PGPL)",
+  "competition_en": "Persian Gulf Pro League",
+  "season": "26/27",
+  "espn_slug": "irn.1",
+  "source": "2026-27 Persian Gulf Pro League (18-team expanded season)",
+  "teams": [
+    {
+      "id": "PRS",
+      "name_en": "Persepolis",
+      "name_fa": "پرسپولیس",
+      "nickname_fa": "سرخ‌پوشان پایتخت",
+      "city_fa": "تهران",
+      "stadium_fa": "ورزشگاه آزادی، تهران",
+      "color": "#D71920",
+      "color_alt": "#FFFFFF",
+      "aliases": ["پرسپولیس تهران", "Persepolis FC", "پیروزی"]
+    },
+    {
+      "id": "EST",
+      "name_en": "Esteghlal",
+      "name_fa": "استقلال",
+      "nickname_fa": "آبی‌پوشان پایتخت",
+      "city_fa": "تهران",
+      "stadium_fa": "ورزشگاه آزادی، تهران",
+      "color": "#0052A5",
+      "color_alt": "#FFFFFF",
+      "aliases": ["استقلال تهران", "Esteghlal FC"]
+    },
+    {
+      "id": "TRA",
+      "name_en": "Tractor",
+      "name_fa": "تراکتور",
+      "nickname_fa": "تی‌تی‌ها",
+      "city_fa": "تبریز",
+      "stadium_fa": "ورزشگاه یادگار امام، تبریز",
+      "color": "#C8102E",
+      "color_alt": "#FFFFFF",
+      "aliases": ["تراکتور تبریز", "تراکتورسازی", "Tractor SC"]
+    },
+    {
+      "id": "SEP",
+      "name_en": "Sepahan",
+      "name_fa": "سپاهان",
+      "nickname_fa": "طلایی‌پوشان اصفهان",
+      "city_fa": "اصفهان",
+      "stadium_fa": "ورزشگاه نقش جهان، اصفهان",
+      "color": "#F5C451",
+      "color_alt": "#111827",
+      "aliases": ["سپاهان اصفهان", "Sepahan SC"]
+    },
+    {
+      "id": "FOO",
+      "name_en": "Foolad",
+      "name_fa": "فولاد خوزستان",
+      "nickname_fa": "فولادمردان اهواز",
+      "city_fa": "اهواز",
+      "stadium_fa": "ورزشگاه فولاد آره‌نا، اهواز",
+      "color": "#E62E45",
+      "color_alt": "#F5C451",
+      "aliases": ["فولاد", "Foolad Khuzestan", "Foolad FC"]
+    },
+    {
+      "id": "GOL",
+      "name_en": "Gol Gohar",
+      "name_fa": "گل‌گهر سیرجان",
+      "nickname_fa": "سرمه‌ای‌پوشان سیرجان",
+      "city_fa": "سیرجان",
+      "stadium_fa": "ورزشگاه شهید سلیمانی، سیرجان",
+      "color": "#1E3A8A",
+      "color_alt": "#38BDF8",
+      "aliases": ["گل گهر", "گل‌گهر", "Gol Gohar Sirjan"]
+    },
+    {
+      "id": "ZOB",
+      "name_en": "Zob Ahan",
+      "name_fa": "ذوب‌آهن",
+      "nickname_fa": "سبزپوشان اصفهان",
+      "city_fa": "اصفهان",
+      "stadium_fa": "ورزشگاه فولادشهر، اصفهان",
+      "color": "#10B981",
+      "color_alt": "#FFFFFF",
+      "aliases": ["ذوب آهن", "ذوب‌آهن اصفهان", "Zob Ahan Esfahan"]
+    },
+    {
+      "id": "MAL",
+      "name_en": "Malavan",
+      "name_fa": "ملوان",
+      "nickname_fa": "قوهای سپید انزلی",
+      "city_fa": "بندر انزلی",
+      "stadium_fa": "ورزشگاه سیروس قایقران، انزلی",
+      "color": "#38BDF8",
+      "color_alt": "#FFFFFF",
+      "aliases": ["ملوان بندر انزلی", "ملوان انزلی", "Malavan FC"]
+    },
+    {
+      "id": "ALU",
+      "name_en": "Aluminium Arak",
+      "name_fa": "آلومینیوم اراک",
+      "nickname_fa": "ایرالکو",
+      "city_fa": "اراک",
+      "stadium_fa": "ورزشگاه امام خمینی، اراک",
+      "color": "#16A34A",
+      "color_alt": "#FFFFFF",
+      "aliases": ["آلومینیوم", "Aluminium"]
+    },
+    {
+      "id": "SHA",
+      "name_en": "Shams Azar",
+      "name_fa": "شمس‌آذر قزوین",
+      "nickname_fa": "قزوینی‌ها",
+      "city_fa": "قزوین",
+      "stadium_fa": "ورزشگاه سردار آزادگان، قزوین",
+      "color": "#22C55E",
+      "color_alt": "#111827",
+      "aliases": ["شمس آذر", "شمس‌آذر", "Shams Azar Qazvin"]
+    },
+    {
+      "id": "CHA",
+      "name_en": "Chadormalou",
+      "name_fa": "چادرملو اردکان",
+      "nickname_fa": "آبی‌های یزد",
+      "city_fa": "یزد",
+      "stadium_fa": "ورزشگاه شهید نصیری، یزد",
+      "color": "#0284C7",
+      "color_alt": "#FFFFFF",
+      "aliases": ["چادرملو", "Chadormalou Ardakan"]
+    },
+    {
+      "id": "KHE",
+      "name_en": "Kheybar",
+      "name_fa": "خیبر خرم‌آباد",
+      "nickname_fa": "سبزپوشان لرستان",
+      "city_fa": "خرم‌آباد",
+      "stadium_fa": "ورزشگاه تختی، خرم‌آباد",
+      "color": "#15803D",
+      "color_alt": "#FFFFFF",
+      "aliases": ["خیبر", "Kheybar Khorramabad"]
+    },
+    {
+      "id": "EKH",
+      "name_en": "Esteghlal Khuzestan",
+      "name_fa": "استقلال خوزستان",
+      "nickname_fa": "آبی‌های اهواز",
+      "city_fa": "اهواز",
+      "stadium_fa": "ورزشگاه غدیر، اهواز",
+      "color": "#2563EB",
+      "color_alt": "#FFFFFF",
+      "aliases": ["استقلال اهواز خوزستان", "Est. Khuzestan"]
+    },
+    {
+      "id": "FAJ",
+      "name_en": "Fajr Sepasi",
+      "name_fa": "فجر سپاسی شیراز",
+      "nickname_fa": "زردپوشان شیراز",
+      "city_fa": "شیراز",
+      "stadium_fa": "ورزشگاه پارس، شیراز",
+      "color": "#EAB308",
+      "color_alt": "#111827",
+      "aliases": ["فجر سپاسی", "فجر شهید سپاسی", "Fajr Shahid Sepasi"]
+    },
+    {
+      "id": "PAY",
+      "name_en": "Paykan",
+      "name_fa": "پیکان",
+      "nickname_fa": "خودروسازان",
+      "city_fa": "تهران",
+      "stadium_fa": "ورزشگاه شهدای شهرقدس، تهران",
+      "color": "#0EA5E9",
+      "color_alt": "#FFFFFF",
+      "aliases": ["پیکان تهران", "Paykan FC"]
+    },
+    {
+      "id": "NAS",
+      "name_en": "Nassaji Mazandaran",
+      "name_fa": "نساجی مازندران",
+      "nickname_fa": "ببرهای مازندران",
+      "city_fa": "قائم‌شهر",
+      "stadium_fa": "ورزشگاه شهید وطنی، قائم‌شهر",
+      "color": "#DC2626",
+      "color_alt": "#FFFFFF",
+      "aliases": ["نساجی", "Nassaji"]
+    },
+    {
+      "id": "SNA",
+      "name_en": "Sanat Naft Abadan",
+      "name_fa": "صنعت نفت آبادان",
+      "nickname_fa": "برزیل ایران",
+      "city_fa": "آبادان",
+      "stadium_fa": "ورزشگاه تختی، آبادان",
+      "color": "#FACC15",
+      "color_alt": "#111827",
+      "aliases": ["صنعت نفت", "Sanat Naft"]
+    },
+    {
+      "id": "MSB",
+      "name_en": "Mes Shahr-e Babak",
+      "name_fa": "مس شهربابک",
+      "nickname_fa": "نارنجی‌پوشان شهربابک",
+      "city_fa": "شهربابک",
+      "stadium_fa": "ورزشگاه شهدای مس، شهربابک",
+      "color": "#F97316",
+      "color_alt": "#FFFFFF",
+      "aliases": ["مس شهر بابک", "Mes Shahre Babak"]
+    }
+  ]
+}
