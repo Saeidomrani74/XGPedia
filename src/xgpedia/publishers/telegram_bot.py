@@ -193,8 +193,11 @@ def _persistent_reply_keyboard() -> ReplyKeyboardMarkup:
 
 def _cards_studio_markup() -> InlineKeyboardMarkup:
     """کاتالوگ دسته‌بندی‌شدهٔ تمام کارت‌های XGPedia (مقیاس‌پذیر برای کارت‌های آینده)."""
+    from src.xgpedia.publishers.gallery_server import build_telegram_gallery_button
+
     return InlineKeyboardMarkup(
         inline_keyboard=[
+            [build_telegram_gallery_button()],
             [
                 InlineKeyboardButton(text="📋 پیش‌ازبازی (امروز)", callback_data="today:list"),
                 InlineKeyboardButton(text="🏁 پس‌ازبازی (۲۴س)", callback_data="post:list"),
@@ -834,6 +837,49 @@ async def on_start(m: Message) -> None:
         await _send_home_dashboard(m, with_keyboard=True)
     else:
         await m.answer("ربات انتشار XGPedia — فقط ادمین‌های مجاز به پنل مدیریت دسترسی دارند.")
+
+
+
+
+@router.message(Command("gallery"))
+async def cmd_gallery(m: Message) -> None:
+    if not tp.is_admin(m.from_user.id):
+        await m.answer("دسترسی غیرمجاز.")
+        return
+    from src.xgpedia.publishers.gallery_server import (
+        build_telegram_gallery_button,
+        get_gallery_port,
+        get_gallery_public_url,
+        start_gallery_server,
+    )
+
+    handle = start_gallery_server()
+    pub = get_gallery_public_url()
+    port = get_gallery_port()
+    if pub:
+        kb = InlineKeyboardMarkup(inline_keyboard=[[build_telegram_gallery_button(pub)]])
+        await m.answer(
+            "🎨 <b>گالری زنده ۲۶ کارت XGPedia (Mini App)</b>\n"
+            "برای باز کردن سریع همهٔ پریست‌ها، اسلایدها و تیک ماژول‌ها داخل تلگرام روی دکمهٔ زیر بزنید:",
+            parse_mode="HTML",
+            reply_markup=kb,
+        )
+    else:
+        await m.answer(
+            f"🎨 <b>سرور محلی گالری ۲۶ کارت فعال شد:</b>\n<code>{handle.local_url}</code>\n\n"
+            "برای باز شدن مستقیم داخل تلگرام (Mini App روی گوشی و دسکتاپ):\n"
+            f"۱) در یک ترمینال بزنید:\n<code>cloudflared tunnel --url http://127.0.0.1:{port}</code>\n"
+            "۲) لینک <code>https://....trycloudflare.com</code> را در <code>.env</code> جلوی "
+            "<code>DESIGN_GALLERY_URL=</code> بگذارید و ربات را ری‌استارت کنید.",
+            parse_mode="HTML",
+        )
+
+
+@router.callback_query(F.data == "gallery:help")
+async def cb_gallery_help(cb: CallbackQuery) -> None:
+    await _safe_cb_answer(cb)
+    if cb.message is not None:
+        await cmd_gallery(cb.message)
 
 
 @router.message(Command("cards"))

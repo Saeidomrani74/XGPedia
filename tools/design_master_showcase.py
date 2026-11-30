@@ -142,9 +142,13 @@ body{{background:#070E1F;color:var(--xg-text);font-family:'Vazirmatn',system-ui,
 .xg-mod-chip{{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;font-weight:700;color:#E2E8F0;
   background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:999px;padding:4px 10px}}
 .xg-mod-chip input{{accent-color:#E62E45}}
-.xg-stage-wrap{{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto}}
-.xg-frame-shell{{position:relative;box-shadow:0 24px 64px rgba(0,0,0,0.75);border-radius:16px;overflow:hidden;transform-origin:top center}}
-iframe#xg-card-frame{{display:block;border:none;background:#0D1730}}
+.xg-ctrl-row{{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}}
+.xg-stage-wrap{{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab;min-height:62vh;
+  background:radial-gradient(circle at 50% 45%,#101E42 0%,#070E1F 72%);user-select:none}}
+.xg-stage-wrap.dragging{{cursor:grabbing}}
+.xg-frame-shell{{position:absolute;left:50%;top:50%;box-shadow:0 24px 64px rgba(0,0,0,0.78);border-radius:16px;
+  overflow:hidden;transform-origin:center center;will-change:transform}}
+iframe#xg-card-frame{{display:block;border:none;background:#0D1730;pointer-events:none}}
 body.raw-mode .xg-bar,body.raw-mode .xg-ctrl-row{{display:none}}
 body.raw-mode .xg-stage-wrap{{padding:0}}
 body.raw-mode .xg-frame-shell{{border-radius:0;box-shadow:none}}
@@ -153,15 +157,18 @@ body.raw-mode .xg-frame-shell{{border-radius:0;box-shadow:none}}
 <body>
 <div class="xg-bar">
   <div class="xg-bar-left">
-    <a class="xg-back" href="index.html">← گالری ۲۵ کارت</a>
+    <a class="xg-back" href="index.html">← گالری ۲۶ کارت</a>
     <span class="xg-title">{title_fa}</span>
     <span class="xg-badge">{kind_fa}</span>
     <span class="xg-badge" dir="ltr">DS v{DESIGN_SYSTEM_VERSION}</span>
   </div>
   <div class="xg-bar-right">
     <span id="xg-dim-badge" class="xg-badge" dir="ltr">1080×1350</span>
-    <button class="xg-btn" id="xg-zoom-btn" type="button">زوم: خودکار</button>
-    <button class="xg-btn" id="xg-raw-btn" type="button">نمای خام (Raw)</button>
+    <button class="xg-btn" id="xg-zoom-out" type="button" title="کوچک‌نمایی">−</button>
+    <button class="xg-btn active" id="xg-zoom-fit" type="button" title="تناسب با صفحه">Fit</button>
+    <button class="xg-btn" id="xg-zoom-in" type="button" title="بزرگ‌نمایی">+</button>
+    <button class="xg-btn" id="xg-zoom-btn" type="button">100%</button>
+    <button class="xg-btn" id="xg-raw-btn" type="button">نمای خام</button>
   </div>
 </div>
 <div class="xg-ctrl-row" id="xg-preset-row"></div>
@@ -184,32 +191,135 @@ body.raw-mode .xg-frame-shell{{border-radius:0;box-shadow:none}}
   const slideRow = document.getElementById("xg-slide-row");
   const fmtRow = document.getElementById("xg-fmt-row");
   const modRow = document.getElementById("xg-mod-row");
+  const stageWrap = document.getElementById("xg-stage-wrap");
+  const zoomOutBtn = document.getElementById("xg-zoom-out");
+  const zoomFitBtn = document.getElementById("xg-zoom-fit");
+  const zoomInBtn = document.getElementById("xg-zoom-in");
   const zoomBtn = document.getElementById("xg-zoom-btn");
   const rawBtn = document.getElementById("xg-raw-btn");
 
+  try {{
+    if (window.Telegram && window.Telegram.WebApp) {{
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }}
+  }} catch (_tg) {{}}
+
   let activeIdx = 0;
+  let curW = 1080, curH = 1350;
+  let scale = 0.4, panX = 0, panY = 0;
   let autoZoom = true;
 
   function hydrateHtml(raw) {{
-    return raw.replace(/__XG_ASSET_(\\d+)__/g, (_, i) => DATA.assets[Number(i)] || "");
+    return raw.replace(/__XG_ASSET_(\d+)__/g, (_, i) => DATA.assets[Number(i)] || "");
+  }}
+
+  function updateTransform() {{
+    shell.style.width = curW + "px";
+    shell.style.height = curH + "px";
+    frame.style.width = curW + "px";
+    frame.style.height = curH + "px";
+    shell.style.transform = `translate(calc(-50% + ${{panX.toFixed(1)}}px), calc(-50% + ${{panY.toFixed(1)}}px)) scale(${{scale.toFixed(4)}})`;
+    zoomFitBtn.classList.toggle("active", autoZoom);
+    zoomBtn.textContent = `${{Math.round(scale * 100)}}%`;
+  }}
+
+  function fitToStage() {{
+    const rect = stageWrap.getBoundingClientRect();
+    const availW = Math.max(240, rect.width - 20);
+    const availH = Math.max(240, rect.height - 20);
+    scale = Math.min(1, availW / curW, availH / curH);
+    panX = 0;
+    panY = 0;
+    autoZoom = true;
+    updateTransform();
   }}
 
   function applyScale(w, h) {{
-    frame.style.width = w + "px";
-    frame.style.height = h + "px";
-    if (!autoZoom || document.body.classList.contains("raw-mode")) {{
-      shell.style.transform = "none";
-      shell.style.width = w + "px";
-      shell.style.height = h + "px";
-      return;
+    curW = w;
+    curH = h;
+    if (autoZoom) {{
+      fitToStage();
+    }} else {{
+      updateTransform();
     }}
-    const availW = Math.max(320, window.innerWidth - 40);
-    const availH = Math.max(320, window.innerHeight - 230);
-    const s = Math.min(1, availW / w, availH / h);
-    shell.style.transform = `scale(${{s.toFixed(4)}})`;
-    shell.style.width = w + "px";
-    shell.style.height = h + "px";
   }}
+
+  function setManualZoom(nextScale) {{
+    autoZoom = false;
+    scale = Math.max(0.15, Math.min(2.5, nextScale));
+    updateTransform();
+  }}
+
+  zoomFitBtn.addEventListener("click", fitToStage);
+  zoomInBtn.addEventListener("click", () => setManualZoom(scale * 1.2));
+  zoomOutBtn.addEventListener("click", () => setManualZoom(scale / 1.2));
+  zoomBtn.addEventListener("click", () => {{
+    if (Math.abs(scale - 1) < 0.05) fitToStage();
+    else setManualZoom(1);
+  }});
+
+  // Mouse wheel zoom
+  stageWrap.addEventListener("wheel", (e) => {{
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    setManualZoom(scale * factor);
+  }}, {{ passive: false }});
+
+  // Pointer drag (pan) + 2-finger pinch zoom
+  const pointers = new Map();
+  let lastDist = 0;
+  let lastMid = null;
+  let dragStart = null;
+
+  stageWrap.addEventListener("pointerdown", (e) => {{
+    stageWrap.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, {{ x: e.clientX, y: e.clientY }});
+    if (pointers.size === 1) {{
+      stageWrap.classList.add("dragging");
+      dragStart = {{ x: e.clientX - panX, y: e.clientY - panY }};
+    }} else if (pointers.size === 2) {{
+      const pts = Array.from(pointers.values());
+      lastDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      lastMid = {{ x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }};
+    }}
+  }});
+
+  stageWrap.addEventListener("pointermove", (e) => {{
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, {{ x: e.clientX, y: e.clientY }});
+    if (pointers.size === 1 && dragStart) {{
+      autoZoom = false;
+      panX = e.clientX - dragStart.x;
+      panY = e.clientY - dragStart.y;
+      updateTransform();
+    }} else if (pointers.size === 2) {{
+      const pts = Array.from(pointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const mid = {{ x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }};
+      if (lastDist > 0) {{
+        setManualZoom(scale * (dist / lastDist));
+      }}
+      if (lastMid) {{
+        panX += (mid.x - lastMid.x);
+        panY += (mid.y - lastMid.y);
+        updateTransform();
+      }}
+      lastDist = dist;
+      lastMid = mid;
+    }}
+  }});
+
+  function endPointer(e) {{
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) {{ lastDist = 0; lastMid = null; }}
+    if (pointers.size === 0) {{
+      stageWrap.classList.remove("dragging");
+      dragStart = null;
+    }}
+  }}
+  stageWrap.addEventListener("pointerup", endPointer);
+  stageWrap.addEventListener("pointercancel", endPointer);
 
   function scanModules() {{
     modRow.innerHTML = "";
@@ -224,7 +334,7 @@ body.raw-mode .xg-frame-shell{{border-radius:0;box-shadow:none}}
       modRow.style.display = "flex";
       const lbl = document.createElement("span");
       lbl.className = "xg-grp-lbl";
-      lbl.textContent = "ماژول‌های قابل کاستومایز:";
+      lbl.textContent = "ماژول‌ها:";
       modRow.appendChild(lbl);
       cards.forEach((el, idx) => {{
         const titleEl = el.querySelector(".mh-title, .mt, h3, .tt-bt, .otd-mod-title");
@@ -250,8 +360,9 @@ body.raw-mode .xg-frame-shell{{border-radius:0;box-shadow:none}}
     activeIdx = idx;
     const v = DATA.variants[idx] || DATA.variants[0];
     dimBadge.textContent = `${{v.w}}×${{v.h}} (${{v.fmt}})`;
-    frame.onload = () => scanModules();
+    frame.onload = () => {{ scanModules(); if (autoZoom) fitToStage(); }};
     frame.srcdoc = hydrateHtml(v.html);
+    autoZoom = true;
     applyScale(v.w, v.h);
     document.querySelectorAll(".xg-vbtn").forEach(b => {{
       b.classList.toggle("active", Number(b.dataset.idx) === idx);
@@ -269,32 +380,30 @@ body.raw-mode .xg-frame-shell{{border-radius:0;box-shadow:none}}
     lbl.className = "xg-grp-lbl";
     lbl.textContent = titleText;
     rowEl.appendChild(lbl);
-    items.forEach(({{v, i}}) => {{
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "xg-btn xg-vbtn";
-      btn.dataset.idx = String(i);
-      btn.textContent = v.label;
-      btn.addEventListener("click", () => renderVariant(i));
-      rowEl.appendChild(btn);
+    items.forEach((it) => {{
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "xg-btn xg-vbtn";
+      b.dataset.idx = String(it.idx);
+      b.textContent = it.label;
+      b.addEventListener("click", () => renderVariant(it.idx));
+      rowEl.appendChild(b);
     }});
   }}
 
-  const indexed = DATA.variants.map((v, i) => ({{v, i}}));
-  fillRow(presetRow, "پریست‌ها:", indexed.filter(x => x.v.group === "preset"));
-  fillRow(slideRow, "اسلایدها / سبک‌ها:", indexed.filter(x => x.v.group === "slide"));
-  fillRow(fmtRow, "فرمت‌ها:", indexed.filter(x => x.v.group === "format"));
-
-  zoomBtn.addEventListener("click", () => {{
-    autoZoom = !autoZoom;
-    zoomBtn.textContent = autoZoom ? "زوم: خودکار" : "زوم: ۱۰۰٪ واقعی";
-    const v = DATA.variants[activeIdx] || DATA.variants[0];
-    applyScale(v.w, v.h);
+  const groups = {{ preset: [], slide: [], format: [] }};
+  DATA.variants.forEach((v, idx) => {{
+    const g = groups[v.group] || groups.preset;
+    g.push({{ idx, label: v.label }});
   }});
+  fillRow(presetRow, "پریست:", groups.preset);
+  fillRow(slideRow, "اسلاید/سبک:", groups.slide);
+  fillRow(fmtRow, "فرمت:", groups.format);
+
   rawBtn.addEventListener("click", () => {{
     document.body.classList.toggle("raw-mode");
-    const v = DATA.variants[activeIdx] || DATA.variants[0];
-    applyScale(v.w, v.h);
+    rawBtn.classList.toggle("active", document.body.classList.contains("raw-mode"));
+    setTimeout(fitToStage, 30);
   }});
   window.addEventListener("resize", () => {{
     const v = DATA.variants[activeIdx] || DATA.variants[0];

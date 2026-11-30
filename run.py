@@ -791,6 +791,8 @@ def main(argv: list[str] | None = None) -> int:
     p_rc.add_argument("--admin-id", type=int, default=0, help="شناسهٔ ادمین")
     sub.add_parser("gate3-check", help="بررسی آمادگی ۷ روزهٔ دروازهٔ ۳، توکن‌ها و کانال هشدار")
     sub.add_parser("restore-drill", help="تست خودکار بکاپ و بازیابی WAL دیتابیس در محیط ایزوله (R27)")
+    sp_gal = sub.add_parser("gallery", help="راه‌اندازی سرور محلی گالری ۲۶کارته design_masters (آماده اتصال به Telegram Mini App)")
+    sp_gal.add_argument("--port", type=int, default=8765, help="پورت سرور محلی (پیش‌فرض 8765)")
     p_al = sub.add_parser("send-alerts", help="ارسال گزارش هشدار/خطا به کانال هشدار تلگرام")
     p_al.add_argument("--dry-run", action="store_true", help="نمایش متن گزارش بدون ارسال به تلگرام")
     sub.add_parser("x-auth", help="X (Twitter) OAuth 2.0 PKCE one-time login & auto-refresh setup")
@@ -909,6 +911,20 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "gate3-check":
         from src.xgpedia.core.alerting import format_gate3_report_ascii
         print(format_gate3_report_ascii())
+    elif args.cmd == "gallery":
+        import time as _time
+        from src.xgpedia.publishers.gallery_server import start_gallery_server
+
+        h = start_gallery_server(port=args.port, singleton=False)
+        print(f"XGPedia Design Gallery ready at: {h.local_url}")
+        print(f"For Telegram Mini App HTTPS tunnel: cloudflared tunnel --url http://127.0.0.1:{h.port}")
+        print("Press Ctrl+C to stop...")
+        try:
+            while True:
+                _time.sleep(1.0)
+        except KeyboardInterrupt:
+            h.stop()
+            print("Gallery server stopped.")
     elif args.cmd == "restore-drill":
         from src.xgpedia.db import run_restore_drill
         rep = run_restore_drill()

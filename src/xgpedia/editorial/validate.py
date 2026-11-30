@@ -403,7 +403,7 @@ _METRIC_BINDING_KEYWORDS = {
     "points": ("امتیاز",),
     "xg": ("xg", "امید گل"),
     "corners": ("کرنر",),
-    "goals": ("گل زده", "گل خورده", "گل"),
+    "goals": ("گل زده", "گل خورده", "تعداد گل"),
     "possession": ("مالکیت",),
     "sot": ("شوت در چارچوب", "در چارچوب"),
     "shots": ("شوت",),
@@ -508,6 +508,8 @@ def _check_side_metric_bindings(text: str, match: MatchFacts, derived_numbers: s
         has_home = any(t in low for t in home_tokens)
         has_away = any(t in low for t in away_tokens)
         if has_home == has_away:
+            continue
+        if any(cw in low for cw in ("در برابر", "مقابل", "نسبت به", "حریف", "رقیب", "مقایسه")):
             continue
         side, other, side_lbl = (match.home, match.away, match.home.name_fa) if has_home else (match.away, match.home, match.away.name_fa)
         win_nums = _side_window_numbers(side)

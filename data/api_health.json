@@ -72,12 +72,12 @@
     "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check:"
   },
   "llm:OpenRouter (nvidia/nemotron-3-ultra-550b-a55b:free)": {
-    "ok": 10,
+    "ok": 14,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 50354.3,
+    "avg_ms": 46777.8,
     "cooldown_until": 0.0,
-    "last_ok": 1795768534.4,
+    "last_ok": 1796031535.4,
     "last_err": ""
   },
   "llm:OpenRouter (openrouter/free)": {
