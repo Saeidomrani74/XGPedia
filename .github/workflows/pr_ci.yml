@@ -22,8 +22,8 @@ jobs:
       matrix:
         python-version: ["3.12", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-python@v5.3.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
@@ -39,3 +39,7 @@ jobs:
       - name: Visual QA Regression Gate (4:5, 9:16, 16:9, JPEG & SAMPLE)
         if: matrix.python-version == '3.12'
         run: python run.py visual-qa
+      - name: Dependency vulnerability check (pip-audit — R41)
+        if: matrix.python-version == '3.12'
+        continue-on-error: true
+        run: pip install pip-audit && pip-audit

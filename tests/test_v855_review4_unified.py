@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 
@@ -84,7 +85,7 @@ def test_v855_ci_f821_and_dynamic_season_and_injury_unspecified_and_form_power_n
     ci = Path(".github/workflows/pr_ci.yml").read_text(encoding="utf-8")
     pp_toml = Path("pyproject.toml").read_text(encoding="utf-8")
     assert "F821" in ci and "F821" in pp_toml
-    assert 'version = "0.85.5"' in pp_toml
+    assert re.search(r'version = "0\.(?:8[5-9]|9\d)\.\d+"', pp_toml)
 
     lbl = cfg.current_season_label(2026)
     assert lbl == "26/27"

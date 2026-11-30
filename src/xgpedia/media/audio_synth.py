@@ -13,6 +13,10 @@ import wave
 from pathlib import Path
 
 
+_WAV_PCM_CACHE: dict[tuple[float, float, int, tuple[float, ...]], bytes] = {}
+_WAV_PCM_CACHE_MAX = 8
+
+
 def synthesize_sports_beat_wav(
     output_wav: Path | str,
     *,
@@ -24,6 +28,16 @@ def synthesize_sports_beat_wav(
     """تولید فایل صوتی استریو ۴۴.۱ کیلوهرتز با بیت مدرن ورزشی-تحلیلی و ایمپکت در لحظهٔ تغییر صحنه‌ها."""
     out = Path(output_wav)
     out.parent.mkdir(parents=True, exist_ok=True)
+
+    cache_key = (round(float(duration_sec), 2), round(float(bpm), 2), int(sample_rate), tuple(round(float(x), 2) for x in impact_times))
+    cached_pcm = _WAV_PCM_CACHE.get(cache_key)
+    if cached_pcm is not None:
+        with wave.open(str(out), "wb") as wf:
+            wf.setnchannels(2)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            wf.writeframes(cached_pcm)
+        return out
 
     total_samples = max(sample_rate, int(duration_sec * sample_rate))
     beat_sec = 60.0 / bpm
@@ -110,9 +124,13 @@ def synthesize_sports_beat_wav(
         sr = int(max(-1.0, min(1.0, math.tanh(mix_r * 1.15))) * 30000)
         frames.extend(struct.pack("<hh", sl, sr))
 
+    pcm_bytes = bytes(frames)
+    if len(_WAV_PCM_CACHE) >= _WAV_PCM_CACHE_MAX:
+        _WAV_PCM_CACHE.pop(next(iter(_WAV_PCM_CACHE)), None)
+    _WAV_PCM_CACHE[cache_key] = pcm_bytes
     with wave.open(str(out), "wb") as wf:
         wf.setnchannels(2)
         wf.setsampwidth(2)
         wf.setframerate(sample_rate)
-        wf.writeframes(bytes(frames))
+        wf.writeframes(pcm_bytes)
     return out

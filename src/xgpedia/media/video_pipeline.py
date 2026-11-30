@@ -374,12 +374,14 @@ async def render_modular_card_reel_async(
             try:
                 proc.kill()
                 proc.wait(timeout=5)
-            except Exception:
-                pass
+            except Exception as _vp_exc:
+                from src.xgpedia.core.error_metrics import record_error as _rec_err
+                _rec_err('media.video_pipeline', _vp_exc)
         return ReelBuildResult(ok=False, error=f"{type(e).__name__}: {e}")
     finally:
         if not err_fh.closed:
             try:
                 err_fh.close()
-            except Exception:
-                pass
+            except Exception as _vp_exc:
+                from src.xgpedia.core.error_metrics import record_error as _rec_err
+                _rec_err('media.video_pipeline', _vp_exc)
