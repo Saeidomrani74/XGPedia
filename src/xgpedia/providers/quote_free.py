@@ -375,6 +375,7 @@ def extract_quote_candidate(
     image_url: str | None = None,
     ticker: str = "XGPEDIA • LIVE QUOTE",
     default_comp: str | None = None,
+    require_verbatim: bool = False,
 ) -> dict[str, Any] | None:
     """استخراج و امتیازدهی یک نقل‌قول واقعی فوتبال و سنجش تناسب آن با قالب کارت."""
     t = _clean_text(title)
@@ -408,7 +409,10 @@ def extract_quote_candidate(
             is_direct_quote = True
             break
 
-    # 2. اگر گیومه مستقیم نداشت ولی تیتر الگوی نقل‌قول («Speaker: ...» یا فعل نقل‌قول) دارد
+    # 2. قانون R04: در حالت سخت‌گیرانهٔ نقل‌قول زنده (`require_verbatim=True`)، فقط عبارت مستقیم داخل گیومه مجاز است
+    if require_verbatim and not is_direct_quote:
+        return None
+    # اگر گیومه مستقیم نداشت (حالت غیرسخت‌گیرانه) ولی تیتر الگوی نقل‌قول («Speaker: ...» یا فعل نقل‌قول) دارد
     if not quote_txt:
         low_comb = combined.lower()
         has_verb = any(re.search(rf"\b{v}\b", low_comb) for v in _QUOTE_VERBS)
@@ -423,6 +427,8 @@ def extract_quote_candidate(
             quote_txt = t
 
     if _is_incomplete_fragment(quote_txt):
+        if require_verbatim:
+            return None
         # اگر عبارت استخراج‌شده ناقص بود، جمله کامل description یا title را جایگزین کن
         if d and not _is_incomplete_fragment(d) and len(d) <= 240:
             quote_txt = d
@@ -469,6 +475,7 @@ def extract_quote_candidate(
     return {
         "id": f"live_qt_{hid}",
         "is_live": True,
+        "is_verbatim": is_direct_quote,
         "fit_score": score,
         "recommended_layout": rec_layout,
         "layout": rec_layout,
@@ -537,6 +544,7 @@ def _fetch_rss_quotes(source_name: str, url: str, ticker: str, timeout: float = 
                 pub_date=pub,
                 image_url=img,
                 ticker=ticker,
+                require_verbatim=True,
             )
             if cand:
                 out.append(cand)
@@ -571,6 +579,7 @@ def _fetch_espn_quotes(league_slug: str, comp_fa: str, ticker: str, timeout: flo
                 image_url=img,
                 ticker=ticker,
                 default_comp=comp_fa,
+                require_verbatim=True,
             )
             if cand:
                 out.append(cand)

@@ -110,7 +110,7 @@ def _download_image_data_uri(url: str, timeout: float = 6.0) -> str | None:
 
 
 def fetch_current_player_media_and_number(
-    player_name: str, *, fpl_code: int | str | None = None
+    player_name: str, *, fpl_code: int | str | None = None, club_name: str = ""
 ) -> dict[str, Any]:
     """دریافت عکس رسمی فصل جاری (PL Official PNG ← TheSportsDB Soccer Cutout) و شماره پیراهن واقعی."""
     out: dict[str, Any] = {"photoUrl": None, "number": None}
@@ -127,12 +127,15 @@ def fetch_current_player_media_and_number(
     if player_name and len(player_name) >= 3:
         try:
             q = urllib.parse.quote(player_name.strip())
+            from src.xgpedia.providers.player_profile_free import select_best_tsdb_soccer_player
+
             data = _http_get_json(f"https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p={q}", timeout=5.5)
-            for pl in data.get("player") or []:
-                if not isinstance(pl, dict):
-                    continue
-                if str(pl.get("strSport") or "").strip().lower() != "soccer":
-                    continue
+            matched_pl = select_best_tsdb_soccer_player(
+                data.get("player") or [],
+                player_name=player_name,
+                club_name=club_name,
+            )
+            for pl in ([matched_pl] if matched_pl else []):
                 num_raw = str(pl.get("strNumber") or "").strip()
                 if num_raw.isdigit() and 1 <= int(num_raw) <= 99:
                     out["number"] = num_raw

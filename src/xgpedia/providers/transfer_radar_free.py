@@ -145,7 +145,12 @@ def parse_transfer_rss_xml(
             continue
 
         hotness, status, stage = compute_rumor_hotness(title, desc, tier=tier)
-        hid = hashlib.sha1(f"tr:{source_name}:{title[:48]}".encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
+        low_item = f"{title} {desc}".lower()
+        if any(bad in low_item for bad in ("quiz", "podcast", "watch live", "live blog", "nfl", "nba", "rugby", "cricket", "formula 1")):
+            continue
+        guid_raw = _clean_txt(item.findtext("guid"))
+        stable_key = guid_raw or link or title[:64]
+        hid = hashlib.sha1(f"tr:{source_name}:{stable_key}".encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
         # استخراج مبلغ احتمالی از متن
         m_fee = re.search(r"[€£]\s*(\d+(?:\.\d+)?)\s*m", blob, re.IGNORECASE)
         fixed_val = float(m_fee.group(1)) if m_fee else None

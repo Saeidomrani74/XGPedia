@@ -23,6 +23,34 @@ from src.xgpedia.providers.xg_engine_fotmob import (
 )
 
 
+
+def _run_worker_with_timeout(worker_fn, *, timeout_sec: float, label: str = "pw-worker") -> Any:
+    """اجرای ایمن worker پلی‌رایت با `ThreadPoolExecutor` + timeout و بستن اجباری مرورگر در timeout (R25)."""
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError as _FutureTimeout
+
+    cancel_ev = threading.Event()
+    holder: dict[str, Any] = {}
+    ex = ThreadPoolExecutor(max_workers=1, thread_name_prefix="xgp_pw")
+    fut = ex.submit(worker_fn, cancel_ev, holder)
+    try:
+        return fut.result(timeout=timeout_sec)
+    except _FutureTimeout:
+        cancel_ev.set()
+        br = holder.get("browser")
+        if br is not None:
+            try:
+                br.close()
+            except Exception:
+                pass
+        _xge.log.warning("%s: timed out after %.1fs", label, timeout_sec)
+        return None
+    except Exception as e:
+        _xge.log.warning("%s error: %s: %s", label, type(e).__name__, str(e)[:120])
+        return None
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+
+
 def fetch_fotmob_via_playwright(
     home_en: str,
     away_en: str,
@@ -38,7 +66,7 @@ def fetch_fotmob_via_playwright(
         if diag is not None:
             diag.append(msg)
 
-    def _worker() -> None:
+    def _worker(cancel_ev: threading.Event, holder: dict[str, Any]) -> Any:
         try:
             from playwright.sync_api import sync_playwright  # type: ignore
         except Exception as e:
@@ -47,6 +75,7 @@ def fetch_fotmob_via_playwright(
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
+                holder['browser'] = browser
                 try:
                     ctx = browser.new_context(
                         user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -231,17 +260,13 @@ def fetch_fotmob_via_playwright(
                         _swap_parsed(parsed)
                     parsed["provider"] = "fotmob"
                     box["result"] = parsed
+                    return parsed
                 finally:
                     browser.close()
         except Exception as e:
             _log(f"fotmob-pw error: {type(e).__name__}: {str(e)[:120]}")
 
-    t = threading.Thread(target=_worker, daemon=True)
-    t.start()
-    t.join(timeout=max(45.0, timeout + 25.0))
-    if t.is_alive():
-        _log("fotmob-pw: worker thread timed out")
-    res = box.get("result")
+    res = _run_worker_with_timeout(_worker, timeout_sec=max(45.0, timeout + 25.0), label="fotmob-pw") or box.get("result")
     if res:
         _xge.log.info("xg_engine [fotmob-playwright] %s vs %s -> xG %.2f - %.2f", home_en, away_en, res["home_xg"], res["away_xg"])
     return res
@@ -257,7 +282,7 @@ def fetch_sofascore_via_playwright(
     """دریافت xG واقعی Opta از SofaScore با مرورگر واقعی Chromium (در ترد مجزا برای سازگاری با asyncio)."""
     box: dict[str, Any] = {}
 
-    def _worker() -> None:
+    def _worker(cancel_ev: threading.Event, holder: dict[str, Any]) -> Any:
         try:
             from playwright.sync_api import sync_playwright  # type: ignore
         except Exception:
@@ -265,6 +290,7 @@ def fetch_sofascore_via_playwright(
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
+                holder['browser'] = browser
                 try:
                     ctx = browser.new_context(
                         user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -317,15 +343,13 @@ def fetch_sofascore_via_playwright(
                         _swap_parsed(parsed)
                     parsed["provider"] = "sofascore"
                     box["result"] = parsed
+                    return parsed
                 finally:
                     browser.close()
         except Exception as e:
             _xge.log.debug("xg_engine playwright fallback failed: %s", e)
 
-    t = threading.Thread(target=_worker, daemon=True)
-    t.start()
-    t.join(timeout=timeout + 5.0)
-    res = box.get("result")
+    res = _run_worker_with_timeout(_worker, timeout_sec=timeout + 5.0, label="sofascore-pw") or box.get("result")
     if res:
         _xge.log.info("xg_engine [sofascore-playwright] %s vs %s -> xG %.2f - %.2f", home_en, away_en, res["home_xg"], res["away_xg"])
     return res

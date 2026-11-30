@@ -1,6 +1,8 @@
 """هندلرها و نماهای استودیویی «در چنین روزی» و «خبر فوری» (استخراج‌شده از telegram_bot.py در v0.73.0)."""
 from __future__ import annotations
 
+from src.xgpedia.core.bounded_cache import short_callback_id
+
 import asyncio
 import html
 from typing import Any
@@ -47,7 +49,7 @@ def _format_otd_list_message(data: dict[str, list[dict[str, Any]]]) -> tuple[str
             ev_id = str(ev["id"])
             _OTD_EVENT_MAP[ev_id] = ev
             lbl = f"🌍 {ev.get('year', '')} — {str(ev.get('title') or ev.get('shortLabel', ''))[:34]}"
-            rows.append([InlineKeyboardButton(text=lbl, callback_data=f"otd:open:{ev_id[:44]}")])
+            rows.append([InlineKeyboardButton(text=lbl, callback_data=f"otd:open:{short_callback_id(ev_id)}")])
         lines.append("")
     else:
         lines.append("ℹ️ امروز رویداد فوتبالی مستقیمی در فید ویکی‌پدیا ثبت نشده یا اتصال برقرار نبود؛ آرشیو ماندگار زیر همیشه آماده است:")
@@ -61,7 +63,7 @@ def _format_otd_list_message(data: dict[str, list[dict[str, Any]]]) -> tuple[str
         away = ev.get("away") or {}
         score_s = f" ({home.get('score')}-{away.get('score')})" if home and away else ""
         lbl = f"🏆 {ev.get('shortLabel') or ev.get('title')}{score_s}"
-        rows.append([InlineKeyboardButton(text=lbl[:52], callback_data=f"otd:open:{ev_id[:44]}")])
+        rows.append([InlineKeyboardButton(text=lbl[:52], callback_data=f"otd:open:{short_callback_id(ev_id)}")])
 
     rows.append([
         InlineKeyboardButton(text="🔄 بروزرسانی زنده", callback_data="otd:refresh"),
@@ -347,7 +349,7 @@ def _format_news_list_message(data: dict[str, list[dict[str, Any]]], *, page: in
             iid = str(it["id"])
             _NEWS_ITEM_MAP[iid] = it
             lbl = f"🌍 [{it.get('source', 'Live')[:10]}] {str(it.get('title') or '')[:34]}"
-            rows.append([InlineKeyboardButton(text=lbl, callback_data=f"news:open:{iid[:44]}")])
+            rows.append([InlineKeyboardButton(text=lbl, callback_data=f"news:open:{short_callback_id(iid)}")])
         if total_pages > 1:
             nav_r: list[InlineKeyboardButton] = []
             if page > 1:
@@ -366,7 +368,7 @@ def _format_news_list_message(data: dict[str, list[dict[str, Any]]], *, page: in
         iid = str(it["id"])
         _NEWS_ITEM_MAP[iid] = it
         lbl = f"⚡ {str(it.get('title') or iid)[:48]}"
-        rows.append([InlineKeyboardButton(text=lbl, callback_data=f"news:open:{iid[:44]}")])
+        rows.append([InlineKeyboardButton(text=lbl, callback_data=f"news:open:{short_callback_id(iid)}")])
 
     rows.append([
         InlineKeyboardButton(text="🔄 بروزرسانی اخبار زنده", callback_data="news:refresh"),

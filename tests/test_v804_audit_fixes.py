@@ -392,6 +392,10 @@ def test_reel_double_tap_publishes_once_and_failure_keeps_buttons(tmp_path, monk
 
     video = tmp_path / "reel.mp4"
     video.write_bytes(b"x" * 10)
+    from src.xgpedia import db as db_mod
+
+    monkeypatch.setattr(db_mod, "DATABASE_PATH", tmp_path / "reel_test.sqlite")
+    db_mod.init_db()
     monkeypatch.setattr(tp, "ADMIN_TELEGRAM_IDS", frozenset({ADMIN}))
     monkeypatch.setattr(cfg, "TELEGRAM_CHANNEL_ID", "@ch")
 
@@ -431,10 +435,14 @@ def test_reel_double_tap_publishes_once_and_failure_keeps_buttons(tmp_path, monk
     assert bot.calls == 1
     assert "r1" not in mcb.REEL_PREVIEW_CACHE
 
-    # شکست کامل → ورودی کش برای تلاش مجدد برمی‌گردد
-    mcb.REEL_PREVIEW_CACHE["r1"] = {"video_path": str(video), "caption": "c", "title": "t"}
-    asyncio.run(mcb._on_reel_publish_action(cb(), Bot(fail=True)))
-    assert "r1" in mcb.REEL_PREVIEW_CACHE
+    # شکست کامل روی ریلز جدید → ورودی کش برای تلاش مجدد برمی‌گردد (ریلز r1 پیش‌تر در reel_outbox منتشر شده است)
+    def cb2():
+        msg = SimpleNamespace(edit_reply_markup=noop, answer=noop)
+        return SimpleNamespace(data="reel:pub:r2", from_user=SimpleNamespace(id=ADMIN), message=msg)
+
+    mcb.REEL_PREVIEW_CACHE["r2"] = {"video_path": str(video), "caption": "c", "title": "t"}
+    asyncio.run(mcb._on_reel_publish_action(cb2(), Bot(fail=True)))
+    assert "r2" in mcb.REEL_PREVIEW_CACHE
     mcb.REEL_PREVIEW_CACHE.pop("r1", None)
 
 

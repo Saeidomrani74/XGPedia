@@ -784,7 +784,13 @@ def main(argv: list[str] | None = None) -> int:
     p_cp.add_argument("--old", default=None, help="مقدار قبلی (اختیاری)")
     p_cp.add_argument("--new", default=None, help="مقدار اصلاح‌شده (اختیاری)")
     p_cp.add_argument("--admin-id", type=int, default=0, help="شناسهٔ ادمین ثبت‌کننده")
+    p_rc = sub.add_parser("reconcile-publishes", help="بازبینی و تطبیق پست‌های گیرکرده در publish_claims پس از کرش (R02)")
+    p_rc.add_argument("--post-id", type=int, default=None, help="شناسهٔ پست برای تطبیق")
+    p_rc.add_argument("--action", choices=["confirm_sent", "release_retry"], default=None, help="اقدام تطبیق")
+    p_rc.add_argument("--message-id", default="", help="شناسهٔ پیام کانال (مثلاً -100123:456)")
+    p_rc.add_argument("--admin-id", type=int, default=0, help="شناسهٔ ادمین")
     sub.add_parser("gate3-check", help="بررسی آمادگی ۷ روزهٔ دروازهٔ ۳، توکن‌ها و کانال هشدار")
+    sub.add_parser("restore-drill", help="تست خودکار بکاپ و بازیابی WAL دیتابیس در محیط ایزوله (R27)")
     p_al = sub.add_parser("send-alerts", help="ارسال گزارش هشدار/خطا به کانال هشدار تلگرام")
     p_al.add_argument("--dry-run", action="store_true", help="نمایش متن گزارش بدون ارسال به تلگرام")
     sub.add_parser("x-auth", help="X (Twitter) OAuth 2.0 PKCE one-time login & auto-refresh setup")
@@ -882,9 +888,35 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"OK - correction recorded for post #{out_cp['post_id']} at {out_cp['recorded_at']}")
         print(out_cp["notice_fa"])
+    elif args.cmd == "reconcile-publishes":
+        from src.xgpedia.publishers.telegram_publish import find_stale_publish_claims, reconcile_post_publish
+        if args.post_id is not None and args.action:
+            res_rc = reconcile_post_publish(
+                args.post_id,
+                action=args.action,
+                telegram_message_id=args.message_id,
+                admin_user_id=args.admin_id,
+            )
+            print(f"OK - post #{res_rc['post_id']} reconciled ({res_rc['action']}) -> status={res_rc['status']}")
+        else:
+            claims = find_stale_publish_claims(include_active=True)
+            if not claims:
+                print("OK - no pending publish_claims found.")
+            else:
+                for c in claims:
+                    flag = "STALE" if c["is_stale"] else "ACTIVE"
+                    print(f"[{flag}] post #{c['post_id']} ({c['post_status']}) age={c['age_sec']}s logged_mid={c['logged_message_id'] or '-'}")
     elif args.cmd == "gate3-check":
         from src.xgpedia.core.alerting import format_gate3_report_ascii
         print(format_gate3_report_ascii())
+    elif args.cmd == "restore-drill":
+        from src.xgpedia.db import run_restore_drill
+        rep = run_restore_drill()
+        status_tag = "OK" if rep["ok"] else "FAIL"
+        print(f"{status_tag} - restore-drill integrity={rep['integrity_check']} schema=v{rep['schema_version']} backup={rep['backup_bytes']:,} B")
+        print(f"  backup_path: {rep['backup_path']}")
+        print(f"  tables: {len(rep['table_counts'])} (posts={rep['table_counts'].get('posts', 0)}, publishing_logs={rep['table_counts'].get('publishing_logs', 0)}, reel_outbox={rep['table_counts'].get('reel_outbox', 0)})")
+        return 0 if rep["ok"] else 1
     elif args.cmd == "send-alerts":
         import asyncio as _asyncio
         from src.xgpedia.core.alerting import send_alert_digest_telegram

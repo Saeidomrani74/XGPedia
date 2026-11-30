@@ -344,6 +344,55 @@ def _fetch_fpl_player_form(pid: int) -> list[dict[str, Any]] | None:
         return None
 
 
+def select_best_tsdb_soccer_player(
+    players: list[dict[str, Any]] | None,
+    *,
+    player_name: str,
+    club_name: str = "",
+) -> dict[str, Any] | None:
+    """تطبیق دقیق نام+باشگاه در نتایج TheSportsDB با فیلتر سخت‌گیرانهٔ Soccer ONLY (R14)."""
+    if not players:
+        return None
+    norm = lambda s: re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
+    target_name = norm(player_name)
+    name_tokens = [t for t in target_name.split() if len(t) >= 2]
+    target_club = norm(club_name)
+    club_tokens = [t for t in target_club.split() if len(t) >= 3 and t not in ("fc", "cf", "sc", "ac", "afc", "club", "the")]
+
+    best_pl: dict[str, Any] | None = None
+    best_score = -1
+    for pl in players:
+        if not isinstance(pl, dict):
+            continue
+        if str(pl.get("strSport") or "").strip().lower() != "soccer":
+            continue
+        cand_name = norm(pl.get("strPlayer") or "")
+        if not cand_name:
+            continue
+        score = 0
+        if target_name and cand_name == target_name:
+            score += 60
+        elif name_tokens:
+            cand_tokens = set(cand_name.split())
+            overlap = sum(1 for t in name_tokens if t in cand_tokens)
+            if overlap == 0:
+                continue
+            score += int(45 * overlap / len(name_tokens))
+
+        if club_tokens:
+            cand_teams = norm(f"{pl.get('strTeam') or ''} {pl.get('strTeam2') or ''}")
+            if not cand_teams:
+                continue
+            if not any(ct in cand_teams for ct in club_tokens):
+                continue
+            score += 40
+
+        if score > best_score:
+            best_score = score
+            best_pl = pl
+    return best_pl
+
+
 def _enrich_bio_and_portrait(out: dict[str, Any]) -> None:
     """دریافت عکس رسمی فصل جاری (PL Official PNG ← TheSportsDB Soccer) و مشخصات واقعی (شماره، سن، قد، پا)."""
     fpl_code = out.get("fpl_code")
@@ -361,11 +410,13 @@ def _enrich_bio_and_portrait(out: dict[str, Any]) -> None:
         try:
             q = urllib.parse.quote(name.strip())
             data = _http_get_json(f"https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p={q}", timeout=5.5)
-            for pl in data.get("player") or []:
-                if not isinstance(pl, dict):
-                    continue
-                if str(pl.get("strSport") or "").strip().lower() != "soccer":
-                    continue
+            club_hint = str(out.get("club_en") or out.get("club") or "")
+            matched_pl = select_best_tsdb_soccer_player(
+                data.get("player") or [],
+                player_name=name,
+                club_name=club_hint,
+            )
+            for pl in ([matched_pl] if matched_pl else []):
                 num_raw = str(pl.get("strNumber") or "").strip()
                 if not out.get("number") and num_raw.isdigit() and 1 <= int(num_raw) <= 99:
                     out["number"] = int(num_raw)

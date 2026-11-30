@@ -207,6 +207,24 @@ CREATE TABLE IF NOT EXISTS publish_claims (
   claimed_by INTEGER
 );
 
+-- جدول پایدار سابقه و قفل انتشار ریلز (R01 — v0.85.1): ماندگاری پس از ری‌استارت
+CREATE TABLE IF NOT EXISTS reel_outbox (
+  reel_id TEXT PRIMARY KEY,
+  card_type TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '',
+  video_path TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'publishing', -- publishing | published | failed
+  telegram_message_id TEXT,
+  platforms_json TEXT,
+  error_detail TEXT,
+  claimed_by INTEGER,
+  claimed_at REAL NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_reel_outbox_status ON reel_outbox(status, updated_at);
+
 
 
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);
@@ -215,7 +233,7 @@ CREATE INDEX IF NOT EXISTS idx_scheduled_status_time ON scheduled_publishes(stat
 """ + _BOT_KV_STATE_DDL
 
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 def get_schema_version(conn: sqlite3.Connection) -> int:
@@ -224,14 +242,25 @@ def get_schema_version(conn: sqlite3.Connection) -> int:
 
 
 @contextmanager
-def db():
-    conn = sqlite3.connect(DATABASE_PATH, timeout=30.0)
+def db(*, immediate: bool = False):
+    """اتصال امن SQLite با پشتیبانی اختیاری `BEGIN IMMEDIATE` برای چند worker آینده (R23)."""
+    conn = sqlite3.connect(
+        DATABASE_PATH,
+        timeout=30.0,
+        isolation_level=None if immediate else "",
+    )
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout = 30000")
     conn.execute("PRAGMA foreign_keys = ON")
+    if immediate:
+        conn.execute("BEGIN IMMEDIATE")
     try:
         yield conn
         conn.commit()
+    except BaseException:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
     finally:
         conn.close()
 
@@ -563,6 +592,144 @@ def backfill_team_codes(conn: sqlite3.Connection) -> int:
                 )
                 updated += int(cur.rowcount or 0)
     return updated
+
+
+
+def claim_reel_outbox(
+    reel_id: str,
+    *,
+    card_type: str = "",
+    title: str = "",
+    video_path: str = "",
+    claimed_by: int | None = None,
+    stale_ttl_sec: int = 600,
+    now: float | None = None,
+) -> tuple[bool, str]:
+    """قفل اتمی و پایدار انتشار ریلز در SQLite (`reel_outbox` — R01).
+
+    بازگشت: `(True, "claimed")` یا `(False, "already_published" | "in_progress")`.
+    """
+    import time as _t
+    from datetime import datetime, timezone
+
+    rid = str(reel_id or "").strip()
+    if not rid:
+        return False, "invalid_id"
+    ts = _t.time() if now is None else float(now)
+    iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with db() as conn:
+        row = conn.execute(
+            "SELECT status, claimed_at FROM reel_outbox WHERE reel_id=?", (rid,)
+        ).fetchone()
+        if row:
+            st = str(row["status"] or "")
+            if st == "published":
+                return False, "already_published"
+            if st == "publishing" and (ts - float(row["claimed_at"] or 0.0)) < stale_ttl_sec:
+                return False, "in_progress"
+            conn.execute(
+                "UPDATE reel_outbox SET card_type=?, title=?, video_path=?, status='publishing', "
+                "error_detail=NULL, claimed_by=?, claimed_at=?, updated_at=? WHERE reel_id=?",
+                (card_type, title, video_path, claimed_by, ts, iso, rid),
+            )
+            return True, "claimed"
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO reel_outbox "
+            "(reel_id, card_type, title, video_path, status, claimed_by, claimed_at, created_at, updated_at) "
+            "VALUES (?,?,?,?, 'publishing', ?,?,?,?)",
+            (rid, card_type, title, video_path, claimed_by, ts, iso, iso),
+        )
+        if cur.rowcount == 1:
+            return True, "claimed"
+        return False, "in_progress"
+
+
+def finish_reel_outbox(
+    reel_id: str,
+    *,
+    status: str,
+    telegram_message_id: str = "",
+    platforms: list[dict] | None = None,
+    error_detail: str | None = None,
+) -> None:
+    """ثبت وضعیت نهایی (`published` یا `failed`) در جدول پایدار `reel_outbox` (R01)."""
+    import json
+    from datetime import datetime, timezone
+
+    st = status if status in ("published", "failed") else "failed"
+    iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    p_json = json.dumps(platforms or [], ensure_ascii=False)
+    with db() as conn:
+        conn.execute(
+            "UPDATE reel_outbox SET status=?, telegram_message_id=?, platforms_json=?, error_detail=?, updated_at=? "
+            "WHERE reel_id=?",
+            (st, str(telegram_message_id or ""), p_json, error_detail, iso, str(reel_id)),
+        )
+
+
+def get_reel_outbox_entry(reel_id: str) -> dict | None:
+    """خواندن رکورد پایدار یک ریلز از `reel_outbox`."""
+    with db() as conn:
+        row = conn.execute("SELECT * FROM reel_outbox WHERE reel_id=?", (str(reel_id),)).fetchone()
+        return dict(row) if row else None
+
+
+def list_reel_outbox(*, limit: int = 20, status: str | None = None) -> list[dict]:
+    """فهرست آخرین رکوردهای انتشار ریلز از `reel_outbox` (جدیدترین اول)."""
+    with db() as conn:
+        if status:
+            rows = conn.execute(
+                "SELECT * FROM reel_outbox WHERE status=? ORDER BY updated_at DESC LIMIT ?",
+                (status, max(1, int(limit))),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM reel_outbox ORDER BY updated_at DESC LIMIT ?",
+                (max(1, int(limit)),),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+
+
+
+def run_restore_drill(db_path: Path | None = None) -> dict:
+    """آزمون خودکار بازیابی بکاپ WAL در محیط ایزوله (`python run.py restore-drill` — R27)."""
+    import tempfile
+
+    src_path = Path(db_path) if db_path is not None else DATABASE_PATH
+    if not src_path.exists() or src_path.stat().st_size == 0:
+        raise FileNotFoundError(f"Database file not found or empty: {src_path}")
+    bkp_path = backup_database(src_path, reason="restore_drill")
+    if bkp_path is None or not bkp_path.exists():
+        raise RuntimeError("WAL backup creation failed during restore drill")
+
+    with tempfile.TemporaryDirectory(prefix="xgpedia_restore_drill_") as tmpdir:
+        restored = Path(tmpdir) / "restored.sqlite"
+        src_conn = sqlite3.connect(str(bkp_path), timeout=30.0)
+        dst_conn = sqlite3.connect(str(restored), timeout=30.0)
+        try:
+            src_conn.backup(dst_conn)
+            integrity = str(dst_conn.execute("PRAGMA integrity_check").fetchone()[0])
+            s_ver = get_schema_version(dst_conn)
+            tbl_rows = dst_conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            ).fetchall()
+            counts: dict[str, int] = {}
+            for (tname,) in tbl_rows:
+                counts[str(tname)] = int(dst_conn.execute(f'SELECT COUNT(*) FROM "{tname}"').fetchone()[0])
+        finally:
+            dst_conn.close()
+            src_conn.close()
+
+    return {
+        "ok": integrity.lower() == "ok" and s_ver >= 1,
+        "integrity_check": integrity,
+        "schema_version": s_ver,
+        "backup_path": str(bkp_path),
+        "backup_bytes": bkp_path.stat().st_size,
+        "table_counts": counts,
+    }
+
 
 if __name__ == "__main__":
     import sys as _sys

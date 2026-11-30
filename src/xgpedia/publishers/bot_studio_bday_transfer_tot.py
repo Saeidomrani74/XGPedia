@@ -1,6 +1,8 @@
 """هندلرها و نماهای استودیویی «تولدت مبارک»، «رادار نقل‌وانتقالات» و «این یا اون؟» (استخراج‌شده از telegram_bot.py در v0.73.0)."""
 from __future__ import annotations
 
+from src.xgpedia.core.bounded_cache import short_callback_id
+
 import asyncio
 import html
 import json
@@ -57,7 +59,7 @@ def _format_birthday_list_message(
             _BDAY_ITEM_MAP[iid] = it
             rows.append([InlineKeyboardButton(
                 text=f"⭐ {it['nameFa']} ({it.get('age', '')} سالگی) — {it.get('club', '')}"[:54],
-                callback_data=f"bday:open:{iid[:44]}",
+                callback_data=f"bday:open:{short_callback_id(iid)}",
             )])
         nav_top: list[InlineKeyboardButton] = [
             InlineKeyboardButton(text="🔍 جستجوی بازیکن دلخواه", callback_data="bday:search"),
@@ -88,7 +90,7 @@ def _format_birthday_list_message(
         age_s = f" ({it['age']}س)" if it.get("age") else ""
         nat_s = f" · {it['nat']}" if it.get("nat") else ""
         lbl = f"{idx}. 🎂 {it.get('nameFa') or it.get('nameEn')}{age_s}{nat_s}"[:54]
-        rows.append([InlineKeyboardButton(text=lbl, callback_data=f"bday:open:{iid[:44]}")])
+        rows.append([InlineKeyboardButton(text=lbl, callback_data=f"bday:open:{short_callback_id(iid)}")])
 
     if total_pages > 1:
         nav_p: list[InlineKeyboardButton] = []
@@ -478,7 +480,7 @@ def _format_transfer_list_message(
             to_n = (it.get("to") or {}).get("name", "")
             rows.append([InlineKeyboardButton(
                 text=f"⭐ {pl} ← {to_n} ({it.get('prob', 70)}٪)"[:54],
-                callback_data=f"tr:open:{iid[:44]}",
+                callback_data=f"tr:open:{short_callback_id(iid)}",
             )])
         if live_items:
             rows.append([InlineKeyboardButton(text=f"🔥 شایعات زنده امروز ({len(live_items)})", callback_data="tr:list:1")])
@@ -506,7 +508,7 @@ def _format_transfer_list_message(
         fire = "🔥" if hot >= 75 else "📡"
         src_s = str(it.get("source") or "Live")[:10]
         ttl = str(it.get("headline_en") or it.get("title") or "")[:32]
-        rows.append([InlineKeyboardButton(text=f"{idx}. {fire}{hot} [{src_s}] {ttl}"[:56], callback_data=f"tr:open:{iid[:44]}")])
+        rows.append([InlineKeyboardButton(text=f"{idx}. {fire}{hot} [{src_s}] {ttl}"[:56], callback_data=f"tr:open:{short_callback_id(iid)}")])
 
     if total_pages > 1:
         nav_p: list[InlineKeyboardButton] = []
@@ -941,7 +943,7 @@ def _format_tot_list_message(items: list[dict[str, Any]], *, page: int = 1, page
         iid = str(it["id"])
         _TOT_ITEM_MAP[iid] = it
         lbl = f"{idx}. ⚔️ {it.get('label', iid)} — {it.get('sub', '')}"[:56]
-        rows.append([InlineKeyboardButton(text=lbl, callback_data=f"tot:open:{iid[:44]}")])
+        rows.append([InlineKeyboardButton(text=lbl, callback_data=f"tot:open:{short_callback_id(iid)}")])
 
     if total_pages > 1:
         nav: list[InlineKeyboardButton] = []

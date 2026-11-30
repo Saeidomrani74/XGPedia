@@ -405,3 +405,26 @@ def fetch_fpl_fixtures(*, force_refresh: bool = False, timeout: float = 9.0) -> 
         _FPL_CACHE["fixtures"] = (now, data)
         return data
     return []
+
+
+def fetch_fpl_live_event(gw: int, *, force_refresh: bool = False, timeout: float = 9.0) -> dict[str, Any]:
+    """دریافت کش‌شدهٔ `event/{gw}/live/` از transport یکپارچهٔ FPL (R12)."""
+    import time
+
+    key = f"live_{int(gw)}"
+    now = time.monotonic()
+    hit = _FPL_CACHE.get(key)
+    if not force_refresh and hit and (now - hit[0]) < 120.0 and isinstance(hit[1], dict):
+        return hit[1]
+    data = _fpl_get_json_urllib(FPL_LIVE_GW_URL.format(gw=int(gw)), timeout=timeout)
+    if isinstance(data, dict):
+        _FPL_CACHE[key] = (now, data)
+        return data
+    return {}
+
+
+def fetch_fpl_element_summary(element_id: int, *, timeout: float = 8.0) -> dict[str, Any]:
+    """دریافت `element-summary/{id}/` از transport یکپارچهٔ FPL (R12)."""
+    url = f"https://fantasy.premierleague.com/api/element-summary/{int(element_id)}/"
+    data = _fpl_get_json_urllib(url, timeout=timeout)
+    return data if isinstance(data, dict) else {}

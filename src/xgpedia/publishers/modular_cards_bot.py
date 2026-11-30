@@ -53,7 +53,8 @@ MODULAR_ITEMS_MAP: dict[str, dict[str, dict[str, Any]]] = {
     "form_power": {},
     "live_ticker": {},
 }
-REEL_PREVIEW_CACHE: dict[str, dict[str, Any]] = {}
+from src.xgpedia.core.bounded_cache import BoundedTTLCache
+REEL_PREVIEW_CACHE: dict[str, dict[str, Any]] = BoundedTTLCache(max_items=150, ttl_sec=3600.0)
 _REEL_PUBLISH_CLAIMS: set[str] = set()
 MODULAR_PICKER_STATE: Any = PersistentStateDict("modular_picker_state", key_type=str)
 
@@ -1309,38 +1310,74 @@ async def _on_reel_publish_action(cb: CallbackQuery, bot: Bot) -> None:
     from src.xgpedia.config import TELEGRAM_CHANNEL_ID
     from src.xgpedia.publishers.omnichannel import broadcast_video
 
+    from src.xgpedia.db import claim_reel_outbox, finish_reel_outbox
+
     if rid in _REEL_PUBLISH_CLAIMS:
         await _safe_answer(cb, "همین ریلز در حال انتشار است؛ منتظر گزارش بمانید.", show_alert=True)
         return
+    claimed_ok, claim_reason = claim_reel_outbox(
+        rid,
+        card_type=str(entry.get("card_type") or ""),
+        title=str(entry.get("title") or ""),
+        video_path=str(entry.get("video_path") or ""),
+        claimed_by=cb.from_user.id if cb.from_user else None,
+    )
+    if not claimed_ok:
+        msg_txt = (
+            "این ریلز قبلاً منتشر شده است (ثبت‌شده در reel_outbox)."
+            if claim_reason == "already_published"
+            else "همین ریلز در حال انتشار است؛ منتظر گزارش بمانید."
+        )
+        await _safe_answer(cb, msg_txt, show_alert=True)
+        return
     _REEL_PUBLISH_CLAIMS.add(rid)
     status_lines: list[str] = []
+    tg_msg_id = ""
+    plat_records: list[dict[str, Any]] = []
+    err_notes: list[str] = []
     try:
         await _safe_answer(cb, "در حال انتشار ریلز...")
         if act == "pub":
             if not TELEGRAM_CHANNEL_ID:
                 status_lines.append("❌ تلگرام: TELEGRAM_CHANNEL_ID در .env تنظیم نشده است.")
+                err_notes.append("telegram: TELEGRAM_CHANNEL_ID empty")
             else:
                 try:
                     ch = int(TELEGRAM_CHANNEL_ID) if str(TELEGRAM_CHANNEL_ID).lstrip("-").isdigit() else str(TELEGRAM_CHANNEL_ID)
                     msg = await bot.send_video(ch, video=FSInputFile(entry["video_path"]), caption=entry["caption"])
+                    tg_msg_id = f"{ch}:{msg.message_id}"
+                    plat_records.append({"platform": "telegram", "ok": True, "message_id": tg_msg_id})
                     status_lines.append(f"✅ تلگرام: منتشر شد (پیام #{msg.message_id})")
                 except Exception as exc:
+                    err_notes.append(f"telegram: {type(exc).__name__}: {str(exc)[:140]}")
+                    plat_records.append({"platform": "telegram", "ok": False, "error": str(exc)[:140]})
                     status_lines.append(f"❌ تلگرام: {html.escape(type(exc).__name__)}: {html.escape(str(exc)[:140])}")
 
         try:
             outs = await broadcast_video(entry["video_path"], entry["caption"], title=entry["title"])
             for o in outs:
+                plat_records.append({"platform": o.platform, "ok": bool(o.ok), "error": str(o.error or "")[:120]})
                 if o.ok:
                     status_lines.append(f"✅ {html.escape(o.label_fa)}: منتشر شد")
                 else:
+                    err_notes.append(f"{o.platform}: {str(o.error)[:120]}")
                     status_lines.append(f"❌ {html.escape(o.label_fa)}: {html.escape(str(o.error)[:120])}")
             if not outs and act == "omni":
                 status_lines.append("ℹ️ هیچ پلتفرم فرعی فعالی در .env تنظیم نشده است (/platforms).")
         except Exception as exc:
+            err_notes.append(f"omnichannel: {type(exc).__name__}: {str(exc)[:140]}")
             status_lines.append(f"❌ انتشار چندپلتفرمی: {html.escape(type(exc).__name__)}: {html.escape(str(exc)[:140])}")
     finally:
         _REEL_PUBLISH_CLAIMS.discard(rid)
-        if any(_ln.startswith("✅") for _ln in status_lines):
+        any_ok = any(_ln.startswith("✅") for _ln in status_lines)
+        finish_reel_outbox(
+            rid,
+            status="published" if any_ok else "failed",
+            telegram_message_id=tg_msg_id,
+            platforms=plat_records,
+            error_detail=" | ".join(err_notes)[:1000] if err_notes else None,
+        )
+        if any_ok:
             try:
                 await cb.message.edit_reply_markup(reply_markup=None)
             except Exception as _em_exc:

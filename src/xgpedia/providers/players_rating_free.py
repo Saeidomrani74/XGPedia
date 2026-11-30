@@ -580,6 +580,16 @@ def _fetch_fpl_finished_24h_rated_matches(now_utc: datetime) -> list[dict[str, A
     return out
 
 
+def player_rating_composite_key(player_id: Any, fixture_id: Any, *, fallback_name: str = "") -> str:
+    """کلید ترکیبی یکتا برای جلوگیری از تداخل هم‌نام‌ها و بازی‌های متفاوت (`player_id+fixture_id` — R07)."""
+    fid = str(fixture_id or "0").strip()
+    pid = str(player_id or "").strip()
+    if pid:
+        return f"{fid}:{pid}"
+    nm = re.sub(r"\s+", " ", (fallback_name or "").strip().lower())
+    return f"{fid}:name:{nm}"
+
+
 def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
     """استخراج ترکیب ۱۱ نفره، تعویضی‌ها، xG واقعی تیم‌ها و نمرات Opta BPS از FPL Live Event API."""
     gw = item.get("fpl_event")
@@ -589,8 +599,10 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
     if not (gw and ht and at):
         return item
     try:
-        boot = _http_get_json("https://fantasy.premierleague.com/api/bootstrap-static/", timeout=9.0)
-        live = _http_get_json(f"https://fantasy.premierleague.com/api/event/{int(gw)}/live/", timeout=9.0)
+        from src.xgpedia.providers.fpl_free import fetch_fpl_bootstrap, fetch_fpl_live_event
+
+        boot = fetch_fpl_bootstrap(timeout=9.0)
+        live = fetch_fpl_live_event(int(gw), timeout=9.0)
     except Exception:
         return item
     if not isinstance(boot, dict) or not isinstance(live, dict):
@@ -629,7 +641,13 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
             rating = _fpl_bps_to_rating(bps, goals, assists, cs, yc, rc, mins)
             pos_id = int(meta.get("element_type") or 3)
             ev_list = (["G"] * goals) + (["A"] * assists) + (["YC"] * yc) + (["RC"] * rc)
+            rkey = player_rating_composite_key(eid, fx_id, fallback_name=str(meta.get("web_name") or ""))
+            if any(x.get("rating_key") == rkey for x in played):
+                continue
             played.append({
+                "player_id": eid,
+                "fixture_id": int(fx_id or 0),
+                "rating_key": rkey,
                 "name": str(meta.get("web_name") or meta.get("second_name") or ""),
                 "num": str(meta.get("squad_number") or "") if meta.get("squad_number") else "",
                 "pos": pos_code_map.get(pos_id, "MID"),
@@ -659,6 +677,7 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
             for idx, p in enumerate(grp):
                 x = 50 if n == 1 else int(16 + (68.0 * idx / max(1, n - 1)))
                 xi_out.append({
+                    "player_id": p["player_id"], "fixture_id": p["fixture_id"], "rating_key": p["rating_key"],
                     "name": p["name"], "num": p["num"], "pos": p["pos"],
                     "rating": p["rating"], "x": x, "y": line_y[pid_line],
                     "events": p["events"], "mins": p["mins"],
@@ -715,15 +734,39 @@ def hydrate_players_rating_match(item: dict[str, Any]) -> dict[str, Any]:
                 a_n = str(((parsed.get("away") or {}).get("name_en") or (parsed.get("away") or {}).get("name") or ""))
                 opta = lookup_db_match_opta(h_n, a_n)
                 if opta and opta.get("top_players"):
-                    opta_map = {str(p["name"]).strip(): float(p["rating"]) for p in opta["top_players"] if p.get("name") and p.get("rating")}
+                    opta_by_key: dict[str, float] = {}
+                    opta_by_name: dict[str, float] = {}
+                    for p in opta["top_players"]:
+                        if p.get("rating") is None:
+                            continue
+                        r_val = float(p["rating"])
+                        if p.get("player_id") is not None:
+                            opta_by_key[player_rating_composite_key(p["player_id"], ev_id)] = r_val
+                        if p.get("name"):
+                            opta_by_name[str(p["name"]).strip().lower()] = r_val
+                    merged_any = False
                     for side_k in ("home", "away"):
-                        for pl in ((parsed.get(side_k) or {}).get("players") or []):
-                            pnm = str(pl.get("name") or "").strip()
-                            if pnm in opta_map:
-                                pl["rating"] = opta_map[pnm]
+                        side_obj = parsed.get(side_k) or {}
+                        for list_k in ("players", "xi", "subs"):
+                            for pl in (side_obj.get(list_k) or []):
+                                rkey = player_rating_composite_key(pl.get("player_id"), ev_id, fallback_name=str(pl.get("name") or ""))
+                                pl["rating_key"] = rkey
+                                if rkey in opta_by_key:
+                                    pl["rating"] = opta_by_key[rkey]
+                                    merged_any = True
+                                else:
+                                    pnm = str(pl.get("name") or "").strip().lower()
+                                    if pnm in opta_by_name:
+                                        pl["rating"] = opta_by_name[pnm]
+                                        merged_any = True
                     if opta.get("motm") and opta["motm"].get("name"):
                         parsed["motm_name"] = opta["motm"]["name"]
-                    parsed["source"] = f"{parsed.get('source', 'ESPN')} + FotMob Opta"
+                    parsed["is_combined_source"] = True
+                    parsed["source_badge_fa"] = "منبع ترکیبی"
+                    base_src = str(parsed.get("source") or "ESPN")
+                    parsed["source"] = f"منبع ترکیبی: {base_src} + FotMob Opta" if "منبع ترکیبی" not in base_src else base_src
+                    if merged_any:
+                        parsed["rating_merge_mode"] = "composite_key"
             except Exception:
                 pass
             return parsed

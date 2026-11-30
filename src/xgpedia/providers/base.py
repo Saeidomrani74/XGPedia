@@ -89,16 +89,50 @@ class RawResponse:
 class ProviderError(RuntimeError):
     """خطای provider — با backoff یک بار retry؛ شکست دوم = draft دستی، نه سکوت."""
 
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def parse_retry_after(header_val: str | None, *, max_wait_sec: float = 120.0) -> float | None:
+    """پارس امن هدر HTTP `Retry-After` (ثانیهٔ عددی یا تاریخ HTTP — R13)."""
+    if not header_val:
+        return None
+    raw = str(header_val).strip()
+    if not raw:
+        return None
+    try:
+        secs = float(raw)
+        if secs >= 0:
+            return min(secs, max_wait_sec)
+    except ValueError:
+        pass
+    try:
+        from datetime import datetime, timezone
+        from email.utils import parsedate_to_datetime
+
+        dt = parsedate_to_datetime(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        delta = (dt - datetime.now(timezone.utc)).total_seconds()
+        return min(max(0.0, delta), max_wait_sec)
+    except Exception:
+        return None
+
 
 def with_backoff(fn, attempts: int = 2, base_delay: float = 2.0):
-    """Retry با backoff نمایی + jitter — فقط برای خطای گذرا (5xx / timeout)."""
+    """Retry با backoff نمایی یا احترام به `Retry-After` + jitter (R13)."""
     import random
 
     for attempt in range(1, attempts + 1):
         try:
             return fn()
-        except ProviderError:
+        except ProviderError as exc:
             if attempt == attempts:
                 raise
-            time.sleep(base_delay * attempt + random.uniform(0, 1))
+            if exc.retry_after is not None:
+                wait_s = max(0.0, float(exc.retry_after)) + random.uniform(0.1, 1.0)
+            else:
+                wait_s = base_delay * attempt + random.uniform(0, 1)
+            time.sleep(wait_s)
     raise ProviderError("unreachable")

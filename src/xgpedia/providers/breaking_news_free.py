@@ -305,7 +305,9 @@ def parse_rss_football_xml(
                     img_url = str(u)
                     break
 
-        slug = hashlib.sha1(f"{source_name}:{headline}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
+        guid_raw = _clean_html_text(item.findtext("guid") or "")
+        stable_key = guid_raw or link or headline
+        slug = hashlib.sha1(f"{source_name}:{stable_key}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
         out.append({
             "id": f"rss_{slug}",
             "is_live": True,

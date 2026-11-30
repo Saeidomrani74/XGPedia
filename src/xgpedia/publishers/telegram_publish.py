@@ -538,8 +538,19 @@ def _plain_body(post: dict) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
+def _is_cluster_extender(ch: str) -> bool:
+    import unicodedata
+
+    cp = ord(ch)
+    if cp in (0x200D, 0x200C, 0xFE0F, 0xFE0E, 0x20E3):
+        return True
+    if 0x1F3FB <= cp <= 0x1F3FF:  # Emoji skin-tone modifiers
+        return True
+    return unicodedata.category(ch) in ("Mn", "Mc", "Me")
+
+
 def _utf16_truncate(text: str, limit: int) -> str:
-    """Truncate by Telegram's UTF-16 units without splitting a surrogate pair."""
+    """Truncate by Telegram's UTF-16 units without splitting surrogate pairs or ZWJ/grapheme clusters (R26)."""
     raw = text.encode("utf-16-be")
     cut = max(0, limit) * 2
     if cut >= len(raw):
@@ -549,22 +560,67 @@ def _utf16_truncate(text: str, limit: int) -> str:
         following = int.from_bytes(raw[cut:cut + 2], "big")
         if 0xD800 <= unit <= 0xDBFF and 0xDC00 <= following <= 0xDFFF:
             cut -= 2
-    return raw[:cut].decode("utf-16-be", errors="ignore")
+    out = raw[:cut].decode("utf-16-be", errors="ignore")
+    if not out:
+        return ""
+    rest = text[len(out):]
+    # اگر درست پیش از ZWJ، Variation Selector یا کاراکتر ترکیبی برش خورده، تا شروع کلاستر عقب برو
+    if rest and (_is_cluster_extender(rest[0]) or (out.endswith("‍"))):
+        while out:
+            if out[-1] == "‍":
+                out = out[:-1]
+                continue
+            if _is_cluster_extender(out[-1]):
+                out = out[:-1]
+                continue
+            # اگر قبل از این کاراکتر هم ZWJ بوده، کل زنجیرهٔ ZWJ شکسته را حذف کن
+            if len(out) >= 2 and out[-2] == "‍":
+                out = out[:-1]
+                continue
+            out = out[:-1]
+            break
+    # پاک‌سازی ZWJ/ZWNJ رهاشده در انتها
+    while out and out[-1] in ("‍", "‌"):
+        out = out[:-1]
+    return out
+
+
+def _escape_after_utf16_truncate(raw_text: str, budget: int) -> str:
+    """برش grapheme/ZWJ روی متن خام پیش از `html.escape` تا هیچ entity مثل `&amp;` نصفه نشود (R26)."""
+    if budget <= 0:
+        return ""
+    if _utf16_len(html.escape(raw_text)) <= budget:
+        return html.escape(raw_text)
+    hi = min(budget, _utf16_len(raw_text))
+    lo = 0
+    best = ""
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        cand_raw = _utf16_truncate(raw_text, mid).rstrip()
+        cand_esc = html.escape(cand_raw)
+        if _utf16_len(cand_esc) <= budget:
+            best = cand_esc
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
 
 
 def fit_caption(head: str, post: dict, limit: int = CAPTION_LIMIT) -> str:
     """head + کپشن پست، تضمین‌شده زیر سقف تلگرام.
 
-    جا شود → همان کپشن HTML کامل؛ سرریز کند → متن بدون تگ برش‌خورده با «…».
+    جا شود → همان کپشن HTML کامل؛ سرریز کند → برش grapheme/ZWJ روی متن خام پیش از escape با «…» (R26).
     """
     base = build_caption(post)
     prefix = f"{head}\n\n" if head else ""
     if _utf16_len(prefix) + _utf16_len(base) <= limit:
         return prefix + base
-    body = html.escape(_plain_body(post))
+    raw_plain = _plain_body(post)
     budget = limit - _utf16_len(prefix) - 1  # ۱ برای «…»
-    if _utf16_len(body) > budget:
-        body = _utf16_truncate(body, max(budget - 2, 0)).rstrip() + "…"
+    if _utf16_len(html.escape(raw_plain)) > budget:
+        body = _escape_after_utf16_truncate(raw_plain, max(budget - 1, 0)).rstrip() + "…"
+    else:
+        body = html.escape(raw_plain)
     return prefix + body
 
 
@@ -641,6 +697,110 @@ def claim_for_publish(
 def release_publish_claim(post_id: int) -> None:
     with db() as conn:
         conn.execute("DELETE FROM publish_claims WHERE post_id=?", (post_id,))
+
+
+def find_stale_publish_claims(
+    *,
+    ttl_sec: int = PUBLISH_CLAIM_TTL_SEC,
+    now: float | None = None,
+    include_active: bool = True,
+) -> list[dict]:
+    """فهرست قفل‌های انتشار (`publish_claims`) برای بازبینی پس از کرش وسط ارسال (R02)."""
+    ts = _time.time() if now is None else float(now)
+    with db() as conn:
+        rows = conn.execute(
+            """
+            SELECT c.post_id, c.claimed_at, c.claimed_by,
+                   p.status AS post_status, p.title AS post_title, p.post_type,
+                   (SELECT l.platform_message_id FROM publishing_logs l
+                    WHERE l.post_id = c.post_id AND l.platform = 'telegram' AND l.result = 'ok'
+                    ORDER BY l.id DESC LIMIT 1) AS logged_message_id
+            FROM publish_claims c
+            LEFT JOIN posts p ON p.post_id = c.post_id
+            ORDER BY c.claimed_at ASC
+            """
+        ).fetchall()
+    out: list[dict] = []
+    for r in rows:
+        age = max(0.0, ts - float(r["claimed_at"] or 0.0))
+        is_stale = age >= ttl_sec
+        if not include_active and not is_stale:
+            continue
+        out.append(
+            {
+                "post_id": int(r["post_id"]),
+                "claimed_at": float(r["claimed_at"] or 0.0),
+                "claimed_by": r["claimed_by"],
+                "age_sec": round(age, 1),
+                "is_stale": is_stale,
+                "post_status": r["post_status"] or "unknown",
+                "post_title": r["post_title"] or "",
+                "post_type": r["post_type"] or "",
+                "logged_message_id": r["logged_message_id"] or "",
+            }
+        )
+    return out
+
+
+def reconcile_post_publish(
+    post_id: int,
+    *,
+    action: str,
+    telegram_message_id: str = "",
+    admin_user_id: int = 0,
+) -> dict:
+    """تطبیق تعاملی پست گیرکرده در `publish_claims` پس از کرش وسط ارسال (R02).
+
+    - `action="confirm_sent"`: پیام در کانال تأیید شد → ثبت `publishing_logs` (در صورت نبود)،
+      تغییر وضعیت پست به `published`، لغو زمان‌بندی‌های `pending` و آزادسازی قفل.
+    - `action="release_retry"`: پیام در کانال ارسال نشده → آزادسازی قفل برای تلاش مجدد امن.
+    """
+    if action not in ("confirm_sent", "release_retry"):
+        raise ValueError(f"Invalid reconcile action: {action!r} (expected 'confirm_sent' or 'release_retry')")
+    post = load_post(post_id)
+    if action == "confirm_sent":
+        mid = str(telegram_message_id or "").strip()
+        with db() as conn:
+            existing = conn.execute(
+                "SELECT id, platform_message_id FROM publishing_logs "
+                "WHERE post_id=? AND platform='telegram' AND result='ok' ORDER BY id DESC LIMIT 1",
+                (post_id,),
+            ).fetchone()
+            if not existing:
+                conn.execute(
+                    "INSERT INTO publishing_logs "
+                    "(post_id, platform, platform_message_id, permalink, published_at, result, error_detail) "
+                    "VALUES (?,?,?,?,?,?,?)",
+                    (post_id, "telegram", mid or f"reconciled:{post_id}", "", _now(), "ok", None),
+                )
+            elif mid and not existing["platform_message_id"]:
+                conn.execute(
+                    "UPDATE publishing_logs SET platform_message_id=? WHERE id=?",
+                    (mid, existing["id"]),
+                )
+            conn.execute(
+                "UPDATE scheduled_publishes SET status='cancelled' WHERE post_id=? AND status='pending'",
+                (post_id,),
+            )
+            conn.execute("DELETE FROM publish_claims WHERE post_id=?", (post_id,))
+        _set_status(post_id, "published")
+        _log_moderation(post_id, admin_user_id, "reconcile_sent")
+        return {
+            "post_id": post_id,
+            "action": "confirm_sent",
+            "status": "published",
+            "telegram_message_id": mid or (existing["platform_message_id"] if existing else f"reconciled:{post_id}"),
+        }
+
+    # action == "release_retry"
+    release_publish_claim(post_id)
+    _log_moderation(post_id, admin_user_id, "reconcile_release")
+    return {
+        "post_id": post_id,
+        "action": "release_retry",
+        "status": post["status"],
+        "telegram_message_id": "",
+    }
 
 
 async def submit_for_approval(
@@ -815,6 +975,12 @@ async def approve_and_publish(
                 poll_sent = True
             except Exception as exc:
                 _pub_log.warning("post %s: auto-poll failed: %s", post_id, exc)
+                _record_publish_result(
+                    post_id,
+                    result="failed",
+                    platform="telegram_poll",
+                    error_detail=f"{type(exc).__name__}: {exc}"[:1000],
+                )
                 poll_sent = False
     omni_results: list[dict] = []
     if cross_post:

@@ -31,6 +31,105 @@ import httpx
 import re as _re_redact
 
 
+ALLOWED_MEDIA_HOSTS: tuple[str, ...] = (
+    "pollinations.ai",
+    "api.cloudflare.com",
+    "ai.api.nvidia.com",
+    "api.replicate.com",
+    "replicate.delivery",
+    "api.stability.ai",
+    "router.huggingface.co",
+    "huggingface.co",
+    "cdn-lfs.hf.co",
+    "storage.googleapis.com",
+)
+
+
+def _is_host_allowed(host: str, allowed_hosts: tuple[str, ...]) -> bool:
+    h = (host or "").strip().lower().rstrip(".")
+    if not h:
+        return False
+    for pat in allowed_hosts:
+        p = pat.lower().rstrip(".")
+        if h == p or h.endswith("." + p):
+            return True
+    return False
+
+
+def _is_non_public_ip(ip_str: str) -> bool:
+    import ipaddress
+
+    try:
+        ip = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return False
+    return bool(
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+    )
+
+
+def validate_safe_external_url(
+    url: str,
+    *,
+    allowed_hosts: tuple[str, ...] = ALLOWED_MEDIA_HOSTS,
+    resolve_dns: bool = True,
+) -> str:
+    """محافظ SSRF (R18): فقط https روی میزبان‌های مجاز + رد IPهای خصوصی/لوپ‌بک/متادیتا."""
+    import ipaddress
+    import socket
+
+    parsed = urllib.parse.urlsplit(str(url or "").strip())
+    if parsed.scheme.lower() != "https":
+        raise ValueError(f"SSRF guard: only https URLs are allowed (got {parsed.scheme!r})")
+    host = (parsed.hostname or "").strip().lower()
+    if not host or host in ("localhost", "localhost.localdomain"):
+        raise ValueError(f"SSRF guard: forbidden host {host!r}")
+    try:
+        ip = ipaddress.ip_address(host)
+        if _is_non_public_ip(str(ip)):
+            raise ValueError(f"SSRF guard: private/non-public IP blocked ({host})")
+    except ValueError as exc:
+        if "SSRF guard" in str(exc):
+            raise
+    if not _is_host_allowed(host, allowed_hosts):
+        raise ValueError(f"SSRF guard: host {host!r} is not in ALLOWED_MEDIA_HOSTS allowlist")
+    if resolve_dns:
+        try:
+            infos = socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)
+            for info in infos:
+                addr = info[4][0]
+                if _is_non_public_ip(addr):
+                    raise ValueError(f"SSRF guard: host {host!r} resolved to private IP {addr}")
+        except OSError:
+            pass
+    return str(url).strip()
+
+
+def _ssrf_request_hook(request: httpx.Request) -> None:
+    validate_safe_external_url(str(request.url))
+
+
+def _ssrf_response_hook(response: httpx.Response) -> None:
+    if response.is_redirect:
+        loc = response.headers.get("location")
+        if loc:
+            next_url = urllib.parse.urljoin(str(response.url), loc)
+            validate_safe_external_url(next_url)
+
+
+def _make_safe_httpx_client(timeout: float) -> httpx.Client:
+    return httpx.Client(
+        timeout=timeout,
+        follow_redirects=True,
+        event_hooks={"request": [_ssrf_request_hook], "response": [_ssrf_response_hook]},
+    )
+
+
 def _redact_secrets(text: str) -> str:
     """کلید/توکن را از متن خطا پاک می‌کند (URL با key=... یا هدر Bearer) — v0.80.4."""
     return _re_redact.sub(r"(?i)((?:key|token|api_key|access_token)=|Bearer\s+)[^&\s'\"]+", r"\1***", text)
@@ -93,7 +192,7 @@ class FreeImageRouter:
         return MediaGenerationResult(ok=False, errors=errors)
 
     def _call_provider(self, prov: str, prompt: str, width: int, height: int) -> bytes:
-        with httpx.Client(timeout=self.timeout, follow_redirects=True) as client:
+        with _make_safe_httpx_client(self.timeout) as client:
             if prov == "pollinations_auth_flux":
                 key = os.environ["POLLINATIONS_API_KEY"].strip()
                 enc = urllib.parse.quote(prompt, safe="")
@@ -265,7 +364,7 @@ class FreeVideoRouter:
         key = os.environ["POLLINATIONS_API_KEY"].strip()
         enc = urllib.parse.quote(prompt, safe="")
         url = f"https://gen.pollinations.ai/video/{enc}?model=seedance"
-        with httpx.Client(timeout=self.timeout, follow_redirects=True) as client:
+        with _make_safe_httpx_client(self.timeout) as client:
             r = client.get(url, headers={"Authorization": f"Bearer {key}"})
             r.raise_for_status()
             if len(r.content) < 4096:
@@ -274,7 +373,7 @@ class FreeVideoRouter:
 
     def _call_replicate_wan(self, prompt: str) -> bytes:
         tok = os.environ["REPLICATE_API_TOKEN"].strip()
-        with httpx.Client(timeout=self.timeout, follow_redirects=True) as client:
+        with _make_safe_httpx_client(self.timeout) as client:
             r = client.post(
                 "https://api.replicate.com/v1/models/wan-video/wan-2.1-t2v-480p/predictions",
                 headers={"Authorization": f"Bearer {tok}"},
@@ -298,7 +397,7 @@ class FreeVideoRouter:
 
     def _call_hf_video(self, model_id: str, prompt: str) -> bytes:
         tok = os.environ["HF_TOKEN"].strip()
-        with httpx.Client(timeout=self.timeout, follow_redirects=True) as client:
+        with _make_safe_httpx_client(self.timeout) as client:
             r = client.post(
                 f"https://router.huggingface.co/hf-inference/models/{model_id}",
                 headers={"Authorization": f"Bearer {tok}"},

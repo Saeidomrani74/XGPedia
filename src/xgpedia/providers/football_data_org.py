@@ -15,7 +15,7 @@ import httpx
 
 from src.xgpedia.config import CURRENT_SEASON_START
 from src.xgpedia.core.leagues import EUROPEAN_FDO_CODES
-from src.xgpedia.providers.base import ProviderError, RateLimitBudget, RawResponse, with_backoff
+from src.xgpedia.providers.base import ProviderError, RateLimitBudget, RawResponse, parse_retry_after, with_backoff
 
 PROVIDER = "football-data-org"
 BASE = "https://api.football-data.org/v4"
@@ -48,9 +48,11 @@ class FootballDataOrg:
         def call() -> httpx.Response:
             r = self._client.get(endpoint, params=params)
             if r.status_code >= 500:
-                raise ProviderError(f"{endpoint}: {r.status_code}")
-            if r.status_code == 429:  # rate limit — بازگشت برای backoff
-                raise ProviderError(f"{endpoint}: 429 rate limit")
+                ra = parse_retry_after(r.headers.get("Retry-After"))
+                raise ProviderError(f"{endpoint}: {r.status_code}", retry_after=ra)
+            if r.status_code == 429:  # rate limit — احترام به Retry-After + jitter (R13)
+                ra = parse_retry_after(r.headers.get("Retry-After"))
+                raise ProviderError(f"{endpoint}: 429 rate limit", retry_after=ra)
             return r
 
         resp = with_backoff(call)
@@ -98,21 +100,27 @@ class FootballDataOrg:
         days_back: int = 10,
         season_start: int = CURRENT_SEASON_START,
         competition: str = PL_CODE,
+        *,
+        allow_prev_season_fallback: bool = True,
     ) -> RawResponse:
-        """بازی‌های N روز گذشته (FINISHED) یک رقابت."""
+        """بازی‌های N روز گذشته (FINISHED) یک رقابت با fallback خودکار به فصل قبل در ابتدای فصل (D-06)."""
         from datetime import datetime, timedelta, timezone
 
         today = datetime.now(timezone.utc).date()
         comp = (competition or PL_CODE).strip().upper()
-        return self._get(
-            f"/competitions/{comp}/matches",
-            {
-                "dateFrom": (today - timedelta(days=days_back)).isoformat(),
-                "dateTo": today.isoformat(),
-                "season": season_start,
-                "status": "FINISHED",
-            },
-        )
+        params = {
+            "dateFrom": (today - timedelta(days=days_back)).isoformat(),
+            "dateTo": today.isoformat(),
+            "season": season_start,
+            "status": "FINISHED",
+        }
+        raw = self._get(f"/competitions/{comp}/matches", params)
+        if allow_prev_season_fallback and not (raw.payload or {}).get("matches") and season_start > 2000:
+            prev_params = dict(params, season=season_start - 1)
+            prev_raw = self._get(f"/competitions/{comp}/matches", prev_params)
+            if (prev_raw.payload or {}).get("matches"):
+                return prev_raw
+        return raw
 
     def standings(self, season_start: int = CURRENT_SEASON_START, competition: str = PL_CODE) -> RawResponse:
         """جدول لیگ (TOTAL/HOME/AWAY) — مبنای فرم و جایگاه."""
