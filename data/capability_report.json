@@ -1,0 +1,150 @@
+{
+  "generated_at": "2026-11-30T09:48:38.812143+00:00",
+  "inventory_counts": {
+    "card_families": 26,
+    "card_submodules": 51,
+    "inner_modules": 7,
+    "editorial_modules": 6,
+    "caption_builders": 10,
+    "editorial_tones": 4,
+    "providers": 51,
+    "network_providers": 44,
+    "unique_endpoints": 106
+  },
+  "card_modules_catalog": {
+    "birthday": [
+      "کارنامه دوران حرفه‌ای",
+      "ویترین افتخارات",
+      "یادداشت تحریریه XGPedia"
+    ],
+    "debate": [],
+    "form_power": [
+      "رتبه‌بندی قدرت فرم ۵ بازی اخیر در بر"
+    ],
+    "h2h_players": [
+      "میدان نبرد آمارهای کلیدی (در ۹۰ دقیق",
+      "حکم تاکتیکی XGPedia"
+    ],
+    "h2h_teams": [
+      "نوار سینمایی ۵ تقابل اخیر",
+      "ترازوی نبرد و تفاضل قدرت"
+    ],
+    "injury_lab": [
+      "اسکنر آناتومی مصدومیت",
+      "بازی‌های حساس پیش‌رو",
+      "نقشه راه ریکاوری و بازگشت"
+    ],
+    "lineup_injuries": [],
+    "live_ticker": [
+      "تایم‌لاین دقیقه‌به‌دقیقهٔ رویدادهای ",
+      "مقایسهٔ آماری مسابقه تا این لحظه"
+    ],
+    "matchday_results": [
+      "module_1"
+    ],
+    "matchweek_wrapup": [
+      "رتبه‌بندی قدرت فرم (۵ بازی اخیر) در ",
+      "module_2"
+    ],
+    "news": [
+      "module_1",
+      "module_2",
+      "module_3"
+    ],
+    "number_of_day": [],
+    "on_this_day": [
+      "نبض درام ۹۰ دقیقه‌ای و گل‌های سرنوشت"
+    ],
+    "player_card": [
+      "شاخص‌های کلیدی عملکرد (در ۹۰ دقیقه)",
+      "صدک عملکرد نسبت به هم‌پستی‌ها",
+      "گزارش دیده‌بان و DNA تاکتیکی"
+    ],
+    "player_fc27": [
+      "لنز تاکتیکی XGPedia"
+    ],
+    "players_rating": [],
+    "post_match": [
+      "موج فشار",
+      "آمار مسابقه",
+      "برترین‌های زمین",
+      "دقت ضربه و دروازه‌بان"
+    ],
+    "pre_match": [
+      "رادار تاکتیکی",
+      "روند xG اخیر",
+      "سیگنال‌های ارزش"
+    ],
+    "quote": [
+      "module_1"
+    ],
+    "shotmap_xg": [
+      "نقشهٔ شوت‌ها (اندازه دایره = مقدار x",
+      "مومنتوم تجمعی امید گل (۰' تا ۹۰'+)",
+      "مقایسهٔ کیفیت موقعیت‌ها"
+    ],
+    "special_poster": [
+      "hero",
+      "spotlight",
+      "metrics"
+    ],
+    "standings": [
+      "module_1",
+      "جدول رده‌بندی لیگ"
+    ],
+    "this_or_that": [
+      "مقایسه شاخص‌های کلیدی",
+      "module_2",
+      "module_1",
+      "module_4",
+      "module_3",
+      "module_5",
+      "module_6"
+    ],
+    "top_scorers": [
+      "جدول برترین گلزنان و مقایسه با امید ",
+      "module_2"
+    ],
+    "transfer_radar": [
+      "مسیر پیشرفت معامله",
+      "بسته مالی و ساختار قرارداد"
+    ],
+    "value_radar": []
+  },
+  "summary": {
+    "module": {
+      "total": 33,
+      "live_ok": 0,
+      "fallback_only": 0,
+      "failing": 0,
+      "untested": 33
+    },
+    "card_module": {
+      "total": 51,
+      "live_ok": 0,
+      "fallback_only": 0,
+      "failing": 0,
+      "untested": 51
+    },
+    "caption": {
+      "total": 14,
+      "live_ok": 0,
+      "fallback_only": 0,
+      "failing": 0,
+      "untested": 14
+    },
+    "endpoint": {
+      "total": 106,
+      "live_ok": 0,
+      "fallback_only": 0,
+      "failing": 0,
+      "untested": 106
+    }
+  },
+  "telemetry": {
+    "module": [],
+    "card_module": [],
+    "caption": [],
+    "endpoint": []
+  }
+}

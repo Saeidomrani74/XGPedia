@@ -246,6 +246,11 @@ def build_card_caption(
       - «روایت آماری و گره تاکتیکی بازی» (autopsy) فقط در کپشن پس‌ازبازی می‌آید و نه روی کارت.
     """
     parts: list[str] = []
+    try:
+        from src.xgpedia.core.capability_telemetry import record_capability as _rec_cap
+        _rec_cap("caption", f"studio_engine:{post_type}", "live_ok")
+    except Exception:
+        pass
     base_caption = (draft.get("caption") or "").strip()
     if base_caption:
         parts.append(base_caption)

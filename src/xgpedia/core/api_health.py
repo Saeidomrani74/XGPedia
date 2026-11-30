@@ -101,6 +101,11 @@ def record_success(key: str, latency_ms: float = 400.0) -> None:
         rec["avg_ms"] = round(prev_ms * 0.7 + lat * 0.3, 1)
         _STATE[k] = rec
         _save_locked()
+    try:
+        from src.xgpedia.core.capability_telemetry import record_capability as _rec_cap
+        _rec_cap("endpoint", k, "live_ok")
+    except Exception:
+        pass
 
 
 def record_failure(

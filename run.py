@@ -791,6 +791,8 @@ def main(argv: list[str] | None = None) -> int:
     p_rc.add_argument("--admin-id", type=int, default=0, help="شناسهٔ ادمین")
     sub.add_parser("gate3-check", help="بررسی آمادگی ۷ روزهٔ دروازهٔ ۳، توکن‌ها و کانال هشدار")
     sub.add_parser("restore-drill", help="تست خودکار بکاپ و بازیابی WAL دیتابیس در محیط ایزوله (R27)")
+    sp_cap = sub.add_parser("capability-report", help="گزارش زنده تعداد و وضعیت واقعی ماژول‌ها، کپشن‌ها و اندپوینت‌ها")
+    sp_cap.add_argument("--detail", action="store_true", help="نمایش تفکیک تک‌تک زیرماژول‌های هر ۲۶ کارت")
     sp_gal = sub.add_parser("gallery", help="راه‌اندازی سرور محلی گالری ۲۶کارته design_masters (آماده اتصال به Telegram Mini App)")
     sp_gal.add_argument("--port", type=int, default=8765, help="پورت سرور محلی (پیش‌فرض 8765)")
     p_al = sub.add_parser("send-alerts", help="ارسال گزارش هشدار/خطا به کانال هشدار تلگرام")
@@ -925,6 +927,17 @@ def main(argv: list[str] | None = None) -> int:
         except KeyboardInterrupt:
             h.stop()
             print("Gallery server stopped.")
+    elif args.cmd == "capability-report":
+        from src.xgpedia.core.capability_telemetry import (
+            build_capability_report,
+            export_capability_report_json,
+            format_capability_report_text,
+        )
+
+        rep = build_capability_report()
+        print(format_capability_report_text(rep, detail=bool(getattr(args, 'detail', False))))
+        out_p = export_capability_report_json()
+        print(f"\nSaved JSON report -> {out_p}")
     elif args.cmd == "restore-drill":
         from src.xgpedia.db import run_restore_drill
         rep = run_restore_drill()

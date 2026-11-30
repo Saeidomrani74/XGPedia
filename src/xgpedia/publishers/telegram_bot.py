@@ -841,6 +841,22 @@ async def on_start(m: Message) -> None:
 
 
 
+
+
+@router.message(Command("capabilities"))
+async def cmd_capabilities(m: Message) -> None:
+    if not tp.is_admin(m.from_user.id):
+        await m.answer("دسترسی غیرمجاز.")
+        return
+    from src.xgpedia.core.capability_telemetry import (
+        build_capability_report,
+        format_capability_report_text,
+    )
+
+    rep = build_capability_report()
+    await m.answer(format_capability_report_text(rep)[:4000])
+
+
 @router.message(Command("gallery"))
 async def cmd_gallery(m: Message) -> None:
     if not tp.is_admin(m.from_user.id):

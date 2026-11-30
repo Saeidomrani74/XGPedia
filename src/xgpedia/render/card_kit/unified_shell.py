@@ -291,6 +291,12 @@ def render_shell_document(
     canvas_class: str = "",
 ) -> str:
     """تولید سند HTML کامل و ۱۰۰٪ آفلاین کارت روی پوستهٔ واحد دیزاین‌سیستم."""
+    if card_id:
+        try:
+            from src.xgpedia.core.capability_telemetry import record_card_render_modules as _rec_mods
+            _rec_mods(card_id, body_html, is_sample=is_sample)
+        except Exception:
+            pass
     w, h = FORMATS.get(fmt, FORMATS["4:5"])
     font_css = get_cached_font_css()
     base_css = build_unified_base_css(w, h, fmt)
