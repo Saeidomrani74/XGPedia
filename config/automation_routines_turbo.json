@@ -269,7 +269,7 @@
       ],
       "schedule_spec": "12:00",
       "repeat_rule": "daily",
-      "fmt": "9:16",
+      "fmt": "4:5",
       "tone": "reels_script",
       "leagues": [
         "ALL"
@@ -704,7 +704,7 @@
       ],
       "schedule_spec": "17:50",
       "repeat_rule": "daily",
-      "fmt": "9:16",
+      "fmt": "4:5",
       "tone": "fan_light",
       "leagues": [
         "ALL"
@@ -832,7 +832,7 @@
       ],
       "schedule_spec": "19:30",
       "repeat_rule": "daily",
-      "fmt": "9:16",
+      "fmt": "4:5",
       "tone": "reels_script",
       "leagues": [
         "ALL"
@@ -1010,7 +1010,7 @@
       ],
       "schedule_spec": "22:30",
       "repeat_rule": "daily",
-      "fmt": "9:16",
+      "fmt": "4:5",
       "tone": "fan_light",
       "leagues": [
         "ALL"
@@ -1303,7 +1303,7 @@
       ],
       "schedule_spec": "HT",
       "repeat_rule": "per_match_top",
-      "fmt": "9:16",
+      "fmt": "4:5",
       "tone": "fan_light",
       "leagues": [
         "PL",
@@ -1441,7 +1441,7 @@
       ],
       "schedule_spec": "TUE 16:00",
       "repeat_rule": "weekly:tue,wed,thu",
-      "fmt": "9:16",
+      "fmt": "4:5",
       "tone": "reels_script",
       "leagues": [
         "UCL",

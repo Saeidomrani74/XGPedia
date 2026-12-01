@@ -108,12 +108,12 @@
     "last_err": "Bad Request: peer not found"
   },
   "omni:instagram": {
-    "ok": 13,
+    "ok": 14,
     "fail": 1,
     "streak_fail": 0,
-    "avg_ms": 22599.8,
+    "avg_ms": 23769.8,
     "cooldown_until": 0.0,
-    "last_ok": 1796112507.8,
+    "last_ok": 1796114130.2,
     "last_err": "RuntimeError: Could not generate video thumbnail. Pass thumbnail=... or install MoviePy 2.2.1. Install video dependencies with pip install \""
   },
   "llm:Cohere (command-a-03-2025)": {

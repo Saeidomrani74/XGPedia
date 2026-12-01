@@ -18,7 +18,7 @@ def test_turbo_busy_catalog_covers_all_26_cards_4_tones_3_formats() -> None:
     assert len(ids) == len(set(ids))
     assert len({r["card_type"] for r in routines}) == 26
     assert {r["tone"] for r in routines} == {"analytical", "fan_light", "x_thread", "reels_script"}
-    assert {r["fmt"] for r in routines} == {"4:5", "9:16", "16:9"}
+    assert {r["fmt"] for r in routines} == {"4:5", "16:9"}
     assert all(r["auto_publish"] is False for r in routines)
 
 
