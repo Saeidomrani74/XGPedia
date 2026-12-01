@@ -817,7 +817,7 @@ _MATCH_BOUND_CARDS: frozenset[str] = frozenset(
     {"live_ticker", "shotmap_xg", "lineup_injuries", "players_rating", "h2h_teams", "h2h_players"}
 )
 _FEED_DEDUP_CARDS: frozenset[str] = frozenset(
-    {"news", "quote", "debate", "number_of_day", "on_this_day", "birthday", "transfer_radar", "this_or_that", "value_radar", "injury_lab"}
+    {"news", "quote", "debate", "number_of_day", "on_this_day", "birthday", "transfer_radar", "this_or_that", "value_radar", "injury_lab", "h2h_teams", "h2h_players"}
 )
 
 

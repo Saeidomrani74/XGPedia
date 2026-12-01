@@ -116,7 +116,7 @@ def render_mod_awards_trio(item: dict[str, Any]) -> str:
 
 
 def render_mod_form_vs_table(item: dict[str, Any]) -> str:
-    rows = (item.get("formVsTable") or [])[:6]
+    rows = (item.get("formVsTable") or [])[:8]
     if not rows:
         return ""
     body = []

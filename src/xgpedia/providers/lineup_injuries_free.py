@@ -187,13 +187,25 @@ def _build_team_lineup_and_absentees(
     n_def = sum(1 for p in selected if p["pos"] == "DEF")
     n_mid = sum(1 for p in selected if p["pos"] == "MID")
     n_fwd = sum(1 for p in selected if p["pos"] == "FWD")
-    formation = f"{n_def}-{n_mid}-{n_fwd}" if (n_def + n_mid + n_fwd) == 10 else "4-3-3"
+    formation = f"{n_def}-{n_mid}-{n_fwd}" if (n_def + n_mid + n_fwd) == 10 else None
 
-    # شاخص آمادگی تیم بر پایهٔ سهم دقایق بازیکنان در دسترس از کل دقایق
+    # شاخص آمادگی ترکیبی (دقایق بازی + سهم نفرات غایب/مشکوک) تا تیم دارای غایب هرگز ۱۰۰٪ نشان داده نشود
     tot_mins = sum(p["minutes"] for p in parsed)
     av_mins = sum(p["minutes"] * (p["chance"] / 100.0) for p in parsed)
-    avail_pct = round((av_mins / tot_mins) * 100) if tot_mins > 0 else 85
-    avail_pct = max(45, min(100, avail_pct))
+    if tot_mins > 0:
+        min_pct = (av_mins / tot_mins) * 100.0
+        if absentees:
+            squad_denom = max(18.0, float(len(parsed)))
+            absent_penalty = sum((100.0 - float(a["chance"])) / 100.0 for a in absentees) / squad_denom * 100.0
+            headcount_pct = max(45.0, 100.0 - absent_penalty)
+            avail_pct = int(round(min(min_pct, headcount_pct)))
+            if avail_pct >= 100:
+                avail_pct = max(45, 99 - min(12, len(absentees)))
+        else:
+            avail_pct = int(round(min_pct))
+        avail_pct = max(45, min(100, avail_pct))
+    else:
+        avail_pct = None
 
     absentees_sorted = sorted(absentees, key=lambda x: (x["chance"] == 0, x["minutes"]), reverse=True)[:6]
     return {

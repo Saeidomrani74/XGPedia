@@ -167,16 +167,20 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
 
         x_ticks = [min_p + (max_p - min_p) * (i / 4.0) for i in range(5)]
 
-    # خط تعادل ارزش منصفانه (Fair Value) در بخش اصلی
-    slope = avg_x / max(avg_p, 4.0)
+    # خط مورب تعادل ارزش منصفانه (Fair Value Diagonal): همیشه مورب واقعی از پایین-چپ به بالا-راست
+    y_span = max(0.20, max_y - min_y)
+    y_diag_lo = min_y + y_span * 0.14
+    y_diag_hi = min_y + y_span * 0.86
     if use_broken_x:
-        y_l0 = min(max_y, max(min_y, slope * low_min))
-        y_l1 = min(max_y, max(min_y, slope * low_max))
-        y_r1 = min(max_y, max(min_y, slope * hi_max))
+        y_l0 = y_diag_lo
+        y_l1 = min_y + y_span * 0.66
+        y_r0 = min_y + y_span * 0.72
+        y_r1 = y_diag_hi
         poly_ev = f"{ml},{mt} {gap_x0:.1f},{mt} {gap_x0:.1f},{sy(y_l1):.1f} {ml},{sy(y_l0):.1f}"
         fair_line = (
-            f'<line x1="{ml}" y1="{sy(y_l0):.1f}" x2="{gap_x0:.1f}" y2="{sy(y_l1):.1f}" stroke="#10B981" stroke-width="3" stroke-dasharray="8 6" opacity=".88"/>'
-            f'<line x1="{gap_x1:.1f}" y1="{sy(min(max_y, max(min_y, slope * hi_min))):.1f}" x2="{ml+pw}" y2="{sy(y_r1):.1f}" stroke="#10B981" stroke-width="2.5" stroke-dasharray="8 6" opacity=".65"/>'
+            f'<polygon points="{ml},{mt+ph} {gap_x0:.1f},{mt+ph} {gap_x0:.1f},{sy(y_l1):.1f} {ml},{sy(y_l0):.1f}" fill="rgba(230,46,69,.08)"/>'
+            f'<line x1="{ml}" y1="{sy(y_l0):.1f}" x2="{gap_x0:.1f}" y2="{sy(y_l1):.1f}" stroke="#10B981" stroke-width="3.2" stroke-dasharray="9 6" opacity=".92"/>'
+            f'<line x1="{gap_x1:.1f}" y1="{sy(y_r0):.1f}" x2="{ml+pw}" y2="{sy(y_r1):.1f}" stroke="#10B981" stroke-width="2.8" stroke-dasharray="9 6" opacity=".78"/>'
         )
         break_band = (
             f'<rect x="{gap_x0:.1f}" y="{mt}" width="{gap_w:.1f}" height="{ph}" fill="rgba(13,23,48,.82)"/>'
@@ -186,10 +190,13 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
             f'<text x="{(gap_x0+gap_x1)/2:.1f}" y="{mt+ph/2+18:.1f}" text-anchor="middle" fill="#94A3B8" font-family="Vazirmatn,sans-serif" font-size="14" font-weight="800">فاصله قیمت</text>'
         )
     else:
-        y_l0 = min(max_y, max(min_y, slope * min_p))
-        y_l1 = min(max_y, max(min_y, slope * max_p))
+        y_l0 = y_diag_lo
+        y_l1 = y_diag_hi
         poly_ev = f"{ml},{mt} {ml+pw},{mt} {ml+pw},{sy(y_l1):.1f} {ml},{sy(y_l0):.1f}"
-        fair_line = f'<line x1="{ml}" y1="{sy(y_l0):.1f}" x2="{ml+pw}" y2="{sy(y_l1):.1f}" stroke="#10B981" stroke-width="3" stroke-dasharray="8 6" opacity=".88"/>'
+        fair_line = (
+            f'<polygon points="{ml},{mt+ph} {ml+pw},{mt+ph} {ml+pw},{sy(y_l1):.1f} {ml},{sy(y_l0):.1f}" fill="rgba(230,46,69,.09)"/>'
+            f'<line x1="{ml}" y1="{sy(y_l0):.1f}" x2="{ml+pw}" y2="{sy(y_l1):.1f}" stroke="#10B981" stroke-width="3.2" stroke-dasharray="9 6" opacity=".92"/>'
+        )
         break_band = ""
 
     # خطوط گرید و برچسب محورها (درشت و خوانا)

@@ -375,7 +375,21 @@ def render_news_html(
     img_style = "object-position:50% 22%;" if real_photo else f"object-position:50% {fy}%;transform:scale({fz / 100:.2f})"
 
     hl_html = _format_headline_html(str(item.get("headline") or item.get("title") or ""), hl_box)
-    lead_html = esc(fa(item.get("lead") or ""))
+    def _clean_complete_lead(raw_lead: str, max_len: int = 195) -> str:
+        s = " ".join(str(raw_lead or "").split()).rstrip(" .…")
+        if not s:
+            return ""
+        if len(s) <= max_len:
+            return s + ("." if not s.endswith((".", "!", "؟", "?")) else "")
+        cut = s[:max_len]
+        for sep in (". ", "؛ ", "، ", " "):
+            pos = cut.rfind(sep)
+            if pos >= int(max_len * 0.55):
+                cut = cut[:pos].rstrip(" ،؛.")
+                break
+        return cut + "."
+
+    lead_html = esc(fa(_clean_complete_lead(str(item.get("lead") or ""))))
     kicker_html = esc(fa(item.get("kicker") or ""))
     tier_str = str(item.get("tier") or "TIER 1")
     dock_html = _render_dock(item, enabled, pal, is_wide, is_sq)

@@ -159,7 +159,7 @@ class AiogramTransport:
     async def edit_text(self, chat_id: int, message_id: int, text: str) -> None:
         try:
             await self._bot.edit_message_caption(
-                chat_id, message_id, caption=text, parse_mode="HTML"
+                chat_id=chat_id, message_id=message_id, caption=text, parse_mode="HTML", reply_markup=None
             )
         except TelegramBadRequest:
             try:
@@ -925,34 +925,50 @@ async def _deliver_routine_generation(
         return
     except Exception as exc:
         clean_err = redact_secrets(str(exc))[:350]
+        retry_cb = f"rt:run:{routine_id}"
+        retry_kb = (
+            InlineKeyboardMarkup(
+                inline_keyboard=[[InlineKeyboardButton(text="🔄 تلاش مجدد تولید", callback_data=retry_cb)]]
+            )
+            if len(retry_cb.encode("utf-8")) <= 64
+            else None
+        )
         err_txt = (
             f"❌ خطا در ساخت خودکار روتین <code>{html.escape(routine_id)}</code>:\n"
             f"<code>{html.escape(type(exc).__name__)}: {html.escape(clean_err)}</code>"
         )
         if wait_msg is not None:
             try:
-                await wait_msg.edit_text(err_txt, parse_mode="HTML")
+                await wait_msg.edit_text(err_txt, parse_mode="HTML", reply_markup=retry_kb)
                 return
             except Exception:
                 pass
         for aid in admin_ids:
             try:
-                await bot.send_message(aid, err_txt, parse_mode="HTML")
+                await bot.send_message(aid, err_txt, parse_mode="HTML", reply_markup=retry_kb)
             except Exception:
                 pass
         return
 
     if not getattr(res, "ok", False):
+        retry_cb = f"rt:run:{routine_id}"
+        retry_kb = (
+            InlineKeyboardMarkup(
+                inline_keyboard=[[InlineKeyboardButton(text="🔄 تلاش مجدد تولید", callback_data=retry_cb)]]
+            )
+            if len(retry_cb.encode("utf-8")) <= 64
+            else None
+        )
         err_msg = html.escape(res.format_error_fa())[:3800] if hasattr(res, "format_error_fa") else "❌ ساخت کارت ناموفق بود."
         if wait_msg is not None:
             try:
-                await wait_msg.edit_text(err_msg, parse_mode="HTML")
+                await wait_msg.edit_text(err_msg, parse_mode="HTML", reply_markup=retry_kb)
                 return
             except Exception:
                 pass
         for aid in admin_ids:
             try:
-                await bot.send_message(aid, err_msg, parse_mode="HTML")
+                await bot.send_message(aid, err_msg, parse_mode="HTML", reply_markup=retry_kb)
             except Exception:
                 pass
         return

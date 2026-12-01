@@ -103,42 +103,81 @@ def _dual_pitch_svg(home: dict[str, Any], away: dict[str, Any], w_svg: int = 940
     pw = w_svg - pad * 2
     ph = h_svg - pad * 2
 
-    def _nodes(players: list[dict[str, Any]], col: str) -> str:
+    def _resolve_photo_uri(p: dict[str, Any]) -> str:
+        try:
+            from src.xgpedia.providers.player_photos_offline import get_player_photo_data_uri
+
+            nm_en = str(p.get("name_en") or p.get("nameEn") or p.get("name") or "").strip()
+            if nm_en:
+                return get_player_photo_data_uri(nm_en) or ""
+        except Exception:
+            pass
+        return ""
+
+    clip_defs: list[str] = []
+
+    def _nodes(players: list[dict[str, Any]], col: str, side_tag: str) -> str:
         out = []
-        for p in players[:11]:
-            px = pad + (float(p.get("x") or 50) / 100.0) * pw
-            py = pad + (float(p.get("y") or 50) / 100.0) * ph
+        for idx_p, p in enumerate(players[:11]):
+            raw_x = float(p.get("x") or 50)
+            raw_y = float(p.get("y") or 50)
+            # جداسازی عمودی بهتر نیمه بالا و پایین تا مهاجمان دو تیم در دایره وسط روی هم نیفتند
+            if side_tag == "h":
+                adj_y = max(8.0, min(43.0, raw_y * 0.88))
+            else:
+                adj_y = max(57.0, min(92.0, 100.0 - (100.0 - raw_y) * 0.88))
+            px = pad + (raw_x / 100.0) * pw
+            py = pad + (adj_y / 100.0) * ph
             ch = int(p.get("chance") if p.get("chance") is not None else 100)
             nm = esc(str(p.get("name") or "")[:14])
             pos = esc(str(p.get("pos") or ""))
             ring = "#F59E0B" if ch < 100 else "#F8FAFC"
+            photo_uri = _resolve_photo_uri(p)
+            r_av = 21
+            if photo_uri:
+                cid = f"li_clip_{side_tag}_{idx_p}"
+                clip_defs.append(f'<clipPath id="{cid}"><circle cx="{px:.1f}" cy="{py:.1f}" r="{r_av}"/></clipPath>')
+                avatar_svg = (
+                    f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r_av + 4}" fill="{col}" fill-opacity=".28"/>'
+                    f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r_av}" fill="#0B1328"/>'
+                    f'<image href="{photo_uri}" x="{px - r_av:.1f}" y="{py - r_av:.1f}" width="{r_av * 2}" height="{r_av * 2}" '
+                    f'preserveAspectRatio="xMidYMin slice" clip-path="url(#{cid})"/>'
+                    f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r_av}" fill="none" stroke="{ring}" stroke-width="2.6"/>'
+                )
+            else:
+                avatar_svg = (
+                    f'<circle cx="{px:.1f}" cy="{py:.1f}" r="24" fill="{col}" fill-opacity=".24"/>'
+                    f'<circle cx="{px:.1f}" cy="{py:.1f}" r="18" fill="{col}" stroke="{ring}" stroke-width="2.5"/>'
+                    f'<text x="{px:.1f}" y="{py+4:.1f}" text-anchor="middle" fill="#0D1730" font-family="Space Grotesk,sans-serif" font-size="10.5" font-weight="900">{pos}</text>'
+                )
             badge = (
-                f'<rect x="{px+12:.1f}" y="{py-26:.1f}" width="38" height="18" rx="6" fill="#F59E0B"/>'
-                f'<text x="{px+31:.1f}" y="{py-13:.1f}" text-anchor="middle" fill="#0D1730" font-family="Vazirmatn,sans-serif" font-size="11" font-weight="900">{fa(str(ch))}٪</text>'
+                f'<rect x="{px+14:.1f}" y="{py-28:.1f}" width="38" height="18" rx="6" fill="#F59E0B"/>'
+                f'<text x="{px+33:.1f}" y="{py-15:.1f}" text-anchor="middle" fill="#0D1730" font-family="Vazirmatn,sans-serif" font-size="11" font-weight="900">{fa(str(ch))}٪</text>'
                 if ch < 100 else ""
             )
             out.append(
-                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="22" fill="{col}" fill-opacity=".24"/>'
-                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="16" fill="{col}" stroke="{ring}" stroke-width="2.5"/>'
-                f'<text x="{px:.1f}" y="{py+4:.1f}" text-anchor="middle" fill="#0D1730" font-family="Space Grotesk,sans-serif" font-size="10" font-weight="900">{pos}</text>'
-                f'<rect x="{px-48:.1f}" y="{py+19:.1f}" width="96" height="22" rx="7" fill="rgba(7,13,29,.88)" stroke="rgba(255,255,255,.15)"/>'
-                f'<text x="{px:.1f}" y="{py+34:.1f}" text-anchor="middle" fill="#F8FAFC" font-family="Vazirmatn,sans-serif" font-size="13" font-weight="800">{nm}</text>'
+                f'{avatar_svg}'
+                f'<rect x="{px-50:.1f}" y="{py+22:.1f}" width="100" height="22" rx="7" fill="rgba(7,13,29,.90)" stroke="rgba(255,255,255,.16)"/>'
+                f'<text x="{px:.1f}" y="{py+37:.1f}" text-anchor="middle" fill="#F8FAFC" font-family="Vazirmatn,sans-serif" font-size="13" font-weight="800">{nm}</text>'
                 f'{badge}'
             )
         return "".join(out)
+
+    h_nodes_svg = _nodes(home.get("lineup") or [], hc, "h")
+    a_nodes_svg = _nodes(away.get("lineup") or [], ac, "a")
 
     return (
         f'<svg viewBox="0 0 {w_svg} {h_svg}" width="100%" height="100%" style="display:block">'
         f'<defs><linearGradient id="pitchBg" x1="0" y1="0" x2="0" y2="1">'
         f'<stop offset="0%" stop-color="#0E2A38"/><stop offset="50%" stop-color="#0C2232"/><stop offset="100%" stop-color="#0E2A38"/>'
-        f'</linearGradient></defs>'
+        f'</linearGradient>{"".join(clip_defs)}</defs>'
         f'<rect x="{pad}" y="{pad}" width="{pw}" height="{ph}" rx="18" fill="url(#pitchBg)" stroke="rgba(255,255,255,.22)" stroke-width="2.5"/>'
         f'<line x1="{pad}" y1="{h_svg/2:.1f}" x2="{w_svg-pad}" y2="{h_svg/2:.1f}" stroke="rgba(255,255,255,.22)" stroke-width="2"/>'
         f'<circle cx="{w_svg/2:.1f}" cy="{h_svg/2:.1f}" r="64" fill="none" stroke="rgba(255,255,255,.20)" stroke-width="2"/>'
         f'<rect x="{w_svg/2-150:.1f}" y="{pad}" width="300" height="96" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2"/>'
         f'<rect x="{w_svg/2-150:.1f}" y="{h_svg-pad-96:.1f}" width="300" height="96" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="2"/>'
-        f'{_nodes(home.get("lineup") or [], hc)}'
-        f'{_nodes(away.get("lineup") or [], ac)}'
+        f'{h_nodes_svg}'
+        f'{a_nodes_svg}'
         f'</svg>'
     )
 
@@ -261,12 +300,12 @@ def render_lineup_injuries_html(
 
     avail_strip = (
         f'<div class="avail-strip">'
-        f'<div class="av-side">{_club_crest(str(home.get("code") or ""), h_nm, str(home.get("color") or accent), 44)}'
+        f'<div class="av-side">{_club_crest(str(home.get("code") or ""), h_nm, str(home.get("color") or accent), 60)}'
         f'<div><div class="av-nm">{h_title}</div>{h_av_html}</div></div>'
         f'<div class="av-vs">VS</div>'
         f'<div class="av-side" style="justify-content:flex-end;text-align:left">'
         f'<div><div class="av-nm">{a_title}</div>{a_av_html}</div>'
-        f'{_club_crest(str(away.get("code") or ""), a_nm, str(away.get("color") or accent2), 44)}</div>'
+        f'{_club_crest(str(away.get("code") or ""), a_nm, str(away.get("color") or accent2), 60)}</div>'
         f"</div>"
         if show_avail else ""
     )
@@ -275,7 +314,7 @@ def render_lineup_injuries_html(
         inner_body = (
             f"{avail_strip}"
             f'<div class="card-panel flex1" style="padding:14px">'
-            f'{_dual_pitch_svg(home, away, 940 if not is16 else 1200, 740 if not is16 else 560)}'
+            f'{_dual_pitch_svg(home, away, 920 if not is16 else 1200, 820 if not is16 else 560)}'
             f"</div>"
         )
     elif slide == "slide2":

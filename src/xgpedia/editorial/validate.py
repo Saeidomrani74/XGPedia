@@ -52,6 +52,11 @@ def validate(draft: DraftOutput, match: MatchFacts, derived_numbers: set[float])
     text = " ".join([draft.title, draft.caption, *draft.bullets])
     allowed_numbers = derived_numbers | _input_numbers(match)
 
+    # ۰) خلوص خط فارسی: رد حروف عبری، سیریلیک، CJK و اعراب لهستانی/اروپای شرقی در متن فارسی
+    bad_script = re.search(r"[\u0590-\u05FF\u0400-\u04FF\u4E00-\u9FFFłŁąĄęĘśŚćĆżŻźŹńŃ]", text)
+    if bad_script:
+        rep.check(False, "persian_script", f"کاراکتر غیرمجاز/غیرفارسی در متن دیده شد: {bad_script.group(0)!r}")
+
     # ۱) ساختار و نوع
     if draft.status == "ok":
         rep.check(bool(draft.title.strip()), "structure", "تیتر خالی است")
