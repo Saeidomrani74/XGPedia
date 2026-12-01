@@ -38,6 +38,7 @@ from src.xgpedia.render.card_kit.unified_shell import (
     shell_stage_sides_px,
 )
 
+SPECIAL_POSTER_FORMATS = FORMATS
 PRESETS_PATH = ROOT / "config" / "special_poster_presets.json"
 VALID_POSTER_MODES = ("derby", "final", "matchday", "big_win", "record")
 

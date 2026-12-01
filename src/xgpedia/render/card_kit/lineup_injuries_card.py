@@ -105,11 +105,11 @@ def _dual_pitch_svg(home: dict[str, Any], away: dict[str, Any], w_svg: int = 940
 
     def _resolve_photo_uri(p: dict[str, Any]) -> str:
         try:
-            from src.xgpedia.providers.player_photos_offline import get_player_photo_data_uri
+            from src.xgpedia.providers.player_photos_offline import player_photo_data_uri
 
             nm_en = str(p.get("name_en") or p.get("nameEn") or p.get("name") or "").strip()
             if nm_en:
-                return get_player_photo_data_uri(nm_en) or ""
+                return player_photo_data_uri(nm_en) or ""
         except Exception:
             pass
         return ""

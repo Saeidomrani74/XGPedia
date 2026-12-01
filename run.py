@@ -639,6 +639,53 @@ def cmd_gen_image(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+
+
+def cmd_video_studio(args: argparse.Namespace) -> None:
+    import asyncio
+    from src.xgpedia.media.ai_video_providers import format_ai_video_status_fa
+    from src.xgpedia.media.video_studio import (
+        VIDEO_TEMPLATES,
+        format_studio_catalog_text,
+        render_studio_template_async,
+    )
+
+    if getattr(args, "ai_status", False):
+        print(format_ai_video_status_fa().replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
+        return
+
+    if getattr(args, "list", False) or (not getattr(args, "template", None) and not getattr(args, "render_all_demos", False)):
+        print(format_studio_catalog_text())
+        return
+
+    if getattr(args, "render_all_demos", False):
+        targets = [t.id for t in VIDEO_TEMPLATES]
+    else:
+        targets = [args.template]
+
+    for tid in targets:
+        out_p = args.out if (len(targets) == 1 and getattr(args, "out", None)) else None
+        res = asyncio.run(
+            render_studio_template_async(
+                tid,
+                output_mp4=out_p,
+                music_style=getattr(args, "music", None),
+                aspect=getattr(args, "aspect", None),
+                engine=getattr(args, "engine", "auto"),
+                narration_text=getattr(args, "narration", "") or "",
+                fps=int(getattr(args, "fps", 24) or 24),
+            )
+        )
+        if res.ok and res.video_path:
+            print(
+                f"OK [{tid}] -> {res.video_path} "
+                f"(engine={res.engine}, music={res.music_style}, aspect={res.aspect}, "
+                f"dur={res.duration_sec:.1f}s, beats={res.beat_count}, drop={res.drop_time:.2f}s)"
+            )
+        else:
+            print(f"[FAIL] [{tid}]: {res.error}")
+
+
 def cmd_gen_video(args: argparse.Namespace) -> None:
     from src.xgpedia.media.free_media import generate_free_video
 
@@ -836,6 +883,19 @@ def main(argv: list[str] | None = None) -> int:
     p_vid.add_argument("--duration", type=int, default=6)
     p_vid.add_argument("--width", type=int, default=1080)
     p_vid.add_argument("--height", type=int, default=1920)
+
+    p_vs = sub.add_parser("video-studio", help="XGPedia Video Studio v2 (12 beat-synced templates + epic drums + AI video)")
+    p_vs.add_argument("--list", action="store_true", help="list all 5 sections, 12 templates, and 4 epic drum styles")
+    p_vs.add_argument("--ai-status", action="store_true", help="show configured free AI video & stock B-roll providers")
+    p_vs.add_argument("--template", default=None, help="template ID to render (e.g. derby_beat_hype, top5_countdown_beat)")
+    p_vs.add_argument("--render-all-demos", action="store_true", help="render demo MP4s for all 12 templates")
+    p_vs.add_argument("--music", default=None, help="epic_taiko | stadium_war_drums | hype_phonk_drums | cinematic_climax")
+    p_vs.add_argument("--aspect", default=None, help="9:16 | 4:5 | 16:9")
+    p_vs.add_argument("--engine", default="auto", choices=["auto", "html", "native"], help="render engine")
+    p_vs.add_argument("--narration", default="", help="optional Persian narration text via edge-tts")
+    p_vs.add_argument("--fps", type=int, default=24)
+    p_vs.add_argument("--out", default=None, help="optional output MP4 path")
+
 
     args = parser.parse_args(argv)
     if args.cmd == "init":
@@ -1103,6 +1163,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd_gen_image(args)
     elif args.cmd == "gen-video":
         cmd_gen_video(args)
+    elif args.cmd == "video-studio":
+        cmd_video_studio(args)
     else:
         parser.error("unknown command")
     return 0

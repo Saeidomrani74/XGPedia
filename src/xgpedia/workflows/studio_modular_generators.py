@@ -112,7 +112,7 @@ async def generate_h2h_teams_post_async(
     h = (item.get("home") or {}).get("name", "")
     a = (item.get("away") or {}).get("name", "")
     title = f"تقابل مستقیم | {h} مقابل {a}"
-    cap = f"⚔️ تقابل مستقیم {h} و {a} ({item.get('competition', '')})\n{item.get('eraNote') or item.get('round') or ''}\n📊 منبع: {item.get('source', 'ESPN / XGPedia')}\n@XGPedia"
+    cap = f"⚔️ تقابل مستقیم {h} و {a} ({item.get('competition', '')})\n{item.get('eraNote') or item.get('round') or ''}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="h2h_teams", item=item, hydrate_fn=hydrate_h2h_teams_item, render_fn=render_h2h_teams_html,
         formats_map=H2H_TEAMS_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -128,7 +128,7 @@ async def generate_player_fc27_post_async(
     from src.xgpedia.providers.player_fc27_free import hydrate_player_fc27_item
     from src.xgpedia.render.card_kit.player_fc27_card import FC27_FORMATS, render_player_fc27_html
     title = f"کارت FC27 | {item.get('name', '')} ({item.get('club', '')})"
-    cap = f"🃏 کارت FC27 {item.get('name', '')} ({item.get('club', '')}) — ریتینگ {item.get('ovr', '')}\n{item.get('verdictBody') or ''}\n📊 منبع: {item.get('source', 'Opta / FPL')}\n@XGPedia"
+    cap = f"🃏 کارت FC27 {item.get('name', '')} ({item.get('club', '')}) — ریتینگ {item.get('ovr', '')}\n{item.get('verdictBody') or ''}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="player_fc27", item=item, hydrate_fn=hydrate_player_fc27_item, render_fn=render_player_fc27_html,
         formats_map=FC27_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -146,7 +146,7 @@ async def generate_h2h_players_post_async(
     p1 = (item.get("p1") or {}).get("name", "")
     p2 = (item.get("p2") or {}).get("name", "")
     title = f"مقایسه دو بازیکن | {p1} مقابل {p2}"
-    cap = f"🆚 دوئل آماری {p1} و {p2} ({item.get('competition', '')})\n{item.get('context') or item.get('round') or ''}\n📊 منبع: {item.get('source', 'Opta / FPL')}\n@XGPedia"
+    cap = f"🆚 دوئل آماری {p1} و {p2} ({item.get('competition', '')})\n{item.get('context') or item.get('round') or ''}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="h2h_players", item=item, hydrate_fn=hydrate_h2h_players_item, render_fn=render_h2h_players_html,
         formats_map=H2H_PLAYERS_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -162,7 +162,7 @@ async def generate_top_scorers_post_async(
     from src.xgpedia.providers.top_scorers_free import hydrate_top_scorers_item
     from src.xgpedia.render.card_kit.top_scorers_card import TOP_SCORERS_FORMATS, render_top_scorers_html
     title = f"جدول گلزنان | {item.get('competition', '')}"
-    cap = f"👟 کورس کفش طلا — {item.get('competition', '')}\n{item.get('paceInsight') or ''}\n📊 منبع: {item.get('source', 'Opta / FPL')}\n@XGPedia"
+    cap = f"👟 کورس کفش طلا — {item.get('competition', '')}\n{item.get('paceInsight') or ''}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="top_scorers", item=item, hydrate_fn=hydrate_top_scorers_item, render_fn=render_top_scorers_html,
         formats_map=TOP_SCORERS_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -177,7 +177,7 @@ async def generate_matchday_results_post_async(
 ) -> PostGenerationResult:
     from src.xgpedia.render.card_kit.matchday_results_card import MATCHDAY_RESULTS_FORMATS, render_matchday_results_html
     title = f"نتایج ۲۴ ساعت اخیر | {item.get('competition', '')}"
-    cap = f"📊 نتایج رسمی ۲۴ ساعت اخیر — {item.get('competition', '')}\n{item.get('editorialNote') or ''}\n📊 منبع: {item.get('source', 'ESPN Soccer API')}\n@XGPedia"
+    cap = f"📊 نتایج رسمی ۲۴ ساعت اخیر — {item.get('competition', '')}\n{item.get('editorialNote') or ''}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="matchday_results", item=item, hydrate_fn=None, render_fn=render_matchday_results_html,
         formats_map=MATCHDAY_RESULTS_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -200,7 +200,7 @@ async def generate_quote_post_async(
     comp = str(item.get("competition") or "فوتبال جهان")
     q_clean = str(item.get("quote") or "").replace("*", "")
     title = f"نقل‌قول روز | {sp}"
-    cap = f"💬 {sp} ({comp}):\n«{q_clean}»\n📊 منبع: {item.get('source', 'XGPedia')}\n@XGPedia"
+    cap = f"💬 {sp} ({comp}):\n«{q_clean}»\n@XGPedia"
     extra: dict[str, Any] = {}
     if hl_style:
         extra["hl_style"] = hl_style
@@ -224,7 +224,7 @@ async def generate_debate_post_async(
     sa = (item.get("sideA") or {}).get("name", "")
     sb = (item.get("sideB") or {}).get("name", "")
     title = f"مناظره روز | {sa} × {sb}"
-    cap = f"🔥 {item.get('title', '')}\n⚔️ {sa} در برابر {sb}\n{item.get('verdict') or ''}\n💬 {item.get('cta') or 'رأی تو چیه؟'}\n📊 منبع: {item.get('source', 'XGPedia')}\n@XGPedia"
+    cap = f"🔥 {item.get('title', '')}\n⚔️ {sa} در برابر {sb}\n{item.get('verdict') or ''}\n💬 {item.get('cta') or 'رأی تو چیه؟'}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="debate", item=item, hydrate_fn=hydrate_debate_item, render_fn=render_debate_html,
         formats_map=DEBATE_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -244,7 +244,7 @@ async def generate_number_of_day_post_async(
     num = f"{item.get('number', '')}{item.get('suffix', '')}"
     sub = str(item.get("subject") or "عدد روز")
     title = f"عدد روز | {num} — {sub}"
-    cap = f"🔢 عدد روز XGPedia: {num} {item.get('unit', '')}\n📌 {item.get('headline', '')}\n{item.get('body', '')}\n📊 منبع: {item.get('source', 'XGPedia')}\n@XGPedia"
+    cap = f"🔢 عدد روز XGPedia: {num} {item.get('unit', '')}\n📌 {item.get('headline', '')}\n{item.get('body', '')}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="number_of_day", item=item, hydrate_fn=hydrate_number_of_day_item, render_fn=render_number_of_day_html,
         formats_map=NOD_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -263,7 +263,7 @@ async def generate_matchweek_wrapup_post_async(
     rnd = str(item.get("round") or "خلاصهٔ هفته و قدرت فرم")
     verdict = str(item.get("editorialVerdict") or "")
     title = f"خلاصهٔ هفته | {comp}"
-    cap = f"📊 {rnd}\n{verdict}\n📈 منبع: {item.get('source', 'XGPedia')}\n@XGPedia"
+    cap = f"📊 {rnd}\n{verdict}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="matchweek_wrapup", item=item, hydrate_fn=None, render_fn=render_matchweek_wrapup_html,
         formats_map=WRAPUP_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -282,7 +282,7 @@ async def generate_shotmap_xg_post_async(
     h_nm = str((item.get("home") or {}).get("name") or "")
     a_nm = str((item.get("away") or {}).get("name") or "")
     title = f"نقشهٔ شوت و امید گل | {h_nm} × {a_nm}"
-    cap = f"🎯 نقشهٔ شوت و مومنتوم امید گل | {h_nm} × {a_nm}\n{item.get('editorialVerdict') or ''}\n📊 منبع: {item.get('source', 'Understat / XGPedia')}\n@XGPedia"
+    cap = f"🎯 نقشهٔ شوت و مومنتوم امید گل | {h_nm} × {a_nm}\n{item.get('editorialVerdict') or ''}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="shotmap_xg", item=item, hydrate_fn=hydrate_shotmap_xg_item, render_fn=render_shotmap_xg_html,
         formats_map=SHOTMAP_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -301,7 +301,7 @@ async def generate_value_radar_post_async(
     ttl = str(item.get("title") or "رادار ارزش بازار (+EV)")
     verdict = str(item.get("editorial_verdict") or "")
     title = f"رادار ارزش بازار | {ttl}"
-    cap = f"💎 {ttl}\n{verdict}\n📊 منبع: {item.get('source', 'Opta FPL / XGPedia')}\n@XGPedia"
+    cap = f"💎 {ttl}\n{verdict}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="value_radar", item=item, hydrate_fn=hydrate_value_radar_item, render_fn=render_value_radar_html,
         formats_map=VALUE_RADAR_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -321,7 +321,7 @@ async def generate_lineup_injuries_post_async(
     a_nm = str((item.get("away") or {}).get("name") or "")
     verdict = str(item.get("editorial_verdict") or "")
     title = f"ترکیب احتمالی و غایبان | {h_nm} × {a_nm}"
-    cap = f"📋 ترکیب احتمالی و غایبان | {h_nm} × {a_nm}\n{verdict}\n📊 منبع: {item.get('source', 'Opta FPL / XGPedia')}\n@XGPedia"
+    cap = f"📋 ترکیب احتمالی و غایبان | {h_nm} × {a_nm}\n{verdict}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="lineup_injuries", item=item, hydrate_fn=hydrate_lineup_injuries_item, render_fn=render_lineup_injuries_html,
         formats_map=LINEUP_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
@@ -340,7 +340,7 @@ async def generate_form_power_post_async(
     ttl = str(item.get("title") or "قدرت فرم در برابر جایگاه جدول")
     verdict = str(item.get("editorial_verdict") or "")
     title = f"قدرت فرم در برابر جدول | {ttl}"
-    cap = f"⚡ {ttl}\n{verdict}\n📊 منبع: {item.get('source', 'ESPN / Understat / XGPedia')}\n@XGPedia"
+    cap = f"⚡ {ttl}\n{verdict}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="form_power", item=item, hydrate_fn=hydrate_form_power_item, render_fn=render_form_power_html,
         formats_map=FORM_POWER_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,

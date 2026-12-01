@@ -220,12 +220,18 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
         )
 
     def _vr_photo_uri(p_obj: dict[str, Any]) -> str:
+        direct = str(p_obj.get("photoUrl") or p_obj.get("photo_url") or "").strip()
+        if direct.startswith("data:image/"):
+            return direct
         try:
-            from src.xgpedia.providers.player_photos_offline import get_player_photo_data_uri
+            from src.xgpedia.providers.player_photos_offline import player_photo_data_uri
 
-            nm_en = str(p_obj.get("name_en") or p_obj.get("nameEn") or p_obj.get("name") or "").strip()
-            if nm_en:
-                return get_player_photo_data_uri(nm_en) or ""
+            for key in ("name_en", "nameEn", "web_name", "full_name", "name"):
+                cand = str(p_obj.get(key) or "").strip()
+                if cand:
+                    uri = player_photo_data_uri(cand)
+                    if uri:
+                        return uri
         except Exception:
             pass
         return ""

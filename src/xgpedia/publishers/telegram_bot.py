@@ -2496,6 +2496,9 @@ async def main() -> None:
     from src.xgpedia.publishers.modular_cards_bot import modular_router
     _ensure_admin_guard(modular_router)
     dp.include_router(modular_router)
+    from src.xgpedia.publishers.video_studio_bot_ui import video_studio_router
+    _ensure_admin_guard(video_studio_router)
+    dp.include_router(video_studio_router)
     dp.include_router(router)
     try:
         await bot.set_my_commands([
@@ -2521,6 +2524,7 @@ async def main() -> None:
             BotCommand(command="value", description="💎 رادار ارزش بازار و شکار (+EV)"),
             BotCommand(command="lineup", description="📋 ترکیب احتمالی و غایبان"),
             BotCommand(command="routines", description="📅 روتین‌های خودکار و اجرای زنده"),
+            BotCommand(command="video", description="🎬 استودیو ویدیو v2 (۱۲ قالب پرضرب + هوش مصنوعی)"),
             BotCommand(command="health", description="🩺 گزارش سلامت و یادگیری هوشمند APIها"),
             BotCommand(command="platforms", description="🌐 وضعیت انتشار همزمان (بله، ایتا، ایکس، اینستاگرام)"),
         ])

@@ -1,55 +1,55 @@
 {
   "quote_rss:BBC Sport": {
-    "ok": 4,
+    "ok": 5,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 1820.2,
+    "avg_ms": 4733.5,
     "cooldown_until": 0.0,
-    "last_ok": 1796033812.0,
+    "last_ok": 1796118338.0,
     "last_err": ""
   },
   "quote_rss:The Guardian": {
-    "ok": 4,
+    "ok": 5,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 2706.8,
+    "avg_ms": 7636.1,
     "cooldown_until": 0.0,
-    "last_ok": 1796033815.5,
+    "last_ok": 1796118357.1,
     "last_err": ""
   },
   "quote_rss:Sky Sports": {
     "ok": 4,
-    "fail": 0,
-    "streak_fail": 0,
+    "fail": 1,
+    "streak_fail": 1,
     "avg_ms": 1367.1,
-    "cooldown_until": 0.0,
+    "cooldown_until": 1796118446.4,
     "last_ok": 1796033809.8,
-    "last_err": ""
+    "last_err": "empty_or_failed"
   },
   "quote_espn:eng.1": {
     "ok": 3,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 1872.1,
-    "cooldown_until": 1796033941.5,
+    "cooldown_until": 1796118623.8,
     "last_ok": 1795755887.9,
     "last_err": "empty_or_failed"
   },
   "quote_espn:uefa.champions": {
-    "ok": 4,
+    "ok": 5,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 1922.2,
+    "avg_ms": 4816.6,
     "cooldown_until": 0.0,
-    "last_ok": 1796033817.8,
+    "last_ok": 1796118368.7,
     "last_err": ""
   },
   "quote_espn:esp.1": {
     "ok": 3,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 1839.9,
-    "cooldown_until": 1796033939.7,
+    "cooldown_until": 1796118620.4,
     "last_ok": 1795755884.5,
     "last_err": "empty_or_failed"
   },
@@ -72,12 +72,12 @@
     "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check:"
   },
   "llm:OpenRouter (nvidia/nemotron-3-ultra-550b-a55b:free)": {
-    "ok": 24,
+    "ok": 25,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 42216.7,
+    "avg_ms": 32516.3,
     "cooldown_until": 0.0,
-    "last_ok": 1796110749.8,
+    "last_ok": 1796118393.8,
     "last_err": ""
   },
   "llm:OpenRouter (openrouter/free)": {
@@ -243,20 +243,20 @@
     "last_err": "HTTP 403"
   },
   "quote_espn:uefa.europa": {
-    "ok": 2,
+    "ok": 3,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 2050.9,
+    "avg_ms": 2516.4,
     "cooldown_until": 0.0,
-    "last_ok": 1796033823.5,
+    "last_ok": 1796118372.4,
     "last_err": ""
   },
   "iran_pgpl:espn": {
     "ok": 0,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796112470.2,
+    "cooldown_until": 1796121694.9,
     "last_ok": 0.0,
     "last_err": "HTTPError: HTTP Error 400: Bad Request"
   }

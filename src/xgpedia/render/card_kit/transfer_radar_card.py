@@ -256,7 +256,20 @@ def _player_visual(item: dict[str, Any], size: int) -> str:
     pl = item.get("player") or {}
     to_c = ensure_dark_bg_contrast(str((item.get("to") or {}).get("color") or "#E62E45"), bg="#0D1730", min_ratio=4.2)
     fr_c = ensure_dark_bg_contrast(str((item.get("from") or {}).get("color") or "#10B981"), bg="#0D1730", min_ratio=4.2)
-    photo = str(pl.get("photoUrl") or "").strip()
+    photo = str(pl.get("photoUrl") or pl.get("photo_url") or "").strip()
+    if not photo.startswith("data:image/"):
+        try:
+            from src.xgpedia.providers.player_photos_offline import player_photo_data_uri
+
+            for k in ("nameEn", "name_en", "fullName", "name", "nameFa"):
+                cand = str(pl.get(k) or "").strip()
+                if cand:
+                    found = player_photo_data_uri(cand)
+                    if found:
+                        photo = found
+                        break
+        except Exception:
+            pass
     if photo.startswith("data:image/"):
         return f'<img src="{photo}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block">'
     num = fa(pl.get("num")) if pl.get("num") not in (None, "", 0, "0") else "۹"

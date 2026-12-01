@@ -362,15 +362,28 @@ def _format_source_html(raw_source: str, facts: dict) -> str:
 
     if src_url and label:
         safe_u = html.escape(src_url, quote=True)
-        return f'<i>منبع: <a href="{safe_u}">{html.escape(label)}</a></i>'
+        return f'📰 <b>منبع:</b> <a href="{safe_u}"><b>{html.escape(label)}</b></a>'
 
     for key, (known_lbl, known_url) in _SOURCE_LINKS.items():
         if key == prov_low or key in raw_low or key in prov_low:
-            return f'<i>منبع: <a href="{known_url}">{known_lbl}</a></i>'
+            return f'📰 <b>منبع:</b> <a href="{known_url}"><b>{known_lbl}</b></a>'
 
     if label:
-        return f"<i>منبع: {html.escape(label)}</i>"
+        return f"📰 <b>منبع:</b> <b>{html.escape(label)}</b>"
     return ""
+
+
+
+
+def _strip_inline_source_lines(raw_cap: str) -> str:
+    """حذف خطوط تکراری «📊 منبع: ...» یا «منبع: ...» از بدنهٔ کپشن تا فقط خط منبع هایپرلینک‌دار نهایی نمایش داده شود."""
+    import re as _re
+    out_lines: list[str] = []
+    for ln in (raw_cap or "").splitlines():
+        if _re.match(r"^\s*(?:[📊📈📰🔗📌🗞️]\s*)?(?:منبع(?:\s+داده)?)\s*:", ln.strip()):
+            continue
+        out_lines.append(ln)
+    return "\n".join(out_lines).strip()
 
 
 def _strip_duplicate_headline(raw_cap: str, title_raw: str) -> str:
@@ -452,6 +465,8 @@ def build_caption(post: dict) -> str:
     else:
         title_block = f"<b>{title}</b>"
 
+    if raw_cap:
+        raw_cap = _strip_inline_source_lines(raw_cap)
     src_html = _format_source_html(draft.get("source_note") or "", facts)
     tags = _build_relevant_hashtags(post, facts, draft)
 

@@ -6,7 +6,7 @@
 
 ## ۱. محیط اجرا، هویت برند، تصمیم‌های مالک و قوانین دائمی (غیرقابل نقض)
 - **نام و شناسه**: `XGPedia` (`@XGPedia` / `@XGPedia_bot`) — رسانهٔ فارسی تحلیل داده‌محور فوتبال («عدد را API می‌دهد، متن را مدل می‌نویسد، تصویر را قالب HTML می‌سازد»).
-- **محیط توسعهٔ کاربر**: ویندوز (`C:\Users\saeid\StudioProjects\XGPedia`)، **PowerShell 5.1** (جداکنندهٔ دستورها `;` است نه `&&`؛ و برای اجرای `pytest` از `--basetemp=.pytest_tmp_run` استفاده شود تا خطای `WinError 5` روی `pytest-current` رخ ندهد)، پایتون **`3.14`**، اجرای ربات با `python run.py bot`، تست‌ها با `python -m pytest tests/ -q --basetemp=.pytest_tmp_run` و آزمون بصری با `python run.py visual-qa`.
+- **محیط توسعهٔ کاربر**: ویندوز (`<PROJECT_ROOT>`)، **PowerShell 5.1** (جداکنندهٔ دستورها `;` است نه `&&`؛ و برای اجرای `pytest` از `--basetemp=.pytest_tmp_run` استفاده شود تا خطای `WinError 5` روی `pytest-current` رخ ندهد)، پایتون **`3.14`**، اجرای ربات با `python run.py bot`، تست‌ها با `python -m pytest tests/ -q --basetemp=.pytest_tmp_run` و آزمون بصری با `python run.py visual-qa`.
 - **روند کار Git و اعمال پچ‌ها (توسعهٔ انفرادی)**:
   - کار مستقیم روی برنچ **`main`** بدون ساخت Feature Branch و PR (طبق دستور صریح مالک برای سرعت بیشتر).
   - هر تغییر یا پچ در چت به‌صورت فایل `.zip` سبک (`XGPedia_v<VER>_<desc>.zip`) با مسیرهای نسبی دقیق از ریشهٔ پروژه (بدون `data/` و `__pycache__`) تحویل داده شود.

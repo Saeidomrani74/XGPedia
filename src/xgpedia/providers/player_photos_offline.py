@@ -62,6 +62,22 @@ def _load_registry_index() -> tuple[dict[str, dict[str, Any]], list[dict[str, An
         for k in keys:
             if k and k not in index:
                 index[k] = entry
+    # کلید ثانویهٔ نام خانوادگی یکتا (برای کارت‌هایی مثل رادار ارزش که فقط نام کوتاه مثل Foden / فودن دارند)
+    surname_counts: dict[str, int] = {}
+    surname_map: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        for raw_nm in (str(entry.get("name_en") or ""), str(entry.get("name_fa") or "")):
+            toks = [t for t in raw_nm.strip().split() if len(t) >= 3]
+            if len(toks) >= 2:
+                last = _norm_key(toks[-1]) if raw_nm.isascii() else toks[-1].strip().lower()
+                if last:
+                    surname_counts[last] = surname_counts.get(last, 0) + 1
+                    surname_map[last] = entry
+    for last_k, cnt in surname_counts.items():
+        if cnt == 1 and last_k not in index:
+            index[last_k] = surname_map[last_k]
     return index, entries
 
 
@@ -132,3 +148,7 @@ def player_photos_coverage_stats() -> dict[str, Any]:
         "total": tot,
         "downloaded": ok,
     }
+
+
+# Alias سازگار برای کارت‌هایی که با نام get_player_photo_data_uri ایمپورت می‌کنند
+get_player_photo_data_uri = player_photo_data_uri

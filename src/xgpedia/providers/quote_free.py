@@ -262,6 +262,24 @@ def _is_incomplete_fragment(text: str) -> bool:
     return False
 
 
+
+_FOREIGN_SCRIPT_RE = re.compile(
+    r"[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0E00-\u0E7F]"
+)
+_NON_SPEAKER_FIRST = {"the", "a", "an", "why", "how", "what", "who", "when", "watch", "live", "report", "reports", "sources", "breaking", "exclusive", "transfer"}
+
+
+def _has_foreign_script(text: str) -> bool:
+    """تشخیص کاراکترهای غیرمجاز (کره‌ای، چینی، ژاپنی، سیریلیک، تایلندی) در متن فارسی."""
+    return bool(_FOREIGN_SCRIPT_RE.search(str(text or "")))
+
+
+def _looks_like_third_person_report(text: str) -> bool:
+    """تشخیص جملات خبری سوم‌شخص (به‌جای نقل‌قول مستقیم اول‌شخص)."""
+    s = str(text or "").replace("*", "").strip()
+    return bool(re.search(r"(?:خواند|نامید|توصیف کرد|اعلام کرد|تأکید کرد|گفت که|ادعا کرد|اظهار داشت)\.?$", s))
+
+
 def _detect_speaker_and_club(title: str, desc: str) -> dict[str, str]:
     blob = f"{title} {desc}".lower()
     # 1. ابتدا استخراج دقیق گوینده از الگوی «Name: ...» یا «Name says/insists/...» (پیش از جستجوی آزاد)
@@ -271,11 +289,13 @@ def _detect_speaker_and_club(title: str, desc: str) -> dict[str, str]:
         sp_raw = m1.group(1).strip()
     else:
         m2 = re.search(
-            r"\b([A-Z][a-zA-Z'\-]+(?:\s+[A-Z][a-zA-Z'\-]+){1,2})\s+(?:" + "|".join(_QUOTE_VERBS) + r")\b",
+            r"\b([A-Z][a-zA-Z'\-]+(?:\s+[A-Z][a-zA-Z'\-]+){0,2})\s+(?:" + "|".join(_QUOTE_VERBS) + r")\b",
             f"{title}. {desc}",
         )
         if m2:
-            sp_raw = m2.group(1).strip()
+            cand_sp = m2.group(1).strip()
+            if cand_sp.split()[0].lower() not in _NON_SPEAKER_FIRST:
+                sp_raw = cand_sp
 
     if sp_raw:
         sp_low = sp_raw.lower()
@@ -309,8 +329,16 @@ def _detect_speaker_and_club(title: str, desc: str) -> dict[str, str]:
     clean_for_match = re.sub(r"\b(?:under|against|about|than|like|with|from)\s+[A-Z][a-zA-Z'\-]+(?:\s+[A-Z][a-zA-Z'\-]+)?", "", f"{title}. {desc}")
     clean_low = clean_for_match.lower()
     if not sp_raw:
-        for key in sorted(SPEAKER_DB.keys(), key=len, reverse=True):
-            if re.search(rf"\b{re.escape(key)}\b", clean_low):
+        best_match: tuple[int, int, str] | None = None
+        for key in SPEAKER_DB.keys():
+            mk = re.search(rf"\b{re.escape(key)}\b", clean_low)
+            if mk:
+                cand_tuple = (mk.start(), -len(key), key)
+                if best_match is None or cand_tuple < best_match:
+                    best_match = cand_tuple
+        if best_match is not None:
+            key = best_match[2]
+            if True:
                 sp_fa, role_fa, code, col, comp_fa, wm = SPEAKER_DB[key]
                 if code == "XGP":
                     best_pos = 10**9
@@ -815,7 +843,8 @@ def _try_translate_quote_and_header_fa(
             '{"status": "ok", "title": "...", "caption": "...", "bullets": [], "source_note": "XGPedia", "uncertainties": []}\n'
             "- `caption`: یک جملهٔ کامل، تمام‌شده و خوانای فارسی برای روی کارت (۴۵ تا ۱۶۰ کاراکتر)؛ دقیقاً ۱ تا ۲ عبارت کلیدی را بین *ستاره* بگذار. هرگز جمله را نیمه‌کاره یا منتهی به حرف اضافه (مثل «به»، «از»، «در»، «که») رها نکن.\n"
             "- `title`: تیتر کوتاه ۴ تا ۷ کلمه‌ای فارسی برای هدر بالای کارت (بدون ستاره و کامل).\n"
-            "2) اگر متن نقل‌قول کمی کوتاه بود، از فیلدهای context_title و context_desc برای تکمیل دقیق مفهوم استفاده کن، ولی هیچ آمار یا ادعای جدیدی نساز."
+            "2) متن `caption` حتماً باید نقل‌قول مستقیم از زبان خود گوینده (اول‌شخص یا جملهٔ مستقیم خود او) باشد؛ هرگز جملهٔ خبری سوم‌شخص مثل «فلانی گفت...» یا «فلانی ... خواند» ننویس.\n"
+            "3) خروجی باید ۱۰۰٪ به خط خالص فارسی باشد؛ وجود حتی یک کاراکتر چینی، کره‌ای، ژاپنی یا سیریلیک اکیداً ممنوع است."
         )
         payload = {
             "quote_en": clean_raw,
@@ -827,7 +856,7 @@ def _try_translate_quote_and_header_fa(
         draft = llm.generate(sys_prompt, payload)
         cand_q = str(getattr(draft, "caption", "") or "").strip().strip("\"'«»")
         cand_h = str(getattr(draft, "title", "") or "").strip().strip("\"'«»").replace("*", "")
-        if cand_q and not _looks_mostly_english(cand_q) and not _is_incomplete_fragment(cand_q):
+        if cand_q and not _looks_mostly_english(cand_q) and not _is_incomplete_fragment(cand_q) and not _has_foreign_script(cand_q) and not _looks_like_third_person_report(cand_q):
             return _auto_highlight_quote(cand_q), (cand_h if (cand_h and not _looks_mostly_english(cand_h)) else "")
     except Exception as e:
         log.warning("quote LLM structured translation fallback: %s", e)
@@ -840,7 +869,7 @@ def _try_translate_quote_and_header_fa(
             f"{clean_raw}"
         )
         res = generate_text(prompt, max_tokens=180)
-        if res and not _looks_mostly_english(res) and not _is_incomplete_fragment(res):
+        if res and not _looks_mostly_english(res) and not _is_incomplete_fragment(res) and not _has_foreign_script(res) and not _looks_like_third_person_report(res):
             return _auto_highlight_quote(res.strip().strip("\"'«»")), ""
     except Exception as _em_exc:
         from src.xgpedia.core.error_metrics import record_error as _rec_err
