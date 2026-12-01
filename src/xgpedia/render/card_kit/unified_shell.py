@@ -253,6 +253,9 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;backgroun
 
 /* ─── Unified Footer (Decision 6) ─── */
 #cf,.xg-footer{{position:relative;z-index:10;padding:{FOOTER_PADDING};flex-shrink:0}}
+/* کپسول قطعه‌قطعهٔ واحد XGPedia (هم‌سبک میدان نبرد h2h_players در کل ۲۶ کارت و فایل‌های HTML گالری) */
+.xg-seg-bar,.tt-st-bars>div>div,.in-bar-r>div,.in-bar-l>div,.ou-fill,.m-bars>div>div{{position:relative;overflow:hidden}}
+.xg-seg-bar::after,.tt-st-bars>div>div::after,.in-bar-r>div::after,.in-bar-l>div::after,.ou-fill::after,.m-bars>div>div::after{{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 11px,rgba(7,13,29,.60) 11px 14px)}}
 .cf-line{{height:1px;border:none;background:linear-gradient(90deg,rgba(230,46,69,0.55),rgba(248,250,252,0.14) 50%,rgba(230,46,69,0.55));margin-bottom:8px}}
 .cf-row{{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0!important}}
 .cf-left{{display:flex;align-items:center;gap:8px;min-width:0!important;flex-wrap:nowrap!important;white-space:nowrap!important}}

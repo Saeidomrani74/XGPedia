@@ -341,8 +341,8 @@ def _render_balance(data: dict[str, Any]) -> str:
             f'<span class="bal-lbl">{lbl}</span>'
             f'<span class="bal-val l" style="color:{ac}">{as_}</span></div>'
             '<div class="bal-bars">'
-            f'<div class="ct hs"><div class="ch" style="width:{f1(hf / mx * 100)}%;background:{hc}"></div></div>'
-            f'<div class="ct as"><div class="ca" style="width:{f1(af / mx * 100)}%;background:{ac}"></div></div>'
+            f'<div class="ct hs"><div class="ch" style="width:{f1(hf / mx * 100)}%;background:{hc};position:relative;overflow:hidden"><div class="bal-seg"></div></div></div>'
+            f'<div class="ct as"><div class="ca" style="width:{f1(af / mx * 100)}%;background:{ac};position:relative;overflow:hidden"><div class="bal-seg"></div></div></div>'
             "</div></div>"
         )
     bw_h, bw_a = h.get("biggestWin") or "—", a.get("biggestWin") or "—"
@@ -705,7 +705,7 @@ def render_h2h_teams_html(
 .bal-top{{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:4px;}}
 .bal-val{{font-size:23px;font-weight:900;line-height:1;}} .bal-val.r{{text-align:right;}} .bal-val.l{{text-align:left;}}
 .bal-lbl{{font-size:16px;font-weight:800;color:#F1F5F9;text-align:center;padding:0 8px;}}
-.bal-bars{{display:grid;grid-template-columns:1fr 1fr;gap:8px;}}
+.bal-seg{{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 11px,rgba(7,13,29,.60) 11px 14px)}}.bal-bars{{display:grid;grid-template-columns:1fr 1fr;gap:8px;}}
 .ct{{height:13px;background:#ffffff14;overflow:hidden;display:flex;align-items:center;position:relative;}}
 .ct.hs,.ch{{border-radius:0 99px 99px 0;}} .ct.as,.ca{{border-radius:99px 0 0 99px;}}
 .ct.hs{{justify-content:flex-end;}} .ct.as{{justify-content:flex-start;}}

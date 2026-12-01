@@ -159,7 +159,7 @@ def _hero_stage_html(data: dict[str, Any], mode: str, hc: str, ac: str, accent: 
     else:
         center_block = (
             f'<div class="sp-center-vs">'
-            f'<div class="sp-vs-circle fd" dir="ltr" style="border-color:{esc(accent)}88">VS</div>'
+            f'<div class="sp-vs-circle fd" dir="ltr">VS</div>'
             f'<div class="sp-kickoff-chip">{esc(str(data.get("kickoff") or ""))}</div>'
             f"</div>"
         )
@@ -321,7 +321,7 @@ def render_special_poster_html(
 
     hero_html = _hero_stage_html(data, eff_mode, hc, ac, accent, fmt)
     spot_html = _spotlight_module_html(data, eff_mode, hc, ac, accent)
-    met_html = _metrics_module_html(data, accent)
+    met_html = ""  # نمای عددی به درخواست مالک حذف شد؛ فقط نکات کلیدی (spotlight) نمایش داده می‌شود
 
     sides = shell_stage_sides_px(fmt)
     is_wide = fmt == "16:9"
@@ -366,9 +366,7 @@ def render_special_poster_html(
 .sp-form-row{display:flex;gap:5px;justify-content:center}
 .sp-fpill{width:24px;height:24px;border-radius:7px;border:1px solid;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 .sp-center-vs,.sp-center-score{display:flex;flex-direction:column;align-items:center;gap:10px}
-.sp-vs-circle{width:84px;height:84px;border-radius:999px;border:2px solid;background:rgba(13,23,48,0.85);
-  display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:var(--xg-text);
-  box-shadow:0 12px 30px rgba(0,0,0,0.45)}
+.sp-vs-circle{width:76px;height:76px;border-radius:20px;transform:rotate(0deg);background:radial-gradient(circle,rgba(230,46,69,0.28),rgba(13,23,48,0.94));border:2px solid #E62E45;box-shadow:0 0 24px rgba(230,46,69,0.42),inset 0 0 14px rgba(230,46,69,0.22);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;letter-spacing:0.08em;color:#FFFFFF}
 .sp-trophy-ring{width:92px;height:92px;border-radius:999px;border:2px solid rgba(245,196,81,0.55);
   background:radial-gradient(circle,rgba(245,196,81,0.22),rgba(13,23,48,0.85));display:flex;align-items:center;justify-content:center}
 .sp-vs-badge{font-size:20px;font-weight:900;letter-spacing:0.16em}

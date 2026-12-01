@@ -332,7 +332,7 @@ def render_player_html(
                 f'<div class="pl-kcard"><div class="pl-kbar" style="background:{k.get("accent", "#E62E45")}"></div>'
                 f'<div class="fbw"><span class="pl-klbl">{esc(k.get("label", ""))}</span><span class="pl-kdel">{esc(fa(k.get("delta", "")))}</span></div>'
                 f'<div><div class="pl-kval">{esc(fa(k.get("val", "")))}</div><div class="fm pl-ksub">{esc(k.get("sub", ""))}</div></div>'
-                f'<div class="pl-ktrack"><div style="width:{int(k.get("pct", 80))}%;background:{k.get("accent", "#E62E45")};height:100%"></div></div></div>'
+                f'<div class="pl-ktrack"><div class="pl-kfill" style="width:{int(k.get("pct", 80))}%;background:{k.get("accent", "#E62E45")}"><div class="pl-kseg"></div></div></div></div>'
                 for k in (p.get("kpis") or [])[:4]
             )
             mods_html += f'<div class="xm {sc}">' + _mod_hdr("شاخص‌های کلیدی عملکرد (در ۹۰ دقیقه)", '<span dir="ltr" class="fm pl-sub-tag">PER 90 · VS PEERS</span>', "#E62E45", theme) + f'<div class="pl-kgrid">{cards}</div></div>'
@@ -346,7 +346,7 @@ def render_player_html(
                     f'<div class="fcol pl-g5"><div class="fbw" style="font-size:18px"><span style="font-weight:800;color:#F1F5F9">{esc(it.get("label", ""))}</span>'
                     f'<div class="fi pl-g8"><span style="font-weight:900;color:#CBD5E1">{esc(fa(it.get("val", "")))}</span>'
                     f'<span class="pl-ppill" style="background:{c1}2b;color:{c2};border-color:{c1}66">{fa(pv)}</span></div></div>'
-                    f'<div class="pct-track"><div class="pct-mid"></div><div class="pct-fill" style="width:{pv}%;background:linear-gradient(90deg,{c1},{c2})"></div></div></div>'
+                    f'<div class="pct-track"><div class="pct-fill" style="width:{pv}%;background:linear-gradient(90deg,{c1},{c2})"></div></div></div>'
                 )
             mods_html += f'<div class="xm {sc}">' + _mod_hdr("صدک عملکرد نسبت به هم‌پستی‌ها", '<span dir="ltr" class="fm pl-sub-tag">PERCENTILE 0–99</span>', "#34D399", theme) + f'<div class="fcol pl-g10" style="flex:1;justify-content:center">{"".join(rows)}</div></div>'
 
@@ -585,7 +585,7 @@ def render_player_html(
 .pl-mbar{{width:7px;height:22px;border-radius:99px;display:inline-block}}.mt{{font-size:21px;font-weight:900;color:#fff}}.pl-sub-tag{{font-size:13px;font-weight:800;color:var(--xg-text-muted)}}
 .pl-kgrid{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}}.pl-kcard{{position:relative;border-radius:16px;background:rgba(7,16,34,.9);border:1px solid var(--xg-border);padding:12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}}
 .pl-kbar{{position:absolute;top:0;left:0;right:0;height:3.5px}}.pl-klbl{{font-size:15px;font-weight:800;color:var(--xg-text-secondary)}}.pl-kdel{{padding:2px 8px;border-radius:8px;font-size:13px;font-weight:900;background:rgba(16,185,129,.15);color:#6EE7B7}}
-.pl-kval{{font-size:32px;font-weight:900;color:#fff;line-height:1;margin-top:6px}}.pl-ksub{{font-size:12px;font-weight:700;color:var(--xg-text-muted);margin-top:4px}}.pl-ktrack{{height:6px;width:100%;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}}
+.pl-kval{{font-size:32px;font-weight:900;color:#fff;line-height:1;margin-top:6px}}.pl-ksub{{font-size:12px;font-weight:700;color:var(--xg-text-muted);margin-top:4px}}.pl-kfill{{position:relative;height:100%;border-radius:999px;overflow:hidden}}.pl-kseg{{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 11px,rgba(7,13,29,.62) 11px 14px)}}.pl-ktrack{{height:6px;width:100%;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}}
 .pct-track{{height:14px;border-radius:99px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}}.pct-mid{{position:absolute;top:0;bottom:0;left:50%;width:1.5px;background:rgba(255,255,255,.25);z-index:2}}.pct-fill{{height:100%;border-radius:99px}}
 .pl-ppill{{min-width:42px;text-align:center;padding:2px 8px;border-radius:8px;font-size:15px;font-weight:900;border:1px solid}}
 .pl-sc-wm{{position:absolute;left:16px;bottom:16px;width:140px;opacity:.07;pointer-events:none}}.pl-schip{{padding:4px 12px;border-radius:10px;background:rgba(16,185,129,.15);border:1px solid rgba(52,211,153,.35);color:#A7F3D0;font-size:15px;font-weight:800}}

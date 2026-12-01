@@ -90,17 +90,17 @@ def _render_scoreboard_module(item: dict[str, Any]) -> str:
     clock = str(item.get("clock") or "زنده")
     p_col = "#F59E0B" if phase == "HT" else ("#10B981" if phase == "FT" else "#E62E45")
     p_tag = "HALF-TIME SUMMARY" if phase == "HT" else ("FULL-TIME TICKER" if phase == "FT" else "LIVE MATCH TICKER")
-    h_sc = f'<div class="lt-scorers">{esc(fa(h.get("scorers") or ""))}</div>' if h.get("scorers") else ""
-    a_sc = f'<div class="lt-scorers">{esc(fa(a.get("scorers") or ""))}</div>' if a.get("scorers") else ""
+    h_sc = f'<div class="lt-scorers">⚽ {esc(fa(h.get("scorers") or ""))}</div>' if h.get("scorers") else ""
+    a_sc = f'<div class="lt-scorers">⚽ {esc(fa(a.get("scorers") or ""))}</div>' if a.get("scorers") else ""
 
     return (
         '<div class="lt-card lt-hero">'
         f'<div class="lt-phase-row"><span class="lt-phase-pill" style="border-color:{p_col};color:{p_col};background:{p_col}24">● {esc(fa(clock))}</span>'
         f'<span class="fm" dir="ltr" style="font-size:13px;font-weight:800;color:#94A3B8;letter-spacing:.08em">{p_tag}</span></div>'
         '<div class="lt-sb-grid">'
-        f'<div class="lt-team">{_crest_html(h, 68)}<div class="lt-tname">{esc(h.get("name", ""))}</div>{h_sc}</div>'
-        f'<div class="lt-score-box" dir="ltr"><span class="fm lt-score">{hs}</span><span class="lt-sep">:</span><span class="fm lt-score">{as_}</span></div>'
-        f'<div class="lt-team">{_crest_html(a, 68)}<div class="lt-tname">{esc(a.get("name", ""))}</div>{a_sc}</div>'
+        f'<div class="lt-team">{_crest_html(h, 78)}<div class="lt-tname">{esc(h.get("name", ""))}</div>{h_sc}</div>'
+        f'<div class="lt-score-box" dir="ltr"><span class="fm lt-score">{hs}</span><span class="lt-sep">-</span><span class="fm lt-score">{as_}</span></div>'
+        f'<div class="lt-team">{_crest_html(a, 78)}<div class="lt-tname">{esc(a.get("name", ""))}</div>{a_sc}</div>'
         '</div></div>'
     )
 
@@ -161,7 +161,7 @@ def _render_stats_module(item: dict[str, Any]) -> str:
             f'<div class="fbw" style="margin-bottom:5px"><span class="fm" style="font-size:17px;font-weight:900;color:#fff">{ht}</span>'
             f'<span style="font-size:15px;font-weight:800;color:#CBD5E1">{esc(label)}</span>'
             f'<span class="fm" style="font-size:17px;font-weight:900;color:#fff">{at}</span></div>'
-            f'<div class="lt-sbar" dir="ltr"><div style="width:{f1(hp)}%;background:{hc}"></div><div style="width:{f1(ap)}%;background:{ac}"></div></div>'
+            f'<div class="lt-vbars"><div class="lt-vtrack hs"><div class="lt-vfill" style="width:{f1(hp)}%;background:{hc}"><div class="lt-vseg"></div></div></div><div class="lt-vtrack as"><div class="lt-vfill" style="width:{f1(ap)}%;background:{ac}"><div class="lt-vseg"></div></div></div></div>'
             '</div>'
         )
     if not rows:
@@ -268,7 +268,7 @@ def render_live_ticker_html(
 .lt-team{{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}}
 .lt-tname{{font-size:24px;font-weight:900;color:#fff}}
 .lt-scorers{{font-size:13.5px;font-weight:700;color:var(--xg-text-muted)}}
-.lt-score-box{{display:flex;align-items:center;gap:12px;padding:10px 26px;border-radius:18px;background:rgba(7,14,32,.85);border:1px solid rgba(255,255,255,.15)}}
+.lt-score-box{{display:flex;align-items:center;gap:14px;padding:12px 30px;border-radius:20px;background:linear-gradient(180deg,rgba(15,28,58,.95),rgba(7,14,32,.95));border:1.5px solid rgba(230,46,69,.42);box-shadow:0 12px 30px rgba(0,0,0,.48)}}
 .lt-score{{font-size:52px;font-weight:900;color:#fff;line-height:1}}
 .lt-sep{{font-size:38px;font-weight:900;color:var(--xg-brand);line-height:1}}
 .lt-mh{{display:flex;align-items:center;gap:10px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--xg-border)}}
@@ -278,7 +278,7 @@ def render_live_ticker_html(
 .lt-ev{{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:rgba(15,28,56,.82);border:1px solid rgba(255,255,255,.07)}}
 .lt-min{{width:52px;text-align:center;font-size:17px;font-weight:900;flex-shrink:0}}
 .lt-srow{{display:flex;flex-direction:column}}
-.lt-sbar{{width:100%;height:10px;border-radius:999px;overflow:hidden;display:flex;background:rgba(255,255,255,.08);gap:2px}}
+.lt-vbars{{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}}.lt-vtrack{{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;display:flex}}.lt-vtrack.hs{{justify-content:flex-end}}.lt-vtrack.as{{justify-content:flex-start}}.lt-vfill{{position:relative;height:100%;border-radius:999px;overflow:hidden}}.lt-vseg{{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 11px,rgba(7,13,29,.60) 11px 14px)}}
 """
     return render_shell_document(
         title="XGPedia • Live Ticker",

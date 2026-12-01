@@ -172,15 +172,19 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
     y_diag_lo = min_y + y_span * 0.14
     y_diag_hi = min_y + y_span * 0.86
     if use_broken_x:
-        y_l0 = y_diag_lo
-        y_l1 = min_y + y_span * 0.66
-        y_r0 = min_y + y_span * 0.72
-        y_r1 = y_diag_hi
-        poly_ev = f"{ml},{mt} {gap_x0:.1f},{mt} {gap_x0:.1f},{sy(y_l1):.1f} {ml},{sy(y_l0):.1f}"
+        # خط مورب کاملاً هم‌راستا و موازی در هر دو سمت شکاف قیمت
+        y_px_start = sy(y_diag_lo)
+        y_px_end = sy(y_diag_hi)
+        slope_px = (y_px_end - y_px_start) / max(1.0, float(pw))
+        y_px_l1 = y_px_start + slope_px * left_w
+        y_px_r0 = y_px_start + slope_px * (left_w + gap_w)
+        poly_ev = f"{ml},{mt} {gap_x0:.1f},{mt} {gap_x0:.1f},{y_px_l1:.1f} {ml},{y_px_start:.1f}"
         fair_line = (
-            f'<polygon points="{ml},{mt+ph} {gap_x0:.1f},{mt+ph} {gap_x0:.1f},{sy(y_l1):.1f} {ml},{sy(y_l0):.1f}" fill="rgba(230,46,69,.08)"/>'
-            f'<line x1="{ml}" y1="{sy(y_l0):.1f}" x2="{gap_x0:.1f}" y2="{sy(y_l1):.1f}" stroke="#10B981" stroke-width="3.2" stroke-dasharray="9 6" opacity=".92"/>'
-            f'<line x1="{gap_x1:.1f}" y1="{sy(y_r0):.1f}" x2="{ml+pw}" y2="{sy(y_r1):.1f}" stroke="#10B981" stroke-width="2.8" stroke-dasharray="9 6" opacity=".78"/>'
+            f'<polygon points="{ml},{mt+ph} {gap_x0:.1f},{mt+ph} {gap_x0:.1f},{y_px_l1:.1f} {ml},{y_px_start:.1f}" fill="rgba(230,46,69,.09)"/>'
+            f'<polygon points="{gap_x1:.1f},{mt} {ml+pw},{mt} {ml+pw},{y_px_end:.1f} {gap_x1:.1f},{y_px_r0:.1f}" fill="url(#evZone)"/>'
+            f'<polygon points="{gap_x1:.1f},{mt+ph} {ml+pw},{mt+ph} {ml+pw},{y_px_end:.1f} {gap_x1:.1f},{y_px_r0:.1f}" fill="rgba(230,46,69,.09)"/>'
+            f'<line x1="{ml}" y1="{y_px_start:.1f}" x2="{gap_x0:.1f}" y2="{y_px_l1:.1f}" stroke="#10B981" stroke-width="3.2" stroke-dasharray="9 6" opacity=".92"/>'
+            f'<line x1="{gap_x1:.1f}" y1="{y_px_r0:.1f}" x2="{ml+pw}" y2="{y_px_end:.1f}" stroke="#10B981" stroke-width="3.2" stroke-dasharray="9 6" opacity=".92"/>'
         )
         break_band = (
             f'<rect x="{gap_x0:.1f}" y="{mt}" width="{gap_w:.1f}" height="{ph}" fill="rgba(13,23,48,.82)"/>'
@@ -215,60 +219,87 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
             f'<text x="{gx:.1f}" y="{mt+ph+30}" text-anchor="middle" fill="#CBD5E1" font-family="Space Grotesk,sans-serif" font-size="18" font-weight="800">£{pv:.1f}M</text>'
         )
 
-    # محاسبه موقعیت نقطه‌ها و رفع خودکار هم‌پوشانی برچسب‌ها (2D Repulsion Solver)
+    def _vr_photo_uri(p_obj: dict[str, Any]) -> str:
+        try:
+            from src.xgpedia.providers.player_photos_offline import get_player_photo_data_uri
+
+            nm_en = str(p_obj.get("name_en") or p_obj.get("nameEn") or p_obj.get("name") or "").strip()
+            if nm_en:
+                return get_player_photo_data_uri(nm_en) or ""
+        except Exception:
+            pass
+        return ""
+
+    # محاسبه موقعیت نقطه‌ها و رفع خودکار هم‌پوشانی برچسب‌ها (2D Repulsion Solver + عکس بازیکن با هاله رنگ تیم)
     nodes = []
     for idx, p in enumerate(pts):
         px = sx(float(p.get("price") or 5.0))
         py = sy(float(p.get("xgi90") or 0.0))
         is_top = idx < 3
-        col = "#10B981" if is_top else ensure_dark_bg_contrast(str(p.get("color") or "#38BDF8"), min_ratio=4.6)
-        rad = 16 if idx == 0 else (13 if is_top else 10)
+        team_col = ensure_dark_bg_contrast(str(p.get("color") or ("#10B981" if is_top else "#38BDF8")), min_ratio=4.6)
+        rad = 22 if idx == 0 else (19 if is_top else 16)
         lbl = str(p.get("name") or "")[:15]
-        # شروع برچسب کمی بالا یا پایین نقطه
-        ly = py - (rad + 14) if (idx % 2 == 0) else py + (rad + 22)
+        ly = py - (rad + 14) if (idx % 2 == 0) else py + (rad + 26)
         lx = px
-        nodes.append({"idx": idx, "px": px, "py": py, "lx": lx, "ly": ly, "rad": rad, "col": col, "lbl": lbl, "is_top": is_top, "ev": float(p.get("ev_score") or 0)})
+        nodes.append({"idx": idx, "px": px, "py": py, "lx": lx, "ly": ly, "rad": rad, "col": team_col, "lbl": lbl, "is_top": is_top, "photo": _vr_photo_uri(p), "ev": float(p.get("ev_score") or 0)})
 
-    # ۵۰ تکرار دفع برچسب‌های نزدیک به هم تا هیچ دو اسمی روی هم نیفتند
-    min_dx, min_dy = 112.0, 34.0
-    for _ in range(50):
+    # ۸۰ تکرار دفع برچسب‌ها از یکدیگر و از دایره‌های عکس بازیکنان تا هیچ هم‌پوشانی نماند
+    min_dx, min_dy = 132.0, 40.0
+    for _ in range(80):
         for i in range(len(nodes)):
             for j in range(i + 1, len(nodes)):
                 a, b = nodes[i], nodes[j]
                 dx = b["lx"] - a["lx"]
                 dy = b["ly"] - a["ly"]
                 if abs(dx) < min_dx and abs(dy) < min_dy:
-                    push_y = (min_dy - abs(dy)) * 0.55
+                    push_y = (min_dy - abs(dy)) * 0.58
                     if dy >= 0:
                         a["ly"] -= push_y
                         b["ly"] += push_y
                     else:
                         a["ly"] += push_y
                         b["ly"] -= push_y
-                    if abs(dx) < 55:
-                        push_x = 12.0
+                    if abs(dx) < 72:
+                        push_x = 14.0
                         if dx >= 0:
                             a["lx"] -= push_x
                             b["lx"] += push_x
                         else:
                             a["lx"] += push_x
                             b["lx"] -= push_x
+        # دفع هر برچسب از روی آواتار سایر بازیکنان
+        for a in nodes:
+            for b in nodes:
+                dxp = a["lx"] - b["px"]
+                dyp = (a["ly"] - 7.0) - b["py"]
+                if abs(dxp) < (b["rad"] + 46) and abs(dyp) < (b["rad"] + 18):
+                    a["ly"] += 16.0 if dyp >= 0 else -16.0
         for nd in nodes:
-            nd["lx"] = max(ml + 58, min(ml + pw - 58, nd["lx"]))
-            nd["ly"] = max(mt + 36, min(mt + ph - 18, nd["ly"]))
+            nd["lx"] = max(ml + 66, min(ml + pw - 66, nd["lx"]))
+            nd["ly"] = max(mt + 34, min(mt + ph - 14, nd["ly"]))
 
+    vr_clips = []
     dots = []
     for nd in nodes:
         px, py, lx, ly = nd["px"], nd["py"], nd["lx"], nd["ly"]
-        rad, col = nd["rad"], nd["col"]
-        # اگر برچسب برای جلوگیری از هم‌پوشانی جابه‌جا شده، خط راهنمای ظریف رسم کن
+        rad, col, photo = nd["rad"], nd["col"], nd["photo"]
         dist = ((lx - px) ** 2 + (ly - py) ** 2) ** 0.5
         if dist > rad + 22:
-            dots.append(f'<line x1="{px:.1f}" y1="{py:.1f}" x2="{lx:.1f}" y2="{ly-6:.1f}" stroke="rgba(226,232,240,.38)" stroke-width="1.5"/>')
-        dots.append(
-            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad+7}" fill="{col}" fill-opacity=".20"/>'
-            f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad}" fill="{col}" stroke="#0D1730" stroke-width="2.5"/>'
-        )
+            dots.append(f'<line x1="{px:.1f}" y1="{py:.1f}" x2="{lx:.1f}" y2="{ly-6:.1f}" stroke="rgba(226,232,240,.42)" stroke-width="1.5"/>')
+        if photo:
+            cid = f"vr_pl_{nd['idx']}"
+            vr_clips.append(f'<clipPath id="{cid}"><circle cx="{px:.1f}" cy="{py:.1f}" r="{rad}"/></clipPath>')
+            dots.append(
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad+7}" fill="{col}" fill-opacity=".26"/>'
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad+2.5}" fill="none" stroke="{col}" stroke-width="3"/>'
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad}" fill="#0B1328"/>'
+                f'<image href="{photo}" x="{px-rad:.1f}" y="{py-rad:.1f}" width="{rad*2}" height="{rad*2}" preserveAspectRatio="xMidYMin slice" clip-path="url(#{cid})"/>'
+            )
+        else:
+            dots.append(
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad+7}" fill="{col}" fill-opacity=".26"/>'
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad}" fill="{col}" stroke="#F8FAFC" stroke-width="2.2"/>'
+            )
         bw = max(76, len(nd["lbl"]) * 11 + 22)
         dots.append(
             f'<rect x="{lx - bw/2:.1f}" y="{ly - 20:.1f}" width="{bw:.1f}" height="26" rx="8" fill="rgba(7,13,29,.88)" stroke="{"rgba(52,211,153,.65)" if nd["idx"] == 0 else "rgba(255,255,255,.16)"}"/>'
@@ -279,7 +310,7 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
         f'<svg viewBox="0 0 {w_svg} {h_svg}" width="100%" height="100%" direction="ltr" style="display:block;direction:ltr">'
         f'<defs><linearGradient id="evZone" x1="0" y1="0" x2="0" y2="1">'
         f'<stop offset="0%" stop-color="#10B981" stop-opacity=".24"/>'
-        f'<stop offset="100%" stop-color="#10B981" stop-opacity=".02"/></linearGradient></defs>'
+        f'<stop offset="100%" stop-color="#10B981" stop-opacity=".02"/></linearGradient>{"".join(vr_clips)}</defs>'
         f'<polygon points="{poly_ev}" fill="url(#evZone)"/>'
         f'{"".join(grid_lines)}'
         f'{fair_line}'

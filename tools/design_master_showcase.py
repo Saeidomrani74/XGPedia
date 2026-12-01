@@ -119,6 +119,7 @@ def build_interactive_master_html(
 <html lang="fa" dir="rtl" {DESIGN_SYSTEM_ATTR} data-xg-card="{_html.escape(card_id)}" data-xg-showcase="interactive">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="only dark">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{title_fa} — XGPedia Design Master (DS v{DESIGN_SYSTEM_VERSION})</title>
 {fonts_link}
