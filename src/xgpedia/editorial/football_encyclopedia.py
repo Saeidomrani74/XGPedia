@@ -184,7 +184,9 @@ def normalize_football_persian(text: str) -> str:
         return ""
     # ۱) حذف هرگونه کاراکتر کره‌ای/چینی/ژاپنی/سیریلیک
     s = _FOREIGN_SCRIPT_RE.sub("", s)
-    # ۲) جایگزینی اصطلاحات اشتباه، نام تیم‌ها و نام بازیکنان
+    # ۲) کشف هوشمند الگوهای ترجمهٔ خط‌تیره‌دار و ثبت خودکار در دایره‌المعارف
+    auto_detect_and_record_calques(s)
+    # ۳) جایگزینی اصطلاحات اشتباه، نام تیم‌ها و نام بازیکنان
     for bad, good in _compiled_replacements():
         if bad in s:
             s = s.replace(bad, good)
@@ -276,3 +278,134 @@ def encyclopedia_prompt_rules_fa() -> str:
         "- نام رسمی باشگاه‌ها و بازیکنان را دقیق بنویس (مثلاً «منچسترسیتی» نه مچ‌سیتی، «ارلینگ هالند» نه آرلینگ هالند).\n"
         "- خروجی باید ۱۰۰٪ به خط خالص فارسی باشد و هیچ کاراکتر چینی/کره‌ای/سیریلیک نداشته باشد."
     )
+
+
+def clear_encyclopedia_caches() -> None:
+    """پاک‌سازی کش حافظه پس از افزودن قانون جدید به دایره‌المعارف."""
+    load_encyclopedia.cache_clear()
+    _compiled_replacements.cache_clear()
+    _player_name_index.cache_clear()
+    _club_name_index.cache_clear()
+
+
+def _save_encyclopedia_atomic(data: dict[str, Any]) -> None:
+    """ذخیرهٔ اتمی فایل JSON دایره‌المعارف روی دیسک بدون خطر خراب‌شدن فایل."""
+    tmp = ENCYCLOPEDIA_PATH.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(ENCYCLOPEDIA_PATH)
+    clear_encyclopedia_caches()
+
+
+def learn_encyclopedia_rule(
+    wrong: str,
+    right: str,
+    *,
+    category: str = "forbidden_calques",
+) -> tuple[bool, str]:
+    """افزودن یک اصلاح جدید به `config/football_encyclopedia_fa.json` و فعال‌سازی آنی آن."""
+    w = " ".join(str(wrong or "").strip().split())
+    r = " ".join(str(right or "").strip().split())
+    if not w or not r or w == r or len(w) < 2:
+        return False, "عبارت اشتباه و درست باید معتبر و متفاوت باشند."
+    valid_cats = ("forbidden_calques", "club_name_fixes", "player_name_fixes", "tactical_terms")
+    cat = category if category in valid_cats else "forbidden_calques"
+
+    data = json.loads(ENCYCLOPEDIA_PATH.read_text(encoding="utf-8")) if ENCYCLOPEDIA_PATH.exists() else {}
+    bucket = data.setdefault(cat, {})
+    if not isinstance(bucket, dict):
+        bucket = {}
+        data[cat] = bucket
+    if bucket.get(w) == r:
+        return False, f"این قانون از قبل ثبت شده است: «{w}» ← «{r}»"
+    bucket[w] = r
+    # اگر در لیست بررسی خودکار بود حذفش کن
+    pending = data.get("pending_review")
+    if isinstance(pending, list) and w in pending:
+        data["pending_review"] = [x for x in pending if x != w]
+    _save_encyclopedia_atomic(data)
+    return True, f"ثبت شد ({cat}): «{w}» ← «{r}»"
+
+
+def parse_persian_correction_instruction(text: str) -> list[tuple[str, str, str]]:
+    """استخراج خودکار جفت‌های (اشتباه، درست، دسته‌بندی) از دستور طبیعی فارسی کاربر در چت."""
+    raw = str(text or "").strip()
+    if not raw:
+        return []
+    found: list[tuple[str, str, str]] = []
+
+    def _guess_cat(wrong_s: str, right_s: str) -> str:
+        clubs = _club_name_index()
+        if right_s.lower() in clubs or _norm_ascii(right_s) in clubs:
+            return "club_name_fixes"
+        players = _player_name_index()
+        if _norm_ascii(right_s) in players or any(v == right_s for v in players.values()):
+            return "player_name_fixes"
+        return "forbidden_calques"
+
+    for line in re.split(r"[\n؛;]+", raw):
+        ln = line.strip()
+        if not ln:
+            continue
+        # ۱) فرمت صریح: X => Y  یا  X -> Y  یا  X ← Y
+        m_arrow = re.match(r"^(.+?)\s*(?:=>|->|→|←|=)\s*(.+)$", ln)
+        if m_arrow:
+            w, r = m_arrow.group(1).strip(" «»\"'"), m_arrow.group(2).strip(" «»\"'")
+            if w and r and w != r:
+                found.append((w, r, _guess_cat(w, r)))
+            continue
+        # ۲) الگوی «به جای X بنویس/بزن/باید Y باشه»
+        m_instead = re.search(
+            r"(?:به\s*جای|بجای)\s+([^،.]+?)\s+(?:بنویس|بزن|بذار|باید|درستش|هم)\s+([^،.]+?)(?:\s+(?:باشه|باشد|درسته|درست است|بنویس))?$",
+            ln,
+        )
+        if m_instead:
+            w, r = m_instead.group(1).strip(" «»\"'"), m_instead.group(2).strip(" «»\"'")
+            if w and r and w != r:
+                found.append((w, r, _guess_cat(w, r)))
+            continue
+        # ۳) الگوی «X اشتباهه/غلطه، Y درسته/درست است»
+        m_wrong = re.search(
+            r"^([^،.]+?)\s+(?:هم\s+)?(?:اشتباهه|اشتباه است|غلطه|غلط است)[،,\s]+([^،.]+?)\s+(?:درسته|درست است|صحیحه|صحیح است)$",
+            ln,
+        )
+        if m_wrong:
+            w, r = m_wrong.group(1).strip(" «»\"'"), m_wrong.group(2).strip(" «»\"'")
+            if w and r and w != r:
+                found.append((w, r, _guess_cat(w, r)))
+            continue
+    return found
+
+
+_AUTO_HYPHEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"بی-([آ-ی]{2,})"), r"بدون \1"),
+    (re.compile(r"پاس-([آ-ی]{2,})"), r"پاس \1"),
+    (re.compile(r"ضد-حمله"), "ضدحمله"),
+)
+
+
+def auto_detect_and_record_calques(text: str) -> list[str]:
+    """پایش هوشمند متن تولیدشده حین ساخت کارت‌ها: کشف الگوهای ترجمهٔ خط‌تیره‌دار یا مشکوک و ثبت خودکار."""
+    s = str(text or "")
+    if not s:
+        return []
+    learned: list[str] = []
+    for pat, repl in _AUTO_HYPHEN_PATTERNS:
+        for m in pat.finditer(s):
+            bad = m.group(0)
+            good = pat.sub(repl, bad)
+            if bad != good:
+                ok, _ = learn_encyclopedia_rule(bad, good, category="forbidden_calques")
+                if ok:
+                    learned.append(f"{bad} -> {good}")
+    return learned
+
+
+def get_encyclopedia_stats() -> dict[str, int]:
+    enc = load_encyclopedia()
+    return {
+        "tactical_terms": len(enc.get("tactical_terms") or {}),
+        "forbidden_calques": len(enc.get("forbidden_calques") or {}),
+        "club_name_fixes": len(enc.get("club_name_fixes") or {}),
+        "player_name_fixes": len(enc.get("player_name_fixes") or {}),
+        "pending_review": len(enc.get("pending_review") or []),
+    }

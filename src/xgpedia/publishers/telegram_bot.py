@@ -2499,6 +2499,9 @@ async def main() -> None:
     from src.xgpedia.publishers.video_studio_bot_ui import video_studio_router
     _ensure_admin_guard(video_studio_router)
     dp.include_router(video_studio_router)
+    from src.xgpedia.publishers.encyclopedia_bot_ui import encyclopedia_router
+    _ensure_admin_guard(encyclopedia_router)
+    dp.include_router(encyclopedia_router)
     dp.include_router(router)
     try:
         await bot.set_my_commands([
@@ -2525,6 +2528,7 @@ async def main() -> None:
             BotCommand(command="lineup", description="📋 ترکیب احتمالی و غایبان"),
             BotCommand(command="routines", description="📅 روتین‌های خودکار و اجرای زنده"),
             BotCommand(command="video", description="🎬 استودیو ویدیو v2 (۱۲ قالب پرضرب + هوش مصنوعی)"),
+            BotCommand(command="teach", description="📚 آموزش اصلاح اصطلاح/نام به دایره‌المعارف فارسی"),
             BotCommand(command="health", description="🩺 گزارش سلامت و یادگیری هوشمند APIها"),
             BotCommand(command="platforms", description="🌐 وضعیت انتشار همزمان (بله، ایتا، ایکس، اینستاگرام)"),
         ])
