@@ -803,6 +803,7 @@ def main(argv: list[str] | None = None) -> int:
     sp_rt.add_argument("--horizon", choices=["daily", "weekly", "monthly", "event"], default=None, help="فیلتر افق زمانی")
     sp_rt.add_argument("--week-pattern", choices=["standard_1m", "congested_2m", "league_plus_cup", "league_plus_euro"], default=None, help="تغییر الگوی هفته")
     sp_rt.add_argument("--month-mode", choices=["normal", "fifa_break", "off_season"], default=None, help="تغییر حالت ماه")
+    sp_rt.add_argument("--profile", choices=["standard", "turbo_busy"], default=None, help="تغییر پروفایل روتین‌ها (استاندارد ۳۲تایی یا فوق‌فشرده ۵۰تایی)")
     sp_rt.add_argument("--plan-today", action="store_true", help="نمایش جدول زمانی زندهٔ اجرای امروز به وقت تهران")
     sp_rt.add_argument("--tick", action="store_true", help="نمایش dry-run روتین‌های در نوبت الان (بدون مصرف run_key)")
     sp_rt.add_argument("--events-check", action="store_true", help="پایش زندهٔ ۴ تریگر رویدادمحور EVENT:* (بدون ارسال)")
@@ -951,6 +952,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.cmd == "routines":
         import re as _re_rt
         from src.xgpedia.core.routine_manager import (
+            apply_routine_profile,
             format_routines_summary,
             set_calendar_mode,
         )
@@ -961,6 +963,9 @@ def main(argv: list[str] | None = None) -> int:
             set_engine_enabled,
         )
 
+        if getattr(args, "profile", None):
+            p_res = apply_routine_profile(args.profile)
+            print(f"OK - routine profile switched to: {p_res['profile']} ({p_res['count']} routines)")
         if args.week_pattern or args.month_mode:
             set_calendar_mode(week_pattern=args.week_pattern, month_mode=args.month_mode)
         if args.engine:

@@ -1,0 +1,1591 @@
+{
+  "schema_version": "1.0.0",
+  "profile": "turbo_busy",
+  "profile_label_fa": "فوق‌فشرده (ماراتن تست و بتا — ۵۰ روتین واقعی)",
+  "timezone": "Asia/Tehran",
+  "default_week_pattern": "standard_1m",
+  "default_month_mode": "normal",
+  "week_patterns": {
+    "standard_1m": "هفته عادی (۱ بازی لیگ در آخرهفته)",
+    "congested_2m": "هفته فشرده (۲ بازی لیگ — میان‌هفته + آخرهفته)",
+    "league_plus_cup": "لیگ + جام حذفی (میان‌هفته حذفی + آخرهفته لیگ)",
+    "league_plus_euro": "لیگ + رقابت‌های اروپایی (UCL/UEL سه‌شنبه تا پنج‌شنبه + لیگ آخرهفته)"
+  },
+  "month_modes": {
+    "normal": "فصل عادی باشگاهی",
+    "fifa_break": "وقفه بازی‌های ملی (FIFA Break)",
+    "off_season": "تعطیلات نیم‌فصل / تابستان و پنجره نقل‌وانتقالات"
+  },
+  "routines": [
+    {
+      "id": "d_morning_sync",
+      "horizon": "daily",
+      "phase": "morning_quiet",
+      "title_fa": "سینک صبحگاهی دیتا و خبر مهم بامداد",
+      "card_type": "news",
+      "sub_modules": [
+        "breaking_wire",
+        "editorial_take"
+      ],
+      "schedule_spec": "08:00",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 10,
+      "notes_fa": "سینک صبحگاهی دیتابیس و مهم‌ترین خبر بامداد اروپا و ایران."
+    },
+    {
+      "id": "tb_standings_pl",
+      "horizon": "daily",
+      "phase": "morning_analytics",
+      "title_fa": "جدول زنده لیگ برتر انگلیس (PL)",
+      "card_type": "standings",
+      "sub_modules": [
+        "league_table",
+        "zone_markers"
+      ],
+      "schedule_spec": "08:30",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 12,
+      "notes_fa": "جدول به‌روز لیگ برتر انگلیس با تفکیک سهمیه اروپایی و سقوط."
+    },
+    {
+      "id": "tb_standings_pgpl",
+      "horizon": "daily",
+      "phase": "morning_analytics",
+      "title_fa": "جدول زنده لیگ برتر خلیج فارس ایران",
+      "card_type": "standings",
+      "sub_modules": [
+        "league_table",
+        "zone_markers"
+      ],
+      "schedule_spec": "09:00",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 14,
+      "notes_fa": "جدول به‌روز لیگ برتر ایران از فید زنده ESPN."
+    },
+    {
+      "id": "d_otd_history",
+      "horizon": "daily",
+      "phase": "morning_quiet",
+      "title_fa": "در چنین روزی در تاریخ فوتبال",
+      "card_type": "on_this_day",
+      "sub_modules": [
+        "historical_fact",
+        "editorial_note"
+      ],
+      "schedule_spec": "09:30",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 16,
+      "notes_fa": "رویداد مستند تاریخی روز با فارسی‌سازی خودکار."
+    },
+    {
+      "id": "tb_news_morning_wire",
+      "horizon": "daily",
+      "phase": "morning_wire",
+      "title_fa": "بولتن خبری صبحگاهی فوتبال اروپا و ایران",
+      "card_type": "news",
+      "sub_modules": [
+        "breaking_wire",
+        "editorial_take"
+      ],
+      "schedule_spec": "10:00",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 18,
+      "notes_fa": "آیتم تازه و غیرتکراری از فید خبری صبحگاهی."
+    },
+    {
+      "id": "d_birthday_star",
+      "horizon": "daily",
+      "phase": "morning_quiet",
+      "title_fa": "تولد ستاره یا اسطوره روز",
+      "card_type": "birthday",
+      "sub_modules": [
+        "career_stats",
+        "trophy_cabinet",
+        "editorial_note"
+      ],
+      "schedule_spec": "10:30",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 20,
+      "notes_fa": "تولد ستاره یا اسطوره شاخص امروز با آمار دوران حرفه‌ای."
+    },
+    {
+      "id": "tb_transfer_morning",
+      "horizon": "daily",
+      "phase": "morning_scouting",
+      "title_fa": "رصد صبحگاهی نقل‌وانتقالات اروپا",
+      "card_type": "transfer_radar",
+      "sub_modules": [
+        "deal_stage",
+        "source_tier"
+      ],
+      "schedule_spec": "11:00",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 22,
+      "notes_fa": "داغ‌ترین پرونده نقل‌وانتقالاتی صبح با لوگوی واقعی باشگاه‌ها."
+    },
+    {
+      "id": "tb_standings_ll",
+      "horizon": "daily",
+      "phase": "morning_analytics",
+      "title_fa": "جدول زنده لالیگا اسپانیا (LaLiga)",
+      "card_type": "standings",
+      "sub_modules": [
+        "league_table",
+        "zone_markers"
+      ],
+      "schedule_spec": "11:30",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "LL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 24,
+      "notes_fa": "جدول به‌روز لالیگا اسپانیا."
+    },
+    {
+      "id": "d_number_of_day",
+      "horizon": "daily",
+      "phase": "midday_editorial",
+      "title_fa": "عدد طلایی روز (فرمت ریلز/استوری)",
+      "card_type": "number_of_day",
+      "sub_modules": [
+        "headline_stat",
+        "context_bars"
+      ],
+      "schedule_spec": "12:00",
+      "repeat_rule": "daily",
+      "fmt": "9:16",
+      "tone": "reels_script",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 26,
+      "notes_fa": "عدد شگفت‌انگیز روز با اسکریپت ریلز ۹:۱۶."
+    },
+    {
+      "id": "tb_top_scorers_pl",
+      "horizon": "daily",
+      "phase": "midday_analytics",
+      "title_fa": "کورس کفش طلای لیگ برتر انگلیس",
+      "card_type": "top_scorers",
+      "sub_modules": [
+        "scorers_race",
+        "xg_overperform"
+      ],
+      "schedule_spec": "12:25",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 28,
+      "notes_fa": "برترین گلزنان و پاس‌گل‌دهندگان لیگ برتر انگلیس در برابر xG."
+    },
+    {
+      "id": "tb_injury_lab_daily",
+      "horizon": "daily",
+      "phase": "midday_analytics",
+      "title_fa": "آزمایشگاه روزانه مصدومان و محرومان",
+      "card_type": "injury_lab",
+      "sub_modules": [
+        "injury_timeline",
+        "squad_impact"
+      ],
+      "schedule_spec": "12:50",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 30,
+      "notes_fa": "گزارش به‌روز وضعیت مصدومان کلیدی و تاریخ بازگشت."
+    },
+    {
+      "id": "d_quote_midday",
+      "horizon": "daily",
+      "phase": "midday_editorial",
+      "title_fa": "نقل‌قول برگزیده ظهرگاهی مربیان و ستاره‌ها",
+      "card_type": "quote",
+      "sub_modules": [
+        "quote_hero",
+        "context_footer"
+      ],
+      "schedule_spec": "13:15",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 32,
+      "notes_fa": "نقل‌قول مهم روز از کنفرانس‌های خبری و مصاحبه‌ها."
+    },
+    {
+      "id": "tb_value_radar_daily",
+      "horizon": "daily",
+      "phase": "midday_analytics",
+      "title_fa": "رادار ارزش بازار (+EV) روزانه",
+      "card_type": "value_radar",
+      "sub_modules": [
+        "value_scatter",
+        "top_ev_picks"
+      ],
+      "schedule_spec": "13:40",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 34,
+      "notes_fa": "نمودار پراکندگی ارزش در برابر قیمت با خط مورب و عکس واقعی بازیکنان."
+    },
+    {
+      "id": "tb_form_power_daily",
+      "horizon": "daily",
+      "phase": "midday_analytics",
+      "title_fa": "شاخص قدرت فرم ۵ بازی اخیر",
+      "card_type": "form_power",
+      "sub_modules": [
+        "form_vs_table"
+      ],
+      "schedule_spec": "14:05",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 36,
+      "notes_fa": "مقایسه فرم ۵ مسابقه اخیر تیم‌ها در برابر جایگاه جدول."
+    },
+    {
+      "id": "d_matchday_poster",
+      "horizon": "daily",
+      "phase": "matchday_hype",
+      "title_fa": "پوستر ویژه نبرد بزرگ امروز (زنده + کنداکتور TV)",
+      "card_type": "special_poster",
+      "sub_modules": [
+        "hero_poster",
+        "broadcast_badge"
+      ],
+      "schedule_spec": "14:30",
+      "repeat_rule": "matchday",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 38,
+      "notes_fa": "پوستر زنده مهم‌ترین بازی Tier 1 امروز همراه با ساعت پخش شبکه سه/ورزش."
+    },
+    {
+      "id": "tb_player_spotlight_daily",
+      "horizon": "daily",
+      "phase": "midday_scouting",
+      "title_fa": "پرونده تخصصی ستاره روز",
+      "card_type": "player_card",
+      "sub_modules": [
+        "radar_metrics",
+        "season_bars"
+      ],
+      "schedule_spec": "14:55",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 40,
+      "notes_fa": "کارت جامع عملکرد و رادار آماری ستاره منتخب روز."
+    },
+    {
+      "id": "tb_standings_sa",
+      "horizon": "daily",
+      "phase": "afternoon_analytics",
+      "title_fa": "جدول زنده سری آ ایتالیا (Serie A)",
+      "card_type": "standings",
+      "sub_modules": [
+        "league_table",
+        "zone_markers"
+      ],
+      "schedule_spec": "15:20",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "SA"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 42,
+      "notes_fa": "جدول به‌روز سری آ ایتالیا."
+    },
+    {
+      "id": "tb_player_fc27_daily",
+      "horizon": "daily",
+      "phase": "afternoon_scouting",
+      "title_fa": "کارت FC27 و ریتینگ ستاره روز",
+      "card_type": "player_fc27",
+      "sub_modules": [
+        "fc_attributes",
+        "playstyles"
+      ],
+      "schedule_spec": "15:45",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 44,
+      "notes_fa": "کارت ریتینگ FC27 با آمار واقعی فصل جاری."
+    },
+    {
+      "id": "tb_news_afternoon",
+      "horizon": "daily",
+      "phase": "afternoon_wire",
+      "title_fa": "بولتن خبری عصرگاهی (رشته‌توییت X)",
+      "card_type": "news",
+      "sub_modules": [
+        "breaking_wire",
+        "editorial_take"
+      ],
+      "schedule_spec": "16:10",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "x_thread",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 46,
+      "notes_fa": "خبر مهم عصرگاهی با کپشن رشته‌توییت برای X."
+    },
+    {
+      "id": "tb_matchweek_wrapup_daily",
+      "horizon": "daily",
+      "phase": "afternoon_analytics",
+      "title_fa": "خلاصه هفته و تحلیل xPoints",
+      "card_type": "matchweek_wrapup",
+      "sub_modules": [
+        "round_summary",
+        "xpoints_shift"
+      ],
+      "schedule_spec": "16:35",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 48,
+      "notes_fa": "جمع‌بندی ۸ تیمی هفته لیگ و جابه‌جایی xPoints."
+    },
+    {
+      "id": "tb_transfer_evening",
+      "horizon": "daily",
+      "phase": "afternoon_scouting",
+      "title_fa": "رصد عصرگاهی شایعات داغ نقل‌وانتقالات",
+      "card_type": "transfer_radar",
+      "sub_modules": [
+        "deal_stage",
+        "source_tier"
+      ],
+      "schedule_spec": "17:00",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 50,
+      "notes_fa": "پرونده تازه نقل‌وانتقالاتی عصر بدون تکرار آیتم صبح."
+    },
+    {
+      "id": "tb_standings_bl",
+      "horizon": "daily",
+      "phase": "afternoon_analytics",
+      "title_fa": "جدول زنده بوندس‌لیگا آلمان",
+      "card_type": "standings",
+      "sub_modules": [
+        "league_table",
+        "zone_markers"
+      ],
+      "schedule_spec": "17:25",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "BL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 52,
+      "notes_fa": "جدول به‌روز بوندس‌لیگا آلمان."
+    },
+    {
+      "id": "tb_this_or_that_daily",
+      "horizon": "daily",
+      "phase": "afternoon_engagement",
+      "title_fa": "نظرسنجی تعاملی این یا آن؟ (استوری)",
+      "card_type": "this_or_that",
+      "sub_modules": [
+        "split_poll",
+        "stat_compare"
+      ],
+      "schedule_spec": "17:50",
+      "repeat_rule": "daily",
+      "fmt": "9:16",
+      "tone": "fan_light",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 54,
+      "notes_fa": "مقایسه دو ستاره یا دو تیم برای تعامل سریع مخاطبان."
+    },
+    {
+      "id": "tb_top_scorers_euro",
+      "horizon": "daily",
+      "phase": "evening_analytics",
+      "title_fa": "کورس کفش طلای اروپا و لیگ قهرمانان",
+      "card_type": "top_scorers",
+      "sub_modules": [
+        "scorers_race",
+        "xg_overperform"
+      ],
+      "schedule_spec": "18:15",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 56,
+      "notes_fa": "جدول گلزنان لیگ‌های معتبر اروپا و UCL."
+    },
+    {
+      "id": "tb_h2h_players_daily",
+      "horizon": "daily",
+      "phase": "evening_analytics",
+      "title_fa": "دوئل آماری دو ستاره روز (H2H)",
+      "card_type": "h2h_players",
+      "sub_modules": [
+        "player_duel",
+        "metric_bars"
+      ],
+      "schedule_spec": "18:40",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 58,
+      "notes_fa": "مقایسه رودرروی دو ستاره کلیدی از دیتای واقعی فصل."
+    },
+    {
+      "id": "tb_h2h_teams_daily",
+      "horizon": "daily",
+      "phase": "evening_analytics",
+      "title_fa": "تقابل مستقیم دو تیم (H2H پیش‌نمایش)",
+      "card_type": "h2h_teams",
+      "sub_modules": [
+        "h2h_history",
+        "form_compare"
+      ],
+      "schedule_spec": "19:05",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 60,
+      "notes_fa": "پیش‌نمایش تقابل مستقیم دو تیم پیش از بازی‌های مهم."
+    },
+    {
+      "id": "tb_quote_evening",
+      "horizon": "daily",
+      "phase": "evening_editorial",
+      "title_fa": "نقل‌قول شبانه (فرمت استوری/ریلز)",
+      "card_type": "quote",
+      "sub_modules": [
+        "quote_hero",
+        "context_footer"
+      ],
+      "schedule_spec": "19:30",
+      "repeat_rule": "daily",
+      "fmt": "9:16",
+      "tone": "reels_script",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 62,
+      "notes_fa": "نقل‌قول کوتاه و اثرگذار شبانه در فرمت عمودی ۹:۱۶."
+    },
+    {
+      "id": "tb_news_prime",
+      "horizon": "daily",
+      "phase": "prime_wire",
+      "title_fa": "اخبار مهم ساعات پربازدید شب",
+      "card_type": "news",
+      "sub_modules": [
+        "breaking_wire",
+        "editorial_take"
+      ],
+      "schedule_spec": "20:00",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 64,
+      "notes_fa": "تازه‌ترین خبر مهم شب در ساعات اوج بازدید کانال."
+    },
+    {
+      "id": "tb_standings_l1",
+      "horizon": "daily",
+      "phase": "prime_analytics",
+      "title_fa": "جدول زنده لیگ ۱ فرانسه (Ligue 1)",
+      "card_type": "standings",
+      "sub_modules": [
+        "league_table",
+        "zone_markers"
+      ],
+      "schedule_spec": "20:30",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "L1"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 66,
+      "notes_fa": "جدول به‌روز لیگ ۱ فرانسه."
+    },
+    {
+      "id": "tb_player_spotlight_night",
+      "horizon": "daily",
+      "phase": "prime_scouting",
+      "title_fa": "پرونده شبانه ستاره (فرمت عریض X)",
+      "card_type": "player_card",
+      "sub_modules": [
+        "radar_metrics",
+        "season_bars"
+      ],
+      "schedule_spec": "21:00",
+      "repeat_rule": "daily",
+      "fmt": "16:9",
+      "tone": "x_thread",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 68,
+      "notes_fa": "تحلیل شبانه ستاره در فرمت ۱۶:۹ مناسب انتشار در X."
+    },
+    {
+      "id": "tb_number_of_day_night",
+      "horizon": "daily",
+      "phase": "prime_editorial",
+      "title_fa": "آمار شگفت‌انگیز شبانه (دیتا-محور)",
+      "card_type": "number_of_day",
+      "sub_modules": [
+        "headline_stat",
+        "context_bars"
+      ],
+      "schedule_spec": "21:30",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 70,
+      "notes_fa": "دومین عدد آماری جذاب روز در فرمت ۴:۵."
+    },
+    {
+      "id": "tb_transfer_night",
+      "horizon": "daily",
+      "phase": "night_scouting",
+      "title_fa": "جمع‌بندی شبانه نقل‌وانتقالات اروپا",
+      "card_type": "transfer_radar",
+      "sub_modules": [
+        "deal_stage",
+        "source_tier"
+      ],
+      "schedule_spec": "22:00",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 72,
+      "notes_fa": "آخرین به‌روزرسانی شبانه بازار نقل‌وانتقالات."
+    },
+    {
+      "id": "d_night_debate",
+      "horizon": "daily",
+      "phase": "night_engagement",
+      "title_fa": "مناظره و چالش شبانه هواداران",
+      "card_type": "debate",
+      "sub_modules": [
+        "debate_cards",
+        "poll_prompt"
+      ],
+      "schedule_spec": "22:30",
+      "repeat_rule": "daily",
+      "fmt": "9:16",
+      "tone": "fan_light",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 74,
+      "notes_fa": "سؤال چالشی شبانه برای کامنت و تعامل کانال."
+    },
+    {
+      "id": "tb_this_or_that_night",
+      "horizon": "daily",
+      "phase": "night_engagement",
+      "title_fa": "دوئل انتخابی آخر شب (۴:۵)",
+      "card_type": "this_or_that",
+      "sub_modules": [
+        "split_poll",
+        "stat_compare"
+      ],
+      "schedule_spec": "23:00",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 76,
+      "notes_fa": "مقایسه سریع دو گزینه فوتبالی آخر شب."
+    },
+    {
+      "id": "tb_news_late",
+      "horizon": "daily",
+      "phase": "night_wire",
+      "title_fa": "جمع‌بندی آخرین اخبار شبانه فوتبال",
+      "card_type": "news",
+      "sub_modules": [
+        "breaking_wire",
+        "editorial_take"
+      ],
+      "schedule_spec": "23:30",
+      "repeat_rule": "daily",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 78,
+      "notes_fa": "آخرین بولتن خبری پیش از پایان روز."
+    },
+    {
+      "id": "d_night_results",
+      "horizon": "daily",
+      "phase": "night_wrap",
+      "title_fa": "نتایج کامل مسابقات امروز",
+      "card_type": "matchday_results",
+      "sub_modules": [
+        "results_grid",
+        "league_badges"
+      ],
+      "schedule_spec": "23:55",
+      "repeat_rule": "matchday",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 80,
+      "notes_fa": "جدول نتایج کامل تمام مسابقات مهم امروز."
+    },
+    {
+      "id": "d_pre_match_card",
+      "horizon": "daily",
+      "phase": "pre_match_buildup",
+      "title_fa": "کارت کامل پیش‌ازبازی (پواسون + فرم + دوئل)",
+      "card_type": "pre_match",
+      "sub_modules": [
+        "poisson",
+        "trend10",
+        "keyduel",
+        "signals"
+      ],
+      "schedule_spec": "T-180m",
+      "repeat_rule": "per_match_top",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 35,
+      "notes_fa": "۳ ساعت پیش از شروع هر بازی مهم؛ شامل مدل پواسون و واچ‌اوت‌های تاکتیکی."
+    },
+    {
+      "id": "d_value_radar",
+      "horizon": "daily",
+      "phase": "pre_match_buildup",
+      "title_fa": "رادار ارزش بازار (+EV) و شکاف مدل با ضرایب",
+      "card_type": "value_radar",
+      "sub_modules": [
+        "signals",
+        "market_edge"
+      ],
+      "schedule_spec": "T-150m",
+      "repeat_rule": "matchday",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 38,
+      "notes_fa": "فقط در صورت وجود لبه‌دارترین سیگنال‌های مدل نسبت به بازار منتشر می‌شود."
+    },
+    {
+      "id": "d_h2h_teams",
+      "horizon": "daily",
+      "phase": "pre_match_buildup",
+      "title_fa": "تقابل رو‌در‌روی تیم‌ها (۵ بازی اخیر + آمار)",
+      "card_type": "h2h_teams",
+      "sub_modules": [
+        "h2h_strip",
+        "tactical_verdict"
+      ],
+      "schedule_spec": "T-120m",
+      "repeat_rule": "per_match_featured",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 40,
+      "notes_fa": "برای بازی برگزیده روز یا دربی‌ها (۲ ساعت پیش از سوت آغاز)."
+    },
+    {
+      "id": "d_h2h_players",
+      "horizon": "daily",
+      "phase": "pre_match_buildup",
+      "title_fa": "دوئل ستارگان پیش از سوت آغاز",
+      "card_type": "h2h_players",
+      "sub_modules": [
+        "per90_battle",
+        "tactical_verdict"
+      ],
+      "schedule_spec": "T-90m",
+      "repeat_rule": "per_match_featured",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 42,
+      "notes_fa": "مقایسه دو ستاره کلیدی دو تیم در ۹۰ دقیقه پیش از شروع مسابقه."
+    },
+    {
+      "id": "d_lineup_injuries",
+      "horizon": "daily",
+      "phase": "pre_match_buildup",
+      "title_fa": "ترکیب رسمی اعلام‌شده و لیست غایبان",
+      "card_type": "lineup_injuries",
+      "sub_modules": [
+        "starting_xi",
+        "absences_list"
+      ],
+      "schedule_spec": "T-55m",
+      "repeat_rule": "per_match_top",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 45,
+      "notes_fa": "بلافاصله پس از اعلام ترکیب رسمی (حدود ۵۵ تا ۶۰ دقیقه مانده به شروع)."
+    },
+    {
+      "id": "d_live_halftime",
+      "horizon": "daily",
+      "phase": "live_window",
+      "title_fa": "تیکر زنده بین دو نیمه (آمار و xG نیمه اول)",
+      "card_type": "live_ticker",
+      "sub_modules": [
+        "ht_scorebar",
+        "momentum_half"
+      ],
+      "schedule_spec": "HT",
+      "repeat_rule": "per_match_top",
+      "fmt": "9:16",
+      "tone": "fan_light",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 50,
+      "notes_fa": "سریع در دقیقه ۴۵+ بین دو نیمه بازی‌های مهم (مناسب استوری و کانال تلگرام)."
+    },
+    {
+      "id": "d_post_match_recap",
+      "horizon": "daily",
+      "phase": "post_match_wave",
+      "title_fa": "کارت جامع پس‌ازبازی (نتیجه، xG، مومنتوم)",
+      "card_type": "post_match",
+      "sub_modules": [
+        "post_modules",
+        "stats",
+        "trend10"
+      ],
+      "schedule_spec": "FT+15m",
+      "repeat_rule": "per_match_top",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 55,
+      "notes_fa": "۱۵ دقیقه بعد از سوت پایان برای تثبیت xG واقعی از FotMob/Understat/ESPN."
+    },
+    {
+      "id": "d_shotmap_xg",
+      "horizon": "daily",
+      "phase": "post_match_wave",
+      "title_fa": "نقشه شوت و جریان امید گل (ShotMap xG)",
+      "card_type": "shotmap_xg",
+      "sub_modules": [
+        "pitch_shotmap",
+        "xg_race"
+      ],
+      "schedule_spec": "FT+30m",
+      "repeat_rule": "per_match_featured",
+      "fmt": "4:5",
+      "tone": "x_thread",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 60,
+      "notes_fa": "برای بازی‌های حساس و دارای شکاف xG بالا (تکمیل‌کننده رشته‌توییت تحلیل)."
+    },
+    {
+      "id": "d_players_rating",
+      "horizon": "daily",
+      "phase": "post_match_wave",
+      "title_fa": "نمرات بازیکنان و بهترین بازیکن زمین (MOTM)",
+      "card_type": "players_rating",
+      "sub_modules": [
+        "motm_spotlight",
+        "top_ratings_grid"
+      ],
+      "schedule_spec": "FT+45m",
+      "repeat_rule": "per_match_featured",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 65,
+      "notes_fa": "انتشار نمرات رسمی پس از تثبیت امتیاز بازیکنان در پایان مسابقه."
+    },
+    {
+      "id": "w_euro_midweek_pack",
+      "horizon": "weekly",
+      "phase": "midweek_euro",
+      "title_fa": "پکیج ویژه شب‌های اروپایی (UCL / UEL)",
+      "card_type": "special_poster",
+      "sub_modules": [
+        "poster_hero",
+        "schedule_strip"
+      ],
+      "schedule_spec": "TUE 16:00",
+      "repeat_rule": "weekly:tue,wed,thu",
+      "fmt": "9:16",
+      "tone": "reels_script",
+      "leagues": [
+        "UCL",
+        "UEL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "league_plus_euro"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 18,
+      "notes_fa": "فقط در هفته‌های دارای بازی اروپایی فعال است و اسکریپت ریلز پیش‌درآمد هم می‌سازد."
+    },
+    {
+      "id": "e_breaking_news",
+      "horizon": "event",
+      "phase": "realtime_trigger",
+      "title_fa": "خبر فوری (اخراج مربی، مصدومیت سنگین، انتقال رسمی)",
+      "card_type": "news",
+      "sub_modules": [
+        "breaking_wire",
+        "editorial_take"
+      ],
+      "schedule_spec": "EVENT:breaking_news",
+      "repeat_rule": "on_trigger",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 5,
+      "notes_fa": "با پایش RSS و فید خبری (تا سقف ۳ خبر فوری در روز برای جلوگیری از اسپم)."
+    },
+    {
+      "id": "e_big_win_record",
+      "horizon": "event",
+      "phase": "realtime_trigger",
+      "title_fa": "پوستر برد پرگل (اختلاف ۴+ گل) یا ثبت رکورد تاریخی",
+      "card_type": "special_poster",
+      "sub_modules": [
+        "poster_hero",
+        "record_badge"
+      ],
+      "schedule_spec": "EVENT:big_win_or_record",
+      "repeat_rule": "on_trigger",
+      "fmt": "4:5",
+      "tone": "fan_light",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 8,
+      "notes_fa": "تولید خودکار پیش‌نویس پوستر big_win یا record بلافاصله پس از سوت پایان."
+    },
+    {
+      "id": "e_major_injury",
+      "horizon": "event",
+      "phase": "realtime_trigger",
+      "title_fa": "هشدار مصدومیت کلیدی (بازیکن فیکس تیم‌های برتر)",
+      "card_type": "injury_lab",
+      "sub_modules": [
+        "injury_timeline",
+        "squad_impact"
+      ],
+      "schedule_spec": "EVENT:major_injury",
+      "repeat_rule": "on_trigger",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 12,
+      "notes_fa": "فعال‌سازی خودکار هنگام ثبت مصدومیت جدید در FPL یا فید پزشکی باشگاه‌ها."
+    },
+    {
+      "id": "e_transfer_here_we_go",
+      "horizon": "event",
+      "phase": "realtime_trigger",
+      "title_fa": "انتقال رسمی / توافق نهایی نقل‌وانتقالاتی",
+      "card_type": "transfer_radar",
+      "sub_modules": [
+        "market_fit",
+        "valuation_trend"
+      ],
+      "schedule_spec": "EVENT:transfer_confirmed",
+      "repeat_rule": "on_trigger",
+      "fmt": "4:5",
+      "tone": "analytical",
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
+      "auto_publish": false,
+      "enabled": true,
+      "priority": 10,
+      "notes_fa": "همراه با پروفایل آماری بازیکن در تیم مقصد."
+    }
+  ]
+}

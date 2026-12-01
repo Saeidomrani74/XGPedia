@@ -50,10 +50,18 @@ def render_routines_home(db_path: Path | None = None) -> tuple[str, list[list[di
 
     eng_on = rr.is_engine_enabled(db_path=db_path)
     eng_lbl = "🟢 روشن (اجرای زنده فعال)" if eng_on else "🔴 خاموش (متوقف)"
+    prof = rm.get_routine_profile(db_path=db_path)
+    prof_lbl = rm.PROFILE_LABELS_FA.get(prof, prof)
+    prof_btn = (
+        "🧭 بازگشت به پروفایل استاندارد (۳۲ روتین)"
+        if prof == "turbo_busy"
+        else "🚀 فعال‌سازی پروفایل فوق‌فشرده (۵۰ روتین)"
+    )
 
     text = (
         "📅 <b>مدیریت روتین‌های خودکارسازی XGPedia</b>\n\n"
         f"⚙️ <b>موتور اجرای زنده:</b> {eng_lbl}\n"
+        f"🚀 <b>پروفایل فعال:</b> {html.escape(prof_lbl)}\n"
         f"🧭 <b>الگوی هفته فعال:</b> {html.escape(wp_lbl)}\n"
         f"🗓 <b>حالت ماه فعال:</b> {html.escape(mm_lbl)}\n"
         f"⚡ <b>روتین‌های آمادهٔ اجرا در حالت فعلی:</b> {len(active_r)} از {len(all_r)}\n\n"
@@ -71,6 +79,9 @@ def render_routines_home(db_path: Path | None = None) -> tuple[str, list[list[di
         [
             {"text": f"🗓 ماهانه/وقفه ({en_counts['monthly']}/{counts['monthly']})", "callback_data": "rt:h:monthly:0"},
             {"text": f"⚡ رویدادمحور ({en_counts['event']}/{counts['event']})", "callback_data": "rt:h:event:0"},
+        ],
+        [
+            {"text": prof_btn, "callback_data": "rt:prof"},
         ],
         [
             {"text": "🧭 تغییر الگوی هفته / وقفه ملی", "callback_data": "rt:mode"},
@@ -229,6 +240,18 @@ def handle_routine_callback(
         new_on = rr.set_engine_enabled(not cur_on, db_path=db_path)
         t, kb = render_routines_home(db_path=db_path)
         return t, kb, ("موتور خودکار روشن شد 🟢" if new_on else "موتور خودکار خاموش شد 🔴")
+
+    if cmd == "prof":
+        cur_prof = rm.get_routine_profile(db_path=db_path)
+        nxt_prof = "standard" if cur_prof == "turbo_busy" else "turbo_busy"
+        res_prof = rm.apply_routine_profile(nxt_prof, db_path=db_path)
+        t, kb = render_routines_home(db_path=db_path)
+        toast = (
+            f"پروفایل فوق‌فشرده ({res_prof['count']} روتین) فعال شد 🚀"
+            if nxt_prof == "turbo_busy"
+            else f"پروفایل استاندارد ({res_prof['count']} روتین) فعال شد ✅"
+        )
+        return t, kb, toast
 
     if cmd == "today":
         txt = rr.format_today_plan_text(db_path=db_path)

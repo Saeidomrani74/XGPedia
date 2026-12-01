@@ -21,6 +21,16 @@ from src.xgpedia.config import ROOT
 _LOCK = threading.Lock()
 _INITIALIZED_DBS: set[tuple[str, int, int, int]] = set()
 _DEFAULT_CONFIG_PATH = ROOT / "config" / "automation_routines.json"
+_TURBO_CONFIG_PATH = ROOT / "config" / "automation_routines_turbo.json"
+VALID_PROFILES = ("standard", "turbo_busy")
+PROFILE_LABELS_FA: dict[str, str] = {
+    "standard": "استاندارد (عادی — ۳۲ روتین)",
+    "turbo_busy": "فوق‌فشرده (ماراتن تست و بتا — ۵۰ روتین)",
+}
+_PROFILE_CONFIG_PATHS: dict[str, Path] = {
+    "standard": _DEFAULT_CONFIG_PATH,
+    "turbo_busy": _TURBO_CONFIG_PATH,
+}
 
 VALID_HORIZONS = ("daily", "weekly", "monthly", "event")
 VALID_FORMATS = ("4:5", "9:16", "16:9")
@@ -123,8 +133,11 @@ def _connect(db_path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
-def _load_default_catalog() -> dict[str, Any]:
-    return json.loads(_DEFAULT_CONFIG_PATH.read_text(encoding="utf-8"))
+def _load_default_catalog(profile: str = "standard") -> dict[str, Any]:
+    prof = str(profile or "standard").strip().lower()
+    if prof not in VALID_PROFILES:
+        raise ValueError(f"پروفایل روتین نامعتبر است: {profile} (مجاز: {', '.join(VALID_PROFILES)})")
+    return json.loads(_PROFILE_CONFIG_PATHS[prof].read_text(encoding="utf-8"))
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
@@ -162,9 +175,12 @@ def _slugify_id(title: str, card_type: str, existing: set[str]) -> str:
     return cand
 
 
-def seed_default_routines(db_path: Path | None = None, *, force: bool = False) -> int:
-    """بارگذاری روتین‌های پیش‌فرض از `config/automation_routines.json` در دیتابیس (فقط در صورت خالی بودن یا force)."""
-    cat = _load_default_catalog()
+def seed_default_routines(db_path: Path | None = None, *, force: bool = False, profile: str | None = None) -> int:
+    """بارگذاری روتین‌های پیش‌فرض از پروفایل انتخابی (`standard` یا `turbo_busy`) در دیتابیس."""
+    prof = str(profile or "standard").strip().lower()
+    if prof not in VALID_PROFILES:
+        raise ValueError(f"پروفایل روتین نامعتبر است: {profile}")
+    cat = _load_default_catalog(prof)
     now = _now_iso()
     with _LOCK:
         conn = _connect(db_path)
@@ -214,6 +230,16 @@ def seed_default_routines(db_path: Path | None = None, *, force: bool = False) -
                 "INSERT OR IGNORE INTO routine_settings(key, value, updated_at) VALUES (?, ?, ?)",
                 ("month_mode", str(cat.get("default_month_mode") or "normal"), now),
             )
+            if force or profile is not None:
+                conn.execute(
+                    "INSERT OR REPLACE INTO routine_settings(key, value, updated_at) VALUES (?, ?, ?)",
+                    ("routine_profile", prof, now),
+                )
+            else:
+                conn.execute(
+                    "INSERT OR IGNORE INTO routine_settings(key, value, updated_at) VALUES (?, ?, ?)",
+                    ("routine_profile", prof, now),
+                )
             conn.commit()
             return len(routines)
         finally:
@@ -453,8 +479,35 @@ def delete_routine(routine_id: str, db_path: Path | None = None) -> bool:
             conn.close()
 
 
-def reset_routines(db_path: Path | None = None) -> int:
-    return seed_default_routines(db_path=db_path, force=True)
+def get_routine_profile(db_path: Path | None = None) -> str:
+    """برگرداندن نام پروفایل فعال روتین‌ها (`standard` یا `turbo_busy`)."""
+    _ensure_seeded(db_path)
+    with _LOCK:
+        conn = _connect(db_path)
+        try:
+            row = conn.execute("SELECT value FROM routine_settings WHERE key = 'routine_profile'").fetchone()
+        finally:
+            conn.close()
+    prof = str(row["value"]).strip().lower() if row and row["value"] else "standard"
+    return prof if prof in VALID_PROFILES else "standard"
+
+
+def apply_routine_profile(profile: str, *, db_path: Path | None = None) -> dict[str, Any]:
+    """تغییر پروفایل فعال روتین‌ها (`standard` ↔ `turbo_busy`) با حفظ تنظیمات تقویم و موتور."""
+    prof = str(profile or "").strip().lower()
+    if prof not in VALID_PROFILES:
+        raise ValueError(f"پروفایل روتین نامعتبر است: {profile} (مجاز: {', '.join(VALID_PROFILES)})")
+    count = seed_default_routines(db_path=db_path, force=True, profile=prof)
+    return {
+        "profile": prof,
+        "label_fa": PROFILE_LABELS_FA[prof],
+        "count": count,
+    }
+
+
+def reset_routines(db_path: Path | None = None, *, profile: str | None = None) -> int:
+    target_prof = profile if profile is not None else get_routine_profile(db_path=db_path)
+    return seed_default_routines(db_path=db_path, force=True, profile=target_prof)
 
 
 def resolve_active_routines(
@@ -491,8 +544,10 @@ def format_routines_summary(
     all_r = list_routines(horizon=horizon, db_path=db_path)
     active_r = resolve_active_routines(db_path=db_path)
     enabled_cnt = sum(1 for r in all_r if r["enabled"])
+    prof = get_routine_profile(db_path)
     lines = [
         "📅 برنامهٔ روتین‌های خودکارسازی XGPedia",
+        f"- پروفایل فعال: {PROFILE_LABELS_FA.get(prof, prof)}",
         f"- الگوی هفته فعال: {WEEK_PATTERN_LABELS_FA.get(mode['week_pattern'], mode['week_pattern'])}",
         f"- حالت ماه فعال: {MONTH_MODE_LABELS_FA.get(mode['month_mode'], mode['month_mode'])}",
         f"- تعداد کل روتین‌ها: {len(all_r)} (فعال: {enabled_cnt} | منطبق با حالت فعلی تقویم: {len(active_r)})",
