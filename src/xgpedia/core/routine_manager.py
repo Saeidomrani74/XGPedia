@@ -493,15 +493,34 @@ def get_routine_profile(db_path: Path | None = None) -> str:
 
 
 def apply_routine_profile(profile: str, *, db_path: Path | None = None) -> dict[str, Any]:
-    """تغییر پروفایل فعال روتین‌ها (`standard` ↔ `turbo_busy`) با حفظ تنظیمات تقویم و موتور."""
+    """تغییر پروفایل فعال روتین‌ها (`standard` ↔ `turbo_busy`) با حفظ تنظیمات تقویم، موتور و روتین‌های سفارشی کاربر."""
     prof = str(profile or "").strip().lower()
     if prof not in VALID_PROFILES:
         raise ValueError(f"پروفایل روتین نامعتبر است: {profile} (مجاز: {', '.join(VALID_PROFILES)})")
+    custom_rows: list[dict[str, Any]] = []
+    try:
+        with _LOCK:
+            conn = _connect(db_path)
+            try:
+                rows = conn.execute(
+                    "SELECT * FROM automation_routines WHERE phase = 'custom' OR id LIKE 'u_%'"
+                ).fetchall()
+                custom_rows = [_row_to_dict(r) for r in rows]
+            finally:
+                conn.close()
+    except Exception:
+        custom_rows = []
     count = seed_default_routines(db_path=db_path, force=True, profile=prof)
+    for cr in custom_rows:
+        try:
+            add_routine(cr, db_path=db_path)
+        except ValueError:
+            pass
     return {
         "profile": prof,
         "label_fa": PROFILE_LABELS_FA[prof],
         "count": count,
+        "preserved_custom": len(custom_rows),
     }
 
 

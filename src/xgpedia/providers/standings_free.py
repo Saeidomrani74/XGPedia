@@ -395,11 +395,18 @@ def parse_espn_standings(
         official_rank = int(raw_rank) if raw_rank is not None and str(raw_rank).isdigit() else None
         logo_uri = ""
         try:
-            from src.xgpedia.providers.dynamic_crests import fetch_and_cache_crest_data_uri, register_team_logo
-            logos = tobj.get("logos") or []
-            if logos and isinstance(logos[0], dict) and logos[0].get("href"):
-                register_team_logo(raw_name, str(logos[0]["href"]))
-            logo_uri = fetch_and_cache_crest_data_uri(raw_name, fetch_network=True, timeout=4.0) or ""
+            import base64
+            from src.xgpedia.config import team_crest_path
+            local_cp = team_crest_path(raw_name)
+            if local_cp is not None and local_cp.exists() and local_cp.stat().st_size > 100:
+                mime = "image/svg+xml" if local_cp.suffix.lower() == ".svg" else "image/png"
+                logo_uri = f"data:{mime};base64,{base64.b64encode(local_cp.read_bytes()).decode('ascii')}"
+            else:
+                from src.xgpedia.providers.dynamic_crests import fetch_and_cache_crest_data_uri, register_team_logo
+                logos = tobj.get("logos") or []
+                if logos and isinstance(logos[0], dict) and logos[0].get("href"):
+                    register_team_logo(raw_name, str(logos[0]["href"]))
+                logo_uri = fetch_and_cache_crest_data_uri(raw_name, fetch_network=True, timeout=4.0) or ""
         except Exception:
             logo_uri = ""
         teams.append({

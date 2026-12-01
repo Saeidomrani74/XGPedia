@@ -294,18 +294,18 @@ def _poll_ig_container_status(
 
 
 def _ensure_jpeg_for_ig(image_path: Path) -> Path:
-    """تبدیل تصویر به JPEG استاندارد فید اینستاگرام با محافظ نسبت تصویر (جلوگیری از برش بالا/پایین در تصاویر ۹:۱۶)."""
-    out_jpg = image_path.with_suffix(".ig.jpg")
+    """تبدیل تصویر به JPEG استاندارد فید اینستاگرام با محافظ نسبت تصویر ([0.80, 1.91] بدون برش)."""
+    out_jpg = image_path if image_path.name.lower().endswith(".ig.jpg") else image_path.with_suffix(".ig.jpg")
     try:
         from PIL import Image
 
         with Image.open(image_path) as im:
             rgb = im.convert("RGB")
             w, h = rgb.size
-            # فید اینستاگرام حداکثر نسبت عمودی 4:5 (0.80) می‌پذیرد؛ تصاویر کشیده‌تر (مثل 9:16)
-            # در صورت ارسال خام از بالا و پایین بریده می‌شوند — پس بدون برش روی بوم 1080×1350 فیت می‌کنیم.
-            if h > 0 and (w / h) < 0.79:
-                canvas_w, canvas_h = 1080, 1350
+            ratio = (w / h) if h > 0 else 1.0
+            # فید اینستاگرام بازهٔ [0.80 (4:5), 1.91 (1.91:1)] را بدون برش می‌پذیرد.
+            if h > 0 and (ratio < 0.79 or ratio > 1.92):
+                canvas_w, canvas_h = (1080, 1350) if ratio < 0.79 else (1080, 566)
                 scale = min(canvas_w / w, canvas_h / h)
                 nw, nh = max(1, int(round(w * scale))), max(1, int(round(h * scale)))
                 resampler = getattr(Image, "Resampling", Image).LANCZOS
