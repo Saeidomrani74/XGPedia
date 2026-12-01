@@ -703,7 +703,7 @@ def build_players_rating_caption(item: dict[str, Any]) -> str:
     v = item.get("verdict") if isinstance(item.get("verdict"), dict) else {}
 
     parts = [
-        f"⚽️ <b>نمرات بازیکنان | {esc(h.get('name', ''))} {fa(item.get('homeGoals', 0))}–{fa(item.get('awayGoals', 0))} {esc(a.get('name', ''))}</b>"
+        f"⚽️ نمرات بازیکنان | {(h.get('name', ''))} {fa(item.get('homeGoals', 0))}–{fa(item.get('awayGoals', 0))} {(a.get('name', ''))}"
     ]
     if motm.get("name"):
         parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {fa(f1(float(motm.get('rating') or 0)))} از ۱۰")

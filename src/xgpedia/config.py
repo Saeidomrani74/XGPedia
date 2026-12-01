@@ -248,24 +248,218 @@ def canonical_from_csv(csv_name: str) -> str:
     return csv_name
 
 
+
+# واژه‌نامه تکمیلی باشگاه‌های ۵ لیگ معتبر اروپا، تیم‌های صعودکرده و لیگ‌های منتخب (کلیدهای بدون اعراب)
+_EXTRA_CLUB_FA: dict[str, str] = {
+    # LaLiga & Segunda
+    "atletico madrid": "اتلتیکو مادرید",
+    "atletico de madrid": "اتلتیکو مادرید",
+    "sevilla": "سویا",
+    "sevilla fc": "سویا",
+    "alaves": "آلاوس",
+    "deportivo alaves": "آلاوس",
+    "racing santander": "راسینگ سانتاندر",
+    "real racing club": "راسینگ سانتاندر",
+    "real betis": "رئال بتیس",
+    "real sociedad": "رئال سوسیداد",
+    "athletic bilbao": "اتلتیک بیلبائو",
+    "athletic club": "اتلتیک بیلبائو",
+    "villarreal": "ویارئال",
+    "rayo vallecano": "رایو وایکانو",
+    "celta vigo": "سلتاویگو",
+    "rc celta": "سلتاویگو",
+    "getafe": "ختافه",
+    "osasuna": "اوساسونا",
+    "ca osasuna": "اوساسونا",
+    "mallorca": "مایورکا",
+    "rcd mallorca": "مایورکا",
+    "espanyol": "اسپانیول",
+    "rcd espanyol": "اسپانیول",
+    "girona": "خیرونا",
+    "las palmas": "لاس پالماس",
+    "ud las palmas": "لاس پالماس",
+    "leganes": "لگانس",
+    "cd leganes": "لگانس",
+    "real valladolid": "وایادولید",
+    "valladolid": "وایادولید",
+    "valencia": "والنسیا",
+    "elche": "الچه",
+    "levante": "لوانته",
+    "real oviedo": "رئال اویدو",
+    "oviedo": "اویدو",
+    "almeria": "آلمریا",
+    "granada": "گرانادا",
+    "cadiz": "کادیز",
+    # Serie A
+    "como": "کومو",
+    "como 1907": "کومو",
+    "parma": "پارما",
+    "cagliari": "کالیاری",
+    "udinese": "اودینزه",
+    "torino": "تورینو",
+    "genoa": "جنوا",
+    "lecce": "لچه",
+    "hellas verona": "هلاس ورونا",
+    "verona": "هلاس ورونا",
+    "empoli": "امپولی",
+    "monza": "مونزا",
+    "venezia": "ونتزیا",
+    "sassuolo": "ساسولو",
+    "pisa": "پیزا",
+    "cremonese": "کرمونزه",
+    "bologna": "بولونیا",
+    "fiorentina": "فیورنتینا",
+    "atalanta": "آتالانتا",
+    "lazio": "لاتزیو",
+    "as roma": "آاس رم",
+    "roma": "رم",
+    "napoli": "ناپولی",
+    "juventus": "یوونتوس",
+    "ac milan": "آث میلان",
+    "milan": "میلان",
+    "inter": "اینتر",
+    "inter milan": "اینتر",
+    "internazionale": "اینتر",
+    # Bundesliga
+    "heidenheim": "هایدنهایم",
+    "1. fc heidenheim": "هایدنهایم",
+    "st. pauli": "سنت پائولی",
+    "fc st. pauli": "سنت پائولی",
+    "holstein kiel": "هولشتاین کیل",
+    "bochum": "بوخوم",
+    "vfl bochum": "بوخوم",
+    "mainz": "ماینتس",
+    "mainz 05": "ماینتس",
+    "1. fsv mainz 05": "ماینتس",
+    "augsburg": "آگزبورگ",
+    "fc augsburg": "آگزبورگ",
+    "hoffenheim": "هوفنهایم",
+    "tsg hoffenheim": "هوفنهایم",
+    "werder bremen": "وردربرمن",
+    "sv werder bremen": "وردربرمن",
+    "wolfsburg": "وولفسبورگ",
+    "vfl wolfsburg": "وولفسبورگ",
+    "freiburg": "فرایبورگ",
+    "sc freiburg": "فرایبورگ",
+    "union berlin": "یونیون برلین",
+    "1. fc union berlin": "یونیون برلین",
+    "borussia monchengladbach": "مونشن‌گلادباخ",
+    "monchengladbach": "مونشن‌گلادباخ",
+    "koln": "کلن",
+    "fc koln": "کلن",
+    "1. fc koln": "کلن",
+    "hamburger sv": "هامبورگ",
+    "hamburg": "هامبورگ",
+    "eintracht frankfurt": "آینتراخت فرانکفورت",
+    "vfb stuttgart": "اشتوتگارت",
+    "stuttgart": "اشتوتگارت",
+    "rb leipzig": "لایپزیگ",
+    "bayer leverkusen": "بایر لورکوزن",
+    "borussia dortmund": "بروسیا دورتموند",
+    "bayern munich": "بایرن مونیخ",
+    # Ligue 1
+    "auxerre": "اوسر",
+    "aj auxerre": "اوسر",
+    "angers": "آنژه",
+    "angers sco": "آنژه",
+    "le havre": "لوآور",
+    "nantes": "نانت",
+    "fc nantes": "نانت",
+    "reims": "رمس",
+    "stade de reims": "رمس",
+    "toulouse": "تولوز",
+    "strasbourg": "استراسبورگ",
+    "rc strasbourg": "استراسبورگ",
+    "lens": "لانس",
+    "rc lens": "لانس",
+    "rennes": "رن",
+    "stade rennais": "رن",
+    "nice": "نیس",
+    "ogc nice": "نیس",
+    "brest": "برست",
+    "stade brestois": "برست",
+    "montpellier": "مون‌پلیه",
+    "saint-etienne": "سنت اتین",
+    "as saint-etienne": "سنت اتین",
+    "lorient": "لوریان",
+    "metz": "متز",
+    "paris fc": "پاریس اف‌سی",
+    "lille": "لیل",
+    "losc lille": "لیل",
+    "lyon": "لیون",
+    "olympique lyonnais": "لیون",
+    "marseille": "مارسی",
+    "olympique de marseille": "مارسی",
+    "monaco": "موناکو",
+    "as monaco": "موناکو",
+    "paris saint-germain": "پاری سن‌ژرمن",
+    "psg": "پاری سن‌ژرمن",
+    # Eredivisie / Portugal / England promoted
+    "twente": "توئنته",
+    "fc twente": "توئنته",
+    "ajax": "آژاکس",
+    "psv": "پی‌اس‌وی آیندهوون",
+    "psv eindhoven": "پی‌اس‌وی آیندهوون",
+    "feyenoord": "فاینورد",
+    "az alkmaar": "آلکمار",
+    "sporting cp": "اسپورتینگ لیسبون",
+    "sporting lisbon": "اسپورتینگ لیسبون",
+    "benfica": "بنفیکا",
+    "porto": "پورتو",
+    "fc porto": "پورتو",
+    "braga": "براگا",
+    "coventry city": "کاونتری سیتی",
+    "coventry": "کاونتری سیتی",
+    "ipswich town": "ایپسویچ تاون",
+    "ipswich": "ایپسویچ تاون",
+    "sunderland": "ساندرلند",
+    "leeds united": "لیدز یونایتد",
+    "leeds": "لیدز یونایتد",
+    "burnley": "برنلی",
+    "sheffield united": "شفیلد یونایتد",
+    "middlesbrough": "میدلزبورو",
+    "norwich city": "نوریچ سیتی",
+    "west bromwich albion": "وست برومویچ",
+}
+
+
 def team_name_fa(name_en: str) -> str:
-    """نام فارسی یکدست تیم از نگاشت/واژه‌نامه (حتی برای نام خام مثل Liverpool FC).
+    """نام فارسی یکدست تیم از نگاشت/واژه‌نامه (با نرمال‌سازی اعراب لاتین برای تیم‌های ۵ لیگ معتبر و اروپا).
 
     قاعدهٔ تحریریه: نام تیم/بازیکن خارج از واژه‌نامه از سوی validator رد می‌شود.
     """
     m = load_team_mapping()
     canon = canonical_team_name(name_en)
+    fold_en = _ascii_fold(name_en or "")
+    fold_cn = _ascii_fold(canon or "")
     for group in ("teams", "relegated_2025_26"):
         for canonical, t in m.get(group, {}).items():
             if canon == canonical or name_en in (canonical, t.get("csv_short", ""), *t.get("aliases", [])):
+                return t["name_fa"]
+            if fold_en and fold_en == _ascii_fold(canonical):
                 return t["name_fa"]
     g = load_glossary()
     low_en = (name_en or "").strip().lower()
     low_cn = (canon or "").strip().lower()
     for team in g.get("teams", []):
         cands = [team["name_en"], team["id"], *team.get("aliases", [])]
-        if name_en in cands or canon in cands or low_en in (c.lower() for c in cands) or low_cn in (c.lower() for c in cands):
+        if (
+            name_en in cands
+            or canon in cands
+            or low_en in (c.lower() for c in cands)
+            or low_cn in (c.lower() for c in cands)
+            or (fold_en and fold_en in (_ascii_fold(c) for c in cands))
+            or (fold_cn and fold_cn in (_ascii_fold(c) for c in cands))
+        ):
             return team["name_fa"]
+    # واژه‌نامه تکمیلی ۵ لیگ معتبر + صعودکرده‌ها (بدون اعراب لاتین)
+    for key_cand in (fold_en, fold_cn):
+        if key_cand in _EXTRA_CLUB_FA:
+            return _EXTRA_CLUB_FA[key_cand]
+    cleaned_fold = re.sub(r"\b(?:fc|fk|cf|sc|ac|sk|bk|nk|pfk|rcd|rc|cd|ud|ca|sv|vfb|vfl|ssc|us|ogc|aj|as|sco|1\.)\b", "", fold_en).strip()
+    cleaned_fold = re.sub(r"\s+", " ", cleaned_fold)
+    if cleaned_fold in _EXTRA_CLUB_FA:
+        return _EXTRA_CLUB_FA[cleaned_fold]
     # پشتیبان هوشمند آوانویسی فارسی برای باشگاه‌های جدید اروپایی تا نام انگلیسی روی کارت نیاید
     cleaned = re.sub(r"\b(?:F\.?C\.?|F\.?K\.?|C\.?F\.?|S\.?C\.?|A\.?C\.?|S\.?K\.?|B\.?K\.?|N\.?K\.?|P\.?F\.?K\.?)\b", "", name_en or "", flags=re.IGNORECASE).strip()
     if cleaned and any("a" <= ch.lower() <= "z" for ch in cleaned):

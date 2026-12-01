@@ -540,7 +540,7 @@ def build_injury_caption(item: dict[str, Any]) -> str:
     sev = INJURY_SEVERITIES.get(str(inj.get("severity") or "out").lower(), INJURY_SEVERITIES["out"])
     v = item.get("verdict") if isinstance(item.get("verdict"), dict) else {}
     parts = [
-        f"🏥 <b>گزارش پزشکی | {esc(pl.get('name', ''))} ({esc(pl.get('club', ''))})</b>",
+        f"🏥 گزارش پزشکی | {pl.get('name', '')} ({pl.get('club', '')})",
         f"🚨 وضعیت: {sev['fa']} | تشخیص: {fa(inj.get('diagnosis', '—'))} | مدت دوری: {fa(inj.get('eta', '—'))}",
     ]
     if v.get("body"):

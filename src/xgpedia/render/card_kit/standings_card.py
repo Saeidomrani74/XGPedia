@@ -30,7 +30,7 @@ STANDINGS_FORMATS: dict[str, tuple[int, int]] = {
 
 # (id, label_fa, lens, slice, header_mode, default_mods)
 STANDINGS_SLIDES: list[tuple[str, str, str, str, str, list[str]]] = [
-    ("slide1", "اسلاید ۱: جدول اصلی + کورس صدر (پیشنهادی)", "classic", "top10", "hero", ["table"]),
+    ("slide1", "اسلاید ۱: جدول کامل لیگ + کورس صدر (پیشنهادی)", "classic", "full", "hero", ["table"]),
     ("slide2", "اسلاید ۲: جدول عدالت آماری (PTS vs xPTS)", "xpts", "top10", "compact", ["table", "justice"]),
     ("slide3", "اسلاید ۳: نقشه قدرت لیگ (رادار xG / xGA)", "xg", "top10", "compact", ["quadrant"]),
     ("slide4", "اسلاید ۴: ماراتن قهرمانی و نبرد بقا", "classic", "top10", "compact", ["title_race", "relegation"]),
@@ -104,11 +104,32 @@ def _brand_logo_html() -> str:
 
 def _crest_svg(t: dict[str, Any], sz: int, uid: str) -> str:
     from src.xgpedia.providers.pl_badges_free import get_pl_badge_data_uri
-    _luri = t.get("logoUrl") or get_pl_badge_data_uri(
-        str(t.get("name") or t.get("team") or ""),
-        tla_hint=str(t.get("code") or ""),
-        fetch_network=False,
-    )
+    _luri = str(t.get("logoUrl") or "").strip()
+    _code_hint = str(t.get("code") or t.get("abbr") or "").strip().upper()[:3]
+    _cands = [c for c in (str(t.get("nameEn") or t.get("name_en") or "").strip(), str(t.get("name") or t.get("team") or "").strip(), _code_hint) if c]
+    if not _luri:
+        for _c in _cands:
+            _luri = get_pl_badge_data_uri(_c, tla_hint=_code_hint, fetch_network=False) or ""
+            if _luri:
+                break
+    if not _luri:
+        try:
+            from src.xgpedia.providers.ucl_badges_free import get_ucl_badge_data_uri
+            for _c in _cands:
+                _luri = get_ucl_badge_data_uri(_c, tla_hint=_code_hint, fetch_network=False) or ""
+                if _luri:
+                    break
+        except Exception:
+            pass
+    if not _luri:
+        try:
+            from src.xgpedia.providers.dynamic_crests import fetch_and_cache_crest_data_uri
+            for _c in _cands:
+                _luri = fetch_and_cache_crest_data_uri(_c, fetch_network=False) or ""
+                if _luri:
+                    break
+        except Exception:
+            pass
     if _luri:
         return (
             f'<div style="width:{sz}px;height:{sz}px;flex-shrink:0;display:flex;align-items:center;justify-content:center;'
@@ -258,9 +279,12 @@ def _render_table_module(
         teams = all_t
 
     dn = len(teams) > 10
+    ultra = len(teams) > 16
+    has_form = any(bool(t.get("form")) for t in teams)
     if lens == "classic":
-        cols = "58px minmax(0,1.75fr) 46px 104px 66px 132px 68px" if dn else "68px minmax(0,1.8fr) 54px 118px 74px 176px 84px"
-        hdrs = '<span class="tc">رتبه</span><span class="tr pr2">باشگاه</span><span class="tc">بازی</span><span class="tc">ب · م · ش</span><span class="tc">تفاضل</span><span class="tc">فرم ۵ بازی</span><span class="tc">امتیاز</span>'
+        cols = "52px minmax(0,1.8fr) 44px 96px 62px 116px 64px" if ultra else ("58px minmax(0,1.75fr) 46px 104px 66px 132px 68px" if dn else "68px minmax(0,1.8fr) 54px 118px 74px 176px 84px")
+        col6_hdr = "فرم ۵ بازی" if has_form else "گل زده : خورده"
+        hdrs = f'<span class="tc">رتبه</span><span class="tr pr2">باشگاه</span><span class="tc">بازی</span><span class="tc">ب · م · ش</span><span class="tc">تفاضل</span><span class="tc">{col6_hdr}</span><span class="tc">امتیاز</span>'
     elif lens == "xpts":
         cols = "56px minmax(0,1.65fr) 58px 66px minmax(110px,1.25fr) 74px" if dn else "66px minmax(0,1.65fr) 68px 76px minmax(150px,1.35fr) 92px"
         hdrs = '<span class="tc">رتبه</span><span class="tr pr2">باشگاه</span><span class="tc">امتیاز</span><span class="tc">xPTS</span><span class="tc">شاخص عدالت آماری</span><span class="tc">اختلاف</span>'
@@ -285,18 +309,26 @@ def _render_table_module(
             else:
                 mv_h = f'<span class="fm" style="color:#64748B;font-size:{11 if dn else 13}px">•</span>'
 
-        rc = f'<div class="fi fc st-g4"><span class="fm" style="font-weight:900;font-size:{18 if dn else 22}px;color:{"#FCD34D" if ld else "#FFF"}">{fa(rk)}</span>{mv_h}</div>'
-        cc = f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, 28 if dn else 36, f"r{rk}")}<span style="font-size:{17 if dn else 21}px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</span></div>'
+        rk_fs = 15 if ultra else (18 if dn else 22)
+        nm_fs = 15 if ultra else (17 if dn else 21)
+        cr_sz = 23 if ultra else (28 if dn else 36)
+        rc = f'<div class="fi fc st-g4"><span class="fm" style="font-weight:900;font-size:{rk_fs}px;color:{"#FCD34D" if ld else "#FFF"}">{fa(rk)}</span>{mv_h}</div>'
+        cc = f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, cr_sz, f"r{rk}")}<span style="font-size:{nm_fs}px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</span></div>'
 
         if lens == "classic":
             gc = "st-gd-pos" if gd > 0 else ("st-gd-neg" if gd < 0 else "st-gd-zero")
+            col6_cell = (
+                f'<div>{_form_strip(t.get("form") or [], dn)}</div>'
+                if has_form
+                else f'<div class="tc fm" dir="ltr" style="font-weight:800;font-size:{13 if ultra else (14 if dn else 16)}px;color:#94A3B8">{fa(t.get("gf", 0))} : {fa(t.get("ga", 0))}</div>'
+            )
             cells = (
                 f'{rc}{cc}'
-                f'<div class="tc" style="font-weight:800;font-size:{16 if dn else 19}px;color:#CBD5E1">{fa(t.get("mp", 0))}</div>'
-                f'<div class="tc" style="font-weight:700;font-size:{14 if dn else 17}px;white-space:nowrap"><span style="color:#6EE7B7">{fa(t.get("w", 0))}</span> · <span style="color:#FCD34D">{fa(t.get("d", 0))}</span> · <span style="color:#FB7185">{fa(t.get("l", 0))}</span></div>'
-                f'<div class="fc"><span dir="ltr" class="st-gd {gc}" style="font-size:{14 if dn else 17}px">{_sgn(gd)}</span></div>'
-                f'<div>{_form_strip(t.get("form") or [], dn)}</div>'
-                f'<div class="fc"><span style="font-size:{20 if dn else 25}px;font-weight:900;color:{"#FCD34D" if ld else "#FFF"}">{fa(t.get("pts", 0))}</span></div>'
+                f'<div class="tc" style="font-weight:800;font-size:{14 if ultra else (16 if dn else 19)}px;color:#CBD5E1">{fa(t.get("mp", 0))}</div>'
+                f'<div class="tc" style="font-weight:700;font-size:{13 if ultra else (14 if dn else 17)}px;white-space:nowrap"><span style="color:#6EE7B7">{fa(t.get("w", 0))}</span> · <span style="color:#FCD34D">{fa(t.get("d", 0))}</span> · <span style="color:#FB7185">{fa(t.get("l", 0))}</span></div>'
+                f'<div class="fc"><span dir="ltr" class="st-gd {gc}" style="font-size:{13 if ultra else (14 if dn else 17)}px">{_sgn(gd)}</span></div>'
+                f'{col6_cell}'
+                f'<div class="fc"><span style="font-size:{17 if ultra else (20 if dn else 25)}px;font-weight:900;color:{"#FCD34D" if ld else "#FFF"}">{fa(t.get("pts", 0))}</span></div>'
             )
         elif lens == "xpts":
             xpts = t.get("xpts")
@@ -331,7 +363,7 @@ def _render_table_module(
                 f'<div class="tc" style="font-weight:900;font-size:{19 if dn else 23}px;color:{"#FCD34D" if ld else "#FFF"}">{fa(t.get("pts", 0))}</div>'
             )
         rcls = f"srow {'row-' + z if z != 'none' else ''} {'lead' if ld else ''} {'spot' if sp else ''}"
-        rows_html.append(f'<div class="{rcls}" style="grid-template-columns:{cols};padding:{"5px 6px" if dn else "9px 8px"};--sc:{t.get("color", "#E62E45")}"><span class="zbar z-{z}"></span>{cells}</div>')
+        rows_html.append(f'<div class="{rcls}" style="grid-template-columns:{cols};padding:{"2px 6px" if ultra else ("5px 6px" if dn else "9px 8px")};--sc:{t.get("color", "#E62E45")}"><span class="zbar z-{z}"></span>{cells}</div>')
 
     zl = lg.get("zoneLabels") or {}
     leg = ""
@@ -350,7 +382,7 @@ def _render_table_module(
         f'<div class="xm st-grow {"dense" if dn else ""} {span_cls}">'
         + _mod_hdr(tt, f'<span dir="ltr" class="fm st-sub-tag">{tg}</span>', "#38BDF8" if lens == "xpts" else "#E62E45")
         + f'<div class="st-thdr" style="grid-template-columns:{cols}">{hdrs}</div>'
-        f'<div class="st-rows" style="gap:{"4px" if dn else "6px"}">{"".join(rows_html)}</div>{leg}</div>'
+        f'<div class="st-rows" style="gap:{"2px" if ultra else ("4px" if dn else "6px")}">{"".join(rows_html)}</div>{leg}</div>'
     )
 
 
@@ -678,7 +710,7 @@ def render_standings_html(
 def build_standings_caption(lg: dict[str, Any]) -> str:
     """تولید کپشن فارسی تمیز برای کارت جدول رده‌بندی."""
     teams = lg.get("teams") or []
-    parts = [f"🏆 <b>جدول رده‌بندی {esc(lg.get('name', ''))} ({fa(lg.get('round', ''))})</b>"]
+    parts = [f"🏆 جدول رده‌بندی {lg.get('name', '')} ({fa(lg.get('round', ''))})"]
     if len(teams) >= 3:
         top3 = " | ".join(f"{fa(t['rank'])}. {t['name']} ({fa(t['pts'])} امتیاز)" for t in teams[:3])
         parts.append(f"🥇 ۳ تیم برتر: {top3}")

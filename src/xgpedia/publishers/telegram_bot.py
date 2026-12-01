@@ -2200,10 +2200,6 @@ async def on_decision(cb: CallbackQuery, bot: Bot) -> None:
                 f"✅ منتشر شد — پیام کانال {result['message_id']}",
             )
             await _safe_cb_answer(cb, "منتشر شد.")
-            await cb.message.answer(
-                "پست با موفقیت در کانال منتشر شد. برای انتخاب بازی بعدی امروز:",
-                reply_markup=_main_panel_markup(),
-            )
         elif action == "reject":
             await tp.reject_post(post_id, cb.from_user.id)
             decided = True

@@ -618,7 +618,7 @@ def build_player_caption(p: dict[str, Any]) -> str:
     sc = p.get("scout") if isinstance(p.get("scout"), dict) else {}
     xgi = float(p.get("xgPer90") or 0) + float(p.get("xaPer90") or 0)
     parts = [
-        f"⭐️ <b>پروفایل فنی بازیکن | {esc(p.get('name', ''))} ({esc(p.get('club', ''))})</b>",
+        f"⭐️ پروفایل فنی بازیکن | {p.get('name', '')} ({p.get('club', '')})",
         f"📊 شاخص XGPedia: {fa(f1(float(p.get('ovr') or 8.0)))} ({p.get('grade', 'A')}) | {fa(p.get('goals', 0))} گل و {fa(p.get('assists', 0))} پاس گل | xG+xA/90: {fa(f2(xgi))}",
     ]
     if sc.get("body"):

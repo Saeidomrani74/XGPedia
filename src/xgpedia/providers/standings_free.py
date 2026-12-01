@@ -184,13 +184,21 @@ def _http_get(url: str, headers: dict[str, str] | None = None, timeout: float = 
 
 
 def _resolve_team(raw_name: str, abbr: str = "", color: str = "") -> tuple[str, str, str, str]:
-    low = (raw_name or "").strip().lower()
+    import unicodedata
+    from src.xgpedia.config import team_name_fa
+
+    raw = (raw_name or "").strip()
+    low = raw.lower()
+    folded = "".join(
+        ch for ch in unicodedata.normalize("NFKD", raw) if not unicodedata.combining(ch)
+    ).lower().strip()
     for k, v in _TEAM_FA_MAP.items():
-        if k == low or k in low:
+        if k == low or k == folded or (len(k) >= 4 and (k in low or k in folded)):
             return v
-    code = re.sub(r"[^A-Za-z]", "", abbr or raw_name or "FC").upper()[:3] or "FC"
+    code = re.sub(r"[^A-Za-z]", "", abbr or raw or "FC").upper()[:3] or "FC"
     col = f"#{color.lstrip('#')}" if color and len(color.lstrip("#")) == 6 else "#38BDF8"
-    return (raw_name or code, code, col, "#FFFFFF")
+    fa_name = team_name_fa(raw) if raw else code
+    return (fa_name or raw or code, code, col, "#FFFFFF")
 
 
 def load_standings_presets() -> list[dict[str, Any]]:
@@ -385,10 +393,21 @@ def parse_espn_standings(
 
         raw_rank = stats.get("rank")
         official_rank = int(raw_rank) if raw_rank is not None and str(raw_rank).isdigit() else None
+        logo_uri = ""
+        try:
+            from src.xgpedia.providers.dynamic_crests import fetch_and_cache_crest_data_uri, register_team_logo
+            logos = tobj.get("logos") or []
+            if logos and isinstance(logos[0], dict) and logos[0].get("href"):
+                register_team_logo(raw_name, str(logos[0]["href"]))
+            logo_uri = fetch_and_cache_crest_data_uri(raw_name, fetch_network=True, timeout=4.0) or ""
+        except Exception:
+            logo_uri = ""
         teams.append({
             "official_rank": official_rank,
             "rank": official_rank,
             "name": t_fa,
+            "nameEn": raw_name,
+            "logoUrl": logo_uri,
             "code": t_code,
             "color": t_col,
             "sec": t_sec,
