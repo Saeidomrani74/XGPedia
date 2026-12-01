@@ -30,6 +30,26 @@ _HORIZON_SHORT: dict[str, str] = {
 }
 
 
+def _truncate_html_lines(text: str, max_chars: int = 3800) -> str:
+    """برش امن متن HTML تلگرام صرفاً در مرز خطوط تا هیچ تگ `<b>`/`<code>` نیمه‌کاره نماند."""
+    if len(text) <= max_chars:
+        return text
+    lines = text.splitlines()
+    kept: list[str] = []
+    used = 0
+    budget = max(400, max_chars - 120)
+    for idx, line in enumerate(lines):
+        add_len = len(line) + (1 if kept else 0)
+        if used + add_len > budget:
+            remaining = len(lines) - idx
+            if remaining > 0:
+                kept.append(f"\n<i>… و {remaining} خط دیگر (فهرست کامل در CLI با <code>--plan-today</code>)</i>")
+            break
+        kept.append(line)
+        used += add_len
+    return "\n".join(kept)
+
+
 def _next_in_cycle(current: str, options: tuple[str, ...]) -> str:
     try:
         idx = options.index(current)
@@ -260,7 +280,7 @@ def handle_routine_callback(
             [{"text": "🔄 بروزرسانی برنامه امروز", "callback_data": "rt:today"}],
             [{"text": "🔙 بازگشت به روتین‌ها", "callback_data": "rt:home"}],
         ]
-        return txt[:3900], kb, None
+        return _truncate_html_lines(txt, 3800), kb, None
 
     if cmd == "tick":
         fired = rr.run_due_routine_tick(db_path=db_path)
@@ -270,7 +290,7 @@ def handle_routine_callback(
                 [{"text": "🔄 بروزرسانی برنامه امروز", "callback_data": "rt:today"}],
                 [{"text": "🔙 بازگشت به روتین‌ها", "callback_data": "rt:home"}],
             ]
-            return txt[:3900], kb, "الان روتین تازه‌ای در نوبت اجرا نیست"
+            return _truncate_html_lines(txt, 3800), kb, "الان روتین تازه‌ای در نوبت اجرا نیست"
         lines = [f"⚡ <b>{len(fired)} روتین در نوبت الان اجرا شد:</b>", ""]
         for it in fired:
             lines.append(it["message_html"])
@@ -279,7 +299,7 @@ def handle_routine_callback(
             [{"text": "📋 بازگشت به برنامه امروز", "callback_data": "rt:today"}],
             [{"text": "🔙 بازگشت به روتین‌ها", "callback_data": "rt:home"}],
         ]
-        return "\n".join(lines)[:3900], kb, f"{len(fired)} روتین اجرا شد ⚡"
+        return _truncate_html_lines("\n".join(lines), 3800), kb, f"{len(fired)} روتین اجرا شد ⚡"
 
     if cmd == "run" and len(parts) >= 3:
         rid = parts[2]
@@ -288,7 +308,7 @@ def handle_routine_callback(
             [{"text": "⚙️ بازگشت به تنظیمات این روتین", "callback_data": f"rt:v:{rid}"}],
             [{"text": "📋 برنامه امروز", "callback_data": "rt:today"}],
         ]
-        return res["message_html"][:3900], kb, "روتین اجرا شد ✅"
+        return _truncate_html_lines(res["message_html"], 3800), kb, "روتین اجرا شد ✅"
 
     if cmd == "mode":
         t, kb = render_calendar_mode_menu(db_path=db_path)

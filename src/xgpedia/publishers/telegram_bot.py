@@ -1073,13 +1073,18 @@ async def cb_routines(cb: CallbackQuery, bot: Bot) -> None:
                 )
         return
 
+    from src.xgpedia.publishers.routine_bot_ui import _truncate_html_lines
+
     text, rows, toast = handle_routine_callback(data, uid)
+    safe_text = _truncate_html_lines(text, 3900)
     await _safe_cb_answer(cb, toast)
     if cb.message is not None:
         try:
-            await cb.message.edit_text(text[:4000], parse_mode="HTML", reply_markup=_rt_markup(rows))
-        except Exception:
-            await cb.message.answer(text[:4000], parse_mode="HTML", reply_markup=_rt_markup(rows))
+            await cb.message.edit_text(safe_text, parse_mode="HTML", reply_markup=_rt_markup(rows))
+        except Exception as exc:
+            if "message is not modified" in str(exc).lower():
+                return
+            await cb.message.answer(safe_text, parse_mode="HTML", reply_markup=_rt_markup(rows))
 
 
 @router.message(Command("gallery"))

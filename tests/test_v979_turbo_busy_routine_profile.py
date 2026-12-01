@@ -72,3 +72,11 @@ def test_turbo_busy_daily_plan_has_high_cadence_slots(tmp_path: Path) -> None:
     slots = rr.build_today_execution_plan(now_dt=now_tehran, matches=[], db_path=db)
     # Even on a non-matchday, turbo_busy fires 34+ distinct real fixed-clock slots
     assert len(slots) >= 34
+
+def test_rt_today_truncates_safely_without_unclosed_html_tags(tmp_path: Path) -> None:
+    db = tmp_path / "html_safe.sqlite"
+    rm.apply_routine_profile("turbo_busy", db_path=db)
+    txt, kb, _ = ui.handle_routine_callback("rt:today", 1001, db_path=db)
+    assert len(txt) <= 3900
+    for tag in ("b", "code", "i"):
+        assert txt.count(f"<{tag}>") == txt.count(f"</{tag}>"), f"Unbalanced <{tag}> tag!"
