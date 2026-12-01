@@ -21,14 +21,25 @@
       "phase": "morning_quiet",
       "title_fa": "سینک صبحگاهی دیتا و اخبار شبانه",
       "card_type": "news",
-      "sub_modules": ["breaking_wire", "editorial_take"],
+      "sub_modules": [
+        "breaking_wire",
+        "editorial_take"
+      ],
       "schedule_spec": "08:30",
       "repeat_rule": "daily",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 10,
@@ -40,14 +51,25 @@
       "phase": "morning_quiet",
       "title_fa": "در چنین روزی در تاریخ فوتبال",
       "card_type": "on_this_day",
-      "sub_modules": ["historical_fact", "editorial_note"],
+      "sub_modules": [
+        "historical_fact",
+        "editorial_note"
+      ],
       "schedule_spec": "10:00",
       "repeat_rule": "daily",
       "fmt": "4:5",
       "tone": "fan_light",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 15,
@@ -59,14 +81,26 @@
       "phase": "morning_quiet",
       "title_fa": "تولد ستاره یا اسطوره روز",
       "card_type": "birthday",
-      "sub_modules": ["career_stats", "trophy_cabinet", "editorial_note"],
+      "sub_modules": [
+        "career_stats",
+        "trophy_cabinet",
+        "editorial_note"
+      ],
       "schedule_spec": "11:15",
       "repeat_rule": "daily",
       "fmt": "4:5",
       "tone": "fan_light",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 20,
@@ -78,14 +112,25 @@
       "phase": "midday_editorial",
       "title_fa": "عدد طلایی روز (دیتا-محور)",
       "card_type": "number_of_day",
-      "sub_modules": ["headline_stat", "context_bars"],
+      "sub_modules": [
+        "headline_stat",
+        "context_bars"
+      ],
       "schedule_spec": "12:30",
       "repeat_rule": "daily",
       "fmt": "9:16",
       "tone": "analytical",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 25,
@@ -97,14 +142,25 @@
       "phase": "midday_editorial",
       "title_fa": "نقل‌قول برگزیده مربیان و بازیکنان",
       "card_type": "quote",
-      "sub_modules": ["quote_hero", "context_footer"],
+      "sub_modules": [
+        "quote_hero",
+        "context_footer"
+      ],
       "schedule_spec": "13:45",
       "repeat_rule": "daily",
       "fmt": "4:5",
       "tone": "fan_light",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 30,
@@ -116,14 +172,30 @@
       "phase": "pre_match_buildup",
       "title_fa": "پوستر ویژه روز بازی / دربی / فینال",
       "card_type": "special_poster",
-      "sub_modules": ["poster_hero", "broadcast_strip"],
+      "sub_modules": [
+        "poster_hero",
+        "broadcast_strip"
+      ],
       "schedule_spec": "14:30",
       "repeat_rule": "matchday",
       "fmt": "4:5",
       "tone": "fan_light",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 32,
@@ -135,14 +207,32 @@
       "phase": "pre_match_buildup",
       "title_fa": "کارت کامل پیش‌ازبازی (پواسون + فرم + دوئل)",
       "card_type": "pre_match",
-      "sub_modules": ["poisson", "trend10", "keyduel", "signals"],
+      "sub_modules": [
+        "poisson",
+        "trend10",
+        "keyduel",
+        "signals"
+      ],
       "schedule_spec": "T-180m",
       "repeat_rule": "per_match_top",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 35,
@@ -154,14 +244,29 @@
       "phase": "pre_match_buildup",
       "title_fa": "رادار ارزش بازار (+EV) و شکاف مدل با ضرایب",
       "card_type": "value_radar",
-      "sub_modules": ["signals", "market_edge"],
+      "sub_modules": [
+        "signals",
+        "market_edge"
+      ],
       "schedule_spec": "T-150m",
       "repeat_rule": "matchday",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 38,
@@ -173,14 +278,30 @@
       "phase": "pre_match_buildup",
       "title_fa": "تقابل رو‌در‌روی تیم‌ها (۵ بازی اخیر + آمار)",
       "card_type": "h2h_teams",
-      "sub_modules": ["h2h_strip", "tactical_verdict"],
+      "sub_modules": [
+        "h2h_strip",
+        "tactical_verdict"
+      ],
       "schedule_spec": "T-120m",
       "repeat_rule": "per_match_featured",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 40,
@@ -192,14 +313,29 @@
       "phase": "pre_match_buildup",
       "title_fa": "دوئل ستارگان پیش از سوت آغاز",
       "card_type": "h2h_players",
-      "sub_modules": ["per90_battle", "tactical_verdict"],
+      "sub_modules": [
+        "per90_battle",
+        "tactical_verdict"
+      ],
       "schedule_spec": "T-90m",
       "repeat_rule": "per_match_featured",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 42,
@@ -211,14 +347,30 @@
       "phase": "pre_match_buildup",
       "title_fa": "ترکیب رسمی اعلام‌شده و لیست غایبان",
       "card_type": "lineup_injuries",
-      "sub_modules": ["starting_xi", "absences_list"],
+      "sub_modules": [
+        "starting_xi",
+        "absences_list"
+      ],
       "schedule_spec": "T-55m",
       "repeat_rule": "per_match_top",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 45,
@@ -230,14 +382,30 @@
       "phase": "live_window",
       "title_fa": "تیکر زنده بین دو نیمه (آمار و xG نیمه اول)",
       "card_type": "live_ticker",
-      "sub_modules": ["ht_scorebar", "momentum_half"],
+      "sub_modules": [
+        "ht_scorebar",
+        "momentum_half"
+      ],
       "schedule_spec": "HT",
       "repeat_rule": "per_match_top",
       "fmt": "9:16",
       "tone": "fan_light",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 50,
@@ -249,14 +417,31 @@
       "phase": "post_match_wave",
       "title_fa": "کارت جامع پس‌ازبازی (نتیجه، xG، مومنتوم)",
       "card_type": "post_match",
-      "sub_modules": ["post_modules", "stats", "trend10"],
+      "sub_modules": [
+        "post_modules",
+        "stats",
+        "trend10"
+      ],
       "schedule_spec": "FT+15m",
       "repeat_rule": "per_match_top",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 55,
@@ -268,14 +453,28 @@
       "phase": "post_match_wave",
       "title_fa": "نقشه شوت و جریان امید گل (ShotMap xG)",
       "card_type": "shotmap_xg",
-      "sub_modules": ["pitch_shotmap", "xg_race"],
+      "sub_modules": [
+        "pitch_shotmap",
+        "xg_race"
+      ],
       "schedule_spec": "FT+30m",
       "repeat_rule": "per_match_featured",
       "fmt": "4:5",
       "tone": "x_thread",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 60,
@@ -287,14 +486,29 @@
       "phase": "post_match_wave",
       "title_fa": "نمرات بازیکنان و بهترین بازیکن زمین (MOTM)",
       "card_type": "players_rating",
-      "sub_modules": ["motm_spotlight", "top_ratings_grid"],
+      "sub_modules": [
+        "motm_spotlight",
+        "top_ratings_grid"
+      ],
       "schedule_spec": "FT+45m",
       "repeat_rule": "per_match_featured",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 65,
@@ -306,14 +520,23 @@
       "phase": "late_night_wrap",
       "title_fa": "جمع‌بندی نتایج ۲۴ ساعت اخیر همه لیگ‌ها",
       "card_type": "matchday_results",
-      "sub_modules": ["results_board", "upset_callout"],
+      "sub_modules": [
+        "results_board",
+        "upset_callout"
+      ],
       "schedule_spec": "23:55",
       "repeat_rule": "matchday",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 70,
@@ -325,14 +548,24 @@
       "phase": "late_night_wrap",
       "title_fa": "مناظره و نظرسنجی آخر شب (تعامل شبانه)",
       "card_type": "debate",
-      "sub_modules": ["debate_split"],
+      "sub_modules": [
+        "debate_split"
+      ],
       "schedule_spec": "22:30",
       "repeat_rule": "daily",
       "fmt": "9:16",
       "tone": "fan_light",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 75,
@@ -344,14 +577,31 @@
       "phase": "post_round",
       "title_fa": "بروزرسانی جداول ۵ لیگ معتبر + لیگ برتر ایران",
       "card_type": "standings",
-      "sub_modules": ["league_table", "zone_markers"],
+      "sub_modules": [
+        "league_table",
+        "zone_markers"
+      ],
       "schedule_spec": "MON 11:00",
       "repeat_rule": "weekly:mon",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["standard_1m", "congested_2m", "league_plus_cup", "league_plus_euro"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "standard_1m",
+        "congested_2m",
+        "league_plus_cup",
+        "league_plus_euro"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 20,
@@ -363,14 +613,31 @@
       "phase": "post_round",
       "title_fa": "جمع‌بندی هفته لیگ (تیم برتر، شگفتی، آمار کلیدی)",
       "card_type": "matchweek_wrapup",
-      "sub_modules": ["round_summary", "xpoints_shift"],
+      "sub_modules": [
+        "round_summary",
+        "xpoints_shift"
+      ],
       "schedule_spec": "MON 18:00",
       "repeat_rule": "weekly:mon",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["standard_1m", "congested_2m", "league_plus_cup", "league_plus_euro"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "standard_1m",
+        "congested_2m",
+        "league_plus_cup",
+        "league_plus_euro"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 25,
@@ -382,14 +649,32 @@
       "phase": "post_round",
       "title_fa": "کورس کفش طلا و جدول گلزنان و پاس‌گل",
       "card_type": "top_scorers",
-      "sub_modules": ["scorers_race", "xg_overperform"],
+      "sub_modules": [
+        "scorers_race",
+        "xg_overperform"
+      ],
       "schedule_spec": "TUE 13:00",
       "repeat_rule": "weekly:tue",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["standard_1m", "congested_2m", "league_plus_cup", "league_plus_euro"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "standard_1m",
+        "congested_2m",
+        "league_plus_cup",
+        "league_plus_euro"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 30,
@@ -401,14 +686,27 @@
       "phase": "midweek_analysis",
       "title_fa": "شاخص قدرت فرم ۵ بازی اخیر در برابر جایگاه جدول",
       "card_type": "form_power",
-      "sub_modules": ["form_vs_table"],
+      "sub_modules": [
+        "form_vs_table"
+      ],
       "schedule_spec": "WED 14:00",
       "repeat_rule": "weekly:wed",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["standard_1m", "league_plus_cup"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "standard_1m",
+        "league_plus_cup"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 35,
@@ -420,14 +718,28 @@
       "phase": "pre_weekend",
       "title_fa": "آزمایشگاه مصدومان پیش از هفته جدید",
       "card_type": "injury_lab",
-      "sub_modules": ["injury_timeline", "squad_impact"],
+      "sub_modules": [
+        "injury_timeline",
+        "squad_impact"
+      ],
       "schedule_spec": "FRI 13:00",
       "repeat_rule": "weekly:fri",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 40,
@@ -439,14 +751,26 @@
       "phase": "midweek_analysis",
       "title_fa": "پرونده ویژه بازیکن هفته (رادار + پروفایل)",
       "card_type": "player_card",
-      "sub_modules": ["radar", "season_ledger"],
+      "sub_modules": [
+        "radar",
+        "season_ledger"
+      ],
       "schedule_spec": "THU 15:00",
       "repeat_rule": "weekly:thu",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break"],
-      "week_patterns": ["standard_1m", "league_plus_cup", "league_plus_euro"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break"
+      ],
+      "week_patterns": [
+        "standard_1m",
+        "league_plus_cup",
+        "league_plus_euro"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 45,
@@ -458,14 +782,24 @@
       "phase": "midweek_euro",
       "title_fa": "پکیج ویژه شب‌های اروپایی (UCL / UEL)",
       "card_type": "special_poster",
-      "sub_modules": ["poster_hero", "schedule_strip"],
+      "sub_modules": [
+        "poster_hero",
+        "schedule_strip"
+      ],
       "schedule_spec": "TUE 16:00",
       "repeat_rule": "weekly:tue,wed,thu",
       "fmt": "9:16",
       "tone": "reels_script",
-      "leagues": ["UCL", "UEL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["league_plus_euro"],
+      "leagues": [
+        "UCL",
+        "UEL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "league_plus_euro"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 18,
@@ -477,14 +811,28 @@
       "phase": "midweek_congested",
       "title_fa": "بروزرسانی میان‌هفته‌ای جدول در هفته‌های ۲ بازی لیگ",
       "card_type": "standings",
-      "sub_modules": ["league_table", "zone_markers"],
+      "sub_modules": [
+        "league_table",
+        "zone_markers"
+      ],
       "schedule_spec": "THU 11:00",
       "repeat_rule": "weekly:thu",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["congested_2m"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "congested_2m"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 22,
@@ -496,14 +844,25 @@
       "phase": "break_and_evergreen",
       "title_fa": "کارت ویژه FC27 ستارگان ماه / وقفه ملی",
       "card_type": "player_fc27",
-      "sub_modules": ["fc27_rating", "archetype_badges"],
+      "sub_modules": [
+        "fc27_rating",
+        "archetype_badges"
+      ],
       "schedule_spec": "15:00",
       "repeat_rule": "every_3_days",
       "fmt": "4:5",
       "tone": "fan_light",
-      "leagues": ["ALL"],
-      "calendar_modes": ["fifa_break", "off_season", "normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "fifa_break",
+        "off_season",
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 30,
@@ -515,14 +874,23 @@
       "phase": "break_and_evergreen",
       "title_fa": "چالش «این یا آن» (دوئل سلیقه مخاطبان)",
       "card_type": "this_or_that",
-      "sub_modules": ["versus_choice"],
+      "sub_modules": [
+        "versus_choice"
+      ],
       "schedule_spec": "19:30",
       "repeat_rule": "every_2_days",
       "fmt": "9:16",
       "tone": "fan_light",
-      "leagues": ["ALL"],
-      "calendar_modes": ["fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 25,
@@ -534,14 +902,30 @@
       "phase": "transfer_window",
       "title_fa": "رادار نقل‌وانتقالات و ارزش بازار بازیکنان",
       "card_type": "transfer_radar",
-      "sub_modules": ["market_fit", "valuation_trend"],
+      "sub_modules": [
+        "market_fit",
+        "valuation_trend"
+      ],
       "schedule_spec": "17:00",
       "repeat_rule": "every_2_days",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "PGPL"],
-      "calendar_modes": ["off_season", "fifa_break", "normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "off_season",
+        "fifa_break",
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 20,
@@ -553,14 +937,25 @@
       "phase": "realtime_trigger",
       "title_fa": "خبر فوری (اخراج مربی، مصدومیت سنگین، انتقال رسمی)",
       "card_type": "news",
-      "sub_modules": ["breaking_wire", "editorial_take"],
+      "sub_modules": [
+        "breaking_wire",
+        "editorial_take"
+      ],
       "schedule_spec": "EVENT:breaking_news",
       "repeat_rule": "on_trigger",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 5,
@@ -572,14 +967,30 @@
       "phase": "realtime_trigger",
       "title_fa": "پوستر برد پرگل (اختلاف ۴+ گل) یا ثبت رکورد تاریخی",
       "card_type": "special_poster",
-      "sub_modules": ["poster_hero", "record_badge"],
+      "sub_modules": [
+        "poster_hero",
+        "record_badge"
+      ],
       "schedule_spec": "EVENT:big_win_or_record",
       "repeat_rule": "on_trigger",
       "fmt": "4:5",
       "tone": "fan_light",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL", "UEL", "PGPL"],
-      "calendar_modes": ["normal"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL",
+        "UEL",
+        "PGPL"
+      ],
+      "calendar_modes": [
+        "normal"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 8,
@@ -591,14 +1002,29 @@
       "phase": "realtime_trigger",
       "title_fa": "هشدار مصدومیت کلیدی (بازیکن فیکس تیم‌های برتر)",
       "card_type": "injury_lab",
-      "sub_modules": ["injury_timeline", "squad_impact"],
+      "sub_modules": [
+        "injury_timeline",
+        "squad_impact"
+      ],
       "schedule_spec": "EVENT:major_injury",
       "repeat_rule": "on_trigger",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["PL", "LL", "SA", "BL", "L1", "UCL"],
-      "calendar_modes": ["normal", "fifa_break"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "PL",
+        "LL",
+        "SA",
+        "BL",
+        "L1",
+        "UCL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 12,
@@ -610,14 +1036,25 @@
       "phase": "realtime_trigger",
       "title_fa": "انتقال رسمی / توافق نهایی نقل‌وانتقالاتی",
       "card_type": "transfer_radar",
-      "sub_modules": ["market_fit", "valuation_trend"],
+      "sub_modules": [
+        "market_fit",
+        "valuation_trend"
+      ],
       "schedule_spec": "EVENT:transfer_confirmed",
       "repeat_rule": "on_trigger",
       "fmt": "4:5",
       "tone": "analytical",
-      "leagues": ["ALL"],
-      "calendar_modes": ["normal", "fifa_break", "off_season"],
-      "week_patterns": ["ALL"],
+      "leagues": [
+        "ALL"
+      ],
+      "calendar_modes": [
+        "normal",
+        "fifa_break",
+        "off_season"
+      ],
+      "week_patterns": [
+        "ALL"
+      ],
       "auto_publish": false,
       "enabled": true,
       "priority": 10,

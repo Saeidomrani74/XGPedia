@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import hashlib
 import html
+import inspect
 import logging
 import os
 from pathlib import Path
@@ -740,6 +741,78 @@ def format_today_plan_text(
     return "\n".join(lines)
 
 
+_LEAGUE_ALIAS_MAP: dict[str, str] = {
+    "EPL": "PL",
+    "ENG.1": "PL",
+    "PREMIER LEAGUE": "PL",
+    "LL": "PD",
+    "LALIGA": "PD",
+    "ESP.1": "PD",
+    "SERIE A": "SA",
+    "ITA.1": "SA",
+    "BL": "BL1",
+    "BUNDESLIGA": "BL1",
+    "GER.1": "BL1",
+    "L1": "FL1",
+    "LIGUE 1": "FL1",
+    "FRA.1": "FL1",
+    "UCL": "CL",
+    "UEFA.CHAMPIONS": "CL",
+    "UEL": "EL",
+    "UEFA.EUROPA": "EL",
+    "IRN.1": "PGPL",
+    "IRAN": "PGPL",
+    "PERSIAN GULF PRO LEAGUE": "PGPL",
+}
+
+
+def _normalize_league_code(code: Any) -> str:
+    raw = str(code or "").strip().upper()
+    if not raw:
+        return ""
+    return _LEAGUE_ALIAS_MAP.get(raw, raw)
+
+
+def _item_league_codes(item: dict[str, Any]) -> set[str]:
+    found: set[str] = set()
+    for k in ("fd_code", "competition", "league_code", "league", "leagueEn", "league_en", "espn_slug"):
+        v = item.get(k)
+        if v:
+            found.add(_normalize_league_code(v))
+    iid = str(item.get("id") or "").lower()
+    for tok, code in (("epl", "PL"), ("laliga", "PD"), ("seriea", "SA"), ("bundesliga", "BL1"), ("ligue1", "FL1"), ("ucl", "CL"), ("uel", "EL"), ("pgpl", "PGPL")):
+        if tok in iid:
+            found.add(code)
+    return {c for c in found if c}
+
+
+def _filter_items_by_leagues(items: list[dict[str, Any]], leagues: list[str] | None) -> list[dict[str, Any]]:
+    """محدود کردن آیتم‌ها به لیگ‌های مجاز روتین (در صورت نبود تطابق، fallback امن به لیست کامل)."""
+    if not items or not leagues:
+        return items
+    allowed = {_normalize_league_code(lg) for lg in leagues if str(lg).strip()}
+    if not allowed or "ALL" in allowed:
+        return items
+    matched = [it for it in items if (_item_league_codes(it) & allowed)]
+    return matched if matched else items
+
+
+def _call_gen_with_optional_tone(gen_fn: Any, item: dict[str, Any], *, fmt: str, tone: str, progress_cb: Any) -> Any:
+    """فراخوانی سازندهٔ پست با پاس‌دادن خودکار `tone` در صورت پشتیبانی امضای تابع + ثبت در `item['tone']`."""
+    item_copy = dict(item)
+    if tone:
+        item_copy.setdefault("tone", tone)
+        item_copy["_routine_tone"] = tone
+    kwargs: dict[str, Any] = {"fmt": fmt, "progress_cb": progress_cb}
+    try:
+        params = inspect.signature(gen_fn).parameters
+        if "tone" in params:
+            kwargs["tone"] = tone
+    except (TypeError, ValueError):
+        pass
+    return gen_fn(item_copy, **kwargs)
+
+
 _MATCH_BOUND_CARDS: frozenset[str] = frozenset(
     {"live_ticker", "shotmap_xg", "lineup_injuries", "players_rating", "h2h_teams", "h2h_players"}
 )
@@ -892,12 +965,13 @@ def _pick_best_item(
     *,
     card_type: str,
     target_ref: str = "",
+    leagues: list[str] | None = None,
     item_index: int = 0,
     db_path: Path | None = None,
     skip_used: bool = True,
 ) -> tuple[dict[str, Any] | None, str]:
-    """انتخاب هوشمند آیتم: پشتیبانی از `item_index` (آیتم بعدی)، قفل `target_ref` و ضدتکرار `content_used`."""
-    items = _extract_candidate_items(data)
+    """انتخاب هوشمند آیتم: فیلتر `leagues`، پشتیبانی از `item_index` (آیتم بعدی)، قفل `target_ref` و ضدتکرار `content_used`."""
+    items = _filter_items_by_leagues(_extract_candidate_items(data), leagues)
     if not items:
         return None, ""
 
@@ -962,6 +1036,8 @@ async def _build_routine_post_inner(
 
     card_type = str(r["card_type"])
     fmt = str(r.get("fmt") or "4:5")
+    tone = str(r.get("tone") or "analytical").strip()
+    leagues = [str(lg).strip() for lg in (r.get("leagues") or []) if str(lg).strip()]
 
     # ۰) نگهداری صبحگاهی در روتین d_morning_sync: سینک امروز + تشخیص خودکار تقویم + پاک‌سازی لاگ‌های قدیمی
     if str(r.get("id") or "") == "d_morning_sync" and target_ref not in ("smoke_test", "smoke_dry_run"):
@@ -1003,6 +1079,7 @@ async def _build_routine_post_inner(
             fid,
             post_type="post_match" if is_post else "preview",
             fmt=fmt,
+            tone=tone,
             progress_cb=progress_cb,
         )
     is_smoke = target_ref in ("smoke_test", "smoke_dry_run")
@@ -1074,20 +1151,41 @@ async def _build_routine_post_inner(
             record_content_used(fp, card_type, label_fa=str(item.get("question") or item.get("title") or ""), db_path=db_path)
         return res_it
 
-    # ۲.۵) پوستر ویژهٔ اختصاصی (کارت ۲۶ام با ۵ حالت derby/final/matchday/big_win/record)
+    # ۲.۵) پوستر ویژهٔ اختصاصی: برای d_matchday_poster و w_euro_midweek_pack ابتدا از مهم‌ترین بازی Tier 1 امروز + پخش صداوسیما ساخته می‌شود
     if card_type == "special_poster":
+        from src.xgpedia.core.match_tier import select_matches_by_tier
+        from src.xgpedia.providers.special_poster_live import build_live_special_poster_item
         from src.xgpedia.render.card_kit.special_poster_card import load_special_poster_presets
 
-        presets = load_special_poster_presets()
-        if not presets:
-            raise RuntimeError("پریست پوستر ویژه در config/special_poster_presets.json یافت نشد.")
         rid_l = str(r.get("id") or "").lower()
         want_mode = (
             "big_win" if "big_win" in rid_l or "record" in rid_l
             else ("matchday" if "euro" in rid_l or "matchday" in rid_l else "derby")
         )
-        chosen = next((p for p in presets if str(p.get("mode") or "").lower() == want_mode), presets[0])
-        return await tw.generate_special_poster_post_async(chosen, fmt=fmt, progress_cb=progress_cb)
+        chosen: dict[str, Any] | None = None
+        if rid_l in ("d_matchday_poster", "w_euro_midweek_pack") or want_mode == "matchday":
+            live_matches = await asyncio.to_thread(_load_plan_matches, now_tehran(), db_path=db_path)
+            if leagues and "ALL" not in {x.upper() for x in leagues}:
+                allowed_lg = {_normalize_league_code(x) for x in leagues}
+                filtered_m = [m for m in live_matches if _normalize_league_code(_mget(m, "competition")) in allowed_lg]
+                if filtered_m:
+                    live_matches = filtered_m
+            top_m = select_matches_by_tier(live_matches, max_matches=1, drop_tier3_when_busy=False)
+            if top_m:
+                chosen = await asyncio.to_thread(
+                    build_live_special_poster_item,
+                    top_m[0],
+                    mode=want_mode,
+                    fetch_irib=not is_smoke,
+                )
+        if chosen is None:
+            presets = load_special_poster_presets()
+            if not presets:
+                raise RuntimeError("پریست پوستر ویژه در config/special_poster_presets.json یافت نشد.")
+            chosen = next((p for p in presets if str(p.get("mode") or "").lower() == want_mode), presets[0])
+        return await _call_gen_with_optional_tone(
+            tw.generate_special_poster_post_async, chosen, fmt=fmt, tone=tone, progress_cb=progress_cb
+        )
 
     # ۳) ۱۸ کارت ماژولار
     from src.xgpedia.publishers.modular_cards_bot import _fetch_provider_data
@@ -1098,6 +1196,7 @@ async def _build_routine_post_inner(
         data,
         card_type=card_type,
         target_ref=target_ref,
+        leagues=leagues,
         item_index=item_index,
         db_path=db_path,
         skip_used=not is_smoke,
@@ -1128,7 +1227,7 @@ async def _build_routine_post_inner(
     gen_fn = gen_map.get(mod_kind)
     if not gen_fn:
         raise RuntimeError(f"سازندهٔ خودکار برای کارت {card_type} ثبت نشده است.")
-    res_mod = await gen_fn(item, fmt=fmt, progress_cb=progress_cb)
+    res_mod = await _call_gen_with_optional_tone(gen_fn, item, fmt=fmt, tone=tone, progress_cb=progress_cb)
     if not is_smoke and card_type in _FEED_DEDUP_CARDS and getattr(res_mod, "ok", False):
         record_content_used(fp, card_type, label_fa=str(item.get("title") or item.get("quote") or ""), db_path=db_path)
     return res_mod

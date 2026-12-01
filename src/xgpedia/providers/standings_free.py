@@ -106,6 +106,17 @@ STANDINGS_LEAGUE_SPECS: list[dict[str, Any]] = [
         "zones": {"ucl": [1, 8], "uel": [9, 16], "uecl": [17, 24], "rel": [25, 36]},
         "zoneLabels": {"ucl": "صعود مستقیم یک‌هشتم", "uel": "پلی‌آف (سید)", "uecl": "پلی‌آف (غیرسید)", "rel": "حذف از اروپا"},
     },
+    {
+        "id": "live_pgpl",
+        "espn_slug": "irn.1",
+        "understat_slug": None,
+        "fd_code": "PGPL",
+        "name": "لیگ برتر خلیج فارس",
+        "leagueEn": "PERSIAN GULF PRO LEAGUE",
+        "total_games": 30,
+        "zones": {"ucl": [1, 2], "uel": [3, 3], "uecl": [], "rel": [15, 16]},
+        "zoneLabels": {"ucl": "لیگ نخبگان آسیا", "uel": "لیگ قهرمانان آسیا ۲", "rel": "منطقه سقوط"},
+    },
 ]
 
 _TEAM_FA_MAP: dict[str, tuple[str, str, str, str]] = {
@@ -556,6 +567,53 @@ def fetch_fpl_premier_league_standings(
     }
 
 
+def build_pgpl_standings_card(pgpl_payload: dict[str, Any] | None, spec: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """تبدیل خروجی `iran_pgpl.fetch_pgpl_standings` به ساختار استاندارد کارت `/standings` (با حفظ null≠0 و برچسب غیراپتا)."""
+    if not pgpl_payload or not isinstance(pgpl_payload.get("rows"), list) or not pgpl_payload["rows"]:
+        return None
+    sp = spec or next((s for s in STANDINGS_LEAGUE_SPECS if s.get("fd_code") == "PGPL"), {})
+    teams_out: list[dict[str, Any]] = []
+    for idx, r in enumerate(pgpl_payload["rows"], 1):
+        gf = int(r.get("gf") or 0)
+        ga = int(r.get("ga") or 0)
+        teams_out.append(
+            {
+                "pos": int(r.get("rank") or idx),
+                "name": str(r.get("team_fa") or r.get("team_en") or "تیم"),
+                "nameEn": str(r.get("team_en") or ""),
+                "abbr": str(r.get("code") or "")[:4] or "IRN",
+                "color": str(r.get("color") or "#E62E45"),
+                "played": int(r.get("played") or 0),
+                "w": int(r.get("won") or 0),
+                "d": int(r.get("drawn") or 0),
+                "l": int(r.get("lost") or 0),
+                "gf": gf,
+                "ga": ga,
+                "gd": int(r.get("gd") if r.get("gd") is not None else (gf - ga)),
+                "pts": int(r.get("points") or 0),
+                "xgf": None,  # null != 0 (دادهٔ اپتا برای لیگ ایران موجود نیست)
+                "xga": None,
+                "form": list(r.get("form") or []),
+            }
+        )
+    return {
+        "id": str(sp.get("id") or "live_pgpl"),
+        "fd_code": "PGPL",
+        "competition": "PGPL",
+        "name": str(pgpl_payload.get("competition") or "لیگ برتر خلیج فارس"),
+        "leagueEn": str(sp.get("leagueEn") or "PERSIAN GULF PRO LEAGUE"),
+        "season": str(pgpl_payload.get("season") or ""),
+        "subbrand": "iran",
+        "is_live": True,
+        "is_opta_xg": False,
+        "total_games": int(sp.get("total_games") or 30),
+        "zones": sp.get("zones") or {"ucl": [1, 2], "uel": [3, 3], "uecl": [], "rel": [15, 16]},
+        "zoneLabels": sp.get("zoneLabels") or {"ucl": "لیگ نخبگان آسیا", "uel": "لیگ قهرمانان آسیا ۲", "rel": "منطقه سقوط"},
+        "teams": teams_out,
+        "source": "ESPN / XGPedia Iran (Proxy xG — غیراپتا)",
+    }
+
+
 def fetch_live_standings(force_refresh: bool = False) -> list[dict[str, Any]]:
     """دریافت موازی و سریع جدول‌های واقعی از Football-Data.org (در صورت وجود کلید) و ESPN Soccer + Understat."""
     now = time.time()
@@ -567,6 +625,16 @@ def fetch_live_standings(force_refresh: bool = False) -> list[dict[str, Any]]:
     fd_key = (os.getenv("FOOTBALL_DATA_API_KEY") or "").strip()
 
     def _fetch_one(spec: dict[str, Any]) -> dict[str, Any] | None:
+        if spec.get("fd_code") == "PGPL":
+            try:
+                from src.xgpedia.providers.iran_pgpl import fetch_pgpl_standings
+
+                return build_pgpl_standings_card(fetch_pgpl_standings(timeout=7.0), spec)
+            except Exception as _em_exc:
+                from src.xgpedia.core.error_metrics import record_error as _rec_err
+
+                _rec_err("provider.standings.pgpl", _em_exc)
+                return None
         umap = fetch_understat_league_xg(spec["understat_slug"], season_yr) if spec.get("understat_slug") else {}
         if fd_key and spec.get("fd_code"):
             try:
