@@ -1007,29 +1007,11 @@ async def _deliver_routine_generation(
         "برای ارسال در کانال، زیر عکس بالا دکمهٔ <b>«✅ انتشار فوری در کانال»</b> را بزنید."
         f"{auto_hold_note}"
     )
-    nxt_cb = f"rt:nxt:{routine_id}:{item_index + 1}"
-    nxt_kb = (
-        InlineKeyboardMarkup(
-            inline_keyboard=[[InlineKeyboardButton(text="🔄 ساخت مجدد با آیتم بعدی", callback_data=nxt_cb)]]
-        )
-        if len(nxt_cb.encode("utf-8")) <= 64 and str(routine.get("card_type") or "") not in ("pre_match", "post_match")
-        else None
-    )
     for aid in admin_ids:
         w = wait_msg if (wait_msg is not None and aid == admin_ids[0]) else await bot.send_message(
             aid, f"⏳ در حال ارسال پیش‌نمایش روتین «{html.escape(routine['title_fa'])}»...", parse_mode="HTML"
         )
         await _send_post_preview(bot, aid, res, w, note=note_txt)
-        if nxt_kb is not None:
-            try:
-                await bot.send_message(
-                    aid,
-                    f"🔁 ترجیح می‌دهید آیتم بعدی فید «{html.escape(routine['title_fa'])}» رندر شود؟",
-                    parse_mode="HTML",
-                    reply_markup=nxt_kb,
-                )
-            except Exception:
-                pass
 
 
 @router.callback_query(F.data.startswith("rt:"))

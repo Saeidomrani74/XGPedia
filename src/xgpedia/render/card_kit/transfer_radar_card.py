@@ -144,9 +144,56 @@ def _brand_logo_html() -> str:
     return '<div class="tr-brand" dir="ltr"><div class="fd tr-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
+def _resolve_real_club_crest_uri(club: dict[str, Any], size: int) -> str:
+    """جستجوی لوگوی واقعی آفلاین باشگاه از `brand/crests/` و `dynamic_crests` (بدون شبکه در رندر)."""
+    candidates = [
+        str(club.get("name_en") or club.get("nameEn") or "").strip(),
+        str(club.get("name") or "").strip(),
+        str(club.get("code") or "").strip(),
+    ]
+    try:
+        from src.xgpedia.render.card_kit.helpers import get_pl_badge_data_uri, resolve_club_info
+
+        for cand in candidates:
+            if not cand:
+                continue
+            info = resolve_club_info(cand)
+            if info and info[4]:
+                uri = get_pl_badge_data_uri(
+                    info[1], tla_hint=info[1], badge_code=info[4], size=120 if size >= 70 else 80, fetch_network=False
+                )
+                if uri:
+                    return uri
+    except Exception:
+        pass
+    try:
+        from src.xgpedia.providers.dynamic_crests import get_club_crest_data_uri
+
+        for cand in candidates:
+            if not cand:
+                continue
+            uri = get_club_crest_data_uri(cand, fetch_network=False)
+            if uri:
+                return uri
+    except Exception:
+        pass
+    return ""
+
+
 def _crest_svg(club: dict[str, Any], uid: str, size: int) -> str:
-    """سپر باشگاهی SVG ۱:۱ مطابق transfer radar.html (با گرادینت دور، نور بالا و نقطه پایین)."""
+    """لوگوی واقعی آفلاین باشگاه (و سپر SVG فقط در صورت نبود لوگو)."""
     p = ensure_dark_bg_contrast(str(club.get("color") or "#E62E45"), bg="#0D1730", min_ratio=4.2)
+    real_uri = _resolve_real_club_crest_uri(club, size)
+    if real_uri:
+        pad_px = max(6, int(size * 0.10))
+        return (
+            f'<div style="width:{size}px;height:{size}px;border-radius:22px;'
+            f'background:radial-gradient(circle,rgba(15,28,58,.92),rgba(7,14,32,.96));'
+            f'border:2px solid {p}88;box-shadow:0 12px 24px rgba(0,0,0,.52);'
+            f'padding:{pad_px}px;display:flex;align-items:center;justify-content:center;flex-shrink:0">'
+            f'<img src="{real_uri}" alt="{esc(str(club.get("name") or club.get("code") or ""))}" '
+            f'style="width:100%;height:100%;object-fit:contain;display:block"/></div>'
+        )
     s = str(club.get("secondary") or "#FFFFFF")
     code = esc(str(club.get("code") or "FC")[:3].upper())
     d = "M90 16L150 40V88C150 128 124.5 156.5 90 166C55.5 156.5 30 128 30 88V40Z"

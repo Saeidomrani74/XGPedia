@@ -45,7 +45,9 @@ async def generate_on_this_day_post_async(
     fixture_key = f"otd:{ev_id}:{slide}"
 
     if progress_cb:
-        await progress_cb(f"⏳ (۱/۳) در حال آماده‌سازی کپشن مستند و قالب {slide} ({fmt})...")
+        await progress_cb(f"⏳ (۱/۳) در حال ترجمهٔ روان فارسی و آماده‌سازی قالب {slide} ({fmt})...")
+
+    event = await asyncio.to_thread(_localize_otd_event_to_fa, event)
 
     try:
         caption_text = build_on_this_day_caption(event, slide=slide)
@@ -1049,3 +1051,50 @@ async def generate_player_profile_post_async(
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
         return PostGenerationResult(ok=False, fixture_id=fixture_key, failed_stage="render", error_title=title_err, error_detail=detail)
+
+
+def _is_mostly_english(text: str) -> bool:
+    s = str(text or "").strip()
+    if len(s) < 12:
+        return False
+    latin = sum(1 for ch in s if "A" <= ch <= "Z" or "a" <= ch <= "z")
+    persian = sum(1 for ch in s if "\u0600" <= ch <= "\u06FF")
+    return latin >= 10 and latin > persian * 2
+
+
+def _localize_otd_event_to_fa(event: dict[str, Any]) -> dict[str, Any]:
+    """ترجمهٔ خودکار رویدادهای انگلیسی ویکی‌پدیا به فارسی روان پیش از رندر کارت «در چنین روزی»."""
+    ev = dict(event or {})
+    narr = dict(ev.get("narrative") or {}) if isinstance(ev.get("narrative"), dict) else {}
+    t_raw = str(ev.get("title") or "")
+    s_raw = str(ev.get("subtitle") or "")
+    b_raw = str(narr.get("body") or "")
+    if not (_is_mostly_english(t_raw) or _is_mostly_english(s_raw) or _is_mostly_english(b_raw)):
+        return ev
+
+    try:
+        from src.xgpedia.editorial.llm_provider import _strip_code_fence, generate_text
+
+        prompt = (
+            "متن زیر یک رویداد تاریخی فوتبال از ویکی‌پدیای انگلیسی است. "
+            "فیلدهای title، subtitle و body را به فارسی بسیار روان، رسانه‌ای و دقیق ترجمه کن. "
+            "هرگز کاراکتر غیرفارسی یا عدد جعلی اضافه نکن و خروجی را صرفاً به‌صورت JSON معتبر با کلیدهای title, subtitle, body بده:\n"
+            + json.dumps({"title": t_raw, "subtitle": s_raw, "body": b_raw}, ensure_ascii=False)
+        )
+        raw_out = generate_text(
+            "تو مترجم و دبیر ارشد فارسی فوتبال در XGPedia هستی. فقط JSON معتبر برگردان.",
+            prompt,
+            max_tokens=500,
+        )
+        translated = json.loads(_strip_code_fence(raw_out or ""))
+        if isinstance(translated, dict):
+            if translated.get("title") and not _is_mostly_english(str(translated["title"])):
+                ev["title"] = str(translated["title"]).strip()
+            if translated.get("subtitle") and not _is_mostly_english(str(translated["subtitle"])):
+                ev["subtitle"] = str(translated["subtitle"]).strip()
+            if translated.get("body") and not _is_mostly_english(str(translated["body"])):
+                narr["body"] = str(translated["body"]).strip()
+                ev["narrative"] = narr
+    except Exception:
+        pass
+    return ev
