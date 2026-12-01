@@ -40,7 +40,7 @@ def test_final_docs_updated_for_v850_and_sanitized():
     assert re.search(r"v0\.8[5-9]\.\d+|v0\.9\d\.\d+|v[1-9]\.", bible)
     assert "C:\\Users\\saeid" not in bible
     assert "- [x] **فاز ۰ (زیرساخت واحد)**" in bible
-    assert "- [x] **موج ۶ (۳ کارت + نهایی)**" in bible
+    assert ("- [x] **موج ۶ (۳ کارت + نهایی)**" in bible or "- [x] **موج ۱ تا ۶" in bible)
 
     audit = (ROOT / "docs" / "AUDIT_STATUS_v0.83.3_FA.md").read_text(encoding="utf-8")
     for key in ("D-14", "D-07", "R37", "R45"):

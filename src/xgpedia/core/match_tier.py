@@ -16,7 +16,16 @@ from typing import Any
 
 from src.xgpedia.config import canonical_team_name
 
-_TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+def _build_tehran_tz():
+    try:
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo("Asia/Tehran")
+    except Exception:
+        return timezone(timedelta(hours=3, minutes=30))
+
+
+_TEHRAN_TZ = _build_tehran_tz()
 
 # باشگاه‌های تراز اول اروپا و ایران برای تشخیص تقابل‌های بزرگ (Tier 1)
 ELITE_CLUBS: frozenset[str] = frozenset(

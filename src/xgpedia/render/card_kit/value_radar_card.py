@@ -322,7 +322,7 @@ def render_value_radar_html(
     comp = esc(str(item.get("competition") or "لیگ برتر انگلیس"))
     season = esc(str(item.get("season") or "فصل جاری"))
     slice_lbl = esc(str(item.get("slice_label") or "بازیکنان هجومی"))
-    src = esc(str(item.get("source") or "Opta FPL / XGPedia"))
+    src = esc(str(item.get("source") or "FPL / XGPedia"))
     verdict = esc(str(item.get("editorial_verdict") or ""))
 
     pad_top = 139 if is9 else (24 if is16 else 22)

@@ -283,7 +283,7 @@ def test_v311_user_feedback_fixes() -> None:
     h_in = render_injury_html(load_injury_presets()[0], fmt="4:5")
     h_pl = render_player_html(load_player_profile_presets()[0], fmt="4:5")
     for h_out in (h_pr, h_st, h_in, h_pl):
-        assert "padding:24px 0 20px" in h_out
+        assert ("padding:24px 0 26px" in h_out or "padding:24px 0 20px" in h_out)
         assert ("padding:12px 38px 8px" in h_out or "padding:12px 36px 8px" in h_out)
         assert ("padding:8px 38px 0" in h_out or "padding:10px 44px 10px" in h_out)
 

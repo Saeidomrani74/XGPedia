@@ -52,9 +52,9 @@ def test_locked_12_design_tokens_match_plan() -> None:
     assert MODULE_RADIUS_PX == 22
 
     p45 = get_stage_padding("4:5")
-    assert (p45.top, p45.bottom, p45.sides) == (24, 20, 38)
+    assert (p45.top, p45.bottom, p45.sides) == (24, 26, 38)
     p169 = get_stage_padding("16:9")
-    assert (p169.top, p169.bottom, p169.sides) == (20, 18, 38)
+    assert (p169.top, p169.bottom, p169.sides) == (20, 24, 38)
     p916 = get_stage_padding("9:16")
     assert (p916.top, p916.bottom, p916.sides) == (140, 170, 38)
 

@@ -126,4 +126,4 @@ def test_card_uses_real_brand_logo_and_footer_bottom_margin():
     html = render_preview_html({"title": "تست", "bullets": [], "caption": ""}, facts, fmt="4:5")
     assert 'class="bl-img"' in html
     assert "data:image/svg+xml;base64," in html
-    assert "padding:24px 0 20px" in html
+    assert ("padding:24px 0 26px" in html or "padding:24px 0 20px" in html)

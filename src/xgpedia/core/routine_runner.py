@@ -25,7 +25,16 @@ log = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
 _INITIALIZED_DBS: set[str] = set()
-_TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+def _build_tehran_tz():
+    try:
+        from zoneinfo import ZoneInfo
+
+        return ZoneInfo("Asia/Tehran")
+    except Exception:
+        return timezone(timedelta(hours=3, minutes=30))
+
+
+_TEHRAN_TZ = _build_tehran_tz()
 
 _COMPETITION_PRIORITY: dict[str, int] = {
     "CL": 0,
@@ -173,6 +182,53 @@ def set_engine_enabled(enabled: bool, db_path: Path | None = None) -> bool:
         finally:
             conn.close()
     return bool(enabled)
+
+
+def claim_routine_run(
+    run_key: str,
+    routine_id: str,
+    tehran_date: str,
+    *,
+    target_ref: str = "daily",
+    lease_minutes: int = 15,
+    db_path: Path | None = None,
+) -> bool:
+    """قفل اتمی اسلات پیش از ساخت کارت (`INSERT OR IGNORE` با وضعیت `running` و بازیابی lease منقضی‌شده)."""
+    now = now_tehran()
+    now_iso = now.isoformat(timespec="seconds")
+    cutoff_iso = (now - timedelta(minutes=max(1, int(lease_minutes)))).isoformat(timespec="seconds")
+    rk_date = _date_from_run_key(run_key, tehran_date)
+    with _LOCK:
+        conn = _connect(db_path)
+        try:
+            # بازیابی خودکار claim منقضی‌شده (در صورت کرش قبلی هنگام ساخت)
+            conn.execute(
+                "DELETE FROM routine_runs WHERE run_key = ? AND status = 'running' AND fired_at < ?",
+                (run_key, cutoff_iso),
+            )
+            cur = conn.execute(
+                """
+                INSERT OR IGNORE INTO routine_runs
+                    (run_key, routine_id, tehran_date, target_ref, status, summary_fa, fired_at)
+                VALUES (?, ?, ?, ?, 'running', 'در حال ساخت کارت...', ?)
+                """,
+                (run_key, routine_id, rk_date, target_ref, now_iso),
+            )
+            conn.commit()
+            return int(cur.rowcount or 0) == 1
+        finally:
+            conn.close()
+
+
+def release_routine_claim(run_key: str, *, db_path: Path | None = None) -> None:
+    """آزادسازی claim موقت `running` (مثلاً هنگام RoutineDeferred)."""
+    with _LOCK:
+        conn = _connect(db_path)
+        try:
+            conn.execute("DELETE FROM routine_runs WHERE run_key = ? AND status = 'running'", (run_key,))
+            conn.commit()
+        finally:
+            conn.close()
 
 
 def has_run_fired(run_key: str, db_path: Path | None = None) -> bool:
@@ -495,7 +551,13 @@ def build_today_execution_plan(
             run_key = f"{slot_date}:{r['id']}:{target_ref}"
             run_row = fired_map.get(run_key)
             if run_row is not None:
-                state = "failed" if str(run_row.get("status") or "").lower() == "fail" else "done"
+                st_raw = str(run_row.get("status") or "").lower()
+                if st_raw == "fail":
+                    state = "failed"
+                elif st_raw == "running":
+                    state = "running"
+                else:
+                    state = "done"
             elif 0.0 <= delta_min <= float(slot_grace):
                 state = "due"
             elif delta_min < 0.0:
@@ -653,7 +715,7 @@ def format_today_plan_text(
     now_dt = now_dt or now_tehran()
     eng = "🟢 روشن" if is_engine_enabled(db_path=db_path) else "🔴 خاموش"
     plan = build_today_execution_plan(now_dt=now_dt, matches=matches, db_path=db_path)
-    icons = {"done": "✅", "failed": "❌", "due": "🔥", "upcoming": "⏳", "passed": "⏭"}
+    icons = {"done": "✅", "failed": "❌", "running": "⚙️", "due": "🔥", "upcoming": "⏳", "passed": "⏭"}
     lines = [
         f"📋 <b>برنامه اجرای امروز ({now_dt.strftime('%Y-%m-%d')} · ساعت {now_dt.strftime('%H:%M')} تهران)</b>",
         f"⚙️ موتور خودکار: <b>{eng}</b> | تعداد اسلات امروز: <b>{len(plan)}</b>",
@@ -1050,6 +1112,12 @@ async def generate_routine_post_async(
             f"⏳ در حال دریافت دیتای زنده و ساخت کارت «{html.escape(str(r['title_fa']))}» ({html.escape(card_type)})..."
         )
 
+    is_scheduled_claim = bool(run_key) and target_ref not in ("manual", "cli_manual", "smoke_test", "smoke_dry_run")
+    if is_scheduled_claim:
+        claimed = claim_routine_run(rk, routine_id, t_date, target_ref=target_ref, db_path=db_path)
+        if not claimed:
+            raise RoutineDeferred(f"اسلات {rk} قبلاً توسط چرخهٔ دیگری رزرو یا اجرا شده است.")
+
     try:
         res = await _build_routine_post_inner(
             r,
@@ -1058,7 +1126,9 @@ async def generate_routine_post_async(
             db_path=db_path,
         )
     except RoutineDeferred:
-        # به تعویق افتادن به دلیل تمام‌نشدن بازی: run_key مصرف نمی‌شود تا در تیک بعدی دوباره چک شود
+        # به تعویق افتادن به دلیل تمام‌نشدن بازی: claim آزاد می‌شود تا در تیک بعدی دوباره چک شود
+        if is_scheduled_claim:
+            release_routine_claim(rk, db_path=db_path)
         raise
     except Exception as exc:
         # ثبت قطعی شکست برای جلوگیری از طوفان تلاش مجدد هر ۶۰ ثانیه

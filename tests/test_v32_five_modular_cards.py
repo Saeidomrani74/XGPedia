@@ -33,7 +33,7 @@ def _assert_offline_and_unified_padding(html: str, fmt: str = "4:5") -> None:
     assert ("padding:8px 38px" in html or "padding:8px 40px" in html)
     assert ("padding:8px 38px 0" in html or "padding:10px 44px 10px" in html)
     expected = "padding:139px 0 171px 0" if fmt == "9:16" else ("padding:22px 0 16px 0" if fmt == "16:9" else "padding:24px 0 20px 0")
-    ds_expected = {"4:5": "padding:24px 0 20px", "9:16": "padding:140px 0 170px", "16:9": "padding:20px 0 18px"}[fmt]
+    ds_expected = {"4:5": "padding:24px 0 26px", "9:16": "padding:140px 0 170px", "16:9": "padding:20px 0 24px"}[fmt]
     assert (expected in html or ds_expected in html), f"Expected unified padding {ds_expected} or {expected} for fmt={fmt}"
 
 

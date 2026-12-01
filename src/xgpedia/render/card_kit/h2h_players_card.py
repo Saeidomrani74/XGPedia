@@ -804,7 +804,7 @@ def render_h2h_players_html(
     season = str(item.get("season") or current_season_label())
     tag_code = str(item.get("tagCode") or "H2H").upper()
     foot_tag = f"{league_en} {season} {tag_code} • HEAD-TO-HEAD"
-    source = str(item.get("source") or "Opta / FPL")
+    source = str(item.get("source") or "FPL / XGPedia")
     sides = shell_stage_sides_px(fmt)
 
     body_layout = (

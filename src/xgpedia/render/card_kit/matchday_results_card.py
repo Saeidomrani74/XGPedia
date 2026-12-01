@@ -685,7 +685,7 @@ def render_matchday_results_html(
     title_txt = str(item.get("title") or "نتایج بازی‌های روز")
     wm_txt = str(item.get("wmText") or item.get("watermark") or "MATCHDAY")
     league_en = str(item.get("leagueEn") or "XGPEDIA").upper()
-    source = str(item.get("source") or "Premier League / Opta FPL")
+    source = str(item.get("source") or "Premier League / FPL")
 
     if modules is None:
         modules, _ = get_matchday_results_modules(item, slide)

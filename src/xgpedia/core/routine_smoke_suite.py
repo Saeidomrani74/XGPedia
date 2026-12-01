@@ -148,7 +148,10 @@ async def run_routine_smoke_suite(
 ) -> dict[str, Any]:
     """اجرای Smoke Test روی ۲۶ خانوادهٔ کارت روتین‌ها و گزارش تله‌متری اندپوینت‌ها."""
     t_suite_start = time.perf_counter()
-    selected, missing_cards = select_smoke_routines(cards=cards, db_path=db_path)
+    routine_db_path = (ROOT / "data" / "smoke_staging.sqlite") if (db_path is None and not dry_run) else db_path
+    if routine_db_path is not None and routine_db_path != db_path:
+        rm.seed_default_routines(db_path=routine_db_path, force=False)
+    selected, missing_cards = select_smoke_routines(cards=cards, db_path=routine_db_path)
 
     sync_info: dict[str, Any] = {"requested": bool(sync_first), "ok": None, "detail": ""}
     if sync_first and not dry_run:
@@ -225,7 +228,7 @@ async def run_routine_smoke_suite(
                         rid,
                         target_ref="smoke_test",
                         target_label="آزمون زنده ۲۶ کارت",
-                        db_path=db_path,
+                        db_path=routine_db_path,
                     ),
                     timeout=float(per_card_timeout_s),
                 )

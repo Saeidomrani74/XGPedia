@@ -2203,6 +2203,23 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
 
     log.info("background publish + routine scheduler started (every %ss)", interval_seconds)
     _rt_tick_counter = 0
+    _rt_sem = asyncio.Semaphore(2)
+    _rt_tasks: set[asyncio.Task] = set()
+
+    async def _run_routine_bg(item: dict, admins: list[int]) -> None:
+        async with _rt_sem:
+            try:
+                await _deliver_routine_generation(
+                    bot,
+                    admins,
+                    item["routine_id"],
+                    target_ref=item["target_ref"],
+                    target_label=item["target_label"],
+                    run_key=item["run_key"],
+                )
+            except Exception as bg_exc:
+                log.warning("background routine task failed (%s): %s", item.get("routine_id"), bg_exc)
+
     while True:
         try:
             outcomes = await tw.run_due_scheduled_publishes(transport, notify_fn=_notify)
@@ -2219,15 +2236,10 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
                     due_list = await asyncio.to_thread(evaluate_due_routines)
                     admin_list = sorted(ADMIN_TELEGRAM_IDS)
                     for it in due_list:
-                        log.info("routine due -> building card: %s (%s)", it["routine_id"], it["target_label"])
-                        await _deliver_routine_generation(
-                            bot,
-                            admin_list,
-                            it["routine_id"],
-                            target_ref=it["target_ref"],
-                            target_label=it["target_label"],
-                            run_key=it["run_key"],
-                        )
+                        log.info("routine due -> dispatching async task: %s (%s)", it["routine_id"], it["target_label"])
+                        task = asyncio.create_task(_run_routine_bg(it, admin_list))
+                        _rt_tasks.add(task)
+                        task.add_done_callback(_rt_tasks.discard)
             except Exception as exc:
                 log.exception("routine runner tick error: %s", exc)
         _rt_tick_counter += 1
@@ -2356,6 +2368,9 @@ async def main() -> None:
     from aiogram.client.session.aiohttp import AiohttpSession
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    from src.xgpedia.core.redact import install_logging_redaction
+
+    install_logging_redaction()
     validate_env()
     proxy_url = (os.getenv("TELEGRAM_PROXY_URL") or "").strip() or None
     session = AiohttpSession(proxy=proxy_url) if proxy_url else AiohttpSession()

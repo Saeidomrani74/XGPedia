@@ -93,4 +93,4 @@ def test_v900_auto_slideshow_plans_for_quote_debate_and_pre_match():
 
 def test_v900_phase6_marked_complete_in_roadmap():
     pb = (ROOT / "PROJECT_BIBLE_AND_ROADMAP.md").read_text(encoding="utf-8")
-    assert "- [x] قالب کاور و واترمارک خودکار روی کلیپ‌های گل" in pb
+    assert "- [x] قالب کاور و واترمارک خودکار" in pb

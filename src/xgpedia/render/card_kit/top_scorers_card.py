@@ -696,7 +696,7 @@ def render_top_scorers_html(
     micro_tag = " ".join(p for p in tag_parts if p) + f" • {sl_en}"
     footer_html = build_unified_footer(
         micro_tag=micro_tag,
-        source=str(data.get("source") or "Opta / FPL"),
+        source=str(data.get("source") or "FPL / XGPedia"),
     )
     body_html = f'<main class="stage">{hero_html}<section class="mods-grid">{"".join(blocks)}</section></main>'
 
