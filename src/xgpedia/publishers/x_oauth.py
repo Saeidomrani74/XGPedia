@@ -194,7 +194,12 @@ def run_interactive_x_oauth_login(*, store_path: Path | None = None) -> dict[str
 
     class _CallbackHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            parsed_req = urllib.parse.urlparse(self.path)
+            if parsed_req.path == "/favicon.ico":
+                self.send_response(204)
+                self.end_headers()
+                return
+            qs = urllib.parse.parse_qs(parsed_req.query)
             if "code" in qs:
                 result_box["code"] = qs["code"][0]
                 result_box["state"] = (qs.get("state") or [""])[0]
@@ -222,7 +227,13 @@ def run_interactive_x_oauth_login(*, store_path: Path | None = None) -> dict[str
     except Exception:
         pass
 
-    server.handle_request()
+    deadline = time.monotonic() + 180.0
+    while "code" not in result_box and "error" not in result_box:
+        rem = deadline - time.monotonic()
+        if rem <= 0:
+            break
+        server.timeout = min(5.0, rem)
+        server.handle_request()
     server.server_close()
 
     if "code" not in result_box:

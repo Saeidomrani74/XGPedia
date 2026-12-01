@@ -680,6 +680,12 @@ def cmd_diagnose_modules(_args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    try:
+        from src.xgpedia.core.redact import install_logging_redaction
+
+        install_logging_redaction()
+    except Exception:
+        pass
     parser = argparse.ArgumentParser(
         prog="xgpedia",
         description="XGPedia data pipeline - v8 (numbers come from APIs, never from model memory)",

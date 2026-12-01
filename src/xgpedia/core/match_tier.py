@@ -162,9 +162,9 @@ def detect_calendar_mode_from_fixtures(
     """تشخیص خودکار `week_pattern` و `month_mode` بر اساس بازی‌های ۷ تا ۱۴ روز آینده در جدول `fixtures`."""
     now = now_dt or datetime.now(_TEHRAN_TZ)
     now_utc = now.astimezone(timezone.utc)
-    win7_end = (now_utc + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
-    win14_end = (now_utc + timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%S")
-    win_start = now_utc.strftime("%Y-%m-%dT%H:%M:%S")
+    win7_end = (now_utc + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    win14_end = (now_utc + timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    win_start = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     rows7: list[dict[str, str]] = []
     rows14_count = 0
@@ -172,6 +172,7 @@ def detect_calendar_mode_from_fixtures(
     if db_path is not None and Path(db_path).exists():
         conn = sqlite3.connect(str(db_path), timeout=10.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 10000")
         try:
             has_tbl = conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fixtures'"

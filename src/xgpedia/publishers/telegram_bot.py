@@ -2244,20 +2244,26 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
     _rt_tick_counter = 0
     _rt_sem = asyncio.Semaphore(2)
     _rt_tasks: set[asyncio.Task] = set()
+    _rt_inflight_keys: set[str] = set()
 
     async def _run_routine_bg(item: dict, admins: list[int]) -> None:
-        async with _rt_sem:
-            try:
-                await _deliver_routine_generation(
-                    bot,
-                    admins,
-                    item["routine_id"],
-                    target_ref=item["target_ref"],
-                    target_label=item["target_label"],
-                    run_key=item["run_key"],
-                )
-            except Exception as bg_exc:
-                log.warning("background routine task failed (%s): %s", item.get("routine_id"), bg_exc)
+        rk = str(item.get("run_key") or "")
+        try:
+            async with _rt_sem:
+                try:
+                    await _deliver_routine_generation(
+                        bot,
+                        admins,
+                        item["routine_id"],
+                        target_ref=item["target_ref"],
+                        target_label=item["target_label"],
+                        run_key=item["run_key"],
+                    )
+                except Exception as bg_exc:
+                    log.warning("background routine task failed (%s): %s", item.get("routine_id"), bg_exc)
+        finally:
+            if rk:
+                _rt_inflight_keys.discard(rk)
 
     while True:
         try:
@@ -2275,6 +2281,11 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
                     due_list = await asyncio.to_thread(evaluate_due_routines)
                     admin_list = sorted(ADMIN_TELEGRAM_IDS)
                     for it in due_list:
+                        rk = str(it.get("run_key") or "")
+                        if rk and rk in _rt_inflight_keys:
+                            continue
+                        if rk:
+                            _rt_inflight_keys.add(rk)
                         log.info("routine due -> dispatching async task: %s (%s)", it["routine_id"], it["target_label"])
                         task = asyncio.create_task(_run_routine_bg(it, admin_list))
                         _rt_tasks.add(task)
@@ -2292,6 +2303,11 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
                     ev_list = await asyncio.to_thread(evaluate_event_triggers)
                     admin_list = sorted(ADMIN_TELEGRAM_IDS)
                     for ev in ev_list:
+                        rk = str(ev.get("run_key") or "")
+                        if rk and rk in _rt_inflight_keys:
+                            continue
+                        if rk:
+                            _rt_inflight_keys.add(rk)
                         log.info("EVENT trigger fired -> %s (%s)", ev["routine_id"], ev["target_label"])
                         record_content_used(ev["content_hash"], f"event:{ev['event_type']}:{ev['card_type']}", label_fa=ev["target_label"])
                         task = asyncio.create_task(_run_routine_bg(ev, admin_list))

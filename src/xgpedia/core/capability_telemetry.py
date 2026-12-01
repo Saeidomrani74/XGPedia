@@ -22,7 +22,7 @@ from src.xgpedia.config import ROOT
 from src.xgpedia.core.redact import redact_secrets
 
 _LOCK = threading.Lock()
-_INITIALIZED_DBS: set[str] = set()
+_INITIALIZED_DBS: set[tuple[str, int, int, int]] = set()
 _URL_RX = re.compile(r"https://[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._/{}-]*)*")
 
 _SCHEMA_SQL = """
@@ -57,15 +57,18 @@ def _connect(db_path: Path | None = None) -> sqlite3.Connection:
     p.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(p), timeout=10.0)
     conn.execute("PRAGMA busy_timeout = 10000")
-    key = str(p.resolve())
+    st = p.stat() if p.exists() else None
+    key = (str(p.resolve()), st.st_dev, st.st_ino, st.st_ctime_ns) if st else (str(p.resolve()), 0, 0, 0)
     if key not in _INITIALIZED_DBS:
         try:
             conn.execute("PRAGMA journal_mode = WAL")
             conn.execute("PRAGMA synchronous = NORMAL")
         except sqlite3.DatabaseError:
             pass
-        _INITIALIZED_DBS.add(key)
-    conn.execute(_SCHEMA_SQL)
+        conn.execute(_SCHEMA_SQL)
+        st2 = p.stat() if p.exists() else None
+        if st2:
+            _INITIALIZED_DBS.add((str(p.resolve()), st2.st_dev, st2.st_ino, st2.st_ctime_ns))
     return conn
 
 

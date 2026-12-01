@@ -24,7 +24,7 @@ from src.xgpedia.core.redact import redact_secrets
 log = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
-_INITIALIZED_DBS: set[str] = set()
+_INITIALIZED_DBS: set[tuple[str, int, int, int]] = set()
 def _build_tehran_tz():
     try:
         from zoneinfo import ZoneInfo
@@ -137,7 +137,8 @@ def _connect(db_path: Path | None = None) -> sqlite3.Connection:
     conn = sqlite3.connect(str(p), timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout = 10000")
-    key = str(p.resolve())
+    st = p.stat() if p.exists() else None
+    key = (str(p.resolve()), st.st_dev, st.st_ino, st.st_ctime_ns) if st else (str(p.resolve()), 0, 0, 0)
     if key not in _INITIALIZED_DBS:
         try:
             conn.execute("PRAGMA journal_mode = WAL")
@@ -145,10 +146,9 @@ def _connect(db_path: Path | None = None) -> sqlite3.Connection:
         except sqlite3.DatabaseError:
             pass
         conn.executescript(_SCHEMA_SQL)
-        _INITIALIZED_DBS.add(key)
-    else:
-        # اطمینان از وجود جدول حتی در صورت حذف/بازسازی فایل موقت در تست‌ها
-        conn.executescript(_SCHEMA_SQL)
+        st2 = p.stat() if p.exists() else None
+        if st2:
+            _INITIALIZED_DBS.add((str(p.resolve()), st2.st_dev, st2.st_ino, st2.st_ctime_ns))
     return conn
 
 
@@ -779,6 +779,21 @@ def _item_content_fingerprint(card_type: str, item: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()[:32]
 
 
+def _load_recent_used_hashes(*, within_days: int = 30, db_path: Path | None = None) -> set[str]:
+    """بارگذاری یک‌جای هش‌های استفاده‌شده در یک کوئری واحد SQLite (رفع الگوی N+1)."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=max(1, int(within_days)))).isoformat(timespec="seconds")
+    with _LOCK:
+        conn = _connect(db_path)
+        try:
+            rows = conn.execute(
+                "SELECT content_hash FROM routine_content_used WHERE used_at >= ?",
+                (cutoff,),
+            ).fetchall()
+            return {str(r["content_hash"]) for r in rows}
+        finally:
+            conn.close()
+
+
 def is_content_used(content_hash: str, *, within_days: int = 30, db_path: Path | None = None) -> bool:
     if not content_hash:
         return False
@@ -898,11 +913,12 @@ def _pick_best_item(
             if _item_matches_fixture(it, target_ref, teams):
                 return it, _item_content_fingerprint(card_type, it)
 
-    # ۲) کارت‌های فیدمحور -> رد کردن آیتم‌هایی که اخیراً منتشر/تولید شده‌اند
+    # ۲) کارت‌های فیدمحور -> رد کردن آیتم‌هایی که اخیراً منتشر/تولید شده‌اند (با یک کوئری واحد SQLite)
     if skip_used and card_type in _FEED_DEDUP_CARDS:
+        used_hashes = _load_recent_used_hashes(within_days=30, db_path=db_path)
         for it in items:
             fp = _item_content_fingerprint(card_type, it)
-            if not is_content_used(fp, db_path=db_path):
+            if fp not in used_hashes:
                 return it, fp
 
     chosen = items[0]
@@ -946,6 +962,22 @@ async def _build_routine_post_inner(
 
     card_type = str(r["card_type"])
     fmt = str(r.get("fmt") or "4:5")
+
+    # ۰) نگهداری صبحگاهی در روتین d_morning_sync: سینک امروز + تشخیص خودکار تقویم + پاک‌سازی لاگ‌های قدیمی
+    if str(r.get("id") or "") == "d_morning_sync" and target_ref not in ("smoke_test", "smoke_dry_run"):
+        try:
+            await asyncio.to_thread(tw.sync_today_matches, force=False)
+        except Exception as sync_exc:
+            log.warning("d_morning_sync sync_today_matches warning: %s", redact_secrets(str(sync_exc)))
+        try:
+            await asyncio.to_thread(rm.apply_auto_calendar_mode, respect_manual_override=True, db_path=db_path)
+        except Exception as cal_exc:
+            log.warning("d_morning_sync apply_auto_calendar_mode warning: %s", redact_secrets(str(cal_exc)))
+        try:
+            await asyncio.to_thread(prune_old_routine_runs, keep_days=90, db_path=db_path)
+            await asyncio.to_thread(prune_old_content_used, keep_days=60, db_path=db_path)
+        except Exception as pr_exc:
+            log.warning("d_morning_sync prune warning: %s", redact_secrets(str(pr_exc)))
 
     # ۱) کارت‌های مسابقه‌ای پیش‌ازبازی و پس‌ازبازی
     if card_type in ("pre_match", "post_match"):
