@@ -335,7 +335,7 @@ def parse_persian_correction_instruction(text: str) -> list[tuple[str, str, str]
 
     def _guess_cat(wrong_s: str, right_s: str) -> str:
         clubs = _club_name_index()
-        if right_s.lower() in clubs or _norm_ascii(right_s) in clubs:
+        if right_s.lower() in clubs or _norm_ascii(right_s) in clubs or any(v == right_s for v in clubs.values()):
             return "club_name_fixes"
         players = _player_name_index()
         if _norm_ascii(right_s) in players or any(v == right_s for v in players.values()):
