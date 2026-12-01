@@ -1,10 +1,9 @@
 """تست‌های رگرسیون پچ `v0.97.9` (پروفایل فوق‌فشرده ۵۰روتینی `turbo_busy` و جابه‌جایی از ربات و CLI)."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from src.xgpedia.core import routine_manager as rm
 from src.xgpedia.core import routine_runner as rr
@@ -69,7 +68,7 @@ def test_bot_ui_profile_toggle_callback(tmp_path: Path) -> None:
 def test_turbo_busy_daily_plan_has_high_cadence_slots(tmp_path: Path) -> None:
     db = tmp_path / "plan_turbo.sqlite"
     rm.apply_routine_profile("turbo_busy", db_path=db)
-    now_tehran = datetime(2026, 12, 1, 14, 0, tzinfo=ZoneInfo("Asia/Tehran"))
+    now_tehran = datetime(2026, 12, 1, 14, 0, tzinfo=timezone(timedelta(hours=3, minutes=30)))
     slots = rr.build_today_execution_plan(now_dt=now_tehran, matches=[], db_path=db)
     # Even on a non-matchday, turbo_busy fires 34+ distinct real fixed-clock slots
     assert len(slots) >= 34
