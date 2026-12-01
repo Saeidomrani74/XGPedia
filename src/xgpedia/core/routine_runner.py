@@ -420,7 +420,12 @@ def _resolve_target_times_for_routine(
         drop_tier3_when_busy=True,
         kickoff_key_fn=lambda m: (_parse_kickoff_tehran(m, ref_dt=now_dt) or now_dt).isoformat(),
     )
+    from src.xgpedia.core.event_triggers import normalize_match_status
+
     for match in ordered:
+        norm_st = normalize_match_status(_mget(match, "status"))
+        if norm_st in ("POSTPONED", "CANCELLED"):
+            continue
         ko = _parse_kickoff_tehran(match, ref_dt=now_dt)
         if ko is None:
             continue
@@ -433,7 +438,8 @@ def _resolve_target_times_for_routine(
         elif is_ko:
             t = ko
         elif is_ht:
-            t = ko + timedelta(minutes=48)
+            # اگر وضعیت زنده API صریحاً HT باشد همان لحظه تریگر می‌شود؛ در غیر این صورت fallback زمانی KO+48m
+            t = now_dt if norm_st == "HT" else (ko + timedelta(minutes=48))
         else:
             assert m_after is not None
             t = ko + timedelta(minutes=110 + int(m_after.group(1)))

@@ -2242,6 +2242,24 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
                         task.add_done_callback(_rt_tasks.discard)
             except Exception as exc:
                 log.exception("routine runner tick error: %s", exc)
+
+        # پایش دیمن تریگرهای رویدادمحور EVENT:* هر ۵ دقیقه (هر ۲۰ چرخهٔ ۱۵ ثانیه‌ای)
+        if _rt_tick_counter % 20 == 2:
+            try:
+                from src.xgpedia.core.event_triggers import evaluate_event_triggers
+                from src.xgpedia.core.routine_runner import is_engine_enabled, record_content_used
+
+                if await asyncio.to_thread(is_engine_enabled):
+                    ev_list = await asyncio.to_thread(evaluate_event_triggers)
+                    admin_list = sorted(ADMIN_TELEGRAM_IDS)
+                    for ev in ev_list:
+                        log.info("EVENT trigger fired -> %s (%s)", ev["routine_id"], ev["target_label"])
+                        record_content_used(ev["content_hash"], f"event:{ev['event_type']}:{ev['card_type']}", label_fa=ev["target_label"])
+                        task = asyncio.create_task(_run_routine_bg(ev, admin_list))
+                        _rt_tasks.add(task)
+                        task.add_done_callback(_rt_tasks.discard)
+            except Exception as exc:
+                log.warning("event trigger daemon tick error: %s", exc)
         _rt_tick_counter += 1
         await asyncio.sleep(interval_seconds)
 
@@ -2368,9 +2386,11 @@ async def main() -> None:
     from aiogram.client.session.aiohttp import AiohttpSession
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    from src.xgpedia.core.endpoint_telemetry_hook import install_endpoint_telemetry_hook
     from src.xgpedia.core.redact import install_logging_redaction
 
     install_logging_redaction()
+    install_endpoint_telemetry_hook()
     validate_env()
     proxy_url = (os.getenv("TELEGRAM_PROXY_URL") or "").strip() or None
     session = AiohttpSession(proxy=proxy_url) if proxy_url else AiohttpSession()

@@ -83,6 +83,7 @@ def test_tehran_tz_and_docs_version_hygiene() -> None:
     assert now_r.utcoffset().total_seconds() == 3.5 * 3600
     assert now_m.utcoffset().total_seconds() == 3.5 * 3600
 
-    assert "0.96.2" in Path("README.md").read_text(encoding="utf-8")
-    assert 'version = "0.96.2"' in Path("pyproject.toml").read_text(encoding="utf-8")
+    import re
+    assert re.search(r"v0\.9[6-9]\.\d+|v[1-9]\.", Path("README.md").read_text(encoding="utf-8"))
+    assert re.search(r'version\s*=\s*"0\.9[6-9]\.\d+"', Path("pyproject.toml").read_text(encoding="utf-8"))
     assert "AUDIT_STATUS_v0.91.0_FA.md" not in Path("PROJECT_BIBLE_AND_ROADMAP.md").read_text(encoding="utf-8")

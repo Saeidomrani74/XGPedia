@@ -798,7 +798,8 @@ def main(argv: list[str] | None = None) -> int:
     sp_rt.add_argument("--week-pattern", choices=["standard_1m", "congested_2m", "league_plus_cup", "league_plus_euro"], default=None, help="تغییر الگوی هفته")
     sp_rt.add_argument("--month-mode", choices=["normal", "fifa_break", "off_season"], default=None, help="تغییر حالت ماه")
     sp_rt.add_argument("--plan-today", action="store_true", help="نمایش جدول زمانی زندهٔ اجرای امروز به وقت تهران")
-    sp_rt.add_argument("--tick", action="store_true", help="اجرای فوری همهٔ روتین‌های در نوبت الان")
+    sp_rt.add_argument("--tick", action="store_true", help="نمایش dry-run روتین‌های در نوبت الان (بدون مصرف run_key)")
+    sp_rt.add_argument("--events-check", action="store_true", help="پایش زندهٔ ۴ تریگر رویدادمحور EVENT:* (بدون ارسال)")
     sp_rt.add_argument("--run-now", default=None, help="اجرای فوری یک روتین مشخص با شناسه (مثلاً d_otd_history)")
     sp_rt.add_argument("--engine", choices=["on", "off"], default=None, help="روشن یا خاموش کردن موتور اجرای خودکار")
     sp_rt.add_argument("--smoke-test", action="store_true", help="اجرای آزمون زندهٔ دود (Smoke Test) روی هر ۲۶ خانوادهٔ کارت با تله‌متری")
@@ -959,7 +960,19 @@ def main(argv: list[str] | None = None) -> int:
             on_flag = args.engine == "on"
             set_engine_enabled(on_flag)
             print(f"OK - routine engine set to: {'ON' if on_flag else 'OFF'}")
-        if getattr(args, "smoke_test", False) or getattr(args, "smoke_dry_run", False):
+        from src.xgpedia.core.endpoint_telemetry_hook import install_endpoint_telemetry_hook
+        from src.xgpedia.core.redact import install_logging_redaction
+
+        install_logging_redaction()
+        install_endpoint_telemetry_hook()
+        if getattr(args, "events_check", False):
+            from src.xgpedia.core.event_triggers import evaluate_event_triggers
+
+            evs = evaluate_event_triggers()
+            print(f"OK - detected {len(evs)} eligible EVENT:* trigger(s):")
+            for ev in evs:
+                print(f"  • [{ev['event_type']}] {ev['routine_id']} ({ev['card_type']}) -> {ev['target_label']}")
+        elif getattr(args, "smoke_test", False) or getattr(args, "smoke_dry_run", False):
             import asyncio as _asyncio
             from src.xgpedia.core.capability_telemetry import export_capability_report_json
             from src.xgpedia.core.routine_smoke_suite import (
