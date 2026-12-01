@@ -877,13 +877,19 @@ def _pick_best_item(
     *,
     card_type: str,
     target_ref: str = "",
+    item_index: int = 0,
     db_path: Path | None = None,
     skip_used: bool = True,
 ) -> tuple[dict[str, Any] | None, str]:
-    """انتخاب هوشمند آیتم: اول قفل `target_ref` برای کارت‌های مسابقه‌محور، سپس ضدتکرار `content_used`."""
+    """انتخاب هوشمند آیتم: پشتیبانی از `item_index` (آیتم بعدی)، قفل `target_ref` و ضدتکرار `content_used`."""
     items = _extract_candidate_items(data)
     if not items:
         return None, ""
+
+    # ۰) در صورت درخواست صریح ادمین برای «آیتم بعدی» (item_index > 0)
+    if item_index > 0:
+        chosen = items[item_index % len(items)]
+        return chosen, _item_content_fingerprint(card_type, chosen)
 
     # ۱) کارت‌های مسابقه‌محور با target_ref واقعی -> تطبیق دقیق با همان مسابقه
     if card_type in _MATCH_BOUND_CARDS and target_ref and target_ref not in _NON_FIXTURE_REFS:
@@ -931,6 +937,7 @@ async def _build_routine_post_inner(
     r: dict[str, Any],
     *,
     target_ref: str,
+    item_index: int = 0,
     progress_cb: Any = None,
     db_path: Path | None = None,
 ) -> Any:
@@ -974,7 +981,7 @@ async def _build_routine_post_inner(
 
         item, fp = _pick_best_item(
             await asyncio.to_thread(list_on_this_day_events, include_live=True),
-            card_type=card_type, target_ref=target_ref, db_path=db_path, skip_used=not is_smoke,
+            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
         )
         if not item:
             raise RuntimeError("رویداد تاریخی برای امروز یافت نشد.")
@@ -987,7 +994,7 @@ async def _build_routine_post_inner(
 
         item, fp = _pick_best_item(
             await asyncio.to_thread(list_breaking_news_items, include_live=True),
-            card_type=card_type, target_ref=target_ref, db_path=db_path, skip_used=not is_smoke,
+            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
         )
         if not item:
             raise RuntimeError("خبر تازه‌ای در فید یافت نشد.")
@@ -1000,7 +1007,7 @@ async def _build_routine_post_inner(
 
         item, fp = _pick_best_item(
             await asyncio.to_thread(list_birthday_items, include_live=True),
-            card_type=card_type, target_ref=target_ref, db_path=db_path, skip_used=not is_smoke,
+            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
         )
         if not item:
             raise RuntimeError("تولد شاخصی برای امروز یافت نشد.")
@@ -1013,7 +1020,7 @@ async def _build_routine_post_inner(
 
         item, fp = _pick_best_item(
             await asyncio.to_thread(list_transfer_items, include_live=True),
-            card_type=card_type, target_ref=target_ref, db_path=db_path, skip_used=not is_smoke,
+            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
         )
         if not item:
             raise RuntimeError("آیتم نقل‌وانتقالاتی یافت نشد.")
@@ -1026,7 +1033,7 @@ async def _build_routine_post_inner(
 
         item, fp = _pick_best_item(
             await asyncio.to_thread(list_this_or_that_suggestions),
-            card_type=card_type, target_ref=target_ref, db_path=db_path, skip_used=not is_smoke,
+            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
         )
         if not item:
             raise RuntimeError("سوژهٔ این یا آن یافت نشد.")
@@ -1059,6 +1066,7 @@ async def _build_routine_post_inner(
         data,
         card_type=card_type,
         target_ref=target_ref,
+        item_index=item_index,
         db_path=db_path,
         skip_used=not is_smoke,
     )
@@ -1100,6 +1108,7 @@ async def generate_routine_post_async(
     target_ref: str = "manual",
     target_label: str = "اجرای خودکار",
     run_key: str | None = None,
+    item_index: int = 0,
     progress_cb: Any = None,
     db_path: Path | None = None,
 ) -> tuple[dict[str, Any], Any]:
@@ -1128,6 +1137,7 @@ async def generate_routine_post_async(
         res = await _build_routine_post_inner(
             r,
             target_ref=target_ref,
+            item_index=item_index,
             progress_cb=progress_cb,
             db_path=db_path,
         )

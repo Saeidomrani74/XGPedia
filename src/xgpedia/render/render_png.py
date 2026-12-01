@@ -87,6 +87,7 @@ async def close_browser_pool() -> None:
         return
     async with state["lock"]:
         await _close_state_unlocked(state)
+    await asyncio.sleep(0.05)
 
 
 async def render(

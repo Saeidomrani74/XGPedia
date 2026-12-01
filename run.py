@@ -800,6 +800,7 @@ def main(argv: list[str] | None = None) -> int:
     sp_rt.add_argument("--plan-today", action="store_true", help="نمایش جدول زمانی زندهٔ اجرای امروز به وقت تهران")
     sp_rt.add_argument("--tick", action="store_true", help="نمایش dry-run روتین‌های در نوبت الان (بدون مصرف run_key)")
     sp_rt.add_argument("--events-check", action="store_true", help="پایش زندهٔ ۴ تریگر رویدادمحور EVENT:* (بدون ارسال)")
+    sp_rt.add_argument("--digest", action="store_true", help="نمایش گزارش شبانهٔ عملیات روزانه (Daily Ops Digest)")
     sp_rt.add_argument("--run-now", default=None, help="اجرای فوری یک روتین مشخص با شناسه (مثلاً d_otd_history)")
     sp_rt.add_argument("--engine", choices=["on", "off"], default=None, help="روشن یا خاموش کردن موتور اجرای خودکار")
     sp_rt.add_argument("--smoke-test", action="store_true", help="اجرای آزمون زندهٔ دود (Smoke Test) روی هر ۲۶ خانوادهٔ کارت با تله‌متری")
@@ -965,7 +966,12 @@ def main(argv: list[str] | None = None) -> int:
 
         install_logging_redaction()
         install_endpoint_telemetry_hook()
-        if getattr(args, "events_check", False):
+        if getattr(args, "digest", False):
+            from src.xgpedia.core.daily_ops_digest import build_daily_ops_digest, format_daily_ops_digest_html
+
+            dig_clean = _re_rt.sub(r"<[^>]+>", "", format_daily_ops_digest_html(build_daily_ops_digest()))
+            print(dig_clean)
+        elif getattr(args, "events_check", False):
             from src.xgpedia.core.event_triggers import evaluate_event_triggers
 
             evs = evaluate_event_triggers()

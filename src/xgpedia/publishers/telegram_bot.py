@@ -888,6 +888,7 @@ async def _deliver_routine_generation(
     target_ref: str = "manual",
     target_label: str = "اجرای خودکار",
     run_key: str | None = None,
+    item_index: int = 0,
     wait_msg: Message | None = None,
 ) -> None:
     """ساخت واقعی کارت PNG + کپشن برای یک روتین و ارسال پیش‌نمایش با دکمه «✅ انتشار فوری در کانال» (یا انتشار خودکار)."""
@@ -908,6 +909,7 @@ async def _deliver_routine_generation(
             target_ref=target_ref,
             target_label=target_label,
             run_key=run_key,
+            item_index=item_index,
             progress_cb=_prog if wait_msg is not None else None,
         )
     except RoutineDeferred as def_exc:
@@ -989,11 +991,29 @@ async def _deliver_routine_generation(
         "برای ارسال در کانال، زیر عکس بالا دکمهٔ <b>«✅ انتشار فوری در کانال»</b> را بزنید."
         f"{auto_hold_note}"
     )
+    nxt_cb = f"rt:nxt:{routine_id}:{item_index + 1}"
+    nxt_kb = (
+        InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="🔄 ساخت مجدد با آیتم بعدی", callback_data=nxt_cb)]]
+        )
+        if len(nxt_cb.encode("utf-8")) <= 64 and str(routine.get("card_type") or "") not in ("pre_match", "post_match")
+        else None
+    )
     for aid in admin_ids:
         w = wait_msg if (wait_msg is not None and aid == admin_ids[0]) else await bot.send_message(
             aid, f"⏳ در حال ارسال پیش‌نمایش روتین «{html.escape(routine['title_fa'])}»...", parse_mode="HTML"
         )
         await _send_post_preview(bot, aid, res, w, note=note_txt)
+        if nxt_kb is not None:
+            try:
+                await bot.send_message(
+                    aid,
+                    f"🔁 ترجیح می‌دهید آیتم بعدی فید «{html.escape(routine['title_fa'])}» رندر شود؟",
+                    parse_mode="HTML",
+                    reply_markup=nxt_kb,
+                )
+            except Exception:
+                pass
 
 
 @router.callback_query(F.data.startswith("rt:"))
@@ -1003,6 +1023,25 @@ async def cb_routines(cb: CallbackQuery, bot: Bot) -> None:
 
     uid = cb.from_user.id if cb.from_user else 0
     data = cb.data or "rt:home"
+
+    # ساخت مجدد پیش‌نمایش روتین با آیتم بعدی فید (پیشنهاد ۲۱)
+    if data.startswith("rt:nxt:"):
+        parts_n = data.split(":")
+        rid = parts_n[2] if len(parts_n) >= 3 else ""
+        nxt_idx = int(parts_n[3]) if len(parts_n) >= 4 and parts_n[3].isdigit() else 1
+        await _safe_cb_answer(cb, f"🔄 در حال ساخت با آیتم شماره {nxt_idx + 1}...")
+        if cb.message is not None and rid:
+            wait = await cb.message.answer(f"⏳ در حال ساخت مجدد روتین با آیتم شماره {nxt_idx + 1}...")
+            await _deliver_routine_generation(
+                bot,
+                [uid],
+                rid,
+                target_ref="manual",
+                target_label=f"آیتم بعدی (#{nxt_idx + 1})",
+                item_index=nxt_idx,
+                wait_msg=wait,
+            )
+        return
 
     # اجرای واقعی و ساخت کارت + دکمه «✅ انتشار فوری در کانال» برای یک روتین مشخص
     if data.startswith("rt:run:"):
@@ -2260,6 +2299,38 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
                         task.add_done_callback(_rt_tasks.discard)
             except Exception as exc:
                 log.warning("event trigger daemon tick error: %s", exc)
+
+        # ارسال خودکار گزارش شبانهٔ عملیات (Daily Ops Digest — ساعت ۲۳:۵۵ تا ۲۳:۵۹ تهران)
+        if _rt_tick_counter % 4 == 1:
+            try:
+                from src.xgpedia.core.daily_ops_digest import (
+                    DIGEST_ROUTINE_ID,
+                    build_daily_ops_digest,
+                    format_daily_ops_digest_html,
+                    is_daily_digest_due,
+                )
+                from src.xgpedia.core.routine_runner import now_tehran, record_routine_run
+
+                due_dig, dig_rk = await asyncio.to_thread(is_daily_digest_due)
+                if due_dig:
+                    dig = await asyncio.to_thread(build_daily_ops_digest)
+                    dig_html = format_daily_ops_digest_html(dig)
+                    for aid in sorted(ADMIN_TELEGRAM_IDS):
+                        try:
+                            await bot.send_message(aid, dig_html, parse_mode="HTML")
+                        except Exception as send_exc:
+                            log.warning("daily digest send failed for %s: %s", aid, send_exc)
+                    await asyncio.to_thread(
+                        record_routine_run,
+                        dig_rk,
+                        DIGEST_ROUTINE_ID,
+                        now_tehran().strftime("%Y-%m-%d"),
+                        target_ref="daily",
+                        status="ok",
+                        summary_fa="گزارش شبانه ادمین ارسال شد.",
+                    )
+            except Exception as exc:
+                log.warning("daily ops digest tick error: %s", exc)
         _rt_tick_counter += 1
         await asyncio.sleep(interval_seconds)
 
@@ -2357,6 +2428,14 @@ async def on_api_health_reset(cb: CallbackQuery) -> None:
     from src.xgpedia.core.api_health import reset_health
     n = reset_health()
     await _safe_cb_answer(cb, f"حافظه سلامت پاک شد ({n} مورد).", show_alert=True)
+
+
+@router.message(Command("digest"))
+async def cmd_daily_digest(m: Message) -> None:
+    from src.xgpedia.core.daily_ops_digest import build_daily_ops_digest, format_daily_ops_digest_html
+
+    dig = await asyncio.to_thread(build_daily_ops_digest)
+    await m.answer(format_daily_ops_digest_html(dig), parse_mode="HTML")
 
 
 @router.message(Command("metrics"))

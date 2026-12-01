@@ -89,6 +89,33 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _is_preset_or_sample(item: dict[str, Any]) -> bool:
+    """تشخیص آیتم‌های پریست/نمونه تا دیمن زندهٔ EVENT:* هرگز روی دادهٔ استاتیک تریگر نشود."""
+    if item.get("is_sample") or item.get("is_preset") or item.get("preset"):
+        return True
+    iid = str(item.get("id") or "").strip().lower()
+    if iid.startswith(("preset_", "sample_", "demo_", "mock_")):
+        return True
+    src = str(item.get("source") or item.get("origin") or "").strip().lower()
+    if any(tok in src for tok in ("preset", "sample", "نمونه", "استودیو")):
+        return True
+    return False
+
+
+def _extract_live_only_items(data: Any) -> list[dict[str, Any]]:
+    """استخراج صرفاً آیتم‌های زنده از خروجی پرووایدرها (بدون presets و archive)."""
+    if isinstance(data, list):
+        return [x for x in data if isinstance(x, dict) and not _is_preset_or_sample(x)]
+    if isinstance(data, dict):
+        out: list[dict[str, Any]] = []
+        for key in ("live", "today", "items", "events"):
+            arr = data.get(key)
+            if isinstance(arr, list):
+                out.extend(x for x in arr if isinstance(x, dict) and not _is_preset_or_sample(x))
+        return out
+    return []
+
+
 def _text_blob(item: dict[str, Any]) -> str:
     parts = [
         str(item.get(k) or "")
@@ -101,7 +128,7 @@ def detect_breaking_news_events(items: list[dict[str, Any]]) -> list[dict[str, A
     """انتخاب خبرهای فوری واقعی از فید خبری."""
     out: list[dict[str, Any]] = []
     for it in items or []:
-        if not isinstance(it, dict):
+        if not isinstance(it, dict) or _is_preset_or_sample(it):
             continue
         blob = _text_blob(it)
         urgent = bool(it.get("breaking") or it.get("urgent") or int(it.get("priority") or 0) >= 8)
@@ -139,7 +166,7 @@ def detect_major_injury_events(items: list[dict[str, Any]]) -> list[dict[str, An
     """تشخیص مصدومیت کلیدی جدید برای بازیکنان مهم."""
     out: list[dict[str, Any]] = []
     for it in items or []:
-        if not isinstance(it, dict):
+        if not isinstance(it, dict) or _is_preset_or_sample(it):
             continue
         blob = _text_blob(it)
         chance = it.get("chance_of_playing")
@@ -153,7 +180,7 @@ def detect_transfer_confirmed_events(items: list[dict[str, Any]]) -> list[dict[s
     """تشخیص انتقال رسمی یا توافق قطعی (Here We Go / Official)."""
     out: list[dict[str, Any]] = []
     for it in items or []:
-        if not isinstance(it, dict):
+        if not isinstance(it, dict) or _is_preset_or_sample(it):
             continue
         blob = _text_blob(it)
         prob = it.get("probability") or it.get("confidence")
@@ -239,7 +266,7 @@ def evaluate_event_triggers(
                 try:
                     from src.xgpedia.providers.breaking_news_free import list_breaking_news_items
 
-                    raw = rr._extract_candidate_items(list_breaking_news_items(include_live=True))
+                    raw = _extract_live_only_items(list_breaking_news_items(include_live=True))
                 except Exception as exc:
                     log.debug("event breaking_news fetch skipped: %s", exc)
                     raw = []
@@ -272,7 +299,7 @@ def evaluate_event_triggers(
                 try:
                     from src.xgpedia.providers.injury_free import list_injury_items
 
-                    raw = rr._extract_candidate_items(list_injury_items(include_live=True))
+                    raw = _extract_live_only_items(list_injury_items(include_live=True))
                 except Exception as exc:
                     log.debug("event major_injury fetch skipped: %s", exc)
                     raw = []
@@ -283,7 +310,7 @@ def evaluate_event_triggers(
                 try:
                     from src.xgpedia.providers.transfer_radar_free import list_transfer_items
 
-                    raw = rr._extract_candidate_items(list_transfer_items(include_live=True))
+                    raw = _extract_live_only_items(list_transfer_items(include_live=True))
                 except Exception as exc:
                     log.debug("event transfer_confirmed fetch skipped: %s", exc)
                     raw = []

@@ -303,6 +303,13 @@ async def run_routine_smoke_suite(
         if on_card_done is not None:
             on_card_done(idx, total, entry)
 
+    if not dry_run:
+        try:
+            from src.xgpedia.render.render_png import close_browser_pool
+
+            await close_browser_pool()
+        except Exception:
+            pass
     after_snap = _snapshot_telemetry(db_path=db_path)
     endpoint_issues = _diff_endpoint_issues(before_snap, after_snap)
     cap_report = ct.build_capability_report(db_path=db_path)
