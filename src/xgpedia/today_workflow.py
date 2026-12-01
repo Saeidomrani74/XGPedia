@@ -1008,6 +1008,8 @@ async def generate_match_post_async(
     from src.xgpedia.render.studio_engine import build_card_caption
     from src.xgpedia.sync import build_match_facts
 
+    if post_type == "recap":
+        post_type = "post_match"
     init_db()
 
     if progress_cb:
@@ -1047,7 +1049,7 @@ async def generate_match_post_async(
 
     try:
         post_id, draft_dict, fact_dict, title = await asyncio.wait_for(
-            asyncio.to_thread(_step1_facts_and_draft), timeout=120.0
+            asyncio.to_thread(_step1_facts_and_draft), timeout=150.0
         )
     except Exception as e:
         cancel_ev.set()

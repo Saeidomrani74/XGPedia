@@ -39,16 +39,21 @@ def build_today_match_debates(max_items: int = 3) -> list[dict[str, Any]]:
     except Exception:
         matches = []
 
+    def _mget(obj: Any, key: str, default: Any = "") -> Any:
+        if isinstance(obj, dict):
+            return obj.get(key, default)
+        return getattr(obj, key, default)
+
     for m in matches[:max_items]:
-        h_fa = str(m.get("home_fa") or m.get("home_name") or "").strip()
-        a_fa = str(m.get("away_fa") or m.get("away_name") or "").strip()
+        h_fa = str(_mget(m, "home_fa") or _mget(m, "home_name") or _mget(m, "home_en") or "").strip()
+        a_fa = str(_mget(m, "away_fa") or _mget(m, "away_name") or _mget(m, "away_en") or "").strip()
         if not h_fa or not a_fa:
             continue
-        comp = str(m.get("competition_fa") or m.get("competition_code") or "فوتبال اروپا").strip()
-        fid = str(m.get("fixture_id") or f"{h_fa}_{a_fa}")
+        comp = str(_mget(m, "competition_fa") or _mget(m, "competition_code") or _mget(m, "competition") or "فوتبال اروپا").strip()
+        fid = str(_mget(m, "fixture_id") or f"{h_fa}_{a_fa}")
         hid = hashlib.sha1(f"tot_m:{fid}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
-        h_code = str(m.get("home_tla") or h_fa[:3]).upper()[:4]
-        a_code = str(m.get("away_tla") or a_fa[:3]).upper()[:4]
+        h_code = str(_mget(m, "home_tla") or _mget(m, "home_code") or h_fa[:3]).upper()[:4]
+        a_code = str(_mget(m, "away_tla") or _mget(m, "away_code") or a_fa[:3]).upper()[:4]
         debates.append({
             "id": f"tot_live_{hid}",
             "label": f"🔥 {h_fa} × {a_fa}",

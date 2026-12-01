@@ -228,6 +228,7 @@ def render_form_power_html(
     theme: str = "classic",
     enabled_modules: list[str] | None = None,
     custom_modules: list[dict[str, Any]] | None = None,
+    modules: list[dict[str, Any]] | None = None,
 ) -> str:
     """تولید HTML کامل و ۱۰۰٪ آفلاین کارت ماژولار «رتبه‌بندی قدرت فرم در برابر جدول» روی پوستهٔ واحد."""
     from src.xgpedia.render.card_kit.unified_shell import (
@@ -241,6 +242,8 @@ def render_form_power_html(
     is_wide = fmt == "16:9"
     teams = item.get("teams") or []
 
+    if custom_modules is None and modules is not None:
+        custom_modules = modules
     if custom_modules is not None:
         mods = [dict(m) for m in custom_modules if m.get("enabled")]
     else:

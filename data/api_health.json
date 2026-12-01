@@ -72,12 +72,12 @@
     "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check:"
   },
   "llm:OpenRouter (nvidia/nemotron-3-ultra-550b-a55b:free)": {
-    "ok": 14,
+    "ok": 20,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 46777.8,
+    "avg_ms": 53323.9,
     "cooldown_until": 0.0,
-    "last_ok": 1796031535.4,
+    "last_ok": 1796058158.5,
     "last_err": ""
   },
   "llm:OpenRouter (openrouter/free)": {
@@ -108,12 +108,12 @@
     "last_err": "Bad Request: peer not found"
   },
   "omni:instagram": {
-    "ok": 2,
+    "ok": 11,
     "fail": 1,
     "streak_fail": 0,
-    "avg_ms": 50593.6,
+    "avg_ms": 19565.9,
     "cooldown_until": 0.0,
-    "last_ok": 1795672809.0,
+    "last_ok": 1796065353.6,
     "last_err": "RuntimeError: Could not generate video thumbnail. Pass thumbnail=... or install MoviePy 2.2.1. Install video dependencies with pip install \""
   },
   "llm:Cohere (command-a-03-2025)": {

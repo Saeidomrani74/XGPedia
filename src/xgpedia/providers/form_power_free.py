@@ -67,10 +67,50 @@ def _load_db_last5_xg_map() -> dict[str, float]:
     return out
 
 
+def _load_db_last5_form_map() -> dict[str, list[str]]:
+    """استخراج فرم واقعی ۵ بازی اخیر تیم‌ها از نتایج ثبت‌شده در SQLite محلی (بدون عدد جعلی)."""
+    out: dict[str, list[str]] = {}
+    try:
+        from src.xgpedia import db as db_mod
+        if not db_mod.DATABASE_PATH.exists():
+            return out
+        with db_mod.db() as conn:
+            rows = conn.execute(
+                """
+                SELECT f.fixture_id, f.home_team, f.away_team, f.kickoff_utc,
+                       sh.value AS hg, sa.value AS ag
+                FROM fixtures f
+                JOIN fixture_statistics sh ON sh.fixture_id = f.fixture_id AND sh.team = f.home_team AND sh.metric = 'goals'
+                JOIN fixture_statistics sa ON sa.fixture_id = f.fixture_id AND sa.team = f.away_team AND sa.metric = 'goals'
+                WHERE f.status = 'finished' AND sh.value IS NOT NULL AND sa.value IS NOT NULL
+                ORDER BY f.kickoff_utc DESC
+                """
+            ).fetchall()
+        by_team: dict[str, list[str]] = {}
+        for r in rows:
+            h_c = canonical_team_name(str(r["home_team"] or ""))
+            a_c = canonical_team_name(str(r["away_team"] or ""))
+            hg, ag = int(round(float(r["hg"]))), int(round(float(r["ag"])))
+            h_res = "W" if hg > ag else ("L" if hg < ag else "D")
+            a_res = "W" if ag > hg else ("L" if ag < hg else "D")
+            if h_c and len(by_team.setdefault(h_c, [])) < 5:
+                by_team[h_c].append(h_res)
+            if a_c and len(by_team.setdefault(a_c, [])) < 5:
+                by_team[a_c].append(a_res)
+        for t, vals in by_team.items():
+            if vals:
+                out[t] = list(reversed(vals))
+    except Exception as _em_exc:
+        from src.xgpedia.core.error_metrics import record_error as _rec_err
+        _rec_err("provider.form_power", _em_exc)
+    return out
+
+
 def compute_form_power_table(
     standings_item: dict[str, Any],
     *,
     db_xg_l5: dict[str, float] | None = None,
+    db_form_l5: dict[str, list[str]] | None = None,
 ) -> dict[str, Any] | None:
     """تبدیل یک آیتم جدول رده‌بندی به مدل تحلیلی «قدرت فرم در برابر جایگاه جدول»."""
     raw_teams = standings_item.get("teams") or []
@@ -78,6 +118,7 @@ def compute_form_power_table(
         return None
 
     xg_map = db_xg_l5 if db_xg_l5 is not None else _load_db_last5_xg_map()
+    form_map = db_form_l5 if db_form_l5 is not None else _load_db_last5_form_map()
     enriched: list[dict[str, Any]] = []
 
     for idx, t in enumerate(raw_teams, 1):
@@ -98,7 +139,8 @@ def compute_form_power_table(
         pts = int(pts_raw) if pts_raw is not None else None
         season_ppg = round(pts / mp, 2) if (pts is not None and mp is not None and mp > 0) else None
 
-        form_list = [str(ch).strip().upper() for ch in (t.get("form") or []) if str(ch).strip().upper() in _PTS_MAP][-5:]
+        raw_f = t.get("form") or (form_map.get(name_en) if name_en else None) or []
+        form_list = [str(ch).strip().upper() for ch in raw_f if str(ch).strip().upper() in _PTS_MAP][-5:]
         f_pts, f_ppg = _form_points(form_list)
         if f_ppg is None:
             continue
@@ -194,15 +236,29 @@ def fetch_live_form_power_items(*, force_refresh: bool = False) -> list[dict[str
     """استخراج زندهٔ رتبه‌بندی قدرت فرم ۵ بازی اخیر در برابر جدول برای ۵ لیگ معتبر اروپا."""
     out: list[dict[str, Any]] = []
     try:
-        from src.xgpedia.providers.standings_free import fetch_live_standings_items
-        st_items = fetch_live_standings_items(force_refresh=force_refresh)
+        from src.xgpedia.providers.standings_free import (
+            STANDINGS_LEAGUE_SPECS,
+            fetch_fpl_premier_league_standings,
+            fetch_live_standings,
+        )
+        st_items = fetch_live_standings(force_refresh=force_refresh)
         db_xg = _load_db_last5_xg_map()
+        db_form = _load_db_last5_form_map()
         for st in st_items:
             if not isinstance(st, dict) or st.get("is_preset"):
                 continue
-            fp = compute_form_power_table(st, db_xg_l5=db_xg)
+            fp = compute_form_power_table(st, db_xg_l5=db_xg, db_form_l5=db_form)
             if fp:
                 out.append(fp)
+        # اگر جدول‌های FDO/ESPN بدون فیلد form برگشتند، جدول زندهٔ FPL (دارای فرم واقعی ۵ بازی اخیر) را مستقیم اضافه کن
+        if not out:
+            pl_spec = next((s for s in STANDINGS_LEAGUE_SPECS if s.get("espn_slug") == "eng.1"), None)
+            if pl_spec:
+                fpl_st = fetch_fpl_premier_league_standings(pl_spec)
+                if fpl_st:
+                    fp_pl = compute_form_power_table(fpl_st, db_xg_l5=db_xg, db_form_l5=db_form)
+                    if fp_pl:
+                        out.append(fp_pl)
     except Exception as _em_exc:
         from src.xgpedia.core.error_metrics import record_error as _rec_err
         _rec_err("provider.form_power", _em_exc)

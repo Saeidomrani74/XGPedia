@@ -801,6 +801,11 @@ def main(argv: list[str] | None = None) -> int:
     sp_rt.add_argument("--tick", action="store_true", help="اجرای فوری همهٔ روتین‌های در نوبت الان")
     sp_rt.add_argument("--run-now", default=None, help="اجرای فوری یک روتین مشخص با شناسه (مثلاً d_otd_history)")
     sp_rt.add_argument("--engine", choices=["on", "off"], default=None, help="روشن یا خاموش کردن موتور اجرای خودکار")
+    sp_rt.add_argument("--smoke-test", action="store_true", help="اجرای آزمون زندهٔ دود (Smoke Test) روی هر ۲۶ خانوادهٔ کارت با تله‌متری")
+    sp_rt.add_argument("--smoke-dry-run", action="store_true", help="اجرای سریع آفلاین Smoke Test روی ۲۶ کارت بدون شبکه و Playwright")
+    sp_rt.add_argument("--cards", default=None, help="فیلتر کارت‌های مشخص با کاما برای Smoke Test (مثلاً standings,top_scorers,news)")
+    sp_rt.add_argument("--timeout", type=float, default=180.0, help="حداکثر زمان مجاز هر کارت در Smoke Test بر حسب ثانیه (پیش‌فرض ۱۸۰)")
+    sp_rt.add_argument("--sync-first", action="store_true", help="سینک سریع مسابقات امروز پیش از شروع Smoke Test زنده")
     sp_gal = sub.add_parser("gallery", help="راه‌اندازی سرور محلی گالری ۲۶کارته design_masters (آماده اتصال به Telegram Mini App)")
     sp_gal.add_argument("--port", type=int, default=8765, help="پورت سرور محلی (پیش‌فرض 8765)")
     p_al = sub.add_parser("send-alerts", help="ارسال گزارش هشدار/خطا به کانال هشدار تلگرام")
@@ -954,7 +959,47 @@ def main(argv: list[str] | None = None) -> int:
             on_flag = args.engine == "on"
             set_engine_enabled(on_flag)
             print(f"OK - routine engine set to: {'ON' if on_flag else 'OFF'}")
-        if args.run_now:
+        if getattr(args, "smoke_test", False) or getattr(args, "smoke_dry_run", False):
+            import asyncio as _asyncio
+            from src.xgpedia.core.capability_telemetry import export_capability_report_json
+            from src.xgpedia.core.routine_smoke_suite import (
+                export_smoke_report_json,
+                format_smoke_report_text,
+                run_routine_smoke_suite,
+            )
+
+            is_dry = bool(getattr(args, "smoke_dry_run", False))
+            cards_arg = getattr(args, "cards", None)
+            card_list = [c.strip() for c in str(cards_arg).split(",") if c.strip()] if cards_arg else None
+            icons_sm = {"live_ok": "✅", "dry_ok": "✅", "fallback": "🟡", "failed": "❌"}
+
+            def _on_card(idx: int, total: int, item: dict) -> None:
+                ic = icons_sm.get(item["status"], "•")
+                sec_i = item["elapsed_ms"] / 1000.0
+                err_s = f" — {item['error'][:80]}" if item.get("error") else ""
+                print(
+                    f"[{idx:02d}/{total:02d}] {ic} {item['card_type']} ({item['routine_id']}) "
+                    f"[{item['status']} · {sec_i:.1f}s]{err_s}",
+                    flush=True,
+                )
+
+            rep_sm = _asyncio.run(
+                run_routine_smoke_suite(
+                    cards=card_list,
+                    dry_run=is_dry,
+                    sync_first=bool(getattr(args, "sync_first", False)),
+                    per_card_timeout_s=float(getattr(args, "timeout", 180.0)),
+                    on_card_done=_on_card,
+                )
+            )
+            print("")
+            print(format_smoke_report_text(rep_sm))
+            out_sm = export_smoke_report_json(rep_sm)
+            out_cap = export_capability_report_json()
+            print(f"\nSaved smoke report -> {out_sm}")
+            print(f"Updated capability report -> {out_cap}")
+            return 0 if rep_sm["ok"] else 1
+        elif args.run_now:
             out_rn = execute_routine_slot(args.run_now, target_ref="cli_manual", target_label="اجرای دستی CLI")
             print(f"OK - ran {out_rn['routine_id']} ({out_rn['status']}): {out_rn['summary_fa']}")
         elif args.tick:

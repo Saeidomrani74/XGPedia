@@ -170,7 +170,7 @@ def fetch_live_h2h_teams_items(*, force_refresh: bool = False, limit: int = 16) 
 
     from src.xgpedia.providers.pl_picker_free import build_smart_pl_h2h_team_suggestions
     priority_leagues = ESPN_SOCCER_LEAGUES[:8]
-    items: list[dict[str, Any]] = build_smart_pl_h2h_team_suggestions(force_refresh=force_refresh, limit=10)
+    items: list[dict[str, Any]] = build_smart_pl_h2h_team_suggestions(force_refresh=force_refresh, limit=6)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         futs = [
             pool.submit(_parse_espn_scoreboard_fixtures, slug, fa_name, en_name, dates_param)

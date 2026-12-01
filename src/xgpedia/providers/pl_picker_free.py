@@ -153,9 +153,21 @@ def list_pl_team_players(team_id: int, *, force_refresh: bool = False) -> list[d
 _UNDERSTAT_CACHE_DIR = Path(__file__).resolve().parents[3] / "output" / ".understat_epl_cache"
 
 
+_UNDERSTAT_MEM_CACHE: dict[int, tuple[float, list[dict[str, Any]]]] = {}
+_FD_CSV_MEM_CACHE: dict[int, tuple[float, list[dict[str, Any]]]] = {}
+_MEM_POS_TTL_S = 1800.0
+_MEM_NEG_TTL_S = 300.0
+
+
 def _fetch_understat_epl_season_dates(season_yr: int) -> list[dict[str, Any]]:
     """دریافت و کش محلی لیست مسابقات یک فصل لیگ برتر انگلیس از Understat (شامل xG واقعی هر مسابقه)."""
     import re as _re
+    cached = _UNDERSTAT_MEM_CACHE.get(season_yr)
+    if cached is not None:
+        ts, data = cached
+        ttl = _MEM_POS_TTL_S if data else _MEM_NEG_TTL_S
+        if (time.time() - ts) < ttl:
+            return data
     try:
         _UNDERSTAT_CACHE_DIR.mkdir(parents=True, exist_ok=True)
         now_yr = datetime.now(timezone.utc).year
@@ -164,7 +176,9 @@ def _fetch_understat_epl_season_dates(season_yr: int) -> list[dict[str, Any]]:
         if cache_f.exists() and cache_f.stat().st_size > 500:
             age = time.time() - cache_f.stat().st_mtime
             if season_yr < now_yr - 1 or age < 43200:
-                return json.loads(cache_f.read_text(encoding="utf-8"))
+                loaded = json.loads(cache_f.read_text(encoding="utf-8"))
+                _UNDERSTAT_MEM_CACHE[season_yr] = (time.time(), loaded)
+                return loaded
         req = urllib.request.Request(
             f"https://understat.com/league/EPL/{season_yr}",
             headers={"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
@@ -177,9 +191,11 @@ def _fetch_understat_epl_season_dates(season_yr: int) -> list[dict[str, Any]]:
         dates = json.loads(m.group(1).encode("utf-8").decode("unicode_escape"))
         if isinstance(dates, list) and dates:
             cache_f.write_text(json.dumps(dates, ensure_ascii=False), encoding="utf-8")
+            _UNDERSTAT_MEM_CACHE[season_yr] = (time.time(), dates)
             return dates
     except Exception:
         pass
+    _UNDERSTAT_MEM_CACHE[season_yr] = (time.time(), [])
     return []
 
 
@@ -223,6 +239,12 @@ def _fetch_fd_couk_e0_season(season_yr: int) -> list[dict[str, Any]]:
     """دریافت و کش دائمی فایل آزاد E0.csv یک فصل لیگ برتر از football-data.co.uk (بدون کلید API و بدون requests)."""
     import csv
     import io
+    cached = _FD_CSV_MEM_CACHE.get(season_yr)
+    if cached is not None:
+        ts, data = cached
+        ttl = _MEM_POS_TTL_S if data else _MEM_NEG_TTL_S
+        if (time.time() - ts) < ttl:
+            return data
     try:
         _CSV_H2H_CACHE_DIR.mkdir(parents=True, exist_ok=True)
         now_yr = datetime.now(timezone.utc).year
@@ -231,7 +253,9 @@ def _fetch_fd_couk_e0_season(season_yr: int) -> list[dict[str, Any]]:
         if cache_f.exists() and cache_f.stat().st_size > 400:
             age = time.time() - cache_f.stat().st_mtime
             if season_yr < now_yr - 1 or age < 43200:
-                return json.loads(cache_f.read_text(encoding="utf-8"))
+                loaded = json.loads(cache_f.read_text(encoding="utf-8"))
+                _FD_CSV_MEM_CACHE[season_yr] = (time.time(), loaded)
+                return loaded
         url = f"https://www.football-data.co.uk/mmz4281/{yy}/E0.csv"
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(req, timeout=6.5) as resp:
@@ -255,9 +279,11 @@ def _fetch_fd_couk_e0_season(season_yr: int) -> list[dict[str, Any]]:
             rows.append({"date": iso_dt, "h": ht, "a": at, "hg": int(hg_s), "ag": int(ag_s)})
         if rows:
             cache_f.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+            _FD_CSV_MEM_CACHE[season_yr] = (time.time(), rows)
             return rows
     except Exception:
         pass
+    _FD_CSV_MEM_CACHE[season_yr] = (time.time(), [])
     return []
 
 

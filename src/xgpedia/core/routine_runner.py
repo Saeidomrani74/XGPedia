@@ -397,7 +397,7 @@ def execute_routine_slot(
             elif card_type == "on_this_day":
                 from src.xgpedia.providers.on_this_day_free import list_on_this_day_events
                 ev = list_on_this_day_events(include_live=False)
-                items = (ev or {}).get("events") or []
+                items = (ev or {}).get("today") or (ev or {}).get("archive") or (ev or {}).get("events") or []
                 detail = f"{len(items)} رویداد تاریخی آماده است — با {cmd_hint} کارت را بسازید."
             else:
                 detail = f"نوبت {r['title_fa']} ({target_label}) رسید — دستور سریع: {cmd_hint}"
@@ -491,7 +491,7 @@ def _pick_first_item(data: Any) -> dict[str, Any] | None:
     if isinstance(data, list):
         return data[0] if data else None
     if isinstance(data, dict):
-        for key in ("live", "events", "items", "presets"):
+        for key in ("today", "live", "events", "items", "archive", "presets"):
             arr = data.get(key)
             if isinstance(arr, list) and arr:
                 return arr[0]
@@ -527,17 +527,22 @@ async def generate_routine_post_async(
     # ۱) کارت‌های مسابقه‌ای پیش‌ازبازی و پس‌ازبازی
     if card_type in ("pre_match", "post_match"):
         is_post = card_type == "post_match"
-        fid = target_ref if target_ref not in ("manual", "daily", "weekly", "cli_manual") else ""
+        fid = target_ref if target_ref not in ("", "manual", "daily", "weekly", "monthly", "cli_manual", "smoke_test", "smoke_dry_run", "event") else ""
         if not fid:
-            matches = await asyncio.to_thread(
-                tw.list_recent_finished_fixtures if is_post else tw.list_today_matches
-            )
+            if is_post:
+                matches = []
+                for hrs in (24.0, 168.0, 720.0):
+                    matches = await asyncio.to_thread(tw.list_recent_finished_fixtures, hours=hrs)
+                    if matches:
+                        break
+            else:
+                matches = await asyncio.to_thread(tw.list_today_matches)
             if not matches:
                 raise RuntimeError("مسابقهٔ آماده‌ای در دیتابیس یافت نشد؛ ابتدا «🔄 سینک سریع امروز» را بزنید.")
             fid = str(_mget(matches[0], "fixture_id") or _mget(matches[0], "id") or "")
         res = await tw.generate_match_post_async(
             fid,
-            post_type="recap" if is_post else "preview",
+            post_type="post_match" if is_post else "preview",
             fmt=fmt,
             progress_cb=progress_cb,
         )
