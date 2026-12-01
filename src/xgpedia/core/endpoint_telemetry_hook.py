@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 import re
 import threading
@@ -30,30 +31,34 @@ _IGNORED_HOSTS: frozenset[str] = frozenset(
 _NUMERIC_SEG_RE = re.compile(r"/\d+(?=/|$)")
 
 
-def normalize_endpoint_key(url: str) -> str | None:
-    """تبدیل URL خام به کلید یکتای اندپوینت بدون query/secret و بدون شناسه‌های عددی متغیر."""
+def _normalize_url_and_host(url: str) -> tuple[str | None, str]:
     raw = str(url or "").strip()
     if not raw or not raw.startswith(("http://", "https://")):
-        return None
+        return None, ""
     try:
         parsed = urlparse(raw)
     except Exception:
-        return None
+        return None, ""
     host = (parsed.hostname or "").strip().lower()
     if not host or host in _IGNORED_HOSTS or host.endswith(".local"):
-        return None
+        return None, ""
     path = _NUMERIC_SEG_RE.sub("/{id}", parsed.path or "/")
     segs = [s for s in path.split("/") if s][:4]
     norm_path = "/" + "/".join(segs) if segs else "/"
-    return f"{host}{norm_path}"
+    return f"{host}{norm_path}", host
+
+
+def normalize_endpoint_key(url: str) -> str | None:
+    """تبدیل URL خام به کلید یکتای اندپوینت بدون query/secret و بدون شناسه‌های عددی متغیر."""
+    key, _ = _normalize_url_and_host(url)
+    return key
 
 
 def _record_http_outcome(url: str, *, ok: bool, status_code: int | None = None, error: str = "") -> None:
-    key = normalize_endpoint_key(url)
+    key, host = _normalize_url_and_host(url)
     if not key:
         return
     try:
-        host = urlparse(url).hostname or ""
         if ok:
             ct.record_capability("endpoint", key, "live_ok", source=host, db_path=_HOOK_DB_PATH)
         else:
@@ -120,10 +125,10 @@ def install_endpoint_telemetry_hook(*, db_path: Path | None = None) -> bool:
                 try:
                     resp = await _ORIG_HTTPX_ASYNC_SEND(self, request, *args, **kwargs)
                     code = int(getattr(resp, "status_code", 200) or 200)
-                    _record_http_outcome(url, ok=(200 <= code < 400), status_code=code)
+                    await asyncio.to_thread(_record_http_outcome, url, ok=(200 <= code < 400), status_code=code)
                     return resp
                 except Exception as exc:
-                    _record_http_outcome(url, ok=False, error=f"{type(exc).__name__}: {exc}")
+                    await asyncio.to_thread(_record_http_outcome, url, ok=False, error=f"{type(exc).__name__}: {exc}")
                     raise
 
             httpx.Client.send = _wrapped_httpx_send  # type: ignore[method-assign]

@@ -2307,7 +2307,7 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
                         if rk:
                             _rt_inflight_keys.add(rk)
                         log.info("EVENT trigger fired -> %s (%s)", ev["routine_id"], ev["target_label"])
-                        record_content_used(ev["content_hash"], f"event:{ev['event_type']}:{ev['card_type']}", label_fa=ev["target_label"])
+                        await asyncio.to_thread(record_content_used, ev["content_hash"], f"event:{ev['event_type']}:{ev['card_type']}", label_fa=ev["target_label"])
                         task = asyncio.create_task(_run_routine_bg(ev, admin_list))
                         _rt_tasks.add(task)
                         task.add_done_callback(_rt_tasks.discard)

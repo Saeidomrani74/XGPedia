@@ -89,6 +89,20 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _safe_float(val: Any) -> float | None:
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip().rstrip("%").strip()
+    if not s:
+        return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
 def _is_preset_or_sample(item: dict[str, Any]) -> bool:
     """تشخیص آیتم‌های پریست/نمونه تا دیمن زندهٔ EVENT:* هرگز روی دادهٔ استاتیک تریگر نشود."""
     if item.get("is_sample") or item.get("is_preset") or item.get("preset"):
@@ -131,7 +145,8 @@ def detect_breaking_news_events(items: list[dict[str, Any]]) -> list[dict[str, A
         if not isinstance(it, dict) or _is_preset_or_sample(it):
             continue
         blob = _text_blob(it)
-        urgent = bool(it.get("breaking") or it.get("urgent") or int(it.get("priority") or 0) >= 8)
+        prio_v = _safe_float(it.get("priority"))
+        urgent = bool(it.get("breaking") or it.get("urgent") or (prio_v is not None and prio_v >= 8))
         if urgent or any(kw in blob for kw in _BREAKING_KEYWORDS):
             out.append(it)
     return out
@@ -144,7 +159,7 @@ def detect_big_win_or_record_events(matches: list[dict[str, Any]]) -> list[dict[
         if not isinstance(m, dict):
             continue
         st = normalize_match_status(m.get("status") or "FT")
-        if st not in ("FT", "ET", "PEN", "UNKNOWN"):
+        if st not in ("FT", "ET", "PEN"):
             continue
         hs = m.get("home_score")
         as_ = m.get("away_score")
@@ -169,8 +184,8 @@ def detect_major_injury_events(items: list[dict[str, Any]]) -> list[dict[str, An
         if not isinstance(it, dict) or _is_preset_or_sample(it):
             continue
         blob = _text_blob(it)
-        chance = it.get("chance_of_playing")
-        severe_chance = (chance is not None and int(chance) <= 25)
+        chance_v = _safe_float(it.get("chance_of_playing"))
+        severe_chance = (chance_v is not None and chance_v <= 25)
         if severe_chance or bool(it.get("is_major")) or any(kw in blob for kw in _INJURY_SEVERE_KEYWORDS):
             out.append(it)
     return out
@@ -183,8 +198,8 @@ def detect_transfer_confirmed_events(items: list[dict[str, Any]]) -> list[dict[s
         if not isinstance(it, dict) or _is_preset_or_sample(it):
             continue
         blob = _text_blob(it)
-        prob = it.get("probability") or it.get("confidence")
-        high_prob = (prob is not None and float(prob) >= 90)
+        prob_v = _safe_float(it.get("probability") if it.get("probability") is not None else it.get("confidence"))
+        high_prob = (prob_v is not None and prob_v >= 90)
         if high_prob or bool(it.get("confirmed")) or any(kw in blob for kw in _TRANSFER_CONFIRMED_KEYWORDS):
             out.append(it)
     return out
@@ -248,6 +263,8 @@ def evaluate_event_triggers(
     if not event_routines:
         return []
 
+    used_hashes = rr._load_recent_used_hashes(within_days=14, db_path=db_path)
+    today_runs = rr.list_today_runs(t_date, db_path=db_path)
     triggered: list[dict[str, Any]] = []
     for r in event_routines:
         rid = str(r["id"])
@@ -318,10 +335,10 @@ def evaluate_event_triggers(
 
         for cand in candidates:
             fp = rr._item_content_fingerprint(f"event:{ev_type}:{card_type}", cand)
-            if rr.is_content_used(fp, within_days=14, db_path=db_path):
+            if fp in used_hashes:
                 continue
             rk = f"{t_date}:{rid}:ev_{fp[:10]}"
-            if rr.has_run_fired(rk, db_path=db_path):
+            if rk in today_runs:
                 continue
             label = str(
                 cand.get("title")

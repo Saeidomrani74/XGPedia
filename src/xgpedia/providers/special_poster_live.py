@@ -2,10 +2,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-import json
 from typing import Any
 
-from src.xgpedia.config import ROOT, canonical_team_name, current_season_label, team_name_fa
+from src.xgpedia.config import canonical_team_name, current_season_label, team_identity, team_name_fa
 from src.xgpedia.core.match_tier import classify_match_tier
 
 _COMP_FA: dict[str, str] = {
@@ -39,10 +38,14 @@ def _mget(match: Any, key: str, default: Any = None) -> Any:
 
 def _lookup_team_color(canonical_name: str, default_color: str) -> str:
     try:
-        data = json.loads((ROOT / "config" / "team_identities.json").read_text(encoding="utf-8"))
-        teams = data.get("teams", data)
-        info = teams.get(canonical_name) or {}
-        col = str(info.get("primary_color") or info.get("color") or "").strip()
+        info = team_identity(canonical_name) or {}
+        colors = info.get("colors")
+        raw_col = ""
+        if isinstance(colors, dict):
+            raw_col = str(colors.get("primary") or "")
+        elif isinstance(colors, list) and colors:
+            raw_col = str(colors[0] or "")
+        col = (raw_col or str(info.get("primary_color") or info.get("color") or "")).strip()
         if col.startswith("#") and len(col) in (4, 7):
             return col
     except Exception:

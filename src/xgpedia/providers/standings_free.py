@@ -579,9 +579,9 @@ def build_pgpl_standings_card(pgpl_payload: dict[str, Any] | None, spec: dict[st
         teams_out.append(
             {
                 "pos": int(r.get("rank") or idx),
-                "name": str(r.get("team_fa") or r.get("team_en") or "تیم"),
-                "nameEn": str(r.get("team_en") or ""),
-                "abbr": str(r.get("code") or "")[:4] or "IRN",
+                "name": str(r.get("team_fa") or r.get("name_fa") or r.get("team_en") or r.get("name_en") or "تیم"),
+                "nameEn": str(r.get("team_en") or r.get("name_en") or ""),
+                "abbr": str(r.get("code") or r.get("team_id") or "")[:4] or "IRN",
                 "color": str(r.get("color") or "#E62E45"),
                 "played": int(r.get("played") or 0),
                 "w": int(r.get("won") or 0),
