@@ -145,38 +145,75 @@ def _brand_logo_html() -> str:
 
 
 def _resolve_real_club_crest_uri(club: dict[str, Any], size: int) -> str:
-    """جستجوی لوگوی واقعی آفلاین باشگاه از `brand/crests/` و `dynamic_crests` (بدون شبکه در رندر)."""
-    candidates = [
+    """جستجوی لوگوی واقعی آفلاین باشگاه از `pl_badges_free`، `ucl_badges_free`، `dynamic_crests` و `brand/crests/`."""
+    direct = str(club.get("logoUrl") or club.get("logo_url") or club.get("crest") or "").strip()
+    if direct.startswith("data:image/"):
+        return direct
+
+    code_hint = str(club.get("code") or club.get("abbr") or "").strip().upper()[:3]
+    raw_candidates = [
         str(club.get("name_en") or club.get("nameEn") or "").strip(),
-        str(club.get("name") or "").strip(),
-        str(club.get("code") or "").strip(),
+        str(club.get("name") or club.get("name_fa") or "").strip(),
+        code_hint,
     ]
+    candidates: list[str] = []
+    for c in raw_candidates:
+        if c and c not in candidates:
+            candidates.append(c)
+
+    # ۱) لیگ برتر انگلیس + نگاشت خودکار به UCL و `brand/crests/{TLA}`
     try:
-        from src.xgpedia.render.card_kit.helpers import get_pl_badge_data_uri, resolve_club_info
+        from src.xgpedia.providers.pl_badges_free import get_pl_badge_data_uri, lookup_pl_club
 
         for cand in candidates:
-            if not cand:
-                continue
-            info = resolve_club_info(cand)
+            info = lookup_pl_club(cand, tla_hint=code_hint)
             if info and info[4]:
                 uri = get_pl_badge_data_uri(
-                    info[1], tla_hint=info[1], badge_code=info[4], size=120 if size >= 70 else 80, fetch_network=False
+                    info[1], tla_hint=info[1], badge_code=info[4], size=100 if size >= 64 else 70, fetch_network=False
                 )
                 if uri:
                     return uri
-    except Exception:
-        pass
-    try:
-        from src.xgpedia.providers.dynamic_crests import get_club_crest_data_uri
-
-        for cand in candidates:
-            if not cand:
-                continue
-            uri = get_club_crest_data_uri(cand, fetch_network=False)
+            uri = get_pl_badge_data_uri(cand, tla_hint=code_hint, size=100 if size >= 64 else 70, fetch_network=False)
             if uri:
                 return uri
     except Exception:
         pass
+
+    # ۲) باشگاه‌های لیگ قهرمانان / ۵ لیگ برتر اروپا
+    try:
+        from src.xgpedia.providers.ucl_badges_free import get_ucl_badge_data_uri
+
+        for cand in candidates:
+            uri = get_ucl_badge_data_uri(cand, tla_hint=code_hint, fetch_network=False)
+            if uri:
+                return uri
+    except Exception:
+        pass
+
+    # ۳) کش پویا (ESPN / Wikipedia)
+    try:
+        from src.xgpedia.providers.dynamic_crests import fetch_and_cache_crest_data_uri
+
+        for cand in candidates:
+            uri = fetch_and_cache_crest_data_uri(cand, fetch_network=False)
+            if uri:
+                return uri
+    except Exception:
+        pass
+
+    # ۴) فایل محلی مستقیم از `team_crest_path` (سایر لیگ‌ها مثل اردیویسه، لیگ برتر ایران و ...)
+    try:
+        import base64
+        from src.xgpedia.config import canonical_team_name, team_crest_path
+
+        for cand in candidates:
+            p = team_crest_path(cand) or team_crest_path(canonical_team_name(cand))
+            if p and p.exists() and p.stat().st_size > 100:
+                mime = "image/svg+xml" if p.suffix.lower() == ".svg" else "image/png"
+                return f"data:{mime};base64,{base64.b64encode(p.read_bytes()).decode('ascii')}"
+    except Exception:
+        pass
+
     return ""
 
 

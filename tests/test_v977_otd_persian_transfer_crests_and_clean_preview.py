@@ -44,3 +44,18 @@ def test_transfer_radar_renders_real_club_crest_when_available() -> None:
 def test_separate_next_item_prompt_message_removed_from_bot() -> None:
     tb = Path("src/xgpedia/publishers/telegram_bot.py").read_text(encoding="utf-8")
     assert "ترجیح می‌دهید آیتم بعدی فید" not in tb
+
+def test_transfer_radar_resolves_real_pl_crest_from_local_crests_dir(tmp_path: Path, monkeypatch) -> None:
+    """تضمین ایمپورت واقعی `pl_badges_free` و خواندن لوگوی آفلاین چلسی بدون fallback به سپر SVG."""
+    from src.xgpedia.providers import pl_badges_free as pbf
+    from src.xgpedia.render.card_kit import transfer_radar_card as trc
+
+    fake_svg = b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><circle cx='5' cy='5' r='4' fill='#034694'/></svg>" + b" " * 80
+    (tmp_path / "CHE.svg").write_bytes(fake_svg)
+    monkeypatch.setattr(pbf, "LOCAL_CRESTS_DIR", tmp_path)
+    monkeypatch.setattr(pbf, "BADGE_CACHE_DIR", tmp_path / "empty_cache")
+    pbf._MEM_CACHE.clear()
+
+    html_out = trc._crest_svg({"name": "چلسی", "code": "CHE", "color": "#034694"}, "t_che", 88)
+    assert "<img src=\"data:image/svg+xml;base64," in html_out
+    assert "<svg " not in html_out
