@@ -465,8 +465,10 @@ def build_caption(post: dict) -> str:
     else:
         title_block = f"<b>{title}</b>"
 
+    from src.xgpedia.editorial.football_encyclopedia import normalize_football_persian
+    title = html.escape(normalize_football_persian(title_raw))
     if raw_cap:
-        raw_cap = _strip_inline_source_lines(raw_cap)
+        raw_cap = normalize_football_persian(_strip_inline_source_lines(raw_cap))
     src_html = _format_source_html(draft.get("source_note") or "", facts)
     tags = _build_relevant_hashtags(post, facts, draft)
 
@@ -478,6 +480,8 @@ def build_caption(post: dict) -> str:
         if _utf16_len(html.escape(raw_cap)) > body_budget:
             raw_cap = _trim_at_sentence(raw_cap, body_budget)
 
+    import re as _re_at
+    raw_cap = _re_at.sub(r"(?<!\u200e)@([A-Za-z0-9_]{3,})", "\u200e@\1", raw_cap)
     caption = html.escape(raw_cap)
     parts = [title_block]
     if caption:

@@ -857,7 +857,8 @@ def _try_translate_quote_and_header_fa(
         cand_q = str(getattr(draft, "caption", "") or "").strip().strip("\"'«»")
         cand_h = str(getattr(draft, "title", "") or "").strip().strip("\"'«»").replace("*", "")
         if cand_q and not _looks_mostly_english(cand_q) and not _is_incomplete_fragment(cand_q) and not _has_foreign_script(cand_q) and not _looks_like_third_person_report(cand_q):
-            return _auto_highlight_quote(cand_q), (cand_h if (cand_h and not _looks_mostly_english(cand_h)) else "")
+            from src.xgpedia.editorial.football_encyclopedia import normalize_football_persian
+            return _auto_highlight_quote(normalize_football_persian(cand_q)), (normalize_football_persian(cand_h) if (cand_h and not _looks_mostly_english(cand_h)) else "")
     except Exception as e:
         log.warning("quote LLM structured translation fallback: %s", e)
 

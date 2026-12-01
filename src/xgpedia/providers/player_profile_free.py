@@ -159,7 +159,9 @@ def parse_fpl_top_players(bootstrap: dict[str, Any], *, limit: int = 24) -> list
         pos_id = int(el.get("element_type") or 3)
         tobj = teams_by_id.get(tid) or {}
         t_raw = str(tobj.get("name") or "Club")
+        from src.xgpedia.editorial.football_encyclopedia import resolve_canonical_club_name_fa, resolve_canonical_player_name_fa
         c_fa, c_code, c_col, c_sec = _FPL_CLUBS.get(t_raw, (t_raw, str(tobj.get("short_name") or "FC")[:3].upper(), "#E62E45", "#FFFFFF"))
+        c_fa = resolve_canonical_club_name_fa(c_fa)
         pos_fa, pos_code, role_en = _POS_META.get(pos_id, ("هافبک", "MID", "ATTACKING MIDFIELDER"))
 
         mins = max(90.0, float(el.get("minutes") or 90.0))
@@ -231,7 +233,7 @@ def parse_fpl_top_players(bootstrap: dict[str, Any], *, limit: int = 24) -> list
             "fpl_id": pid,
             "fpl_code": fpl_code,
             "is_live": True,
-            "name": full_en,
+            "name": resolve_canonical_player_name_fa(full_en, fallback=full_en),
             "enName": full_en.upper(),
             "surname": surname,
             "club": c_fa,
@@ -478,27 +480,51 @@ def enrich_player_profile(
         try:
             from src.xgpedia.editorial.llm_provider import generate_text
 
+            from src.xgpedia.editorial.football_encyclopedia import (
+                build_encyclopedia_scouting_tags,
+                encyclopedia_prompt_rules_fa,
+                normalize_football_persian,
+                resolve_canonical_club_name_fa,
+                resolve_canonical_player_name_fa,
+            )
+            out["club"] = resolve_canonical_club_name_fa(str(out.get("club") or ""))
+            en_nm = str(out.get("enName") or out.get("name") or "")
+            canon_nm = resolve_canonical_player_name_fa(en_nm, fallback=str(out.get("name") or ""))
+            out["name"] = canon_nm
+
+            pcts = {str(p.get("label") or ""): int(p.get("pct") or 50) for p in (out.get("percentiles") or []) if isinstance(p, dict)}
+            enc_strengths, enc_watchout = build_encyclopedia_scouting_tags(
+                str(out.get("posCode") or "MID"),
+                p_xg=pcts.get("امید گل در ۹۰ دقیقه (xG/90)", 50),
+                p_xa=pcts.get("امید پاس گل (xA/90)", 50),
+                p_cre=pcts.get("خلاقیت و خلق موقعیت", 50),
+                p_thr=pcts.get("تهدید مستقیم دروازه", 50),
+                p_inf=pcts.get("اثرگذاری کلی (Influence)", 50),
+                p_bps=pcts.get("امتیاز فنی Opta BPS", 50),
+            )
+
             prompt = (
                 "به‌عنوان دیده‌بان تاکتیکی فوتبال XGPedia، یک گزارش کوتاه فارسی برای پروفایل بازیکن زیر بنویس.\n"
+                f"{encyclopedia_prompt_rules_fa()}\n"
                 f"بازیکن: {out.get('name')} ({out.get('club')} — {out.get('pos')})\n"
                 f"آمار فصل: {out.get('goals')} گل، {out.get('assists')} پاس گل، xG/90={out.get('xgPer90')}, xA/90={out.get('xaPer90')}, صدک کلی={out.get('pctOverall')}\n"
-                'فقط JSON خالص با کلیدهای {"name_fa": "نام فارسی", "title": "تیتر کوتاه", "body": "تحلیل دو جمله‌ای فارسی بدون ستاره و بدون حروف غیرفارسی", '
-                '"strengths": ["نقطه قوت ۱", "نقطه قوت ۲", "نقطه قوت ۳"], "watchout": "نقطه بهبود کوتاه", "tag": "تگ پایانی"}'
+                'فقط JSON خالص با کلیدهای {"name_fa": "نام فارسی", "title": "تیتر کوتاه", "body": "تحلیل دو جمله‌ای فارسی بدون ستاره و بدون حروف غیرفارسی", "tag": "تگ پایانی"}'
             )
-            raw = generate_text(prompt, max_tokens=340, cancel_event=cancel_event)
+            raw = generate_text(prompt, max_tokens=280, cancel_event=cancel_event)
             if raw:
                 m = re.search(r"\{[\s\S]*\}", raw)
                 if m:
                     parsed = json.loads(m.group(0))
-                    if parsed.get("name_fa") and not out.get("is_preset"):
-                        out["name"] = _clean_fa_text(parsed["name_fa"])[:40]
+                    # فقط زمانی از name_fa مدل استفاده کن که بازیکن در دایره‌المعارف فارسی نبوده (هنوز انگلیسی است)
+                    if parsed.get("name_fa") and not out.get("is_preset") and str(out.get("name") or "").isascii():
+                        out["name"] = normalize_football_persian(_clean_fa_text(parsed["name_fa"]))[:40]
                     if parsed.get("title") and parsed.get("body"):
                         out["scout"] = {
-                            "title": _clean_fa_text(parsed["title"])[:85],
-                            "body": _clean_fa_text(parsed["body"])[:250],
-                            "strengths": [_clean_fa_text(s)[:36] for s in (parsed.get("strengths") or [])[:3]],
-                            "watchout": _clean_fa_text(parsed.get("watchout") or "حفظ ثبات در بازی‌های فشرده")[:90],
-                            "tag": _clean_fa_text(parsed.get("tag") or f"صدک کلی {out.get('pctOverall', 80)} در میان هم‌پستی‌ها")[:90],
+                            "title": normalize_football_persian(_clean_fa_text(parsed["title"]))[:85],
+                            "body": normalize_football_persian(_clean_fa_text(parsed["body"]))[:250],
+                            "strengths": enc_strengths,
+                            "watchout": enc_watchout,
+                            "tag": normalize_football_persian(_clean_fa_text(parsed.get("tag") or f"صدک کلی {out.get('pctOverall', 80)} در میان هم‌پستی‌ها"))[:90],
                         }
                         return out
         except Exception:
