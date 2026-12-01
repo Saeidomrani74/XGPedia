@@ -11,6 +11,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import json
 import re
 import threading
@@ -258,7 +260,7 @@ def parse_espn_scoreboard_finished_24h(
             "competition": league_fa,
             "round": "پایان مسابقه (۲۴ ساعت اخیر)",
             "leagueEn": league_en,
-            "season": "26/27",
+            "season": current_season_label(),
             "weekCode": "FT",
             "stadium": str(((comp.get("venue") or {}).get("fullName")) or "ورزشگاه مسابقه"),
             "statusTag": "پایان مسابقه • FT",
@@ -419,7 +421,7 @@ def parse_espn_match_summary(
         "competition": league_fa,
         "round": f"هفته {week_txt} • نمرات بازیکنان" if week_txt else "نمرات بازیکنان مسابقه",
         "leagueEn": league_en,
-        "season": f"{season_yr[-2:]}/{int(season_yr[-2:]) + 1}" if season_yr.isdigit() else "26/27",
+        "season": f"{season_yr[-2:]}/{int(season_yr[-2:]) + 1}" if season_yr.isdigit() else current_season_label(),
         "weekCode": f"W{week_txt}" if week_txt else "FT",
         "stadium": venue,
         "statusTag": "پایان مسابقه • FT",
@@ -561,7 +563,7 @@ def _fetch_fpl_finished_24h_rated_matches(now_utc: datetime) -> list[dict[str, A
             "competition": "لیگ برتر انگلیس",
             "round": f"هفته {gw} • پایان مسابقه (۲۴ ساعت اخیر)",
             "leagueEn": "PREMIER LEAGUE",
-            "season": "26/27",
+            "season": current_season_label(),
             "weekCode": f"GW{gw}",
             "stadium": "لیگ برتر انگلیس",
             "statusTag": "پایان مسابقه • FT",

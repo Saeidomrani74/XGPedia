@@ -19,6 +19,7 @@ from typing import Any
 from src.xgpedia.config import ROOT
 
 _LOCK = threading.Lock()
+_INITIALIZED_DBS: set[str] = set()
 _DEFAULT_CONFIG_PATH = ROOT / "config" / "automation_routines.json"
 
 VALID_HORIZONS = ("daily", "weekly", "monthly", "event")
@@ -104,8 +105,17 @@ def _now_iso() -> str:
 def _connect(db_path: Path | None = None) -> sqlite3.Connection:
     p = _active_db_path(db_path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(p), timeout=5.0)
+    conn = sqlite3.connect(str(p), timeout=10.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 10000")
+    key = str(p.resolve())
+    if key not in _INITIALIZED_DBS:
+        try:
+            conn.execute("PRAGMA journal_mode = WAL")
+            conn.execute("PRAGMA synchronous = NORMAL")
+        except sqlite3.DatabaseError:
+            pass
+        _INITIALIZED_DBS.add(key)
     conn.executescript(_SCHEMA_SQL)
     return conn
 
@@ -501,3 +511,66 @@ def format_routines_summary(
             )
         lines.append("")
     return "\n".join(lines).strip()
+
+
+def set_calendar_mode_manual_override(enabled: bool, *, db_path: Path | None = None) -> bool:
+    """ثبت یا لغو وضعیت override دستی تقویم توسط ادمین."""
+    seed_default_routines(db_path=db_path, force=False)
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    val = "1" if enabled else "0"
+    with _LOCK:
+        conn = _connect(db_path)
+        try:
+            conn.execute(
+                "INSERT OR REPLACE INTO routine_settings(key, value, updated_at) VALUES ('calendar_mode_manual_override', ?, ?)",
+                (val, now),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    return bool(enabled)
+
+
+def is_calendar_mode_manual_override(*, db_path: Path | None = None) -> bool:
+    seed_default_routines(db_path=db_path, force=False)
+    with _LOCK:
+        conn = _connect(db_path)
+        try:
+            row = conn.execute(
+                "SELECT value FROM routine_settings WHERE key = 'calendar_mode_manual_override'"
+            ).fetchone()
+        finally:
+            conn.close()
+    return bool(row and str(row["value"]).strip().lower() in {"1", "true", "on", "yes"})
+
+
+def apply_auto_calendar_mode(
+    *,
+    now_dt: datetime | None = None,
+    respect_manual_override: bool = True,
+    db_path: Path | None = None,
+) -> dict[str, Any]:
+    """تشخیص خودکار الگوی هفته/ماه از جدول `fixtures` و اعمال روی تنظیمات روتین‌ها (مگر در حالت override دستی)."""
+    from src.xgpedia.core.match_tier import detect_calendar_mode_from_fixtures
+
+    p = _active_db_path(db_path)
+    detected = detect_calendar_mode_from_fixtures(now_dt=now_dt, db_path=p)
+    if respect_manual_override and is_calendar_mode_manual_override(db_path=db_path):
+        cur = get_calendar_mode(db_path=db_path)
+        return {
+            "applied": False,
+            "skipped_manual_override": True,
+            "current": cur,
+            "detected": detected,
+        }
+    updated = set_calendar_mode(
+        week_pattern=detected["week_pattern"],
+        month_mode=detected["month_mode"],
+        db_path=db_path,
+    )
+    return {
+        "applied": True,
+        "skipped_manual_override": False,
+        "current": updated,
+        "detected": detected,
+    }

@@ -299,7 +299,16 @@ def handle_routine_callback(
     if cmd == "ap" and len(parts) >= 3:
         cur = rm.get_routine(parts[2], db_path=db_path)
         if cur:
-            r = rm.update_routine(parts[2], {"auto_publish": not cur["auto_publish"]}, db_path=db_path)
+            want_on = not bool(cur["auto_publish"])
+            if want_on:
+                from src.xgpedia.core.auto_publish_guard import evaluate_auto_publish_gate
+
+                gate = evaluate_auto_publish_gate(cur["card_type"])
+                if not gate["allowed"]:
+                    t, kb = render_routine_detail(cur["id"], db_path=db_path)
+                    warn = f"⚠️ <b>قفل انتشار خودکار فعال است:</b>\n{html.escape(gate['reason_fa'])}"
+                    return f"{t}\n\n{warn}", kb, "انتشار خودکار قفل است (پیش‌نیاز ۱۰۰ پست تمیز)"
+            r = rm.update_routine(parts[2], {"auto_publish": want_on}, db_path=db_path)
             t, kb = render_routine_detail(r["id"], db_path=db_path)
             return t, kb, ("انتشار خودکار فعال شد" if r["auto_publish"] else "حالت تأیید ادمین فعال شد")
 

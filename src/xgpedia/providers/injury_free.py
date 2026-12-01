@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import base64
 import json
 import re
@@ -527,7 +529,7 @@ def parse_fpl_injuries(
             "is_live": True,
             "competition": "گزارش پزشکی لیگ برتر انگلیس",
             "leagueEn": "PREMIER LEAGUE",
-            "season": "26/27",
+            "season": current_season_label(),
             "bulletin": bulletin,
             "date": now_str,
             "updated": "آپدیت زنده FPL",
@@ -590,7 +592,7 @@ def fetch_injury_rss_alerts(limit: int = 8) -> list[dict[str, Any]]:
                     "is_live": True,
                     "competition": "گزارش پزشکی فوتبال اروپا",
                     "leagueEn": "FOOTBALL MEDICAL WIRE",
-                    "season": "26/27",
+                    "season": current_season_label(),
                     "bulletin": f"خبر فوری پزشکی • {src_name}",
                     "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
                     "updated": "رصد زنده RSS",

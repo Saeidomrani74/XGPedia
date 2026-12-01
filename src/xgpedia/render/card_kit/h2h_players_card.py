@@ -16,6 +16,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import math
 from typing import Any
 
@@ -799,7 +801,7 @@ def render_h2h_players_html(
     rnd = _fa(item.get("round") or "مقایسه مستقیم بازیکنان")
     ctx = _fa(item.get("context") or "مقایسه عملکرد فصل جاری")
     league_en = str(item.get("leagueEn") or "PREMIER LEAGUE").upper()
-    season = str(item.get("season") or "26/27")
+    season = str(item.get("season") or current_season_label())
     tag_code = str(item.get("tagCode") or "H2H").upper()
     foot_tag = f"{league_en} {season} {tag_code} • HEAD-TO-HEAD"
     source = str(item.get("source") or "Opta / FPL")

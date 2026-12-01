@@ -194,6 +194,8 @@ def list_today_matches(
     now_utc: datetime | None = None,
     post_type: str = "preview",
     platform: str = "telegram",
+    *,
+    include_started: bool = False,
 ) -> list[TodayMatchInfo]:
     """بازی‌های شروع‌نشدهٔ امروز (به وقت تهران) موجود در DB همراه با وضعیت قابلیت تولید کارت."""
     init_db()
@@ -210,10 +212,10 @@ def list_today_matches(
             SELECT fixture_id, competition, kickoff_utc, home_team, away_team, status
             FROM fixtures
             WHERE substr(kickoff_utc, 1, 10) >= ? AND substr(kickoff_utc, 1, 10) <= ?
-              AND status != 'finished'
+              AND (? = 1 OR status != 'finished')
             ORDER BY kickoff_utc, fixture_id
             """,
-            (utc_from, utc_to),
+            (utc_from, utc_to, 1 if include_started else 0),
         ).fetchall()
 
         latest_posts: dict[str, tuple[int, str]] = {}
@@ -247,7 +249,7 @@ def list_today_matches(
         ko_tehran = ko_utc.astimezone(TEHRAN_TZ)
         if ko_tehran.date() != today_tehran:
             continue
-        if ko_utc <= now:
+        if not include_started and ko_utc <= now:
             continue  # بازی قبلاً شروع شده است
 
         h_tc = canonical_team_name(r["home_team"])
@@ -1241,6 +1243,7 @@ from src.xgpedia.workflows.studio_generators import (  # noqa: E402, F401
     generate_players_rating_post_async,
     generate_quote_post_async,
     generate_shotmap_xg_post_async,
+    generate_special_poster_post_async,
     generate_standings_post_async,
     generate_this_or_that_post_async,
     generate_top_scorers_post_async,

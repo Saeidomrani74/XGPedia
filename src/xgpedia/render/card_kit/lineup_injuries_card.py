@@ -234,23 +234,38 @@ def render_lineup_injuries_html(
     comp_raw = str(item.get("competition") or "لیگ برتر انگلیس")
     rnd_raw = str(item.get("round") or "هفته پیش‌رو")
     ko_raw = str(item.get("kickoff_fa") or "")
-    src_raw = str(item.get("source") or "Opta FPL / XGPedia")
+    src_raw = str(item.get("source") or "FPL / XGPedia")
     verdict = esc(str(item.get("editorial_verdict") or ""))
 
     h_nm = esc(str(home.get("name") or "میزبان"))
     a_nm = esc(str(away.get("name") or "میهمان"))
-    h_form = fa(str(home.get("formation") or "4-3-3"))
-    a_form = fa(str(away.get("formation") or "4-2-3-1"))
-    h_av = int(home.get("availability_pct") or 85)
-    a_av = int(away.get("availability_pct") or 85)
+    _hf_raw = str(home.get("formation") or "").strip()
+    _af_raw = str(away.get("formation") or "").strip()
+    h_form = fa(_hf_raw) if _hf_raw else ""
+    a_form = fa(_af_raw) if _af_raw else ""
+    _hav_raw = home.get("availability_pct")
+    _aav_raw = away.get("availability_pct")
+    h_av = int(_hav_raw) if _hav_raw is not None else None
+    a_av = int(_aav_raw) if _aav_raw is not None else None
+
+    h_title = f"{h_nm} ({h_form})" if h_form else h_nm
+    a_title = f"{a_nm} ({a_form})" if a_form else a_nm
+    h_av_html = (
+        f'<div class="av-sub">آمادگی ترکیب: <b style="color:#34D399">{fa(str(h_av))}٪</b></div>'
+        if h_av is not None else ""
+    )
+    a_av_html = (
+        f'<div class="av-sub">آمادگی ترکیب: <b style="color:#38BDF8">{fa(str(a_av))}٪</b></div>'
+        if a_av is not None else ""
+    )
 
     avail_strip = (
         f'<div class="avail-strip">'
         f'<div class="av-side">{_club_crest(str(home.get("code") or ""), h_nm, str(home.get("color") or accent), 44)}'
-        f'<div><div class="av-nm">{h_nm} ({h_form})</div><div class="av-sub">آمادگی ترکیب: <b style="color:#34D399">{fa(str(h_av))}٪</b></div></div></div>'
+        f'<div><div class="av-nm">{h_title}</div>{h_av_html}</div></div>'
         f'<div class="av-vs">VS</div>'
         f'<div class="av-side" style="justify-content:flex-end;text-align:left">'
-        f'<div><div class="av-nm">{a_nm} ({a_form})</div><div class="av-sub">آمادگی ترکیب: <b style="color:#38BDF8">{fa(str(a_av))}٪</b></div></div>'
+        f'<div><div class="av-nm">{a_title}</div>{a_av_html}</div>'
         f'{_club_crest(str(away.get("code") or ""), a_nm, str(away.get("color") or accent2), 44)}</div>'
         f"</div>"
         if show_avail else ""
@@ -278,10 +293,13 @@ def render_lineup_injuries_html(
         t_obj = home if is_h else away
         t_nm = h_nm if is_h else a_nm
         t_fm = h_form if is_h else a_form
+        _tav_raw = t_obj.get("availability_pct")
+        _tav_pill = f'<span class="cnt-pill">آمادگی {fa(str(int(_tav_raw)))}٪</span>' if _tav_raw is not None else ""
+        _tf_txt = f" (چیدمان {t_fm})" if t_fm else ""
         inner_body = (
             f'<div class="card-panel flex1" style="padding:18px">'
             f'<div class="sec-hdr"><div class="fi gap12">{_club_crest(str(t_obj.get("code") or ""), t_nm, str(t_obj.get("color") or accent), 48)}'
-            f'<span>ترکیب احتمالی {t_nm} (چیدمان {t_fm})</span></div><span class="cnt-pill">آمادگی {fa(str(int(t_obj.get("availability_pct") or 85)))}٪</span></div>'
+            f'<span>ترکیب احتمالی {t_nm}{_tf_txt}</span></div>{_tav_pill}</div>'
             f'<div style="flex:1;min-height:0">{_single_team_pitch_svg(t_obj, is_home=is_h, w_svg=920, h_svg=520)}</div>'
             f"</div>"
             f'<div class="card-panel" style="padding:16px 20px">'

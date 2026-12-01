@@ -633,7 +633,7 @@ def render_h2h_teams_html(
     )
     footer_html = build_unified_footer(
         micro_tag=f"HEAD-TO-HEAD ARCHIVE • {str(data.get('leagueEn') or 'FOOTBALL').upper()} • ALL-TIME",
-        source=str(data.get("source") or "Opta / XGPedia Archive"),
+        source=str(data.get("source") or "XGPedia Archive"),
     )
     body_html = f'<main class="stage{" wide" if is_wide else ""}">{hero_html}<section class="mods-grid">{"".join(blocks)}</section></main>'
     extra_css = f"""

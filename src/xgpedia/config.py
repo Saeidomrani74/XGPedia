@@ -138,30 +138,45 @@ def _ascii_fold(text: str) -> str:
     return "".join(ch for ch in s if not unicodedata.combining(ch)).strip().lower()
 
 
+@lru_cache(maxsize=1)
+def _canonical_team_index() -> tuple[dict[str, str], dict[str, str]]:
+    """ساخت ایندکس O(1) برای تطبیق سریع نام باشگاه‌ها در `canonical_team_name`."""
+    m = load_team_mapping()
+    all_teams = {}
+    all_teams.update(m.get("relegated_2025_26", {}))
+    all_teams.update(m.get("teams", {}))
+    exact_idx: dict[str, str] = {}
+    fold_idx: dict[str, str] = {}
+    for canonical, info in all_teams.items():
+        candidates = [canonical, str(info.get("csv_short", "") or "")]
+        candidates.extend(str(al or "") for al in (info.get("aliases") or []))
+        for cand in candidates:
+            c = cand.strip()
+            if not c:
+                continue
+            exact_idx.setdefault(c.lower(), canonical)
+            fold_idx.setdefault(_ascii_fold(c), canonical)
+    return exact_idx, fold_idx
+
+
 def canonical_team_name(raw_name: str, fdo_id: int | None = None) -> str:
     """تبدیل نام خام هر provider (FDO/ESPN/SofaScore/CSV) به نام canonical یکتا در team_mapping.json."""
     if not raw_name:
         return raw_name
     cleaned = raw_name.strip()
+    low = cleaned.lower()
+    fold = _ascii_fold(cleaned)
+
+    # ۱) تطبیق دقیق O(1) با نام canonical، csv_short و aliases (با و بدون اعراب لاتین)
+    exact_idx, fold_idx = _canonical_team_index()
+    hit = exact_idx.get(low) or fold_idx.get(fold)
+    if hit:
+        return hit
+
     m = load_team_mapping()
     all_teams = {}
     all_teams.update(m.get("relegated_2025_26", {}))
     all_teams.update(m.get("teams", {}))
-
-    low = cleaned.lower()
-    fold = _ascii_fold(cleaned)
-
-    # ۱) تطبیق دقیق با نام canonical، csv_short و aliases (با و بدون اعراب لاتین)
-    for canonical, info in all_teams.items():
-        if canonical.lower() == low or _ascii_fold(canonical) == fold:
-            return canonical
-        cs = str(info.get("csv_short", "") or "")
-        if cs and (cs.lower() == low or _ascii_fold(cs) == fold):
-            return canonical
-        for al in info.get("aliases") or []:
-            al_s = str(al or "")
-            if al_s and (al_s.lower() == low or _ascii_fold(al_s) == fold):
-                return canonical
 
     # ۲) حذف پیشوند/پسوندهای رایج باشگاهی (FC, FK, CF, SK, SC, AC, ...)
     norm = fold

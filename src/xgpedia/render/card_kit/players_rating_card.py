@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import math
 from typing import Any
 
@@ -625,7 +627,7 @@ def render_players_rating_html(
     )
     tag_parts = [
         str(item.get("leagueEn") or "FOOTBALL").upper(),
-        str(item.get("season") or "26/27"),
+        str(item.get("season") or current_season_label()),
         str(item.get("weekCode") or ""),
     ]
     footer_html = build_unified_footer(

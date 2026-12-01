@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import json
 import os
 import time
@@ -428,7 +430,7 @@ def parse_fpl_top_scorers(bootstrap: dict[str, Any], *, top_n: int = 8, understa
         "competition": "لیگ برتر انگلیس",
         "round": f"هفته {gw} • جدول زنده گلزنان" if gw else "جدول زنده گلزنان لیگ برتر",
         "leagueEn": "PREMIER LEAGUE",
-        "season": "26/27",
+        "season": current_season_label(),
         "weekCode": f"W{gw}" if gw else "LIVE",
         "source": "Premier League / Opta FPL",
         "weeks": [],
@@ -546,7 +548,7 @@ def _fetch_fd_scorers(
         "competition": fa_name,
         "round": f"جدول زنده گلزنان • {fa_name}",
         "leagueEn": en_name,
-        "season": "26/27",
+        "season": current_season_label(),
         "weekCode": "LIVE",
         "source": src_lbl,
         "weeks": [],
@@ -581,7 +583,7 @@ def _fetch_goal_api_league_scorers(
         "competition": fa_name,
         "round": f"جدول زنده گلزنان • {fa_name}",
         "leagueEn": en_name,
-        "season": "26/27",
+        "season": current_season_label(),
         "weekCode": "LIVE",
         "source": src_lbl,
         "weeks": [],

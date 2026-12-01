@@ -13,6 +13,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import base64
 import json
 import math
@@ -240,7 +242,7 @@ def parse_fpl_top_players(bootstrap: dict[str, Any], *, limit: int = 24) -> list
             "round": "پروفایل زنده Opta / FPL",
             "badge": f"صدک {pct_overall} هم‌پستی‌ها",
             "leagueEn": "PREMIER LEAGUE",
-            "season": "26/27",
+            "season": current_season_label(),
             "source": "Premier League / Opta FPL",
             "source_url": "https://fantasy.premierleague.com/",
             "number": real_num,  # null != 0: هرگز id % 99 استفاده نمی‌شود

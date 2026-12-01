@@ -28,4 +28,5 @@ from src.xgpedia.workflows.studio_modular_generators import (  # noqa: F401
     generate_form_power_post_async,
     generate_live_ticker_post_async,
     generate_lineup_injuries_post_async,
+    generate_special_poster_post_async,
 )

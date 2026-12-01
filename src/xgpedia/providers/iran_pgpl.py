@@ -11,11 +11,14 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import time
 from typing import Any
 import urllib.request
 
 from src.xgpedia.config import ROOT, current_season_label
+from src.xgpedia.core import api_health
 from src.xgpedia.core.provenance import attach_provenance
+from src.xgpedia.core.redact import safe_error_text
 from src.xgpedia.providers.irib_conductor import (
     ConductorProgram,
     match_fixture_broadcast,
@@ -118,12 +121,18 @@ def estimate_pgpl_proxy_xg(
 
 def _http_get_json(url: str, *, timeout: float = 10.0) -> Any:
     req = urllib.request.Request(url, headers={"User-Agent": _BROWSER_UA, "Accept": "application/json"})
+    hk = "iran_pgpl:espn"
+    t0 = time.perf_counter()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             if int(resp.status) != 200:
+                api_health.record_failure(hk, f"HTTP {resp.status}", status_code=int(resp.status))
                 return None
-            return json.loads(resp.read().decode("utf-8", errors="replace"))
-    except Exception:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            api_health.record_success(hk, (time.perf_counter() - t0) * 1000.0)
+            return data
+    except Exception as exc:
+        api_health.record_failure(hk, safe_error_text(exc))
         return None
 
 

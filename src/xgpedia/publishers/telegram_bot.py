@@ -891,7 +891,9 @@ async def _deliver_routine_generation(
     wait_msg: Message | None = None,
 ) -> None:
     """ساخت واقعی کارت PNG + کپشن برای یک روتین و ارسال پیش‌نمایش با دکمه «✅ انتشار فوری در کانال» (یا انتشار خودکار)."""
-    from src.xgpedia.core.routine_runner import generate_routine_post_async
+    from src.xgpedia.core.auto_publish_guard import evaluate_auto_publish_gate
+    from src.xgpedia.core.redact import redact_secrets
+    from src.xgpedia.core.routine_runner import RoutineDeferred, generate_routine_post_async
 
     async def _prog(msg_t: str) -> None:
         if wait_msg is not None:
@@ -908,10 +910,22 @@ async def _deliver_routine_generation(
             run_key=run_key,
             progress_cb=_prog if wait_msg is not None else None,
         )
+    except RoutineDeferred as def_exc:
+        log.info("routine %s deferred (%s): %s", routine_id, target_ref, def_exc)
+        if wait_msg is not None:
+            try:
+                await wait_msg.edit_text(
+                    f"⏳ روتین <code>{html.escape(routine_id)}</code> به تعویق افتاد: {html.escape(str(def_exc))}",
+                    parse_mode="HTML",
+                )
+            except Exception:
+                pass
+        return
     except Exception as exc:
+        clean_err = redact_secrets(str(exc))[:350]
         err_txt = (
             f"❌ خطا در ساخت خودکار روتین <code>{html.escape(routine_id)}</code>:\n"
-            f"<code>{html.escape(type(exc).__name__)}: {html.escape(str(exc)[:350])}</code>"
+            f"<code>{html.escape(type(exc).__name__)}: {html.escape(clean_err)}</code>"
         )
         if wait_msg is not None:
             try:
@@ -941,32 +955,39 @@ async def _deliver_routine_generation(
                 pass
         return
 
-    # اگر انتشار خودکار برای این روتین روشن باشد -> انتشار مستقیم در کانال تلگرام و پلتفرم‌های متصل
+    # اگر انتشار خودکار برای این روتین روشن باشد -> بررسی مجدد دروازهٔ ۱۰۰ پست تمیز پیش از انتشار مستقیم
+    auto_hold_note = ""
     if routine.get("auto_publish"):
-        transport = make_transport(bot)
-        pub_admin = admin_ids[0] if admin_ids else (min(ADMIN_TELEGRAM_IDS) if ADMIN_TELEGRAM_IDS else 0)
-        try:
-            pub_out = await tp.approve_and_publish(res.post_id, pub_admin, transport)
-            ok_txt = (
-                f"🤖✅ <b>روتین «{html.escape(routine['title_fa'])}» به‌صورت خودکار ساخته و در کانال منتشر شد!</b>\n"
-                f"• پست: <code>#{res.post_id}</code> | شناسه پیام: <code>{pub_out.get('message_id', '-')}</code>"
-            )
-            if wait_msg is not None:
-                try:
-                    await wait_msg.edit_text(ok_txt, parse_mode="HTML")
-                    return
-                except Exception:
-                    pass
-            for aid in admin_ids:
-                await bot.send_message(aid, ok_txt, parse_mode="HTML")
-            return
-        except Exception as exc:
-            log.warning("auto_publish failed for routine %s post #%s: %s", routine_id, res.post_id, exc)
+        gate = evaluate_auto_publish_gate(str(routine.get("card_type") or ""))
+        if not gate["allowed"]:
+            log.warning("auto_publish blocked by guard for routine %s (%s): %s", routine_id, routine.get("card_type"), gate["reason_fa"])
+            auto_hold_note = f"\n🔒 <i>انتشار خودکار متوقف و به تأیید دستی ارجاع شد: {html.escape(gate['reason_fa'])}</i>"
+        else:
+            transport = make_transport(bot)
+            pub_admin = admin_ids[0] if admin_ids else (min(ADMIN_TELEGRAM_IDS) if ADMIN_TELEGRAM_IDS else 0)
+            try:
+                pub_out = await tp.approve_and_publish(res.post_id, pub_admin, transport)
+                ok_txt = (
+                    f"🤖✅ <b>روتین «{html.escape(routine['title_fa'])}» به‌صورت خودکار ساخته و در کانال منتشر شد!</b>\n"
+                    f"• پست: <code>#{res.post_id}</code> | شناسه پیام: <code>{pub_out.get('message_id', '-')}</code>"
+                )
+                if wait_msg is not None:
+                    try:
+                        await wait_msg.edit_text(ok_txt, parse_mode="HTML")
+                        return
+                    except Exception:
+                        pass
+                for aid in admin_ids:
+                    await bot.send_message(aid, ok_txt, parse_mode="HTML")
+                return
+            except Exception as exc:
+                log.warning("auto_publish failed for routine %s post #%s: %s", routine_id, res.post_id, redact_secrets(str(exc)))
 
     # حالت پیش‌فرض (👤 منتظر تأیید شما): ارسال عکس کارت + کپشن + دکمه «✅ انتشار فوری در کانال»
     note_txt = (
         f"✅ روتین <b>«{html.escape(routine['title_fa'])}»</b> آماده شد (پست #{res.post_id}).\n"
         "برای ارسال در کانال، زیر عکس بالا دکمهٔ <b>«✅ انتشار فوری در کانال»</b> را بزنید."
+        f"{auto_hold_note}"
     )
     for aid in admin_ids:
         w = wait_msg if (wait_msg is not None and aid == admin_ids[0]) else await bot.send_message(

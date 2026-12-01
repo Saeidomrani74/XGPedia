@@ -11,6 +11,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import json
 import time
 import urllib.parse
@@ -231,7 +233,7 @@ def parse_fpl_h2h_duels(bootstrap: dict[str, Any], *, limit: int = 12) -> list[d
                 "competition": "لیگ برتر انگلیس",
                 "round": lbl,
                 "leagueEn": "PREMIER LEAGUE",
-                "season": "26/27",
+                "season": current_season_label(),
                 "tagCode": tag,
                 "context": "مقایسه زنده عملکرد فصل (Opta / FPL)",
                 "source": "Premier League / Opta FPL",

@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import math
 from typing import Any
 
@@ -367,7 +369,7 @@ def _render_fc27_shield(p: dict[str, Any], t: dict[str, str], scale: float = 0.9
             else '<rect x="145" y="33" width="30" height="30" rx="6" fill="#E62E45"/><text x="160" y="53" text-anchor="middle" fill="#FFFFFF" font-family="Space Grotesk,sans-serif" font-weight="900" font-size="14.5" letter-spacing="-0.4">XG</text>'
         )
         + '<text x="122" y="38" text-anchor="end" fill="#CBD5E1" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="800" letter-spacing="1.2">XGPEDIA</text>'
-        f'<text x="198" y="38" text-anchor="start" fill="{t["b1"]}" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="800" letter-spacing="1.4">{esc(p.get("season") or "26/27")}</text>'
+        f'<text x="198" y="38" text-anchor="start" fill="{t["b1"]}" font-family="JetBrains Mono,monospace" font-size="9.5" font-weight="800" letter-spacing="1.4">{esc(p.get("season") or current_season_label())}</text>'
         "</svg></div>"
         '<div class="fc-sheen"></div></div>'
         f'<svg class="fc-frame-svg" viewBox="0 0 544 780" fill="none">'
@@ -598,8 +600,8 @@ def render_player_fc27_html(
         league_icon="trophy",
     )
     footer_html = build_unified_footer(
-        micro_tag=f"{str(data.get('leagueEn') or 'XGPEDIA').upper()} {data.get('season') or '26/27'} • FC27 CHRONO CARD",
-        source=str(data.get("source") or "Opta / XGPedia"),
+        micro_tag=f"{str(data.get('leagueEn') or 'XGPEDIA').upper()} {data.get('season') or current_season_label()} • FC27 CHRONO CARD",
+        source=str(data.get("source") or "XGPedia Data"),
     )
     bg_overlay = '<div class="stage-beam-l"></div><div class="stage-beam-r"></div>'
     stage_html = f'<main class="stage">{body_html}</main>'

@@ -8,6 +8,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import json
 import logging
 from pathlib import Path
@@ -186,7 +188,7 @@ def compute_form_power_table(
     lg_fa = str(standings_item.get("name") or "لیگ اروپا")
     lg_en = str(standings_item.get("leagueEn") or "EUROPEAN LEAGUE").upper()
     lg_code = str(standings_item.get("code") or standings_item.get("id") or "EU").upper()
-    season = str(standings_item.get("season") or "26/27")
+    season = str(standings_item.get("season") or current_season_label())
     verdict = (
         f"{hot['name']} با جهش +{hot['rank_delta']} پله‌ای (رتبهٔ جدول {hot['table_rank']} در برابر رتبهٔ فرم {hot['form_rank']}) "
         f"داغ‌ترین تیم ۵ هفتهٔ اخیر است؛ در مقابل {cold['name']} با افت {cold['rank_delta']} پله‌ای بیشترین فاصله منفی از جایگاه جدولی خود را دارد."

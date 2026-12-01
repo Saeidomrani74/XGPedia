@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import concurrent.futures
 import json
 import re
@@ -886,7 +888,7 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
         pkg = _pack_matchday_card(
             "live_24h_all",
             comp_lbl,
-            "PREMIER LEAGUE 26/27" if comp_lbl == "لیگ برتر انگلیس" else "MATCHDAY RESULTS",
+            f"PREMIER LEAGUE {current_season_label()}" if comp_lbl == "لیگ برتر انگلیس" else "MATCHDAY RESULTS",
             "تابلوی نتایج",
             all_matches[:8],
         )

@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import contrast_ink, esc, f1, f2, fa, is_sample_preset, with_sample_badge, luminance
@@ -582,7 +584,7 @@ def render_standings_html(
         "radial-gradient(circle at 50% 44%,#e62e451e,transparent 54%)"
     )
 
-    season_label = f"تمرکز: {esc(spotlight)}" if spotlight else f"فصل {esc(fa(lg.get('season', '26/27')))}"
+    season_label = f"تمرکز: {esc(spotlight)}" if spotlight else f"فصل {esc(fa(lg.get('season', current_season_label())))}"
     season_pill = f'<span class="st-season-pill">{season_label}</span>'
     line2_parts = [p for p in (fa(lg.get("date", "")), fa(lg.get("subtitle", ""))) if p]
     line2_html = '<span class="hd-sep">•</span>'.join(f"<span>{esc(p)}</span>" for p in line2_parts)
@@ -600,7 +602,7 @@ def render_standings_html(
     )
     tag_parts = [
         str(lg.get("leagueEn") or "LEAGUE").upper(),
-        str(lg.get("season") or "26/27"),
+        str(lg.get("season") or current_season_label()),
         str(lg.get("weekCode") or ""),
     ]
     micro_tag = " ".join(p for p in tag_parts if p) + " • STANDINGS"

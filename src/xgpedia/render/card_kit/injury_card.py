@@ -14,6 +14,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, esc, fa, luminance
@@ -454,7 +456,7 @@ def render_injury_html(
         league_icon="injury",
     )
     footer_html = build_unified_footer(
-        micro_tag=f"{str(item.get('leagueEn') or 'FOOTBALL').upper()} {item.get('season', '26/27')} • INJURY LAB",
+        micro_tag=f"{str(item.get('leagueEn') or 'FOOTBALL').upper()} {item.get('season', current_season_label())} • INJURY LAB",
         source=str(item.get("source") or "XGPedia Lab"),
     )
     stage_inner = (

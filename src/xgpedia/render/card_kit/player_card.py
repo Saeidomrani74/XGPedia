@@ -17,6 +17,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import math
 from typing import Any
 
@@ -534,7 +536,7 @@ def render_player_html(
         extra_line1_html=badge_pill,
         league_icon="captain",
     )
-    micro_tag = f"{str(p.get('leagueEn') or 'PREMIER LEAGUE').upper()} {p.get('season', '26/27')} • PLAYER PROFILE{foot_num_tag}"
+    micro_tag = f"{str(p.get('leagueEn') or 'PREMIER LEAGUE').upper()} {p.get('season', current_season_label())} • PLAYER PROFILE{foot_num_tag}"
     footer_html = build_unified_footer(
         micro_tag=micro_tag,
         source=str(p.get("source") or "XGPedia Index"),

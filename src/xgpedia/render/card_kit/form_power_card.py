@@ -8,6 +8,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import esc, f1, f2, fa, is_sample_preset, with_sample_badge
@@ -301,7 +303,7 @@ def render_form_power_html(
         league_icon="radar",
     )
     footer_html = build_unified_footer(
-        micro_tag=f"{str(item.get('league_en') or 'LEAGUE').upper()} {item.get('season', '26/27')} • FORM POWER INDEX",
+        micro_tag=f"{str(item.get('league_en') or 'LEAGUE').upper()} {item.get('season', current_season_label())} • FORM POWER INDEX",
         source=src_lbl,
     )
     body_html = f'<main class="fp-stage">{"".join(blocks)}</main>'

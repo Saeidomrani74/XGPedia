@@ -69,7 +69,17 @@ def save_x_tokens(payload: dict[str, Any], path: Path | None = None) -> dict[str
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(".tmp")
         tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+        if os.name != "nt":
+            try:
+                os.chmod(tmp, 0o600)
+            except OSError:
+                pass
         tmp.replace(p)
+        if os.name != "nt":
+            try:
+                os.chmod(p, 0o600)
+            except OSError:
+                pass
     return record
 
 
@@ -118,18 +128,19 @@ def refresh_x_access_token(
 
 
 def get_valid_x_access_token(*, force_refresh: bool = False, store_path: Path | None = None) -> str:
-    """برگرداندن Access Token معتبر X (با تمدید خودکار در صورت نزدیک بودن انقضا یا `force_refresh`)."""
-    cur = load_x_tokens(store_path)
-    at = str(cur.get("access_token") or "").strip()
-    rt = str(cur.get("refresh_token") or "").strip()
-    exp = float(cur.get("expires_at") or 0.0)
-    now = time.time()
+    """برگرداندن Access Token معتبر X (با تمدید خودکار ایمن در برابر همزمانی)."""
+    with _LOCK:
+        cur = load_x_tokens(store_path)
+        at = str(cur.get("access_token") or "").strip()
+        rt = str(cur.get("refresh_token") or "").strip()
+        exp = float(cur.get("expires_at") or 0.0)
+        now = time.time()
 
-    need_refresh = force_refresh or (not at) or (exp > 0 and (exp - now) < 120.0)
-    if need_refresh and rt and (os.getenv("X_CLIENT_ID") or "").strip():
-        updated = refresh_x_access_token(refresh_token=rt, store_path=store_path)
-        return str(updated.get("access_token") or "").strip()
-    return at
+        need_refresh = force_refresh or (not at) or (exp > 0 and (exp - now) < 120.0)
+        if need_refresh and rt and (os.getenv("X_CLIENT_ID") or "").strip():
+            updated = refresh_x_access_token(refresh_token=rt, store_path=store_path)
+            return str(updated.get("access_token") or "").strip()
+        return at
 
 
 def is_x_oauth_configured(store_path: Path | None = None) -> bool:

@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import json
 from typing import Any
 
@@ -312,7 +314,7 @@ def render_special_poster_html(
     )
 
     footer_html = build_unified_footer(
-        micro_tag=str(data.get("micro_tag") or f"SPECIAL POSTER • {eff_mode.upper()} • 26/27"),
+        micro_tag=str(data.get("micro_tag") or f"SPECIAL POSTER • {eff_mode.upper()} • {current_season_label()}"),
         source=str(data.get("source") or "XGPedia Studio"),
         handle=str(sb_spec.get("handle") or "@XGPedia"),
     )

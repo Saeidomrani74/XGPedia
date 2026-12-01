@@ -144,7 +144,14 @@ def record_failure(
         rec["cooldown_until"] = round(now + cd, 1)
         _STATE[k] = rec
         _save_locked()
-        return cd
+    try:
+        from src.xgpedia.core.capability_telemetry import record_capability as _rec_cap
+        from src.xgpedia.core.redact import redact_secrets as _redact
+
+        _rec_cap("endpoint", k, "failed", error=_redact(err_s))
+    except Exception:
+        pass
+    return cd
 
 
 def is_cooling(key: str, *, now: float | None = None) -> bool:

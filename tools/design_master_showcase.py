@@ -211,7 +211,7 @@ body.raw-mode .xg-frame-shell{{border-radius:0;box-shadow:none}}
   let autoZoom = true;
 
   function hydrateHtml(raw) {{
-    return raw.replace(/__XG_ASSET_(\d+)__/g, (_, i) => DATA.assets[Number(i)] || "");
+    return raw.replace(/__XG_ASSET_(\\d+)__/g, (_, i) => DATA.assets[Number(i)] || "");
   }}
 
   function updateTransform() {{

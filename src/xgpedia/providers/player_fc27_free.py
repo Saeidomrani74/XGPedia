@@ -13,6 +13,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import json
 import time
 import urllib.parse
@@ -257,7 +259,7 @@ def parse_fpl_fc27_players(bootstrap: dict[str, Any], *, limit: int = 24) -> lis
             "secondary": sec,
             "competition": "لیگ برتر انگلیس",
             "leagueEn": "PREMIER LEAGUE",
-            "season": "26/27",
+            "season": current_season_label(),
             "badge": "کارت زنده Opta / FPL",
             "source": "Premier League / Opta FPL",
             "foot": "",

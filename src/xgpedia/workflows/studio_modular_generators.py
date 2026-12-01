@@ -365,3 +365,42 @@ async def generate_live_ticker_post_async(
         fmt=fmt, theme=theme, custom_modules=custom_modules,
         platform=platform, out_dir=out_dir, progress_cb=progress_cb,
     )
+
+
+async def generate_special_poster_post_async(
+    item: dict[str, Any], *, slide: str = "slide1", header_mode: str = "full", fmt: str = "4:5",
+    theme: str = "classic", custom_modules: list[dict[str, Any]] | None = None,
+    platform: str = "telegram", out_dir: Path | None = None, progress_cb: Callable[[str], Awaitable[None]] | None = None,
+) -> PostGenerationResult:
+    from src.xgpedia.render.card_kit.special_poster_card import SPECIAL_POSTER_FORMATS, render_special_poster_html
+
+    def _hydrate_sp(raw: dict[str, Any]) -> dict[str, Any]:
+        return dict(raw)
+
+    def _render_sp(
+        data: dict[str, Any],
+        *,
+        slide: str = "slide1",
+        header_mode: str = "full",
+        fmt: str = "4:5",
+        theme: str = "classic",
+        custom_modules: list[dict[str, Any]] | None = None,
+    ) -> str:
+        return render_special_poster_html(
+            data,
+            mode=str(data.get("mode") or "derby"),
+            fmt=fmt,
+            theme=theme,
+            modules=custom_modules,
+        )
+
+    ttl = str(item.get("headline") or item.get("title") or "پوستر ویژه XGPedia")
+    sub = str(item.get("subline") or item.get("editorial_verdict") or "")
+    title = f"پوستر ویژه | {ttl}"
+    cap = f"🎬 {ttl}\n{sub}\n@XGPedia".strip()
+    return await _generate_v32_modular_post_async(
+        post_type="special_poster", item=item, hydrate_fn=_hydrate_sp, render_fn=_render_sp,
+        formats_map=SPECIAL_POSTER_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
+        fmt=fmt, theme=theme, custom_modules=custom_modules,
+        platform=platform, out_dir=out_dir, progress_cb=progress_cb,
+    )

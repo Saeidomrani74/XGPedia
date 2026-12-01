@@ -187,7 +187,8 @@ def parse_fotmob_match_details(payload: dict[str, Any]) -> dict[str, Any]:
             else:
                 stype = "miss"
             p_fa = translate_player_fa(str(sh.get("playerName") or ""))
-            minute = int(sh.get("min") or 0)
+            _min_raw = sh.get("min")
+            minute = int(_min_raw) if _min_raw is not None and str(_min_raw).strip() != "" else None
             entry = [x_n, y_n, round(xg_s, 3), stype, p_fa, minute]
             is_in_box = (x_n >= 84.0 and 20.0 <= y_n <= 80.0)
             if str(sh.get("teamId")) == str(home_id):
@@ -198,8 +199,8 @@ def parse_fotmob_match_details(payload: dict[str, Any]) -> dict[str, Any]:
                 a_shots.append(entry)
                 if is_in_box:
                     a_box += 1
-        h_shots.sort(key=lambda r: r[5])
-        a_shots.sort(key=lambda r: r[5])
+        h_shots.sort(key=lambda r: (r[5] is None, r[5] or 0))
+        a_shots.sort(key=lambda r: (r[5] is None, r[5] or 0))
         if h_shots and a_shots:
             out["home_shots"] = h_shots
             out["away_shots"] = a_shots

@@ -11,6 +11,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import json
 import logging
 import time
@@ -280,7 +282,7 @@ def build_fpl_matchweek_wrapup(
         "is_live": True,
         "competition": "لیگ برتر انگلیس",
         "leagueEn": "PREMIER LEAGUE",
-        "season": "26/27",
+        "season": current_season_label(),
         "week": cur_gw,
         "round": f"هفته {cur_gw} • خلاصهٔ هفته و قدرت فرم" if cur_gw else "خلاصهٔ هفته و قدرت فرم",
         "source": "Premier League / Opta FPL",
@@ -324,7 +326,7 @@ def _build_standings_based_wrapup(tbl: dict[str, Any], card_id: str, league_en: 
         "is_live": True,
         "competition": str(tbl.get("competition") or "فوتبال اروپا"),
         "leagueEn": league_en,
-        "season": "26/27",
+        "season": current_season_label(),
         "week": 0,
         "round": f"خلاصهٔ هفته • {tbl.get('competition', '')}",
         "source": str(tbl.get("source") or "Open Football Hub"),

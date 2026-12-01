@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.config import current_season_label
+
 import math
 from typing import Any
 
@@ -683,12 +685,12 @@ def render_top_scorers_html(
     header_html = build_unified_header(
         league_title=str(data.get("competition") or "کفش طلا"),
         round_text=fa(str(data.get("round") or "رقابت کفش طلا")),
-        line2_html=f'<span>فصل {fa(esc(data.get("season") or "26/27"))}</span>',
+        line2_html=f'<span>فصل {fa(esc(data.get("season") or current_season_label()))}</span>',
         league_icon="trophy",
     )
     tag_parts = [
         str(data.get("leagueEn") or "TOP SCORERS").upper(),
-        str(data.get("season") or "26/27"),
+        str(data.get("season") or current_season_label()),
         str(data.get("weekCode") or "LIVE"),
     ]
     micro_tag = " ".join(p for p in tag_parts if p) + f" • {sl_en}"

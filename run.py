@@ -947,9 +947,9 @@ def main(argv: list[str] | None = None) -> int:
             set_calendar_mode,
         )
         from src.xgpedia.core.routine_runner import (
+            evaluate_due_routines,
             execute_routine_slot,
             format_today_plan_text,
-            run_due_routine_tick,
             set_engine_enabled,
         )
 
@@ -1000,13 +1000,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Updated capability report -> {out_cap}")
             return 0 if rep_sm["ok"] else 1
         elif args.run_now:
-            out_rn = execute_routine_slot(args.run_now, target_ref="cli_manual", target_label="اجرای دستی CLI")
-            print(f"OK - ran {out_rn['routine_id']} ({out_rn['status']}): {out_rn['summary_fa']}")
+            out_rn = execute_routine_slot(
+                args.run_now,
+                target_ref="cli_manual",
+                target_label="پیش‌نمایش متادیتای CLI",
+                dry_run=True,
+                record_run=False,
+            )
+            print(f"OK (dry-run, no PNG/publish, no run_key consumed) - {out_rn['routine_id']}: {out_rn['summary_fa']}")
         elif args.tick:
-            fired = run_due_routine_tick()
-            print(f"OK - routine tick executed {len(fired)} due routine(s).")
-            for f_item in fired:
-                print(f"  • {f_item['routine_id']}: {f_item['summary_fa']}")
+            due_now = evaluate_due_routines()
+            print(f"OK (dry-run, no run_key consumed) - {len(due_now)} due routine(s) right now:")
+            for d_item in due_now:
+                print(f"  • {d_item['target_time']} | {d_item['routine_id']} ({d_item['card_type']} · {d_item['target_label']})")
+            if due_now:
+                print("Note: live PNG generation & Telegram delivery run inside `python run.py bot`.")
         elif args.plan_today:
             clean = _re_rt.sub(r"<[^>]+>", "", format_today_plan_text())
             print(clean)

@@ -66,9 +66,14 @@ def _resolve_safe_gallery_file(root_dir: Path, raw_path: str) -> Path | None:
     return cand
 
 
+class _DaemonThreadingHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 def _make_handler(root_dir: Path) -> type[BaseHTTPRequestHandler]:
     class _GalleryHandler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802
+        def _serve(self, *, head_only: bool = False) -> None:
             target = _resolve_safe_gallery_file(root_dir, self.path)
             if target is None:
                 self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
@@ -83,16 +88,26 @@ def _make_handler(root_dir: Path) -> type[BaseHTTPRequestHandler]:
             elif not ctype:
                 ctype = "application/octet-stream"
 
-            data = target.read_bytes()
+            data = b"" if head_only else target.read_bytes()
+            size = target.stat().st_size if head_only else len(data)
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", ctype)
-            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Length", str(size))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
             if "_assets" in target.parts:
                 self.send_header("Cache-Control", "public, max-age=3600")
             else:
                 self.send_header("Cache-Control", "no-cache")
             self.end_headers()
-            self.wfile.write(data)
+            if not head_only:
+                self.wfile.write(data)
+
+        def do_GET(self) -> None:  # noqa: N802
+            self._serve(head_only=False)
+
+        def do_HEAD(self) -> None:  # noqa: N802
+            self._serve(head_only=True)
 
         def log_message(self, format: str, *args: Any) -> None:
             return  # سکوت لاگ‌های HTTP برای تمیز ماندن کنسول ربات
@@ -137,7 +152,7 @@ def start_gallery_server(
     with _HANDLE_LOCK:
         if singleton and _ACTIVE_HANDLE is not None:
             return _ACTIVE_HANDLE
-        httpd = ThreadingHTTPServer((host, eff_port), _make_handler(eff_root))
+        httpd = _DaemonThreadingHTTPServer((host, eff_port), _make_handler(eff_root))
         actual_port = int(httpd.server_address[1])
         th = threading.Thread(
             target=httpd.serve_forever,

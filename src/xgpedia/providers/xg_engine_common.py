@@ -284,14 +284,15 @@ def parse_sofascore_shotmap(payload: dict[str, Any]) -> tuple[list[list[Any]], l
         outcome = "goal" if stype == "goal" else ("sot" if stype in ("save", "post") else "miss")
         p_raw = str((sh.get("player") or {}).get("shortName") or (sh.get("player") or {}).get("name") or "")
         p_fa = translate_player_fa(p_raw) if p_raw else ""
-        minute = int(sh.get("time") or 0)
+        _t_raw = sh.get("time")
+        minute = int(_t_raw) if _t_raw is not None and str(_t_raw).strip() != "" else None
         entry = [x_norm, y_norm, round(xg, 3), outcome, p_fa, minute]
         if sh.get("isHome"):
             h_list.append(entry)
         else:
             a_list.append(entry)
-    h_list.sort(key=lambda r: r[5])
-    a_list.sort(key=lambda r: r[5])
+    h_list.sort(key=lambda r: (r[5] is None, r[5] or 0))
+    a_list.sort(key=lambda r: (r[5] is None, r[5] or 0))
     return h_list, a_list
 
 

@@ -22,6 +22,7 @@ from src.xgpedia.config import ROOT
 from src.xgpedia.core.redact import redact_secrets
 
 _LOCK = threading.Lock()
+_INITIALIZED_DBS: set[str] = set()
 _URL_RX = re.compile(r"https://[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._/{}-]*)*")
 
 _SCHEMA_SQL = """
@@ -54,7 +55,16 @@ def _active_db_path(db_path: Path | None = None) -> Path:
 def _connect(db_path: Path | None = None) -> sqlite3.Connection:
     p = _active_db_path(db_path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(p), timeout=5.0)
+    conn = sqlite3.connect(str(p), timeout=10.0)
+    conn.execute("PRAGMA busy_timeout = 10000")
+    key = str(p.resolve())
+    if key not in _INITIALIZED_DBS:
+        try:
+            conn.execute("PRAGMA journal_mode = WAL")
+            conn.execute("PRAGMA synchronous = NORMAL")
+        except sqlite3.DatabaseError:
+            pass
+        _INITIALIZED_DBS.add(key)
     conn.execute(_SCHEMA_SQL)
     return conn
 
@@ -325,12 +335,19 @@ def build_capability_report(db_path: Path | None = None) -> dict[str, Any]:
     for k in ("module", "card_module", "caption", "endpoint"):
         items = by_kind.get(k) or []
         ok_n = sum(1 for x in items if x["live_ok_count"] > 0)
-        fb_n = sum(1 for x in items if x["live_ok_count"] == 0 and x["fallback_count"] > 0)
         fl_n = sum(1 for x in items if x["live_ok_count"] == 0 and x["fail_count"] > 0)
+        # بدون شمارش دوگانه: آیتم دارای هم fallback و هم fail فقط در failing شمرده می‌شود
+        fb_n = sum(1 for x in items if x["live_ok_count"] == 0 and x["fail_count"] == 0 and x["fallback_count"] > 0)
+        deg_n = sum(
+            1 for x in items
+            if x["live_ok_count"] > 0 and x["fail_count"] > 0
+            and str(x.get("last_fail_at") or "") > str(x.get("last_ok_at") or "")
+        )
         tot = max(totals_map[k], len(items))
         summary[k] = {
             "total": tot,
             "live_ok": ok_n,
+            "degraded": deg_n,
             "fallback_only": fb_n,
             "failing": fl_n,
             "untested": max(0, tot - ok_n - fb_n - fl_n),
