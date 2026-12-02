@@ -67,27 +67,32 @@ DISPLAY_TZ = "Asia/Tehran"  # ذخیره همیشه UTC؛ نمایش «به وق
 # هنوز فصل قبلِ در جریان است. محاسبهٔ خودکار تا وقتی دادهٔ جدید فصل تازه منتشر
 # نشده ممکن است به فصلِ بدون داده اشاره کند — برای این حالت XGPEDIA_SEASON_START
 # در .env قابل override است (مثلاً =2026 در هفته‌های اول اوت).
-_OVERR = (os.environ.get("XGPEDIA_SEASON_START") or "").strip()
-CURRENT_SEASON_START = 0
-if _OVERR:
-    try:
-        CURRENT_SEASON_START = int(_OVERR)
-        if not 2000 <= CURRENT_SEASON_START <= 2100:
+def get_current_season_start(today: date | None = None) -> int:
+    """محاسبهٔ پویا و تنبل سال شروع فصل جاری (O5: عبور از ۱ اوت بدون نیاز به ری‌استارت ربات ۲۴/۷)."""
+    overr = (os.environ.get("XGPEDIA_SEASON_START") or "").strip()
+    if overr:
+        try:
+            val = int(overr)
+            if 2000 <= val <= 2100:
+                return val
             raise ValueError("out of range")
-    except ValueError:
-        import logging as _logging
-        _logging.getLogger(__name__).warning(
-            "XGPEDIA_SEASON_START=%r نامعتبر است (سال چهاررقمی مثل 2026 لازم است) — تشخیص خودکار فصل استفاده شد", _OVERR
-        )
-        CURRENT_SEASON_START = 0
-if not CURRENT_SEASON_START:
-    _today = date.today()
-    CURRENT_SEASON_START = _today.year if _today.month >= 8 else _today.year - 1
+        except ValueError:
+            import logging as _logging
+
+            _logging.getLogger(__name__).warning(
+                "XGPEDIA_SEASON_START=%r نامعتبر است (سال چهاررقمی مثل 2026 لازم است) — تشخیص خودکار فصل استفاده شد",
+                overr,
+            )
+    ref = today if today is not None else date.today()
+    return ref.year if ref.month >= 8 else ref.year - 1
+
+
+CURRENT_SEASON_START = get_current_season_start()
 
 
 def current_season_label(season_start: int | None = None) -> str:
-    """برچسب پویای فصل جاری مثل '26/27' بر پایهٔ CURRENT_SEASON_START."""
-    y = int(season_start if season_start is not None else CURRENT_SEASON_START)
+    """برچسب پویای فصل جاری مثل '26/27' بر پایهٔ get_current_season_start()."""
+    y = int(season_start if season_start is not None else get_current_season_start())
     return f"{y % 100:02d}/{(y + 1) % 100:02d}"
 
 # providerهای فعال به ترتیب اولویت — منبع xG همیشه یکی است (قاعدهٔ D5)

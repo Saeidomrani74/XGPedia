@@ -1,4 +1,4 @@
-# XGPedia — سند جامع معماری، وضعیت فعلی (`v0.99.8`) و نقشهٔ راه کامل
+# XGPedia — سند جامع معماری، وضعیت فعلی (`v0.99.13`) و نقشهٔ راه کامل
 
 > **هدف این سند**: این فایل به‌همراه `START_NEW_CHAT_PROMPT.md`، `docs/CHANGELOG_v0.84_to_v0.99.8_FA.md`، `docs/VIDEO_STUDIO_V2_AND_FREE_AI_APIS_FA.md`، `docs/UNIFIED_DESIGN_SYSTEM_PLAN_FA.md` و کل سورس‌کد موجود در پکیج `XGPedia_v0.99.8_NEW_CHAT_HANDOFF_PACKAGE.zip` (`main` در نسخهٔ **`v0.99.8`**) به‌تنهایی حاوی تمام معماری، قوانین دائمی، تصمیم‌های تثبیت‌شدهٔ مالک پروژه، وضعیت دقیق کدها، کل نقشهٔ راه قبلی (بدون حذف هیچ موردی)، و پیشنهادهای جدید برای فازهای بعدی است. برای شروع چت جدید به هیچ فایل یا پیش‌زمینهٔ دیگری نیاز نیست.
 
@@ -43,7 +43,14 @@
 
 ---
 
-## ۲. وضعیت فنی فعلی پروژه (تکمیل‌شده و تأییدشده روی ویندوز در نسخهٔ `v0.99.8`)
+## ۲. وضعیت فنی فعلی پروژه (تکمیل‌شده و تأییدشده روی ویندوز در نسخهٔ `v0.99.13`)
+
+- **بستن کامل ممیزی ۴گانهٔ `review6` (موج‌های ۱ تا ۷ — `v0.99.9` تا `v0.99.13`)**:
+  - **موج ۱ (`v0.99.9`)**: ادغام بدون تداخل پچ‌های ریویو ۱، ۲ و ۴ + اصلاح `helpers.py` (`fa(None)=""`, `esc(0)="0"`)، قرارداد کلید جدول لیگ برتر ایران (`rank`/`mp` + `pos`/`played`)، رفع کرش `special_poster`، رفع `home_goals` در `event_triggers`، سانسور `Exception`/`exc_info` در `redact.py` و `apad` در `persian_tts.py`.
+  - **موج ۲ (`v0.99.9`)**: بستن کامل P0های داده‌ای و قانون `null ≠ 0` (`opta_hub`، `post_match_cards` بدون جایگزینی `opp_xg` به جای `PSxG`، `matchday_results_free`، `quote_card`، `h2h_players_card`، `debate`، `this_or_that`) + زنجیرهٔ تک‌منبعی xG در `sync.py` (تصمیم مالک ۳) و غیرفعال‌سازی انتشار `daily.py` (تصمیم مالک ۲).
+  - **موج ۳ و ۴ (`v0.99.9`)**: اصلاح `leagues.league_by_name` و `match_tier`، حفظ خط منبع در کپشن سرریز و بی‌اثرکردن دکمه‌های کهنه در `telegram_publish`، پوشش `uncertainties` و کره‌ای در `validate.py`، رفع عکس تصادفی و نفر اول واقعی در `video_studio`، سخت‌سازی `auto_publish_guard` در برابر تضعیف محیطی/`NaN`، لاگر `WARNING` برای `httpx`/`httpcore` و `renew_routine_lease`/`reclaim_stale_running_runs`.
+  - **ادغام ریویو ۳ (`v0.99.10`)**: گارد محافظه‌کارانهٔ `مبدأ ≠ مقصد` در `transfer_radar_free.py` (پیشنهاد ۲۹)، سانسور هدر/JSON و پیشوند توکن‌های `AIza`/`sk-`/`ghp_`/`gsk_`/`AKIA` در `redact.py` و ذخیرهٔ اتمی با فایل موقت یکتا (`tempfile.mkstemp`) در `football_encyclopedia.py`.
+  - **موج ۵ تا ۷ (`v0.99.11`–`v0.99.13`)**: حذف پیش‌فرض‌های ساختگی `"91"`/`"100+"`/`£5M`/سال جاری در کارت‌ها، کل‌واژهٔ `\bvar\b` در `debate_free`، برچسب دقیق `Understat` و گارد `minute=None` در `opta_hub`، حذف برچسب ساختگی «پخش آنلاین»، رفع کد خروج ۲ در `run.py publish`، `await` تسک‌ها در shutdown ربات و بازیابی اسلات‌های `running` کهنه، حذف فایل ناقص FFmpeg، `is_sample` در `video_studio`، حذف آمادگی ۸۵٪/۴-۳-۳ در `motion_reel`، و محاسبهٔ تنبل فصل جاری `get_current_season_start()` در `config.py` (`820+` تست سبز).
 
 - **کد و تست‌ها**: **۱۷۹ فایل پایتون در `src/` + `run.py` (~۷۳٬۷۰۰ خط کد)** و **۱۴۹ فایل تست (`780+` تست سبز)** + **۷/۷ Visual QA سبز** + **۲۶/۲۶ فایل HTML طراحی مرجع آفلاین (`design_masters/`, `compliant=True`)** + **صفر خطای `ruff check src/ run.py`** + **صفر `SyntaxWarning`**.
 - **دستاوردهای کلیدی دورهٔ `v0.99.1` تا `v0.99.8` (این چت)**:

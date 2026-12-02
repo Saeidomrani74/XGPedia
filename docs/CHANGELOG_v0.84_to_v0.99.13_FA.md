@@ -1,6 +1,6 @@
-# تاریخچهٔ دقیق تغییرات و دستاوردها (`v0.84.0` تا `v0.99.0`)
+# تاریخچهٔ دقیق تغییرات و دستاوردها (`v0.84.0` تا `v0.99.13`)
 
-این سند خلاصهٔ مو‌به‌موی تمام کارهای انجام‌شده، تست‌شده و تأییدشده روی ویندوز تا نسخهٔ **`v0.99.0`** است تا در چت جدید هیچ جزئیات، تصمیم یا باگِ رفع‌شده‌ای فراموش نشود.
+این سند خلاصهٔ مو‌به‌موی تمام کارهای انجام‌شده، تست‌شده و تأییدشده روی ویندوز تا نسخهٔ **`v0.99.8`** است تا در چت جدید هیچ جزئیات، تصمیم یا باگِ رفع‌شده‌ای فراموش نشود.
 
 ## ۱. یکپارچه‌سازی کامل دیزاین‌سیستم و ۲۶ کارت مرجع (`v0.84.0` – `v0.86.0` و `v0.91.1`)
 - تمام ۲۶ خانوادهٔ کارت روی `design_tokens.py` + `unified_shell.py` یکپارچه شدند (۱۲ تصمیم قفل‌شده).
@@ -116,3 +116,47 @@
   - اولویت لوگوی آفلاین `team_crest_path` در `standings_free.py`، حفظ روتین‌های سفارشی کاربر (`u_*`/`custom`) هنگام تغییر پروفایل در `routine_manager.py` و پوشش بازهٔ کامل نسبت تصویر `[0.80, 1.91]` (از جمله بنرهای فوق‌عریض `1080×566`) + جلوگیری از `.ig.ig.jpg` در `omnichannel.py`.
 - **`v0.99.0` — پکیج جامع و خودبسندهٔ تحویل چت جدید (`Release Candidate 1.0`)**:
   - همگام‌سازی کامل نسخه به `0.99.0`، به‌روزرسانی کامل `PROJECT_BIBLE_AND_ROADMAP.md` (با حفظ ۱۰۰٪ نقشهٔ راه قبلی + پیشنهادهای جدید ۲۹ تا ۳۳)، `docs/CHANGELOG_v0.84_to_v0.99.0_FA.md` و `START_NEW_CHAT_PROMPT.md`.
+## ۱۲. بازطراحی کامل بخش ویدیو (Video Studio v2)، ۸ سبک موزیک سینمایی، رفع باگ‌های زنده و دایره‌المعارف خودآموز فارسی (`v0.99.1` – `v0.99.8`)
+- **`v0.99.1` — استودیو ویدیو XGPedia v2 (`5` بخش، `12` قالب آماده، موزیک طبل حماسی، روتر AI ویدیو و نریشن فارسی)**:
+  - ایجاد `media/epic_drums_synth.py` (سنتزکنندهٔ ۱۰۰٪ آفلاین موزیک طبل با جدول زمان‌بندی دقیق `BeatGrid`: `beat_times` و `drop_time`).
+  - ایجاد `media/beat_sync_engine.py` (کات دقیق روی هر ضرب طبل + کلاژ اسلوموشن لایه‌لایه در ضرب آخر با دو موتور `html` Playwright و `native` PIL+FFmpeg).
+  - ایجاد `media/video_studio.py` (۵ بخش مجزا: رویارویی‌ها، دیتابیس بازیکنان، خبر و رویداد، آمار و موشن، هوش مصنوعی؛ ۱۲ قالب آماده متصل به ۱۵۱ لوگو و ۱٬۵۴۶ عکس بازیکن + `build_dual_format_routine_reel_async` برای خروجی دوگانهٔ `4:5` + `9:16`).
+  - ایجاد `media/ai_video_providers.py` (روتر ۷ پرووایدر رایگان/اعتبار اولیه: Hugging Face، SiliconFlow، Pollinations، fal.ai، Replicate، Pexels و Pixabay با محافظ SSRF و سانسور کلید) و `media/persian_tts.py` (نریشن اختیاری `edge-tts` با داکینگ `sidechaincompress`).
+  - افزودن پنل تعاملی `/video` در تلگرام (`publishers/video_studio_bot_ui.py`)، دستور CLI `python run.py video-studio`، مستند `docs/VIDEO_STUDIO_V2_AND_FREE_AI_APIS_FA.md` و تست‌های `tests/test_v991_video_studio_v2.py`.
+  - حذف مسیر شخصی ویندوز از `PROJECT_BIBLE_AND_ROADMAP.md` برای سبزشدن ۲ تست ممیزی (`test_dead_j2_templates_and_jinja2_removed` و `test_final_docs_updated_for_v850_and_sanitized`).
+- **`v0.99.2` — رفع ۴ باگ حیاتی تست زنده (بن‌بست ویندوز، کارت نقل‌قول، تکرار منبع و عکس بازیکنان در رادارها)**:
+  - رفع بن‌بست (Deadlock) `stderr=subprocess.PIPE` در FFmpeg ویندوز با انتقال `stderr` به فایل لاگ موقت و `-loglevel error` در `beat_sync_engine.py`.
+  - اصلاح ۳ باگ کارت نقل‌قول (`providers/quote_free.py`): تشخیص صحیح گوینده با اولویت اولین نام و پشتیبانی از نام تک‌کلمه‌ای (`ژوزه مورینیو` نه `جود بلینگام`)، فیلتر `_has_foreign_script` برای مسدودسازی کاراکترهای کره‌ای/چینی (`موری뉴`) و گارد `_looks_like_third_person_report` برای اجبار به نقل‌قول مستقیم اول‌شخص.
+  - حذف خط تکراری `📊 منبع: ...` از بدنهٔ کل ۱۴ سازندهٔ کپشن (`studio_modular_generators.py` و `_strip_inline_source_lines` در `telegram_publish.py`) و یکپارچه‌سازی منبع به یک خط واحد بولد با ایموجی و هایپرلینک (`📰 <b>منبع:</b> <a href="..."><b>...</b></a>`).
+  - رفع باگ ایمپورت اشتباه `get_player_photo_data_uri` در `value_radar_card.py` و `lineup_injuries_card.py`، افزودن alias و جستجوی نام خانوادگی یکتا در `player_photos_offline.py` و اتصال عکس آفلاین بازیکنان به `transfer_radar_card.py` + تست‌های `tests/test_v992_hotfixes.py`.
+- **`v0.99.3` — بازطراحی کامل بصری ویدیو به فضای واقعی استادیوم فوتبال و تمایز ۴ سبک طبل**:
+  - حذف پس‌زمینهٔ کنسرتی و جایگزینی با زمین چمن شب استادیوم، محوطه جریمه، حلقه‌های رادار سبز تاکتیکی و دو پرتو نورافکن متحرک در `beat_sync_engine.py`.
+  - حذف باکس متن شلوغ زیر ضرب‌های سریع (فقط ۱–۲ کلمهٔ درشت و خوانا روی هر ضرب) + ارتقای صحنهٔ پایانی با خط برق میانی، مدال درخشان `VS`/`#1`/`xG`، حلقهٔ چرخان، ۱۸ ذرهٔ استادیوم و نوار شیشه‌ای جمع‌وجور.
+- **`v0.99.4` — رفع `ImportError` پوستر روز مسابقه و به‌روزرسانی اندپوینت‌های AI ویدیو**:
+  - اکسپورت `SPECIAL_POSTER_FORMATS = FORMATS` در `special_poster_card.py` (رفع خطای `d_matchday_poster`).
+  - به‌روزرسانی اندپوینت `fal.ai` (`fal-ai/ltx-video`) و `Replicate` (`wan-video/wan-2.2-t2v-fast`)، افزودن کش منفی ۱۰ دقیقه‌ای (`_FAILED_PROVIDER_UNTIL`) و چرخش تصادفی با اولویت `large` HD در Pixabay.
+- **`v0.99.5` — ۸ سبک موزیک طبل و ساب‌بوم سینمایی (هم‌تم `effect.mp3`) + رفع جهت `@XGPedia`**:
+  - تحلیل طیفی فایل مرجع `effect.mp3` و ارتقای `epic_drums_synth.py` به **۸ سبک کاملاً متمایز** با ریورب سالن تاریک (`trailer_sub_boom`، `minimal_whoosh_hits`، `epic_taiko`، `stadium_war_drums`، `ucl_anthem_cinema`، `dark_tension_pulse`، `tribal_battle_perc`، `hype_phonk_drums`).
+  - رفع مشکل جابه‌جایی `@` به انتهای متن با `dir="ltr"` + `unicode-bidi: isolate` در `beat_sync_engine.py` و `motion_reel.py` و کاراکتر `‎` پیش از `@handle` در `telegram_publish.py`.
+- **`v0.99.6` – `v0.99.7b` — دایره‌المعارف مرجع و خودآموز فوتبال فارسی (`/teach` و `/glossary`)**:
+  - ایجاد `config/football_encyclopedia_fa.json` و `src/xgpedia/editorial/football_encyclopedia.py` (نام قطعی بازیکنان/باشگاه‌ها، حذف دائمی «تسویه»، «پاس‌گذاری»، «بی-توپ»، «مچ‌سیتی» و «آرلینگ هالند»، و تولید تگ‌های دیده‌بانی از دایره‌المعارف بر اساس صدک آمار واقعی).
+  - اتصال به `player_profile_free.py`، `quote_free.py` و `telegram_publish.py` + یادگیری خودکار الگوهای خط‌تیره‌دار (`auto_detect_and_record_calques`).
+  - افزودن دستورهای `/teach` و `/glossary` در تلگرام (`publishers/encyclopedia_bot_ui.py`) با پارسر طبیعی فارسی و تشخیص خودکار دستهٔ باشگاه/بازیکن/اصطلاح + تست‌های `tests/test_v996_football_encyclopedia.py` و `tests/test_v997_encyclopedia_learning.py`.
+- **`v0.99.8` — پکیج جامع و خودبسندهٔ تحویل چت جدید + نسخه‌دارکردن `build_handoff_zip.bat`**:
+  - ارتقای `build_handoff_zip.bat` برای خواندن خودکار نسخه از `pyproject.toml` و تولید `XGPedia_v<VER>_handoff.zip`.
+  - به‌روزرسانی `pyproject.toml` به `0.99.8`، همگام‌سازی `PROJECT_BIBLE_AND_ROADMAP.md` (با حفظ ۱۰۰٪ نقشهٔ راه + پیشنهادهای ۱ تا ۳۸)، `docs/CHANGELOG_v0.84_to_v0.99.8_FA.md` و `START_NEW_CHAT_PROMPT.md` با برنامهٔ شروع چت بعدی (بررسی و رتبه‌بندی پکیج ریویوها ← پیاده‌سازی گام‌به‌گام).
+
+## ۱۳. ممیزی جامع ۴گانهٔ `review6` و تثبیت پیش از `v1.0.0` (`v0.99.9` – `v0.99.13`)
+- **`v0.99.9` (موج‌های ۱ تا ۴)**:
+  - ادغام بدون تداخل ریویوهای ۱، ۲ و ۴ (رفع «بارسلوناا»/«ناتینگهام فارست فارست» + `_ENC_LOCK` و کش حافظه‌ای در `football_encyclopedia.py`، قفل سخت `target_ref` در `routine_runner.py`، سانسور `api_health.py`، ایمپورت چرخه‌ای `result_types.py`، دکمهٔ `vs:rerun` و قفل `_COOLDOWN_LOCK`).
+  - رفع ریشهٔ ۲۴ کارت در `helpers.py` (`fa(None)=""`, `esc(0)="0"`)، قرارداد کلید جدول لیگ ایران (`rank`/`mp` + `pos`/`played`)، رفع کرش `special_poster`، رفع `home_goals` در `event_triggers`، سانسور `Exception`/`exc_info` و `httpx`/`httpcore` در `redact.py` و `apad` در `persian_tts.py`.
+  - بستن کامل ۱۲ P0 داده‌ای و تصمیم‌های مالک ۱ تا ۳ (`opta_hub`، `post_match_cards`، `matchday_results_free`، `quote_card`، `h2h_players_card`، `debate`، `this_or_that`، زنجیرهٔ تک‌منبعی xG در `sync.py` و حذف انتشار `daily.py`).
+  - رفع `leagues.league_by_name`، `match_tier`، حفظ خط منبع در کپشن سرریز و بی‌اثرکردن دکمه‌های کهنه در `telegram_publish`، پوشش `uncertainties` و کره‌ای در `validate.py`، سخت‌سازی `auto_publish_guard` و افزودن `renew_routine_lease` و `reclaim_stale_running_runs`.
+- **`v0.99.10` (ادغام ریویو ۳)**:
+  - افزودن گارد محافظه‌کارانهٔ «مبدأ ≠ مقصد» در `transfer_radar_free.py` (پیشنهاد ۲۹)، سانسور هدر/JSON و پیشوند توکن‌های `AIza`/`sk-`/`ghp_`/`gsk_`/`AKIA` در `redact.py` و ذخیرهٔ اتمی با فایل موقت یکتا (`tempfile.mkstemp`) در `football_encyclopedia.py`.
+- **`v0.99.11` (موج ۵)**:
+  - حذف پیش‌فرض‌های ساختگی `"91"`، `"100+"`، `£5M` و سال جاری در کارت‌ها، کل‌واژهٔ `\bvar\b` در `debate_free`، گارد `minute=None` و برچسب دقیق `Understat` در `opta_hub`، و حذف برچسب ساختگی «پخش آنلاین» در `sync.py` و `render/cards.py`.
+- **`v0.99.12` (موج ۶)**:
+  - رفع کد خروج ۲ در `run.py publish`، `await` کردن تسک‌های زمان‌بند هنگام shutdown و بازیابی اسلات‌های `running` کهنه در `telegram_bot.py`، حذف فایل ناقص/فقط‌صدا هنگام خطای FFmpeg در `beat_sync_engine.py`، پرچم `is_sample` در `video_studio.py` و حذف آمادگی ۸۵٪ و چیدمان ۴-۳-۳ ساختگی در `motion_reel.py`.
+- **`v0.99.13` (موج ۷ — نهایی)**:
+  - محاسبهٔ تنبل فصل جاری (`get_current_season_start()` در `config.py`) برای عبور امن ربات ۲۴/۷ از ۱ اوت بدون ری‌استارت، و همگام‌سازی `PROJECT_BIBLE_AND_ROADMAP.md` و تاریخچهٔ تغییرات تا `v0.99.13`.
