@@ -1197,6 +1197,7 @@ def main(argv: list[str] | None = None) -> int:
             lookback_days=int(args.days),
             limit=int(args.limit),
             allow_playwright=bool(args.playwright),
+            progress_cb=lambda msg: print(msg, flush=True),
         )
         print(format_uefa_xg_backfill_report_fa(rep).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
     else:

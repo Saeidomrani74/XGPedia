@@ -86,6 +86,7 @@ def backfill_missing_uefa_xg(
     now_utc: datetime | None = None,
     db_path: Path | str | None = None,
     enrich_fn: Any = None,
+    progress_cb: Any = None,
 ) -> dict[str, Any]:
     """تکمیل پسینی xG واقعی برای بازی‌های پایان‌یافتهٔ لیگ اروپا/قهرمانان که هنوز xG ندارند."""
     missing = find_finished_matches_missing_xg(
@@ -101,17 +102,26 @@ def backfill_missing_uefa_xg(
 
     enriched: list[dict[str, Any]] = []
     still_missing: list[dict[str, Any]] = []
-    for m in uefa_missing:
+    total = len(uefa_missing)
+    for idx, m in enumerate(uefa_missing, 1):
         fid = str(m["fixture_id"])
+        label = f"[{m.get('competition', '')}] {m.get('home_team', '')} vs {m.get('away_team', '')}"
         try:
             res = enrich_fn(fid, allow_playwright=allow_playwright)
         except Exception as exc:
-            still_missing.append({**m, "error": f"{type(exc).__name__}: {exc}"[:120]})
+            err_s = f"{type(exc).__name__}: {exc}"[:120]
+            still_missing.append({**m, "error": err_s})
+            if progress_cb is not None:
+                progress_cb(f"[{idx}/{total}] ❌ {label} ({err_s})")
             continue
         if isinstance(res, dict) and (res.get("xg_ok") or res.get("understat") or res.get("enriched")):
             enriched.append(m)
+            if progress_cb is not None:
+                progress_cb(f"[{idx}/{total}] ✅ {label}")
         else:
             still_missing.append(m)
+            if progress_cb is not None:
+                progress_cb(f"[{idx}/{total}] ⚠️ {label} (بدون xG)")
 
     return {
         "checked": len(uefa_missing),

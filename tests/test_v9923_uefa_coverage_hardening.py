@@ -141,7 +141,9 @@ def test_v9923_backfill_missing_uefa_xg_filters_uefa_and_reports() -> None:
             called.append(fid)
             return {"fixture_id": fid, "xg_ok": True}
 
-        rep = backfill_missing_uefa_xg(now_utc=now, db_path=dbp, enrich_fn=fake_enrich)
+        prog_lines: list[str] = []
+        rep = backfill_missing_uefa_xg(now_utc=now, db_path=dbp, enrich_fn=fake_enrich, progress_cb=prog_lines.append)
+        assert len(prog_lines) == 1 and "[1/1] ✅" in prog_lines[0]
         assert called == ["uel_1"]
         assert rep["checked"] == 1
         assert rep["enriched_count"] == 1
