@@ -833,7 +833,7 @@ def generate_match_post(
             try:
                 with db() as _c:
                     _has_real_xg = _c.execute(
-                        "SELECT 1 FROM fixture_statistics WHERE fixture_id=? AND metric='expected_goals' AND provider IN ('sofascore','fotmob','understat','api-football') LIMIT 1",
+                        "SELECT 1 FROM fixture_statistics WHERE fixture_id=? AND metric='expected_goals' AND provider IN ('sofascore','fotmob','understat','api-football','espn-summary') LIMIT 1",
                         (fixture_id,),
                     ).fetchone()
                 if not _has_real_xg:

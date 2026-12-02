@@ -903,6 +903,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("reset-beta-counter", help="reset post_metrics beta-100 approval counter to 0/100")
     sub.add_parser("data-quality-check", help="Data Quality Guard: detect finished matches missing xG after 1.5h")
     sub.add_parser("sync-promoted-clubs", help="Audit promoted/new clubs in live standings against the 4 symmetric config files")
+    p_uefa = sub.add_parser("sync-uefa-xg", help="Backfill real xG for finished UEFA Europa/Champions League matches missing xG")
+    p_uefa.add_argument("--days", type=int, default=14, help="Lookback window in days (default: 14)")
+    p_uefa.add_argument("--limit", type=int, default=25, help="Max fixtures to backfill per run (default: 25)")
+    p_uefa.add_argument("--playwright", action="store_true", help="Allow FotMob Playwright interception if HTTP fails")
 
 
     args = parser.parse_args(argv)
@@ -1187,6 +1191,14 @@ def main(argv: list[str] | None = None) -> int:
         items = fetch_live_standings() or []
         miss = find_missing_clubs_in_standings(items)
         print(format_promoted_clubs_report_fa(miss).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
+    elif args.cmd == "sync-uefa-xg":
+        from src.xgpedia.core.uefa_coverage import backfill_missing_uefa_xg, format_uefa_xg_backfill_report_fa
+        rep = backfill_missing_uefa_xg(
+            lookback_days=int(args.days),
+            limit=int(args.limit),
+            allow_playwright=bool(args.playwright),
+        )
+        print(format_uefa_xg_backfill_report_fa(rep).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
     else:
         parser.error("unknown command")
     return 0

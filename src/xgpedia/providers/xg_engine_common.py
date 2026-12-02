@@ -109,10 +109,10 @@ def _match_fotmob_entries(
 
 
 def _strip_accents_lower(text: str) -> str:
-    tr = str.maketrans({"ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE"})
+    tr = str.maketrans({"ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ı": "i", "İ": "I", "ş": "s", "Ş": "S", "ğ": "g", "Ğ": "G"})
     s = unicodedata.normalize("NFKD", str(text or "").translate(tr))
     s = "".join(ch for ch in s if not unicodedata.combining(ch))
-    s = re.sub(r"\b(?:fc|fk|cf|sc|ac|sk|bk|nk|pfk|afc|cfc|ssc|ud|cd|rcd|ca|us|as|ogc|rc|sv|vfl|vfb|tsg|fsv|rb|losc|club|de)\b", " ", s.lower())
+    s = re.sub(r"\b(?:fc|fk|cf|sc|ac|sk|bk|nk|pfk|pfc|afc|cfc|ssc|scu|gnk|hnk|krc|rsc|bsc|tsv|kv|ff|if|ik|sl|gd|ud|cd|rcd|ca|us|as|ogc|rc|sv|vfl|vfb|tsg|fsv|rb|losc|club|de)\b", " ", s.lower())
     s = re.sub(r"[^a-z0-9]+", " ", s).strip()
     return s
 
@@ -121,10 +121,12 @@ def _teams_match(name_a: str, name_b: str) -> bool:
     """Match canonical club identities only; shared city/prefix tokens are not identity."""
     if not (name_a and name_b):
         return False
-    ca = _strip_accents_lower(canonical_team_name(name_a))
-    cb = _strip_accents_lower(canonical_team_name(name_b))
-    ra = _strip_accents_lower(name_a)
-    rb = _strip_accents_lower(name_b)
+    from src.xgpedia.core.uefa_coverage import normalize_uefa_club_key
+
+    ca = normalize_uefa_club_key(_strip_accents_lower(canonical_team_name(name_a)))
+    cb = normalize_uefa_club_key(_strip_accents_lower(canonical_team_name(name_b)))
+    ra = normalize_uefa_club_key(_strip_accents_lower(name_a))
+    rb = normalize_uefa_club_key(_strip_accents_lower(name_b))
     return bool(
         (ca and cb and ca == cb)
         or (ra and rb and ra == rb)

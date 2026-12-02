@@ -112,5 +112,9 @@ def format_data_quality_alert_fa(missing: list[dict[str, Any]]) -> str:
         lines.append(
             f"• [{m['competition']}] {m['home_team']} ({m['score']}) {m['away_team']} — حدود {m['hours_since_ft']} ساعت پس از پایان"
         )
-    lines.append("💡 برای تلاش مجدد: <code>python run.py sync-results</code>")
+    has_uefa = any("uefa" in str(m.get("competition") or "").lower() or "europa" in str(m.get("competition") or "").lower() for m in missing)
+    if has_uefa:
+        lines.append("💡 برای تکمیل xG یوفا: <code>python run.py sync-uefa-xg</code> | همگام‌سازی کل: <code>python run.py sync-results</code>")
+    else:
+        lines.append("💡 برای تلاش مجدد: <code>python run.py sync-results</code>")
     return "\n".join(lines)

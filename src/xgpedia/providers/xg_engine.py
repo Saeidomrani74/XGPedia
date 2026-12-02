@@ -207,6 +207,76 @@ def fetch_fotmob_match_xg(
 
 # ─── ۴) آبشار یکپارچهٔ xG واقعی ─────────────────────────────────────────────
 
+def fetch_espn_uefa_match_xg(
+    home_en: str,
+    away_en: str,
+    match_date: str,
+    *,
+    competition: str = "",
+    timeout: float = 8.0,
+) -> dict[str, Any] | None:
+    """پشتیبان رسمی xG برای مسابقات یوفا (لیگ اروپا / قهرمانان / کنفرانس) از ESPN `/summary` (صرفاً در صورت وجود `expectedGoals` واقعی)."""
+    from src.xgpedia.core.uefa_coverage import is_uefa_competition, uefa_espn_slug_for_competition
+    from src.xgpedia.providers.espn_free import espn_scoreboard_url, espn_summary_url, parse_espn_finished_summary
+
+    if not is_uefa_competition(competition):
+        return None
+    slug = uefa_espn_slug_for_competition(competition)
+    d_clean = str(match_date or "")[:10].replace("-", "")
+    if len(d_clean) != 8:
+        return None
+
+    sb_url = f"{espn_scoreboard_url(slug)}?dates={d_clean}"
+    st, sb = _http_get_json(sb_url, timeout=timeout)
+    if st != 200 or not isinstance(sb, dict):
+        return None
+
+    event_id = ""
+    swapped = False
+    for ev in sb.get("events") or []:
+        if not isinstance(ev, dict):
+            continue
+        comps = ev.get("competitions") or []
+        comp0 = comps[0] if comps and isinstance(comps[0], dict) else {}
+        teams = comp0.get("competitors") or []
+        h_obj = next((c for c in teams if c.get("homeAway") == "home"), None)
+        a_obj = next((c for c in teams if c.get("homeAway") == "away"), None)
+        if not (isinstance(h_obj, dict) and isinstance(a_obj, dict)):
+            continue
+        hn = str((h_obj.get("team") or {}).get("displayName") or "")
+        an = str((a_obj.get("team") or {}).get("displayName") or "")
+        if _teams_match(home_en, hn) and _teams_match(away_en, an):
+            event_id = str(ev.get("id") or "")
+            break
+        if _teams_match(home_en, an) and _teams_match(away_en, hn):
+            event_id = str(ev.get("id") or "")
+            swapped = True
+            break
+    if not event_id:
+        return None
+
+    st2, summ = _http_get_json(f"{espn_summary_url(slug)}?event={event_id}", timeout=timeout)
+    if st2 != 200 or not isinstance(summ, dict):
+        return None
+    parsed = parse_espn_finished_summary(summ, competition_name=competition or "UEFA Europa League", league_slug=slug)
+    if not isinstance(parsed, dict):
+        return None
+    h_stats = parsed.get("home_stats") or {}
+    a_stats = parsed.get("away_stats") or {}
+    h_xg = h_stats.get("expected_goals")
+    a_xg = a_stats.get("expected_goals")
+    if h_xg is None or a_xg is None:
+        return None
+    if swapped:
+        h_xg, a_xg = a_xg, h_xg
+    return {
+        "provider": "espn-summary",
+        "home_xg": float(h_xg),
+        "away_xg": float(a_xg),
+        "event_id": event_id,
+    }
+
+
 def is_sofascore_enabled() -> bool:
     """کنترل فعال/غیرفعال‌بودن SofaScore در زنجیرهٔ زنده (پیش‌فرض خاموش برای جلوگیری از 403 و افزایش سرعت).
     برای فعال‌سازی مجدد در آینده کافی است در .env مقدار XGPEDIA_ENABLE_SOFASCORE=1 تنظیم شود.
@@ -259,6 +329,17 @@ def fetch_real_match_xg(
         if us and us.get("home_xg") is not None and us.get("away_xg") is not None:
             us["provider"] = "understat"
             return us
+    except Exception as _em_exc:
+        from src.xgpedia.core.error_metrics import record_error as _rec_err
+        _rec_err("provider.xg_engine", _em_exc)
+
+    # ۳.۵) ESPN /summary (فقط برای رقابت‌های یوفا که در Understat نیستند و فقط در صورت وجود expectedGoals واقعی)
+    try:
+        espn_u = fetch_espn_uefa_match_xg(
+            home_en, away_en, match_date, competition=competition, timeout=min(8.0, timeout)
+        )
+        if espn_u and espn_u.get("home_xg") is not None and espn_u.get("away_xg") is not None:
+            return espn_u
     except Exception as _em_exc:
         from src.xgpedia.core.error_metrics import record_error as _rec_err
         _rec_err("provider.xg_engine", _em_exc)
