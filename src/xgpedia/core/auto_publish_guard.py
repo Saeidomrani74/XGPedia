@@ -125,3 +125,24 @@ def evaluate_auto_publish_gate(
             "card_avg_edits": card_edits,
         },
     }
+
+
+def format_beta100_progress_bar(summary: dict[str, Any] | None = None, *, width: int = 10) -> str:
+    """پیشنهاد ۳۱: نوار پیشرفت گرافیکی بتای ۱۰۰ پست و وضعیت آماده شدن ۴ کارت داده‌محور."""
+    s = summary if summary is not None else summarize_post_metrics()
+    approved = int(s.get("approved") or 0)
+    target = _env_int("XGPEDIA_AUTO_PUBLISH_MIN_POSTS", 100)
+    pct = min(100, int(round((approved / max(1, target)) * 100)))
+    filled = min(width, int(round((approved / max(1, target)) * width)))
+    bar = ("█" * filled) + ("░" * (width - filled))
+    rem = max(0, target - approved)
+    by_card = s.get("by_card") or {}
+    card_req = _env_int("XGPEDIA_AUTO_PUBLISH_MIN_CARD_POSTS", 30)
+    card_parts = []
+    for ct in sorted(DATA_DRIVEN_AUTO_PUBLISH_ALLOWLIST):
+        st = by_card.get(ct) or {}
+        cnt = int(st.get("total") or 0)
+        card_parts.append(f"{ct}:{min(cnt, card_req)}/{card_req}")
+    line1 = f"[{bar}] <b>{min(approved, target)}/{target}</b> ({pct}%) · باقی‌مانده: <b>{rem}</b> پست"
+    line2 = "   کارت‌های فاز اول: " + " | ".join(card_parts)
+    return line1 + "\n" + line2

@@ -11,12 +11,14 @@ from __future__ import annotations
 import asyncio
 import html
 
-from aiogram import Router
+from aiogram import F, Router
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from src.xgpedia.editorial.football_encyclopedia import (
+    dismiss_pending_calque,
     get_encyclopedia_stats,
+    list_pending_calques,
     learn_encyclopedia_rule,
     load_encyclopedia,
     parse_persian_correction_instruction,
@@ -75,6 +77,45 @@ async def cmd_glossary_status(message: Message) -> None:
     ]
     for w, r in recent:
         lines.append(f"• <code>{html.escape(w)}</code> ← <b>{html.escape(r)}</b>")
+    pending = list_pending_calques()[:5]
+    kb = None
+    if pending:
+        lines.append("")
+        lines.append(f"🕒 <b>صف بررسی خودکار ({len(pending)} مورد):</b>")
+        rows = []
+        for idx, term in enumerate(pending):
+            sug = term.replace("بی-", "بدون ").replace("-", "")
+            lines.append(f"  {idx + 1}. <code>{html.escape(term)}</code> ← <b>{html.escape(sug)}</b>")
+            rows.append([
+                InlineKeyboardButton(text=f"✅ تأیید {idx + 1}", callback_data=f"enc:ok:{idx}"),
+                InlineKeyboardButton(text=f"🗑 رد {idx + 1}", callback_data=f"enc:rm:{idx}"),
+            ])
+        kb = InlineKeyboardMarkup(inline_keyboard=rows)
     lines.append("")
     lines.append("💡 برای افزودن قانون جدید: <code>/teach اشتباه => درست</code>")
-    await message.answer("\n".join(lines), parse_mode="HTML")
+    await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=kb)
+
+
+@encyclopedia_router.callback_query(F.data.startswith("enc:ok:") | F.data.startswith("enc:rm:"))
+async def cb_glossary_pending_action(cb: CallbackQuery) -> None:
+    parts = (cb.data or "").split(":")
+    action = parts[1] if len(parts) > 1 else ""
+    try:
+        idx = int(parts[2])
+    except (IndexError, ValueError):
+        await cb.answer("داده نامعتبر است.", show_alert=True)
+        return
+    pending = list_pending_calques()
+    if idx < 0 or idx >= len(pending):
+        await cb.answer("این مورد قبلاً بررسی شده است.")
+        return
+    term = pending[idx]
+    if action == "ok":
+        sug = term.replace("بی-", "بدون ").replace("-", "")
+        _, msg = await asyncio.to_thread(learn_encyclopedia_rule, term, sug, category="forbidden_calques")
+        await cb.answer("ثبت شد ✅")
+        if cb.message:
+            await cb.message.answer(f"✅ {html.escape(msg)}", parse_mode="HTML")
+    else:
+        await asyncio.to_thread(dismiss_pending_calque, term)
+        await cb.answer("حذف شد 🗑")

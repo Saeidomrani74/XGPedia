@@ -464,3 +464,26 @@ def get_encyclopedia_stats() -> dict[str, int]:
         "player_name_fixes": len(enc.get("player_name_fixes") or {}),
         "pending_review": len(enc.get("pending_review") or []),
     }
+
+
+def list_pending_calques() -> list[str]:
+    """فهرست اصطلاحات در صف بررسی (`pending_review`) برای نمایش در `/glossary` (پیشنهاد ۳۷)."""
+    raw = load_encyclopedia().get("pending_review")
+    if not isinstance(raw, list):
+        return []
+    return [str(x).strip() for x in raw if str(x).strip()]
+
+
+def dismiss_pending_calque(term: str) -> bool:
+    """حذف یک مورد از صف `pending_review` بدون ثبت قانون جدید."""
+    t_str = str(term or "").strip()
+    if not t_str:
+        return False
+    with _ENC_LOCK:
+        data = json.loads(ENCYCLOPEDIA_PATH.read_text(encoding="utf-8")) if ENCYCLOPEDIA_PATH.exists() else {}
+        pend = data.get("pending_review")
+        if not isinstance(pend, list) or t_str not in pend:
+            return False
+        data["pending_review"] = [x for x in pend if x != t_str]
+        _save_encyclopedia_atomic(data)
+    return True

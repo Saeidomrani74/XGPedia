@@ -133,6 +133,16 @@ def summarize_post_metrics(
     }
 
 
+
+def _beta_bar(s: dict[str, Any]) -> str:
+    try:
+        from src.xgpedia.core.auto_publish_guard import format_beta100_progress_bar
+
+        return format_beta100_progress_bar(s)
+    except Exception:
+        return f"<b>{min(int(s.get('approved') or 0), 100)}/100</b>"
+
+
 def format_metrics_report_fa(summary: dict[str, Any] | None = None) -> str:
     """قالب‌بندی گزارش فارسی خوانا برای دستور `/metrics` تلگرام."""
     s = summary if summary is not None else summarize_post_metrics()
@@ -150,7 +160,7 @@ def format_metrics_report_fa(summary: dict[str, Any] | None = None) -> str:
     lines = [
         "📊 <b>داشبورد یادگیری و کیفیت انتشار (XGPedia Metrics)</b>",
         f"• کل تصمیم‌های انسانی: <b>{total}</b> | تأییدشده: <b>{approved}</b> (بدون ویرایش: <b>{clean_app}</b>) | نرخ تأیید: <b>{pct}%</b>",
-        f"• پیشرفت دروازهٔ انتشار خودکار: <b>{min(approved, 100)}/100</b> پست تأییدشدهٔ انسانی",
+        f"• پیشرفت دروازهٔ انتشار خودکار: {_beta_bar(s)}",
         "",
         "<b>عملکرد به تفکیک نوع کارت:</b>",
     ]
