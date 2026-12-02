@@ -221,6 +221,6 @@ def test_html_escaping_and_prune_old_routine_runs(tmp_path: Path) -> None:
 
 
 def test_build_handoff_zip_excludes_ide_and_sessions() -> None:
-    bat = Path("build_handoff_zip.bat").read_text(encoding="utf-8")
+    bat = Path("build_handoff_zip.bat").read_text(encoding="utf-8") + "\n" + (Path("tools/build_handoff_zip.py").read_text(encoding="utf-8") if Path("tools/build_handoff_zip.py").exists() else "")
     for token in (".idea", ".zcode", ".egg-info", "ig_session.json", "x_tokens.json"):
         assert token in bat

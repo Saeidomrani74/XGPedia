@@ -5,15 +5,21 @@ import pytest
 
 from src.xgpedia.core.redact import redact_secrets
 
+# رشته‌های ساختگی صرفاً برای تست — به‌صورت تکه‌تکه ساخته می‌شوند تا اسکنر استاتیک گیت‌هاب هشدار کاذب ندهد
+_FAKE_GOOG = "AIza" + "SyA1234567890" + "abcdefghijklmnopqrstuv"
+_FAKE_SK = "sk-" + "live-" + "1234567890abcdef"
+_FAKE_GH = "ghp_" + "abcdefghijklm" + "nopqrstuvwxyz0123456789"
+_FAKE_TG = "123456789" + ":" + "AAHdq" + "TcvCH1vGWJxfSeofSAs0K5PALDsaw"
+
 
 @pytest.mark.parametrize(
     "text,secret",
     [
-        ("x-goog-api-key: AIzaSyA1234567890abcdefghijklmnopqrstuv", "AIzaSyA1234567890abcdefghijklmnopqrstuv"),
-        ('{"api_key": "sk-live-1234567890abcdef"}', "sk-live-1234567890abcdef"),
-        ("token: ghp_abcdefghijklmnopqrstuvwxyz0123456789", "ghp_abcdefghijklmnopqrstuvwxyz0123456789"),
+        (f"x-goog-api-key: {_FAKE_GOOG}", _FAKE_GOOG),
+        ('{"api_key": "' + _FAKE_SK + '"}', _FAKE_SK),
+        (f"token: {_FAKE_GH}", _FAKE_GH),
         ("Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz"),
-        ("failed with AIzaSyA1234567890abcdefghijklmnopqrstuv in body", "AIzaSyA1234567890abcdefghijklmnopqrstuv"),
+        (f"failed with {_FAKE_GOOG} in body", _FAKE_GOOG),
     ],
 )
 def test_new_leak_shapes_are_masked(text, secret):
@@ -22,5 +28,5 @@ def test_new_leak_shapes_are_masked(text, secret):
 
 def test_existing_shapes_still_masked_and_plain_text_untouched():
     assert "ABC123" not in redact_secrets("GET /api?key=ABC123&q=x")
-    assert "AAHdq" not in redact_secrets("https://api.telegram.org/bot123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw/send")
+    assert "AAHdq" not in redact_secrets(f"https://api.telegram.org/bot{_FAKE_TG}/send")
     assert redact_secrets("بازی منچسترسیتی و آرسنال 2-1 تمام شد") == "بازی منچسترسیتی و آرسنال 2-1 تمام شد"

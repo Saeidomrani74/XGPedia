@@ -133,7 +133,7 @@ def _dual_pitch_svg(home: dict[str, Any], away: dict[str, Any], w_svg: int = 940
             pos = esc(str(p.get("pos") or ""))
             ring = "#F59E0B" if ch < 100 else "#F8FAFC"
             photo_uri = _resolve_photo_uri(p)
-            r_av = 21
+            r_av = 28
             if photo_uri:
                 cid = f"li_clip_{side_tag}_{idx_p}"
                 clip_defs.append(f'<clipPath id="{cid}"><circle cx="{px:.1f}" cy="{py:.1f}" r="{r_av}"/></clipPath>')
@@ -157,8 +157,8 @@ def _dual_pitch_svg(home: dict[str, Any], away: dict[str, Any], w_svg: int = 940
             )
             out.append(
                 f'{avatar_svg}'
-                f'<rect x="{px-50:.1f}" y="{py+22:.1f}" width="100" height="22" rx="7" fill="rgba(7,13,29,.90)" stroke="rgba(255,255,255,.16)"/>'
-                f'<text x="{px:.1f}" y="{py+37:.1f}" text-anchor="middle" fill="#F8FAFC" font-family="Vazirmatn,sans-serif" font-size="13" font-weight="800">{nm}</text>'
+                f'<rect x="{px-50:.1f}" y="{py+30:.1f}" width="100" height="22" rx="7" fill="rgba(7,13,29,.90)" stroke="rgba(255,255,255,.16)"/>'
+                f'<text x="{px:.1f}" y="{py+45:.1f}" text-anchor="middle" fill="#F8FAFC" font-family="Vazirmatn,sans-serif" font-size="13" font-weight="800">{nm}</text>'
                 f'{badge}'
             )
         return "".join(out)

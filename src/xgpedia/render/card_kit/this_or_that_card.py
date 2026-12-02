@@ -127,7 +127,26 @@ def _side_visual(side: dict[str, Any], uid: str, size: int) -> str:
             f'<img src="{side["photo"]}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block">'
             f'<div class="ov" style="background:linear-gradient(to top,{col}55,transparent 45%)"></div></div>'
         )
-    return _crest_svg(side, uid, size) if side.get("art") == "crest" else _jersey_svg(side, uid, size)
+    if side.get("art") == "crest":
+        try:
+            from src.xgpedia.render.crests import team_crest_data_uri
+
+            for cand in (side.get("name_en"), side.get("name"), side.get("code")):
+                c_str = str(cand or "").strip()
+                if c_str:
+                    uri = team_crest_data_uri(c_str)
+                    if uri:
+                        col = ensure_dark_bg_contrast(str(side.get("color") or "#E62E45"), bg="#0D1730", min_ratio=4.2)
+                        return (
+                            f'<div style="width:{size}px;height:{size}px;border-radius:28px;background:rgba(11,20,42,.88);'
+                            f'border:2px solid {col}88;box-shadow:0 16px 34px rgba(0,0,0,.55);padding:14px;'
+                            f'display:flex;align-items:center;justify-content:center;flex-shrink:0">'
+                            f'<img src="{uri}" alt="{esc(side.get("name", ""))}" style="width:100%;height:100%;object-fit:contain;display:block"/></div>'
+                        )
+        except Exception:
+            pass
+        return _crest_svg(side, uid, size)
+    return _jersey_svg(side, uid, size)
 
 
 def _tags_html(side: dict[str, Any], show: bool, compact: bool) -> str:
@@ -436,7 +455,7 @@ def render_this_or_that_html(
 .tt-st-row{{display:flex;flex-direction:column;gap:6px}}
 .tt-st-top{{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center}}
 .tt-st-num{{font-weight:900;line-height:1}}.tt-st-lbl{{text-align:center;font-weight:800;color:#F1F5F9}}
-.tt-st-bars{{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+.tt-st-bars{{display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr}}
 .ct{{height:13px;background:#ffffff1a;overflow:hidden;display:flex;align-items:center}}
 .ct.hs,.ch{{border-radius:0 99px 99px 0}}.ct.as,.ca{{border-radius:99px 0 0 99px}}.ct.hs{{justify-content:flex-end}}.ct.as{{justify-content:flex-start}}.ch,.ca{{height:100%}}
 

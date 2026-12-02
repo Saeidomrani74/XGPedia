@@ -77,8 +77,8 @@ def _parse_understat_players_list(data: Any) -> dict[str, dict[str, Any]]:
     for rec in data:
         if not isinstance(rec, dict):
             continue
-        pname = str(rec.get("player_name") or "").strip().lower()
-        norm = "".join(c for c in _ud.normalize("NFKD", pname) if not _ud.combining(c))
+        pname = str(rec.get("player_name") or "").replace("-", " ").strip().lower()
+        norm = " ".join("".join(c for c in _ud.normalize("NFKD", pname) if not _ud.combining(c)).split())
         if not norm:
             continue
         def _opt_int(val):
@@ -96,8 +96,13 @@ def _parse_understat_players_list(data: Any) -> dict[str, dict[str, Any]]:
         entry = {"goals": g, "pen": pen, "shots": sh, "xg": xg_v, "xa": xa_v, "kp": kp_v, "mins": mins}
         out[norm] = entry
         parts = norm.split()
-        if len(parts) >= 2 and parts[-1] not in ("junior", "jr", "silva", "santos", "costa", "garcia", "perez", "martinez"):
-            out.setdefault(parts[-1], entry)
+        _common = {"junior", "jr", "silva", "santos", "costa", "garcia", "perez", "martinez", "fernandez", "lopez", "rodriguez"}
+        if len(parts) >= 2:
+            if parts[-1] not in _common:
+                out.setdefault(parts[-1], entry)
+            for tok in parts[1:]:
+                if len(tok) >= 5 and tok not in _common:
+                    out.setdefault(tok, entry)
     return out
 
 
@@ -114,7 +119,7 @@ def _fetch_understat_league_player_stats(league_slug: str, season_years: list[in
             years_to_try.append(y)
 
     from src.xgpedia.core import hydration_cache as _hc
-    for season_yr in years_to_try[:2]:
+    for season_yr in years_to_try[:3]:
         _us_ck = f"understat_league_xhr:{league_slug}:{season_yr}"
         _hit, _cached_us, _is_stale = _hc.get_cached(_us_ck, allow_stale_sec=0)
         if _hit and isinstance(_cached_us, dict) and _cached_us:
@@ -230,17 +235,31 @@ def _fetch_understat_epl_player_stats(bootstrap: dict[str, Any] | None = None) -
     return _fetch_understat_league_player_stats("EPL", season_years=years_to_try)
 
 
-def _match_understat_player(umap: dict[str, dict[str, int]], full_en: str, short_en: str) -> dict[str, int] | None:
+def _match_understat_player(umap: dict[str, dict[str, Any]], full_en: str, short_en: str) -> dict[str, Any] | None:
     import unicodedata as _ud
+
     if not umap:
         return None
     for cand in (full_en, short_en):
-        norm = "".join(c for c in _ud.normalize("NFKD", str(cand or "").lower().strip()) if not _ud.combining(c))
+        raw = str(cand or "").replace("-", " ").lower().strip()
+        norm = " ".join("".join(c for c in _ud.normalize("NFKD", raw) if not _ud.combining(c)).split())
+        if not norm:
+            continue
         if norm in umap:
             return umap[norm]
         parts = norm.split()
         if parts and parts[-1] in umap:
             return umap[parts[-1]]
+        if len(parts) >= 2:
+            fl = f"{parts[0]} {parts[-1]}"
+            if fl in umap:
+                return umap[fl]
+            # تطبیق روی نام خانوادگی با طول ≥ ۵ کاراکتر در کلیدهای Understat
+            last = parts[-1]
+            if len(last) >= 5:
+                hits = [v for k, v in umap.items() if k.endswith(" " + last) or k == last]
+                if len(hits) == 1:
+                    return hits[0]
     return None
 
 
@@ -476,8 +495,18 @@ def _build_league_scorer_entry(
 
     pos_low = str(pos_raw or "").lower()
     pos_fa = "هافبک" if "mid" in pos_low else ("مدافع" if "def" in pos_low else ("دروازه‌بان" if "keep" in pos_low else "مهاجم"))
+    photo_uri = None
+    try:
+        from src.xgpedia.providers.player_photos_offline import player_photo_data_uri
+
+        photo_uri = player_photo_data_uri(raw_name) or (
+            player_photo_data_uri(raw_name.split()[-1]) if raw_name.split() else None
+        )
+    except Exception:
+        photo_uri = None
     return {
         "name": name_fa,
+        "name_en": raw_name,
         "short": short_fa,
         "club": c_fa,
         "club_en": club_en,
@@ -496,7 +525,7 @@ def _build_league_scorer_entry(
         "streak": 0,
         "radar": [],
         "pace": [],
-        "photoUrl": None,
+        "photoUrl": photo_uri,
     }
 
 
@@ -639,7 +668,22 @@ def hydrate_top_scorers_item(item: dict[str, Any]) -> dict[str, Any]:
     """دریافت عکس رسمی فصل جاری + مسیر واقعی ۸ هفتهٔ اخیر (`pace`/`weeks`) از FPL element-summary برای ۳ نفر اول."""
     if not isinstance(item, dict) or item.get("is_preset") or item.get("_hydrated"):
         return item
-    top3 = (item.get("players") or [])[:3]
+    all_players = list(item.get("players") or [])[:8]
+    # ۱) اتصال اولویت‌اول عکس آفلاین از دیتابیس ۱٬۵۴۶ بازیکن برای همهٔ ۸ نفر و همهٔ لیگ‌ها (PL/PD/SA/BL1/FL1/CL/EL)
+    try:
+        from src.xgpedia.providers.player_photos_offline import player_photo_data_uri
+    except Exception:
+        player_photo_data_uri = None
+    for pl in all_players:
+        if not pl.get("photoUrl") and player_photo_data_uri is not None:
+            for cand in (pl.get("name_en"), pl.get("name"), pl.get("short")):
+                c_str = str(cand or "").strip()
+                if c_str:
+                    uri = player_photo_data_uri(c_str)
+                    if uri:
+                        pl["photoUrl"] = uri
+                        break
+    top3 = all_players[:3]
     for pl in top3:
         pcode = str(pl.get("fpl_photo_code") or "")
         if pcode and not pl.get("photoUrl"):
