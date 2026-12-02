@@ -31,20 +31,34 @@ def safe_error_text(exc: BaseException, *, limit: int = 300) -> str:
     return f"{type(exc).__name__}: {redact_secrets(str(exc))}"[:limit]
 
 
+_EXC_FORMATTER = logging.Formatter()
+
+
+def _redact_arg(val: Any) -> Any:
+    if isinstance(val, (str, BaseException)):
+        return redact_secrets(val)
+    return val
+
+
 class SecretRedactingFilter(logging.Filter):
     """فیلتر مرکزی `logging` برای پاک‌سازی خودکار کلیدها، توکن‌ها و رمز پروکسی از تمام لاگ‌ها (`A4`)."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        if isinstance(record.msg, str):
+        if isinstance(record.msg, (str, BaseException)):
             record.msg = redact_secrets(record.msg)
         if record.args:
             if isinstance(record.args, tuple):
-                record.args = tuple(redact_secrets(a) if isinstance(a, str) else a for a in record.args)
+                record.args = tuple(_redact_arg(a) for a in record.args)
             elif isinstance(record.args, dict):
-                record.args = {k: (redact_secrets(v) if isinstance(v, str) else v) for k, v in record.args.items()}
-            elif isinstance(record.args, str):
-                record.args = redact_secrets(record.args)
-        if record.exc_text:
+                record.args = {k: _redact_arg(v) for k, v in record.args.items()}
+            else:
+                record.args = _redact_arg(record.args)
+        if record.exc_info and not record.exc_text:
+            try:
+                record.exc_text = redact_secrets(_EXC_FORMATTER.formatException(record.exc_info))
+            except Exception:
+                record.exc_text = None
+        elif record.exc_text:
             record.exc_text = redact_secrets(record.exc_text)
         return True
 
@@ -60,4 +74,9 @@ def install_logging_redaction(logger: logging.Logger | None = None) -> SecretRed
     for h in target.handlers:
         if not any(isinstance(f, SecretRedactingFilter) for f in h.filters):
             h.addFilter(flt)
+    # پیشنهاد ۳۸: جلوگیری از چاپ URL حاوی کلید (?key=...) در لاگ INFO کتابخانه‌های httpx/httpcore
+    for noisy in ("httpx", "httpcore"):
+        nl = logging.getLogger(noisy)
+        if nl.level == logging.NOTSET or nl.level < logging.WARNING:
+            nl.setLevel(logging.WARNING)
     return flt

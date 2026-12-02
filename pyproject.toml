@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xgpedia"
-version = "0.99.8"
+version = "0.99.9"
 description = "XGPedia — خط تولید محتوای تحلیلی فوتبال داده‌محور (عدد را API می‌دهد، متن را مدل می‌نویسد، تصویر را قالب HTML می‌سازد)"
 requires-python = ">=3.12"
 dependencies = [
@@ -33,6 +33,11 @@ scrape = [
 # انتشار مستقیم اینستاگرام (اختیاری)
 instagram = [
     "instagrapi>=2.1",       # آپلود مستقیم عکس و ریلز با IG_SESSIONID
+]
+# استودیو ویدیو v2 و نریشن فارسی (اختیاری)
+media = [
+    "numpy>=1.26",           # سنتز طبل و ساب‌بوم سینمایی آفلاین
+    "edge-tts>=6.1",         # نریشن فارسی اختیاری روی ریلز
 ]
 dev = [
     "pytest>=8.0",

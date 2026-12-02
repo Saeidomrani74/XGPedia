@@ -161,8 +161,8 @@ def detect_big_win_or_record_events(matches: list[dict[str, Any]]) -> list[dict[
         st = normalize_match_status(m.get("status") or "FT")
         if st not in ("FT", "ET", "PEN"):
             continue
-        hs = m.get("home_score")
-        as_ = m.get("away_score")
+        hs = m.get("home_score") if m.get("home_score") is not None else m.get("home_goals")
+        as_ = m.get("away_score") if m.get("away_score") is not None else m.get("away_goals")
         if hs is None or as_ is None:
             continue
         try:
@@ -300,8 +300,8 @@ def evaluate_event_triggers(
                             "fixture_id": rr._mget(m, "fixture_id"),
                             "home_team": rr._mget(m, "home_en") or rr._mget(m, "home_team"),
                             "away_team": rr._mget(m, "away_en") or rr._mget(m, "away_team"),
-                            "home_score": rr._mget(m, "home_score"),
-                            "away_score": rr._mget(m, "away_score"),
+                            "home_score": rr._mget(m, "home_score") if rr._mget(m, "home_score") is not None else rr._mget(m, "home_goals"),
+                            "away_score": rr._mget(m, "away_score") if rr._mget(m, "away_score") is not None else rr._mget(m, "away_goals"),
                             "status": "FT",
                         }
                         for m in rec

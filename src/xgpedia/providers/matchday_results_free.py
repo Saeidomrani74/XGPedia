@@ -897,11 +897,22 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
         pkg["wmText"] = "MATCHDAY"
         if fpl_motm:
             pkg["motm"] = fpl_motm
-        tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in all_matches[:8])
-        f0 = all_matches[0]
+        shown_matches = all_matches[:8]
+        tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in all_matches)
+        f0 = shown_matches[0]
+        h0_s = int((f0.get("home") or {}).get("score") or 0)
+        a0_s = int((f0.get("away") or {}).get("score") or 0)
+        h0_n = str((f0.get("home") or {}).get("name") or "")
+        a0_n = str((f0.get("away") or {}).get("name") or "")
+        if h0_s > a0_s:
+            feat_res_txt = f"برتری {h0_n} ({h0_s}-{a0_s}) مقابل {a0_n}"
+        elif a0_s > h0_s:
+            feat_res_txt = f"برتری {a0_n} ({a0_s}-{h0_s}) مقابل {h0_n}"
+        else:
+            feat_res_txt = f"تساوی {h0_s}-{a0_s} میان {h0_n} و {a0_n}"
         pkg["editorialNote"] = (
-            f"در {comp_lbl} مجموعاً {tot_g_p} گل به ثمر رسید؛ "
-            f"نبرد شاخص روز با برتری {f0['home']['name']} ({f0['home']['score']}-{f0['away']['score']}) مقابل {f0['away']['name']} همراه بود."
+            f"در {len(all_matches)} مسابقهٔ اخیر {comp_lbl} مجموعاً {tot_g_p} گل به ثمر رسید؛ "
+            f"نبرد شاخص روز با {feat_res_txt} همراه بود."
         )
         pkg["source"] = "Premier League / Opta FPL"
         cards.append(pkg)

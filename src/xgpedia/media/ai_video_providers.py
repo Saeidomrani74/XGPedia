@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import os
 import random
+import threading
 import time
 import urllib.parse
 from dataclasses import dataclass
@@ -182,6 +183,7 @@ def _safe_client(timeout: float) -> httpx.Client:
     )
 
 
+_COOLDOWN_LOCK = threading.Lock()
 _FAILED_PROVIDER_UNTIL: dict[str, float] = {}
 _COOLDOWN_SEC = 600.0
 
@@ -227,8 +229,9 @@ class AIVideoProviderRouter:
         errors: list[str] = []
         now_ts = time.time()
         for key in keys:
-            if _FAILED_PROVIDER_UNTIL.get(key, 0.0) > now_ts:
-                continue
+            with _COOLDOWN_LOCK:
+                if _FAILED_PROVIDER_UNTIL.get(key, 0.0) > now_ts:
+                    continue
             try:
                 if key == "siliconflow_wan":
                     raw = self._call_siliconflow(safe_prompt, aspect)
@@ -258,7 +261,8 @@ class AIVideoProviderRouter:
                 out.write_bytes(raw)
                 return AIVideoClipResult(ok=True, provider=key, video_path=out, kind=kind)
             except Exception as exc:
-                _FAILED_PROVIDER_UNTIL[key] = time.time() + _COOLDOWN_SEC
+                with _COOLDOWN_LOCK:
+                    _FAILED_PROVIDER_UNTIL[key] = time.time() + _COOLDOWN_SEC
                 errors.append(f"{key}: {type(exc).__name__}: {redact_secrets(str(exc))[:140]}")
         return AIVideoClipResult(ok=False, errors=errors)
 
@@ -364,6 +368,8 @@ class AIVideoProviderRouter:
             r.raise_for_status()
             pred = r.json()
             poll_url = (pred.get("urls") or {}).get("get")
+            if not poll_url:
+                raise ValueError("replicate missing poll_url")
             deadline = time.time() + self.timeout
             while pred.get("status") not in {"succeeded", "failed", "canceled"} and time.time() < deadline:
                 time.sleep(3.0)

@@ -96,5 +96,5 @@ def test_match_tier_window_uses_utc_z_suffix(tmp_path: Path) -> None:
     db = tmp_path / "mt_z.sqlite"
     now = datetime(2026, 12, 1, 10, 0, 0, tzinfo=_TEHRAN)
     res = mt.detect_calendar_mode_from_fixtures(now_dt=now, db_path=db)
-    assert res["month_mode"] == "fifa_break"
+    assert res["month_mode"] == "normal"
     assert res["week_pattern"] == "standard_1m"

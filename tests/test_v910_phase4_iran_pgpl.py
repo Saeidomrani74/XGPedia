@@ -123,6 +123,6 @@ def test_v910_pgpl_standings_parser_irib_match_and_iran_subbrand_poster():
 
 def test_v910_phase4_marked_complete_in_roadmap():
     pb = (ROOT / "PROJECT_BIBLE_AND_ROADMAP.md").read_text(encoding="utf-8")
-    assert "src/xgpedia/providers/iran_pgpl.py" in pb and "- [x]" in pb
+    assert "`providers/iran_pgpl.py`" in pb and "- [x]" in pb
     assert "config/iran_teams.json" in pb and "Proxy xG" in pb
-    assert "مدل برآورد `Proxy xG`" in pb
+    assert "مدل شفاف `Proxy xG`" in pb

@@ -232,6 +232,38 @@ def release_routine_claim(run_key: str, *, db_path: Path | None = None) -> None:
             conn.close()
 
 
+def renew_routine_lease(run_key: str, *, db_path: Path | None = None) -> bool:
+    """تمدید heartbeat/lease برای روتین در حال اجرا (مثلاً رندر طولانی ویدیو)."""
+    now_iso = now_tehran().isoformat(timespec="seconds")
+    with _LOCK:
+        conn = _connect(db_path)
+        try:
+            cur = conn.execute(
+                "UPDATE routine_runs SET fired_at = ? WHERE run_key = ? AND status = 'running'",
+                (now_iso, run_key),
+            )
+            conn.commit()
+            return (cur.rowcount or 0) > 0
+        finally:
+            conn.close()
+
+
+def reclaim_stale_running_runs(*, lease_minutes: int = 15, db_path: Path | None = None) -> int:
+    """پاک‌سازی اسلات‌های `running` منقضی‌شده از پردازش‌های کرش‌کرده تا کل روز قفل نمانند (G1-05)."""
+    cutoff_iso = (now_tehran() - timedelta(minutes=max(1, int(lease_minutes)))).isoformat(timespec="seconds")
+    with _LOCK:
+        conn = _connect(db_path)
+        try:
+            cur = conn.execute(
+                "DELETE FROM routine_runs WHERE status = 'running' AND fired_at < ?",
+                (cutoff_iso,),
+            )
+            conn.commit()
+            return int(cur.rowcount or 0)
+        finally:
+            conn.close()
+
+
 def has_run_fired(run_key: str, db_path: Path | None = None) -> bool:
     with _LOCK:
         conn = _connect(db_path)
@@ -975,19 +1007,27 @@ def _pick_best_item(
     if not items:
         return None, ""
 
-    # ۰) در صورت درخواست صریح ادمین برای «آیتم بعدی» (item_index > 0)
+    # ۱) کارت‌های مسابقه‌محور با target_ref واقعی: ابتدا دامنه را به همان مسابقه محدود کن.
+    # هرگز در نبود تطبیق به اولین آیتم فید سقوط نکن؛ این کار می‌تواند کارت بازی دیگری را
+    # زیر اسلات مسابقهٔ هدف منتشر کند. انتخاب «آیتم بعدی» نیز نباید این قفل را دور بزند.
+    strict_fixture_target = (
+        card_type in _MATCH_BOUND_CARDS
+        and bool(target_ref)
+        and target_ref not in _NON_FIXTURE_REFS
+    )
+    if strict_fixture_target:
+        teams = _lookup_fixture_teams(target_ref, db_path=db_path)
+        matched_items = [it for it in items if _item_matches_fixture(it, target_ref, teams)]
+        if not matched_items:
+            return None, ""
+        items = matched_items
+
+    # ۲) در صورت درخواست صریح ادمین برای «آیتم بعدی» (پس از اعمال قفل مسابقه، اگر وجود دارد)
     if item_index > 0:
         chosen = items[item_index % len(items)]
         return chosen, _item_content_fingerprint(card_type, chosen)
 
-    # ۱) کارت‌های مسابقه‌محور با target_ref واقعی -> تطبیق دقیق با همان مسابقه
-    if card_type in _MATCH_BOUND_CARDS and target_ref and target_ref not in _NON_FIXTURE_REFS:
-        teams = _lookup_fixture_teams(target_ref, db_path=db_path)
-        for it in items:
-            if _item_matches_fixture(it, target_ref, teams):
-                return it, _item_content_fingerprint(card_type, it)
-
-    # ۲) کارت‌های فیدمحور -> رد کردن آیتم‌هایی که اخیراً منتشر/تولید شده‌اند (با یک کوئری واحد SQLite)
+    # ۳) کارت‌های فیدمحور -> رد کردن آیتم‌هایی که اخیراً منتشر/تولید شده‌اند (با یک کوئری واحد SQLite)
     if skip_used and card_type in _FEED_DEDUP_CARDS:
         used_hashes = _load_recent_used_hashes(within_days=30, db_path=db_path)
         for it in items:

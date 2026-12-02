@@ -53,6 +53,17 @@ def _next_opt(cur: str, opts: tuple[str, ...]) -> str:
         return opts[0]
 
 
+async def _safe_edit(msg: Message | None, text: str, kb: InlineKeyboardMarkup) -> None:
+    if msg is None:
+        return
+    try:
+        await msg.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    except Exception as exc:
+        if "message is not modified" in str(exc).lower():
+            return
+        raise
+
+
 def render_video_studio_home(user_id: int = 0) -> tuple[str, InlineKeyboardMarkup]:
     prefs = _get_prefs(user_id)
     m_lbl = MUSIC_STYLES.get(prefs["music"], {}).get("name_fa", prefs["music"])
@@ -122,16 +133,14 @@ async def cb_vs_home(cb: CallbackQuery) -> None:
     uid = cb.from_user.id if cb.from_user else 0
     text, kb = render_video_studio_home(uid)
     await cb.answer()
-    if cb.message:
-        await cb.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    await _safe_edit(cb.message, text, kb)
 
 
 @video_studio_router.callback_query(F.data == "vs:ai")
 async def cb_vs_ai_status(cb: CallbackQuery) -> None:
     await cb.answer()
     kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⬅️ بازگشت به استودیو ویدیو", callback_data="vs:home")]])
-    if cb.message:
-        await cb.message.edit_text(format_ai_video_status_fa(), reply_markup=kb, parse_mode="HTML")
+    await _safe_edit(cb.message, format_ai_video_status_fa(), kb)
 
 
 @video_studio_router.callback_query(F.data.startswith("vs:cyc:"))
@@ -145,8 +154,7 @@ async def cb_vs_cycle_home(cb: CallbackQuery) -> None:
         prefs["aspect"] = _next_opt(prefs["aspect"], _ASPECT_CYCLE)
     text, kb = render_video_studio_home(uid)
     await cb.answer("تنظیمات به‌روزرسانی شد ✅")
-    if cb.message:
-        await cb.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    await _safe_edit(cb.message, text, kb)
 
 
 @video_studio_router.callback_query(F.data.startswith("vs:scyc:"))
@@ -172,15 +180,17 @@ async def cb_vs_section(cb: CallbackQuery) -> None:
     sec_id = (cb.data or "").split(":", 2)[-1]
     text, kb = render_video_section_view(sec_id, uid)
     await cb.answer()
-    if cb.message:
-        await cb.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    await _safe_edit(cb.message, text, kb)
 
 
-@video_studio_router.callback_query(F.data.startswith("vs:run:"))
+@video_studio_router.callback_query(F.data.startswith("vs:run:") | F.data.startswith("vs:rerun:"))
 async def cb_vs_run_template(cb: CallbackQuery) -> None:
     uid = cb.from_user.id if cb.from_user else 0
     prefs = _get_prefs(uid)
-    tpl_id = (cb.data or "").split(":", 2)[-1]
+    raw_cb = cb.data or ""
+    if raw_cb.startswith("vs:rerun:"):
+        prefs["music"] = _next_opt(prefs["music"], _MUSIC_CYCLE)
+    tpl_id = raw_cb.split(":", 2)[-1]
     tpl = TEMPLATE_BY_ID.get(tpl_id)
     if tpl is None:
         await cb.answer("قالب پیدا نشد.", show_alert=True)
@@ -210,7 +220,7 @@ async def cb_vs_run_template(cb: CallbackQuery) -> None:
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="🔄 ساخت دوباره با موزیک دیگر", callback_data=f"vs:run:{tpl_id}"),
+                InlineKeyboardButton(text="🔄 ساخت دوباره با موزیک دیگر", callback_data=f"vs:rerun:{tpl_id}"),
                 InlineKeyboardButton(text="⬅️ منوی استودیو", callback_data="vs:home"),
             ]
         ])

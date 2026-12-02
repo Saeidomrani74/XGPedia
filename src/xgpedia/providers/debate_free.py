@@ -659,17 +659,18 @@ def extract_news_debate_candidate(
         "tag": f"{source_name.upper()} • LIVE DEBATE",
         "source": source_name,
         "source_url": source_url,
-        "heat": min(96, max(76, score + 14)),
-        "voteA": 52,
-        "voteTotal": "نظرسنجی زنده XGPedia",
+        # تصمیم مالک ۱ + قانون null != 0 (G4-01): نظرسنجی، رادار و متریک بدون دادهٔ واقعی جعل نمی‌شود
+        "heat": None,
+        "voteA": None,
+        "voteTotal": "نظرسنجی باز XGPedia",
         "cta": "تو کدام جبهه را انتخاب می‌کنی؟ نظرت را بنویس",
         "verdict": verdict,
-        "radarLabels": radar_labels,
-        "radarA": radar_a,
-        "radarB": radar_b,
+        "radarLabels": [],
+        "radarA": [],
+        "radarB": [],
         "sideA": side_a,
         "sideB": side_b,
-        "metrics": metrics,
+        "metrics": [],
     }
 
 

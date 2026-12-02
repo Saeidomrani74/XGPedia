@@ -212,7 +212,7 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
 
     def _cc(t: dict[str, Any], idx: int) -> str:
         pts_v = int(t.get("pts") or 0)
-        mp_v = max(1, int(t.get("mp") or 1))
+        mp_v = max(1, int((t.get("mp") if t.get("mp") is not None else t.get("played")) or 1))
         ppg = pts_v / mp_v
         gd_v = int(t.get("gf") or 0) - int(t.get("ga") or 0)
         return (
@@ -294,7 +294,7 @@ def _render_table_module(
 
     rows_html = []
     for t in teams:
-        rk = int(t.get("rank") or 1)
+        rk = int((t.get("rank") if t.get("rank") is not None else t.get("pos")) or 1)
         gd = int(t.get("gf") or 0) - int(t.get("ga") or 0)
         z = _get_zone(lg, rk)
         ld = rk == 1
@@ -324,7 +324,7 @@ def _render_table_module(
             )
             cells = (
                 f'{rc}{cc}'
-                f'<div class="tc" style="font-weight:800;font-size:{14 if ultra else (16 if dn else 19)}px;color:#CBD5E1">{fa(t.get("mp", 0))}</div>'
+                f'<div class="tc" style="font-weight:800;font-size:{14 if ultra else (16 if dn else 19)}px;color:#CBD5E1">{fa(t.get("mp") if t.get("mp") is not None else (t.get("played") if t.get("played") is not None else "—"))}</div>'
                 f'<div class="tc" style="font-weight:700;font-size:{13 if ultra else (14 if dn else 17)}px;white-space:nowrap"><span style="color:#6EE7B7">{fa(t.get("w", 0))}</span> · <span style="color:#FCD34D">{fa(t.get("d", 0))}</span> · <span style="color:#FB7185">{fa(t.get("l", 0))}</span></div>'
                 f'<div class="fc"><span dir="ltr" class="st-gd {gc}" style="font-size:{13 if ultra else (14 if dn else 17)}px">{_sgn(gd)}</span></div>'
                 f'{col6_cell}'
@@ -432,12 +432,12 @@ def _render_quadrant_module(lg: dict[str, Any], spotlight: str | None, span_cls:
     for t in teams:
         x, y = tx(float(t["xg90"])), ty(float(t["xga90"]))
         sp = bool(spotlight and str(t.get("code", "")).upper() == spotlight.upper())
-        r = 13 if sp else (11 if int(t.get("rank", 99)) <= 3 else 8.5)
+        r = 13 if sp else (11 if int((t.get("rank") if t.get("rank") is not None else t.get("pos")) or 99) <= 3 else 8.5)
         col = str(t.get("color") or "#E62E45")
         cd = esc(str(t.get("code") or "")[:3])
         pts_svg.append(
             f'<g>'
-            + (f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r + 8}" fill="{col}" fill-opacity=".22"/>' if (sp or int(t.get("rank", 99)) <= 3) else "")
+            + (f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r + 8}" fill="{col}" fill-opacity=".22"/>' if (sp or int((t.get("rank") if t.get("rank") is not None else t.get("pos")) or 99) <= 3) else "")
             + f'<circle cx="{f1(x)}" cy="{f1(y)}" r="{r}" fill="{col}" stroke="#fff" stroke-width="{3 if sp else 2}"/>'
             f'<rect x="{f1(x - 22)}" y="{f1(y - 31)}" width="44" height="19" rx="6" fill="{"#E62E45" if sp else "#091226e6"}" stroke="{"#fff" if sp else col}" stroke-opacity=".85" stroke-width="1.2"/>'
             f'<text x="{f1(x)}" y="{f1(y - 17)}" text-anchor="middle" fill="#fff" font-family="Space Grotesk,JetBrains Mono" font-size="11.5" font-weight="800">{cd}</text></g>'
@@ -495,7 +495,7 @@ def _render_title_race_module(lg: dict[str, Any], span_cls: str) -> str:
         rows.append(
             f'<div class="srow st-race-row" style="grid-template-columns:42px minmax(0,1.35fr) minmax(0,1.65fr) 150px;border-color:{"rgba(245,196,81,.45)" if is_first else "rgba(59,130,246,.28)"}">'
             f'<span class="zbar" style="background:{"#F5C451" if is_first else "#3B82F6"}"></span>'
-            f'<span class="fm tc" style="font-size:21px;font-weight:900;color:{"#F5C451" if is_first else "#BFDBFE"}">{fa(t.get("rank", idx + 1))}</span>'
+            f'<span class="fm tc" style="font-size:21px;font-weight:900;color:{"#F5C451" if is_first else "#BFDBFE"}">{fa(t.get("rank") if t.get("rank") is not None else (t.get("pos") if t.get("pos") is not None else idx + 1))}</span>'
             f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, 34, f"tr{idx}")}<div class="st-minw-0"><div style="font-size:19px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</div>'
             f'<div style="font-size:13px;font-weight:700;color:#94A3B8">{fa(t.get("pts", 0))} امتیاز · تفاضل {_sgn(int(t.get("gf", 0)) - int(t.get("ga", 0)))}</div></div></div>'
             f'<div class="fcol st-g6"><div class="fbw" style="font-size:13px;font-weight:800"><span style="color:#F5C451">قهرمانی {fa(f1(w1))}٪</span><span style="color:#93C5FD">سهمیه {fa(f1(float(t.get("top4P") or 0)))}٪</span></div>'
@@ -518,7 +518,7 @@ def _render_relegation_module(lg: dict[str, Any], span_cls: str) -> str:
     rows = []
     for idx, t in enumerate(b5):
         gp = int(t.get("pts") or 0) - safe_pts
-        ir = _get_zone(lg, int(t.get("rank") or 20)) == "rel"
+        ir = _get_zone(lg, int((t.get("rank") if t.get("rank") is not None else t.get("pos")) or 20)) == "rel"
         rw = min(100.0, max(6.0, float(t.get("relP") or 0)))
         rows.append(
             f'<div class="srow st-race-row" style="grid-template-columns:42px minmax(0,1.4fr) minmax(0,1.45fr) 114px;border-color:{"rgba(244,63,94,.42)" if ir else "rgba(148,163,184,.22)"}">'

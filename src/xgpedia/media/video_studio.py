@@ -288,6 +288,9 @@ def _pick_photo_or_fallback(preferred: list[str], pool: list[Path], idx: int) ->
     p = _find_player_photo(*preferred)
     if p is not None:
         return p
+    # G8-07: وقتی نام بازیکن مشخص است اما عکسش موجود نیست، هرگز عکس بازیکن دیگری نشان نده
+    if any(str(nm or "").strip() for nm in preferred):
+        return None
     if pool:
         return pool[idx % len(pool)]
     return None
@@ -478,11 +481,14 @@ def build_storyboard_for_template(
                     accent_hex="#F59E0B" if int(it.get("rank") or 0) == 1 else "#E62E45",
                 )
             )
-        winner = items[-1] if items else {"name_fa": "نفر اول"}
+        # G8-06: انتخاب نفر اول واقعی بر اساس rank == 1 (نه کورکورانه آخرین آیتم لیست)
+        win_idx = min(range(len(items[:5])), key=lambda i: int(items[i].get("rank") or 999)) if items else 0
+        winner = items[win_idx] if items else {"name_fa": "نفر اول"}
+        other_photos = [ph for i, ph in enumerate(top_photos) if i != win_idx]
         layers = [
-            ClimaxLayer(label_fa="", image_path=top_photos[-2] if len(top_photos) >= 2 else None, role="left", drift_x=22.0, drift_y=-8.0),
-            ClimaxLayer(label_fa="", image_path=top_photos[-3] if len(top_photos) >= 3 else None, role="right", drift_x=-22.0, drift_y=-8.0),
-            ClimaxLayer(label_fa=str(winner.get("name_fa") or ""), image_path=top_photos[-1] if top_photos else None, role="center", drift_x=0.0, drift_y=-14.0, scale_start=0.98, scale_end=1.10),
+            ClimaxLayer(label_fa="", image_path=other_photos[-1] if len(other_photos) >= 1 else None, role="left", drift_x=22.0, drift_y=-8.0),
+            ClimaxLayer(label_fa="", image_path=other_photos[-2] if len(other_photos) >= 2 else None, role="right", drift_x=-22.0, drift_y=-8.0),
+            ClimaxLayer(label_fa=str(winner.get("name_fa") or ""), image_path=top_photos[win_idx] if win_idx < len(top_photos) else None, role="center", drift_x=0.0, drift_y=-14.0, scale_start=0.98, scale_end=1.10),
         ]
         return VideoStoryboard(
             template_id=template_id,

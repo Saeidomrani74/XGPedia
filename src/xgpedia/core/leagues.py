@@ -161,11 +161,14 @@ def league_by_csv_code(csv_code: str | None) -> LeagueSpec | None:
 def league_by_name(name: str | None) -> LeagueSpec | None:
     if not name:
         return None
+    import re as _re
+
     low = str(name).strip().lower()
     if low in _NAME_ALIASES:
         return _NAME_ALIASES[low]
-    for alias, spec in _NAME_ALIASES.items():
-        if alias and (alias in low or low in alias):
+    # فقط تطبیق کل‌واژه روی aliasهای معنادار (به‌ترتیب طول نزولی) تا زیررشته‌های کوتاه برچسب اشتباه نزنند (G1-04)
+    for alias, spec in sorted(_NAME_ALIASES.items(), key=lambda kv: len(kv[0]), reverse=True):
+        if len(alias) >= 4 and _re.search(rf"(?<!\w){_re.escape(alias)}(?!\w)", low):
             return spec
     return None
 

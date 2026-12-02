@@ -163,8 +163,10 @@ def _side_badge(side: dict[str, Any], uid: str, size: int, color: str) -> str:
     )
 
 
-def _waveform_svg(heat: int, ca: str, cb: str, w: int = 250, h: int = 28) -> str:
-    d = max(0.45, min(1.0, (int(heat or 90)) / 100.0))
+def _waveform_svg(heat: int | None, ca: str, cb: str, w: int = 250, h: int = 28) -> str:
+    if heat is None:
+        return ""
+    d = max(0.45, min(1.0, int(heat) / 100.0))
     vals = [.22,.35,.5,.3,.72,.92,.55,.84,1,.65,.48,.96,.78,.42,.88,1,.68,.52,.9,.74,.4,.82,.62,.45,.34,.5,.28,.18]
     step = w / len(vals)
     bars = []
@@ -176,8 +178,10 @@ def _waveform_svg(heat: int, ca: str, cb: str, w: int = 250, h: int = 28) -> str
     return f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" fill="none" style="flex-shrink:0">{"".join(bars)}</svg>'
 
 
-def _heat_gauge_svg(heat: int, w: int = 210, h: int = 115) -> str:
-    val = max(0, min(100, int(heat or 88)))
+def _heat_gauge_svg(heat: int | None, w: int = 210, h: int = 115) -> str:
+    if heat is None:
+        return ""
+    val = max(0, min(100, int(heat)))
     ang = (val / 100.0 * 180.0 - 180.0) * math.pi / 180.0
     nx, ny = 120.0 + 68.0 * math.cos(ang), 104.0 + 68.0 * math.sin(ang)
     arc = 80.0 * math.pi
@@ -205,9 +209,11 @@ def _heat_gauge_svg(heat: int, w: int = 210, h: int = 115) -> str:
 
 
 def _radar_svg(item: dict[str, Any], ca: str, cb: str, compact: bool = False) -> str:
-    labels = list(item.get("radarLabels") or ["تأثیر", "شدت", "ساختار", "هیجان", "ثبات", "میراث"])[:6]
-    ra = list(item.get("radarA") or [90, 85, 92, 84, 94, 90])[:6]
-    rb = list(item.get("radarB") or [86, 94, 85, 93, 84, 88])[:6]
+    labels = list(item.get("radarLabels") or [])[:6]
+    ra = list(item.get("radarA") or [])[:6]
+    rb = list(item.get("radarB") or [])[:6]
+    if len(labels) < 3 or len(ra) < 3 or len(rb) < 3:
+        return '<div class="fcol items-center text-center" style="padding:36px;color:#94A3B8;font-size:20px;font-weight:700">دادهٔ رادار واقعی برای این مناظره ثبت نشده است</div>'
     while len(labels) < 6:
         labels.append("شاخص")
     while len(ra) < 6:
@@ -293,9 +299,11 @@ def render_debate_html(
     if ca.lower() == cb.lower():
         cb = "#E62E45" if ca.upper() != "#E62E45" else "#F59E0B"
 
-    heat = int(item.get("heat") or 90)
-    vote_a = max(10, min(90, int(item.get("voteA") or 52)))
-    vote_b = 100 - vote_a
+    raw_heat = item.get("heat")
+    heat = int(raw_heat) if raw_heat is not None else None
+    raw_vote_a = item.get("voteA")
+    vote_a = max(1, min(99, int(raw_vote_a))) if raw_vote_a is not None else None
+    vote_b = (100 - vote_a) if vote_a is not None else None
     title_html = _hl_title(str(item.get("title") or ""), item.get("highlight"))
     verdict_txt = esc(item.get("verdict") or "")
     hottake_txt = esc(item.get("hotTake") or item.get("verdict") or "")
@@ -307,7 +315,7 @@ def render_debate_html(
         def _plate(side: dict[str, Any], uid: str, col: str, idx: int) -> str:
             cls = "plate-a" if idx == 0 else "plate-b"
             pct = vote_a if idx == 0 else vote_b
-            bar_w = max(45, min(98, pct + 32))
+            bar_w = max(45, min(98, pct + 32)) if pct is not None else 0
             args_html = "".join(
                 f'<div class="arg-row"><span class="arg-num" style="background:{col}24;color:{col};border:1.5px solid {col}66">۰{fa(k + 1)}</span>'
                 f'<span class="arg-txt" style="font-size:{18.5 if is16 else 20.5}px">{esc(a)}</span></div>'
@@ -449,9 +457,11 @@ def render_debate_html(
             f'</div></div></div>'
         )
     elif layout == "verdict":
-        def _vote_card(pct: int, col: str, side: dict[str, Any], uid: str, opt_fa: str, lead: bool) -> str:
+        def _vote_card(pct: int | None, col: str, side: dict[str, Any], uid: str, opt_fa: str, lead: bool) -> str:
             circ = 2.0 * math.pi * 72.0
-            off = circ * (1.0 - pct / 100.0)
+            off = circ * (1.0 - pct / 100.0) if pct is not None else circ
+            pct_txt = f"{fa(pct)}٪" if pct is not None else "—"
+            pct_sub = "آرای مخاطبان" if pct is not None else "نظرسنجی باز"
             cls = "plate-a" if opt_fa == "۱" else "plate-b"
             lead_tag = '<span class="lead-pill">👑 پیشتاز آرا</span>' if lead else '<span class="fm" style="font-size:15px;font-weight:700;color:#94A3B8">CHALLENGER</span>'
             return (
@@ -461,8 +471,8 @@ def render_debate_html(
                 f'<svg width="176" height="176" viewBox="0 0 176 176" style="transform:rotate(-90deg)">'
                 f'<circle cx="88" cy="88" r="72" stroke="#ffffff18" stroke-width="14" fill="none"/>'
                 f'<circle cx="88" cy="88" r="72" stroke="{col}" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="{circ:.1f}" stroke-dashoffset="{off:.1f}" style="filter:drop-shadow(0 0 10px {col})"/></svg>'
-                f'<div class="fcol items-center" style="position:absolute"><span style="font-size:44px;font-weight:900;color:#fff;line-height:1">{fa(pct)}٪</span>'
-                f'<span style="font-size:15px;font-weight:700;color:#CBD5E1;margin-top:4px">آرای مخاطبان</span></div></div>'
+                f'<div class="fcol items-center" style="position:absolute"><span style="font-size:44px;font-weight:900;color:#fff;line-height:1">{pct_txt}</span>'
+                f'<span style="font-size:15px;font-weight:700;color:#CBD5E1;margin-top:4px">{pct_sub}</span></div></div>'
                 f'<div class="fi gap12 justify-center">{_side_badge(side, uid, 62, col)}'
                 f'<div style="text-align:right"><h2 style="font-size:29px;font-weight:900;color:#fff;line-height:1.2">{esc(side.get("name", ""))}</h2>'
                 f'<div style="font-size:16.5px;font-weight:700;color:{col}">{esc(side.get("sub", ""))}</div></div></div>'
@@ -475,7 +485,7 @@ def render_debate_html(
             f'<div class="fcol items-center text-center gap8" style="flex-shrink:0">'
             f'<span class="court-pill">دادگاه مخاطبان XGPedia • {fa(esc(item.get("voteTotal") or "نظرسنجی زنده"))}</span>'
             f'<h1 style="font-size:{38 if is16 else 43}px;font-weight:900;color:#fff;line-height:1.26">{title_html}</h1></div>'
-            f'<div class="vote-grid">{_vote_card(vote_a, ca, sa, "va", "۱", vote_a >= vote_b)}{_vote_card(vote_b, cb, sb, "vb", "۲", vote_b > vote_a)}</div>'
+            f'<div class="vote-grid">{_vote_card(vote_a, ca, sa, "va", "۱", bool(vote_a is not None and vote_b is not None and vote_a >= vote_b))}{_vote_card(vote_b, cb, sb, "vb", "۲", bool(vote_a is not None and vote_b is not None and vote_b > vote_a))}</div>'
             f'<div class="xe fbw gap16" style="padding:16px 24px;flex-direction:row!important;flex-shrink:0">'
             f'<div class="fcol gap6 min0"><div class="fi gap8" style="font-size:18px;font-weight:800;color:#FCD34D"><span class="pdot" style="background:#FBBF24"></span><span>مهر جمع‌بندی تحریریه XGPedia</span></div>'
             f'<p style="font-size:{19 if is16 else 20.5}px;font-weight:700;color:#F1F5F9;line-height:1.5">{verdict_txt}</p></div>'

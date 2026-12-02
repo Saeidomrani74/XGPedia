@@ -634,13 +634,23 @@ def fit_caption(head: str, post: dict, limit: int = CAPTION_LIMIT) -> str:
     prefix = f"{head}\n\n" if head else ""
     if _utf16_len(prefix) + _utf16_len(base) <= limit:
         return prefix + base
+    # حفظ خط منبع بولد/هایپرلینک در زمان سرریز کپشن (G7-02)
+    src_line = ""
+    for ln in reversed(base.splitlines()):
+        if "📰" in ln and "منبع:" in ln:
+            src_line = ln.strip()
+            break
+    tail = f"\n\n{src_line}" if src_line else ""
     raw_plain = _plain_body(post)
-    budget = limit - _utf16_len(prefix) - 1  # ۱ برای «…»
+    budget = limit - _utf16_len(prefix) - _utf16_len(tail) - 1  # ۱ برای «…»
+    if budget <= 20:
+        tail = ""
+        budget = limit - _utf16_len(prefix) - 1
     if _utf16_len(html.escape(raw_plain)) > budget:
         body = _escape_after_utf16_truncate(raw_plain, max(budget - 1, 0)).rstrip() + "…"
     else:
         body = html.escape(raw_plain)
-    return prefix + body
+    return prefix + body + tail
 
 
 def find_card_image(post_id: int, version: int, out_dir: Path | None = None) -> Path:
@@ -1036,19 +1046,23 @@ async def approve_and_publish(
 
 
 async def reject_post(post_id: int, admin_user_id: int, reason: str = "") -> None:
-    """رد ادمین → failed + لاگ تصمیم."""
+    """رد ادمین → failed + لاگ تصمیم (دکمهٔ کهنه روی پست منتشرشده بی‌اثر است — G7-03)."""
     if not is_admin(admin_user_id):
         raise PermissionError(f"user {admin_user_id} is not in ADMIN_TELEGRAM_IDS")
-    load_post(post_id)
+    post = load_post(post_id)
+    if str(post.get("status") or "").lower() == "published" or already_published(post_id):
+        return
     _set_status(post_id, "failed")
     _log_moderation(post_id, admin_user_id, "reject" + (f":{reason}" if reason else ""))
 
 
 async def back_to_draft(post_id: int, admin_user_id: int, action: str = "edit") -> None:
-    """ویرایش/بازسازی → بازگشت به صف تحریریه (draft) + لاگ."""
+    """ویرایش/بازسازی → بازگشت به صف تحریریه (draft) + لاگ (دکمهٔ کهنه روی پست منتشرشده بی‌اثر است — G7-03)."""
     if not is_admin(admin_user_id):
         raise PermissionError(f"user {admin_user_id} is not in ADMIN_TELEGRAM_IDS")
-    load_post(post_id)
+    post = load_post(post_id)
+    if str(post.get("status") or "").lower() == "published" or already_published(post_id):
+        return
     _set_status(post_id, "draft")
     _log_moderation(post_id, admin_user_id, action)
 

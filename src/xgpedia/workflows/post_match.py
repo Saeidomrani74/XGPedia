@@ -29,7 +29,8 @@ def _parse_utc(raw: str):
 
 
 def _diagnose_exception(exc: Exception) -> str:
-    return _tw()._diagnose_exception(exc)
+    # امضای واقعی `(stage, exc) -> (title, detail)` است؛ قبلاً با یک آرگومان صدا زده می‌شد (TypeError).
+    return _tw()._diagnose_exception("post_match", exc)[0]
 
 
 @dataclass

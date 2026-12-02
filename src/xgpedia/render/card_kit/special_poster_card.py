@@ -274,6 +274,8 @@ def render_special_poster_html(
     subbrand: str | None = None,
     brand_mono: bool | None = None,
     custom_subbrand_label: str = "",
+    theme: str | None = None,
+    modules: list[dict[str, Any]] | None = None,
 ) -> str:
     """رندر HTML کامل و ۱۰۰٪ آفلاین پوستر ویژه روی پوستهٔ یکپارچه `unified_shell.py`."""
     eff_mode = str(mode or data.get("mode") or "matchday").strip().lower()

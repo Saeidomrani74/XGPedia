@@ -264,6 +264,9 @@ def render_quote_html(
     layout = _SLIDE_TO_LAYOUT.get(slide, str(item.get("layout") or "spotlight"))
     if layout not in {"spotlight", "magazine", "tactical", "poster", "duel"}:
         layout = "spotlight"
+    # قانون null != 0 (G6-03): بدون نقل‌قول دوم واقعی، هرگز نقل‌قول ساختگی به گویندهٔ دوم نسبت داده نشود
+    if layout == "duel" and not str(item.get("quote2") or "").strip():
+        layout = "spotlight"
 
     # تنظیمات ماژول‌ها
     mod_map = {m["id"]: bool(m.get("enabled", True)) for m in (modules or []) if isinstance(m, dict) and m.get("id")}
@@ -463,7 +466,7 @@ def render_quote_html(
         sp2 = str(item.get("speaker2") or "گوینده دوم")
         rl2 = str(item.get("role2") or "واکنش رسانه‌ای")
         cd2 = str(item.get("clubCode2") or "XGP")
-        q2_raw = str(item.get("quote2") or "در *لحظات حساس* فوتبال، جزئیات کوچک سرنوشت مسابقه را رقم می‌زنند.")
+        q2_raw = str(item.get("quote2") or "").strip()
         q2_html = _fmt_quote_html(q2_raw, hl, col2)
         q2_dir_prefix = _quote_dir_attr(q2_raw)
         d_fs = max(29, round(base_fs * 0.80)) if is16 else (max(28, round(base_fs * 0.78)) if is9 else max(24, round(base_fs * 0.66)))

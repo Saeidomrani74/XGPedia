@@ -604,12 +604,14 @@ def build_pgpl_standings_card(pgpl_payload: dict[str, Any] | None, spec: dict[st
         ga = int(r.get("ga") or 0)
         teams_out.append(
             {
+                "rank": int(r.get("rank") or idx),
                 "pos": int(r.get("rank") or idx),
                 "name": str(r.get("team_fa") or r.get("name_fa") or r.get("team_en") or r.get("name_en") or "تیم"),
                 "nameEn": str(r.get("team_en") or r.get("name_en") or ""),
                 "abbr": str(r.get("code") or r.get("team_id") or "")[:4] or "IRN",
                 "color": str(r.get("color") or "#E62E45"),
-                "played": int(r.get("played") or 0),
+                "mp": int(r.get("played") if r.get("played") is not None else (r.get("mp") or 0)),
+                "played": int(r.get("played") if r.get("played") is not None else (r.get("mp") or 0)),
                 "w": int(r.get("won") or 0),
                 "d": int(r.get("drawn") or 0),
                 "l": int(r.get("lost") or 0),

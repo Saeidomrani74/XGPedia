@@ -47,7 +47,7 @@ def test_breaking_news_no_duplicate_title_hyperlink_source_and_hashtags():
     assert full.startswith("<b>📰 خبر فوری |")
     assert full.count("برلی رویه منچستر یونایتد") == 1
     # منبع به صورت هایپرلینک دقیق خبر
-    assert '<a href="https://www.espn.com/soccer/story/_/id/12345/man-utd-anfield">ESPN Soccer</a>' in full
+    assert '<a href="https://www.espn.com/soccer/story/_/id/12345/man-utd-anfield"><b>ESPN Soccer</b></a>' in full
     # هشتگ‌های متناسب در انتهای کپشن
     assert "#XGPedia" in full
     assert "#خبر_فوری" in full

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Callable, TypeVar
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.core.redact import redact_secrets
 
 T = TypeVar("T")
 
@@ -57,9 +58,19 @@ def _load_locked(path: Path) -> None:
         raw = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
             _STATE.clear()
+            migrated = False
             for k, v in raw.items():
                 if isinstance(k, str) and isinstance(v, dict):
-                    _STATE[k] = dict(v)
+                    rec = dict(v)
+                    raw_error = str(rec.get("last_err") or "")
+                    safe_error = redact_secrets(raw_error)[:140]
+                    if safe_error != raw_error:
+                        rec["last_err"] = safe_error
+                        migrated = True
+                    _STATE[k] = rec
+            # داده‌های قدیمی هم هنگام بارگذاری پاک‌سازی و روی دیسک بازنویسی شوند.
+            if migrated:
+                _save_locked()
     except Exception as _em_exc:
         from src.xgpedia.core.error_metrics import record_error as _rec_err
         _rec_err('core.api_health', _em_exc)
@@ -120,7 +131,7 @@ def record_failure(
     if not k:
         return 0.0
     now = time.time()
-    err_s = str(error or "")[:140]
+    err_s = redact_secrets(str(error or ""))[:140]
     with _LOCK:
         _ensure_loaded_locked()
         rec = _STATE.get(k) or {

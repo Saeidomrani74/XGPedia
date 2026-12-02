@@ -210,8 +210,8 @@ def render_this_or_that_html(
 
     # ۲) نوار درصد آرای مخاطبان
     poll_html = ""
-    if "poll" in mods and ly != "rapid":
-        pa = max(10, min(90, int(item.get("pollA") or 50)))
+    if "poll" in mods and ly != "rapid" and item.get("pollA") is not None:
+        pa = max(1, min(99, int(item["pollA"])))
         pb = 100 - pa
         poll_html = (
             f'<div class="xm tt-box {"tt-box-cp" if compact else ""}">'
@@ -326,7 +326,7 @@ def render_this_or_that_html(
             f'<span class="fm" style="font-size:12px;letter-spacing:.22em;margin-top:3px">THIS OR THAT</span></div></div></div>'
         )
     else:  # rapid 5 rounds
-        rds = item.get("rounds") or _DEFAULT_ROUNDS
+        rds = item.get("rounds") or ([] if not item.get("is_sample") else _DEFAULT_ROUNDS)
         r_html = "".join(
             f'<div class="xm tt-rrow"><div class="fbw"><div class="fi tt-gap-8">'
             f'<span class="fm tt-ridx">{esc(fa(f"0{i}"))}</span>'

@@ -157,3 +157,49 @@ def require_chromium() -> None:
                 pytest.skip(f"Playwright Chromium binary not installed at {exe}")
     except Exception as exc:
         pytest.skip(f"Playwright Chromium unavailable: {exc}")
+
+
+# ── v0.99.8 audit-fixes-a ──────────────────────────────────────────────────────
+# تست‌های وابسته به دارایی‌های سنگین (فونت‌ها، لوگوی باشگاه‌ها، design_masters، پس‌زمینه‌ها) در
+# پکیج handoff حذف شده‌اند؛ روی checkout بدون دارایی این تست‌ها باید skip شوند نه FAIL.
+# روی سیستم مالک که دارایی‌ها موجودند هیچ تغییری رخ نمی‌دهد.
+_ASSET_DEPENDENT_TESTS = {
+    'tests/test_render_cards.py::test_studio_template_folder_exists_and_renders_exact_design': 'brand/fonts',
+    'tests/test_v361_five_cards_fixes.py::test_v361_pl_badges_offline_crests_and_tla_lookup': 'brand/crests',
+    'tests/test_v362_hotfixes.py::test_v362_real_pl_logos_in_injury_standings_and_player_profile': 'brand/crests',
+    'tests/test_v45_ucl_full_support.py::test_ucl_glossary_identities_mapping_and_venues_symmetry': 'brand/crests',
+    'tests/test_v45_ucl_full_support.py::test_pl_badges_bridge_transparently_resolves_ucl_clubs_and_offline_crests': 'brand/crests',
+    'tests/test_v46_laliga_full_support.py::test_laliga_all_20_clubs_symmetric_in_all_four_configs_and_crests': 'brand/crests',
+    'tests/test_v46_laliga_full_support.py::test_pl_badges_bridge_resolves_laliga_clubs_and_offline_crests': 'brand/crests',
+    'tests/test_v47_seriea_full_support.py::test_seriea_all_20_clubs_symmetric_in_all_four_configs_and_crests': 'brand/crests',
+    'tests/test_v47_seriea_full_support.py::test_pl_badges_bridge_resolves_seriea_clubs_and_offline_crests': 'brand/crests',
+    'tests/test_v48_bundesliga_full_support.py::test_bundesliga_all_18_clubs_symmetric_in_all_four_configs_and_crests': 'brand/crests',
+    'tests/test_v48_bundesliga_full_support.py::test_pl_badges_bridge_resolves_bundesliga_clubs_and_offline_crests': 'brand/crests',
+    'tests/test_v49_ligue1_full_support.py::test_ligue1_all_18_clubs_symmetric_in_all_four_configs_and_crests': 'brand/crests',
+    'tests/test_v49_ligue1_full_support.py::test_pl_badges_bridge_resolves_ligue1_clubs_and_offline_crests': 'brand/crests',
+    'tests/test_v52_crests_coaches_shortnames_validator.py::test_crest_data_uri_prefers_live_espn_png_over_placeholder_svg': 'brand/crests',
+    'tests/test_v63_europa_league_full_support.py::test_151_clubs_1to1_symmetry_no_windows_reserved_and_all_36_uel_clubs_complete': 'brand/crests',
+    'tests/test_v68_top_scorers_penalties_crests_and_goal_api.py::test_build_league_scorer_entry_has_persian_name_real_club_crest_penalties_and_xg': 'brand/crests',
+    'tests/test_v68_top_scorers_penalties_crests_and_goal_api.py::test_top_scorers_card_uses_european_crest_and_prevents_row8_clipping': 'brand/crests',
+    'tests/test_v75_visual_regression_smoke.py::test_visual_smoke_four_flagship_cards_real_png_and_no_overflow': 'brand/fonts',
+    'tests/test_v840_design_system_phase0.py::test_r37_offline_font_css_is_cached_in_memory': 'brand/fonts',
+    'tests/test_v850_d07_and_final_docs.py::test_d07_studio_templates_have_no_large_inline_base64_and_refs_exist': 'brand/backgrounds',
+    'tests/test_v850_d07_and_final_docs.py::test_d07_heavy_crest_svgs_optimized_and_valid_xml': 'brand/crests',
+    'tests/test_v860_interactive_design_masters.py::test_v860_all_25_cards_manifest_and_gallery_present_on_disk': 'design_masters',
+    'tests/test_v870_phase2_brand_and_posters.py::test_v870_design_master_special_poster_and_visual_qa_registered': 'design_masters',
+    'tests/test_v920_gallery_webapp.py::test_v920_gallery_server_serves_index_and_shared_fonts_and_blocks_traversal': 'design_masters',
+    'tests/test_v930_capability_telemetry.py::test_v931_per_card_submodule_extraction_and_detail_report': 'design_masters',
+}
+
+
+def _asset_missing(rel: str) -> bool:
+    d = _REPO_ROOT / rel
+    if not d.exists():
+        return True
+    return d.is_dir() and not any(d.iterdir())
+
+
+def pytest_runtest_setup(item):
+    req = _ASSET_DEPENDENT_TESTS.get(str(item.nodeid).replace("\\", "/"))
+    if req and _asset_missing(req):
+        pytest.skip(f"دارایی سنگین در این checkout موجود نیست: {req} (از زیپ handoff حذف شده است)")

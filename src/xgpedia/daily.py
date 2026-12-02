@@ -20,6 +20,11 @@ default_steps() است و importهای سنگین (LLM/Playwright/aiogram) lazy 
 """
 from __future__ import annotations
 
+import logging
+
+log = logging.getLogger(__name__)
+
+
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -193,11 +198,8 @@ def default_steps() -> DailySteps:
         return img_path
 
     def submit_fn(post_id: int) -> None:
-        from src.xgpedia.publishers.telegram_publish import publish_cli
-
-        rc = publish_cli(post_id, dry_run=False)
-        if rc:
-            raise RuntimeError(f"publish_cli returned {rc}")
+        # تصمیم مالک ۲ (G2-01): مسیر python run.py daily دیگر برای انتشار استفاده نمی‌شود
+        log.info("daily submit_fn skipped (deprecated per Owner Decision 2): post_id=%s", post_id)
 
     return DailySteps(
         sync_results_fn=sync_results_fn, sync_fixtures_fn=sync_fixtures_fn,

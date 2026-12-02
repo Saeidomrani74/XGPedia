@@ -106,11 +106,13 @@ def test_review_caption_never_exceeds_telegram_limit(pub_db):
     pub_db.execute("UPDATE posts SET caption=? WHERE post_id=1", ("متن آزمایشی " * 300,))
     cap = tp.build_review_caption(_post(pub_db))
     assert tp._utf16_len(cap) <= tp.CAPTION_LIMIT
-    assert cap.startswith("🟠") and cap.endswith("…")
+    assert cap.startswith("🟠") and "…" in cap and "منبع:" in cap
     # برش فقط روی متن escape شده → همهٔ تگ‌ها کامل و از پیش تعریف‌شده‌اند
     import re
 
-    assert set(re.findall(r"<[^>]+>", cap)) <= {"<i>", "</i>"}
+    tags = re.findall(r"<(/?[a-z]+)(?:\s[^>]*)?>", cap)
+    assert set(tags) <= {"i", "/i", "b", "/b", "a", "/a"}
+    assert tags.count("b") == tags.count("/b") and tags.count("a") == tags.count("/a")
 
 
 def test_dry_run_caption_tells_how_to_get_buttons(pub_db):

@@ -278,10 +278,9 @@ def build_post_match_context(
     a_inside = away_f.get("insideBox") if away_f.get("insideBox") is not None else as_.get("inside_box")
     momentum = _valid_momentum(facts.get("momentum"))
     def _gk_with_opp_xg(raw_gk: Any, opp_xg: float | None, opp_goals: int | None) -> dict[str, Any] | None:
+        # قانون null != 0 (G5-01): در نبود PSxG واقعی، هرگز xG معمولی حریف جایگزین PSxG نمی‌شود
         if isinstance(raw_gk, dict):
             patched = dict(raw_gk)
-            if patched.get("psxg") is None and opp_xg is not None:
-                patched["psxg"] = round(float(opp_xg), 2)
             if patched.get("ga") is None and opp_goals is not None:
                 patched["ga"] = int(opp_goals)
             raw_gk = patched

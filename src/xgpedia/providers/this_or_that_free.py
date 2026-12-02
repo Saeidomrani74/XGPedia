@@ -65,13 +65,14 @@ def build_today_match_debates(max_items: int = 3) -> list[dict[str, Any]]:
             "question": f"در نبرد امروز {comp}، کدام تیم برندهٔ زمین خواهد بود؟",
             "cta": f"{h_fa} (A) یا {a_fa} (B)؟ پیش‌بینی و دلیلت رو کامنت کن!",
             "footer": f"XGPEDIA MATCHDAY DEBATE // {h_code} VS {a_code}",
-            "pollA": 52,
+            # تصمیم مالک ۱ + قانون null != 0 (G4-02): بدون نظرسنجی، امتیاز یا آمار ساختگی
+            "pollA": None,
             "a": {
                 "name": h_fa,
                 "sub": f"میزبان نبرد امروز | {comp}",
                 "code": h_code,
                 "num": "01",
-                "rating": 90,
+                "rating": None,
                 "color": "#E62E45",
                 "secondary": "#FFFFFF",
                 "art": "crest",
@@ -82,17 +83,13 @@ def build_today_match_debates(max_items: int = 3) -> list[dict[str, Any]]:
                 "sub": f"میهمان مدعی | {comp}",
                 "code": a_code,
                 "num": "02",
-                "rating": 89,
+                "rating": None,
                 "color": "#38BDF8",
                 "secondary": "#FFFFFF",
                 "art": "crest",
                 "tags": ["انتقال سریع", "نظم دفاعی", "تهدید ضدحمله"],
             },
-            "stats": [
-                {"l": "برتری مالکیت و ریتم بازی", "a": 54, "b": 46},
-                {"l": "خطر در انتقال‌های سریع", "a": 48, "b": 52},
-                {"l": "شانس پیروزی در بازی بزرگ", "a": 52, "b": 48},
-            ],
+            "stats": [],
         })
     return debates
 
@@ -195,7 +192,7 @@ def generate_ai_debate_proposal(
         "question": question,
         "cta": cta,
         "footer": f"XGPEDIA DEBATE // {side_a['code']} VS {side_b['code']}",
-        "pollA": 51,
+        "pollA": None,
         "a": side_a,
         "b": side_b,
         "stats": stats,

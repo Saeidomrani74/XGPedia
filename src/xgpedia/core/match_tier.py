@@ -104,10 +104,38 @@ def _normalized_sets() -> tuple[frozenset[str], frozenset[frozenset[str]]]:
     return _NORM_ELITE, _NORM_DERBIES
 
 
+def _norm_comp_code(raw: Any) -> str:
+    """تبدیل نام نمایشی یا کد رقابت (مثل Premier League / UEFA Champions League) به کد استاندارد FDO (G1-02)."""
+    s = str(raw or "").strip()
+    if not s:
+        return ""
+    up = s.upper()
+    if up in TIER1_COMPETITIONS or up in TIER2_COMPETITIONS or up in CUP_COMPETITIONS:
+        return up
+    try:
+        from src.xgpedia.core.leagues import league_by_name
+
+        spec = league_by_name(s)
+        if spec and getattr(spec, "code", None):
+            return str(spec.code).upper()
+    except Exception:
+        pass
+    low = s.lower()
+    if "champions league" in low or "لیگ قهرمانان" in low:
+        return "CL"
+    if "europa league" in low or "لیگ اروپا" in low:
+        return "EL"
+    if "premier league" in low or "لیگ برتر انگلیس" in low:
+        return "PL"
+    if "persian gulf" in low or "خلیج فارس" in low or "pgpl" in low:
+        return "PGPL"
+    return up
+
+
 def classify_match_tier(match: Any) -> tuple[int, str]:
     """تعیین سطح اهمیت مسابقه: `(tier: 1|2|3, reason_fa: str)`."""
     elite, derbies = _normalized_sets()
-    comp = str(_mget(match, "competition") or "").strip().upper()
+    comp = _norm_comp_code(_mget(match, "competition"))
     home_raw = str(_mget(match, "home_team") or _mget(match, "home_en") or _mget(match, "home") or "")
     away_raw = str(_mget(match, "away_team") or _mget(match, "away_en") or _mget(match, "away") or "")
     home_c = canonical_team_name(home_raw) if home_raw else ""
@@ -177,12 +205,15 @@ def detect_calendar_mode_from_fixtures(
             has_tbl = conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='fixtures'"
             ).fetchone()
+            total_db_fixtures = 0
             if has_tbl:
+                rtot = conn.execute("SELECT COUNT(*) AS cnt FROM fixtures").fetchone()
+                total_db_fixtures = int(rtot["cnt"] or 0) if rtot else 0
                 r7 = conn.execute(
                     "SELECT competition, kickoff_utc FROM fixtures WHERE kickoff_utc >= ? AND kickoff_utc <= ?",
                     (win_start, win7_end),
                 ).fetchall()
-                rows7 = [{"competition": str(r["competition"] or "").upper(), "kickoff_utc": str(r["kickoff_utc"] or "")} for r in r7]
+                rows7 = [{"competition": _norm_comp_code(r["competition"]), "kickoff_utc": str(r["kickoff_utc"] or "")} for r in r7]
                 r14 = conn.execute(
                     "SELECT COUNT(*) AS cnt FROM fixtures WHERE kickoff_utc >= ? AND kickoff_utc <= ?",
                     (win_start, win14_end),
@@ -190,13 +221,18 @@ def detect_calendar_mode_from_fixtures(
                 rows14_count = int(r14["cnt"] or 0) if r14 else 0
         finally:
             conn.close()
+    else:
+        total_db_fixtures = 0
 
     comps7 = {r["competition"] for r in rows7 if r["competition"]}
     days7 = {r["kickoff_utc"][:10] for r in rows7 if len(r["kickoff_utc"]) >= 10}
     domestic7 = [r for r in rows7 if r["competition"] in {"PL", "PD", "SA", "BL1", "FL1", "PGPL"}]
 
-    # ۱) تشخیص month_mode
-    if rows14_count == 0 and now.month in (6, 7):
+    # ۱) تشخیص month_mode (G1-03: جدول خالی fixtures هرگز به عنوان fifa_break تلقی نشود)
+    if total_db_fixtures == 0:
+        month_mode = "normal"
+        reason = "جدول fixtures هنوز همگام‌سازی نشده است؛ حالت پیش‌فرض normal حفظ شد."
+    elif rows14_count == 0 and now.month in (6, 7):
         month_mode = "off_season"
         reason = "هیچ بازی باشگاهی در ۱۴ روز آینده در بازهٔ تابستان ثبت نشده است."
     elif len(domestic7) == 0 and len(rows7) == 0:

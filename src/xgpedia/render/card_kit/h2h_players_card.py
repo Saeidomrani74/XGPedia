@@ -129,23 +129,31 @@ def _norm_player(raw: dict[str, Any] | None, fallback_col: str) -> dict[str, Any
     p = dict(raw or {})
     stats = p.get("stats") or []
     if not stats:
-        # Derive 6 real stats from available FPL/Opta fields if stats list absent
-        xg90 = float(p.get("xg90") or p.get("xg") or 0.0)
-        xa90 = float(p.get("xa90") or p.get("xa") or 0.0)
-        goals = float(p.get("goals") or 0.0)
-        assists = float(p.get("assists") or 0.0)
-        mins = max(90.0, float(p.get("mins") or p.get("minutes") or 900.0))
-        g90 = round(goals * 90.0 / mins, 2)
-        a90 = round(assists * 90.0 / mins, 2)
-        ict = float(p.get("ict") or 0.0)
-        stats = [
-            {"k": "امید گل (xG / 90)", "v": round(xg90, 2), "d": 2, "p": min(99, max(20, int(45 + xg90 * 68)))},
-            {"k": "امید پاس گل (xA / 90)", "v": round(xa90, 2), "d": 2, "p": min(99, max(20, int(45 + xa90 * 110)))},
-            {"k": "گل در ۹۰ دقیقه", "v": g90, "d": 2, "p": min(99, max(20, int(40 + g90 * 70)))},
-            {"k": "پاس گل در ۹۰ دقیقه", "v": a90, "d": 2, "p": min(99, max(20, int(40 + a90 * 110)))},
-            {"k": "مجموع گل فصل", "v": goals, "d": 0, "p": min(99, max(20, int(35 + goals * 3.5)))},
-            {"k": "شاخص اثرگذاری (ICT)", "v": round(ict, 1), "d": 1, "p": min(99, max(20, int(40 + ict * 0.45)))},
-        ]
+        # قانون null != 0 (G6-02): فقط از فیلدهای واقعاً موجود آمار بساز؛ مقادیر غایب جعل نمی‌شوند
+        stats = []
+        raw_mins = p.get("mins") if p.get("mins") is not None else p.get("minutes")
+        mins_f = float(raw_mins) if raw_mins not in (None, "") and float(raw_mins) > 0 else None
+        raw_xg90 = p.get("xg90") if p.get("xg90") is not None else p.get("xg")
+        if raw_xg90 is not None:
+            v = float(raw_xg90)
+            stats.append({"k": "امید گل (xG / 90)", "v": round(v, 2), "d": 2, "p": min(99, max(10, int(45 + v * 68)))})
+        raw_xa90 = p.get("xa90") if p.get("xa90") is not None else p.get("xa")
+        if raw_xa90 is not None:
+            v = float(raw_xa90)
+            stats.append({"k": "امید پاس گل (xA / 90)", "v": round(v, 2), "d": 2, "p": min(99, max(10, int(45 + v * 110)))})
+        if p.get("goals") is not None:
+            g_v = float(p["goals"])
+            if mins_f:
+                g90 = round(g_v * 90.0 / mins_f, 2)
+                stats.append({"k": "گل در ۹۰ دقیقه", "v": g90, "d": 2, "p": min(99, max(10, int(40 + g90 * 70)))})
+            stats.append({"k": "مجموع گل فصل", "v": g_v, "d": 0, "p": min(99, max(10, int(35 + g_v * 3.5)))})
+        if p.get("assists") is not None and mins_f:
+            a_v = float(p["assists"])
+            a90 = round(a_v * 90.0 / mins_f, 2)
+            stats.append({"k": "پاس گل در ۹۰ دقیقه", "v": a90, "d": 2, "p": min(99, max(10, int(40 + a90 * 110)))})
+        if p.get("ict") is not None:
+            ict_v = float(p["ict"])
+            stats.append({"k": "شاخص اثرگذاری (ICT)", "v": round(ict_v, 1), "d": 1, "p": min(99, max(10, int(40 + ict_v * 0.45)))})
     p["stats"] = stats
     from src.xgpedia.providers.injury_free import transliterate_player_name_fa
     p["name"] = transliterate_player_name_fa(str(p.get("name") or "بازیکن"))
@@ -168,27 +176,31 @@ def _norm_player(raw: dict[str, Any] | None, fallback_col: str) -> dict[str, Any
     p["height"] = str(p.get("height") or "—")
     p["foot"] = str(p.get("foot") or "—")
     p["value"] = str(p.get("value") or "—")
-    p["mins"] = int(p.get("mins") or p.get("minutes") or 0)
-    p["minShare"] = int(p.get("minShare") or 85)
-    p["xgp"] = float(p.get("xgp") or p.get("rating") or 8.2)
+    raw_m = p.get("mins") if p.get("mins") is not None else p.get("minutes")
+    p["mins"] = int(raw_m) if raw_m is not None else None
+    p["minShare"] = int(p["minShare"]) if p.get("minShare") is not None else None
+    raw_xgp = p.get("xgp") if p.get("xgp") is not None else p.get("rating")
+    p["xgp"] = float(raw_xgp) if raw_xgp is not None else None
     p["color"] = str(p.get("color") or fallback_col)
     p["secondary"] = str(p.get("secondary") or "#FFFFFF")
-    p["goals"] = int(p.get("goals") or 0)
-    p["xgTotal"] = float(p.get("xgTotal") if p.get("xgTotal") is not None else p.get("xg") or 0.0)
-    p["shots"] = int(p.get("shots") or max(1, p["goals"] * 4))
-    p["bigChanceConv"] = int(p.get("bigChanceConv") or min(95, max(25, int(45 + (p["goals"] - p["xgTotal"]) * 6))))
-    p["xgPerShot"] = float(p.get("xgPerShot") or (p["xgTotal"] / max(1, p["shots"])))
-    if not p.get("radar") or len(p.get("radar")) < 8:
-        base_r = [int(s.get("p") or 70) for s in stats[:6]]
-        while len(base_r) < 8:
-            base_r.append(min(96, max(50, int(p["xgp"] * 10 - 4))))
-        p["radar"] = base_r[:8]
-    if not p.get("dna") or len(p.get("dna")) < 4:
-        p["dna"] = [65, 55, 62, 68]
-    if not p.get("trend") or len(p.get("trend")) < 4:
-        base_t = p["xgp"]
-        p["trend"] = [round(max(6.2, min(9.8, base_t + d)), 1) for d in (-0.4, 0.1, -0.2, 0.3, 0.0, 0.2, -0.1, 0.4, -0.2, 0.0)]
-    p["strength"] = str(p.get("strength") or f"مشارکت مستمر در فاز هجومی {p['club']} با شاخص XGP {_fa(_f1(p['xgp']))}")
+    p["goals"] = int(p["goals"]) if p.get("goals") is not None else None
+    raw_xgt = p.get("xgTotal") if p.get("xgTotal") is not None else p.get("xg")
+    p["xgTotal"] = float(raw_xgt) if raw_xgt is not None else None
+    p["shots"] = int(p["shots"]) if p.get("shots") is not None else None
+    p["bigChanceConv"] = int(p["bigChanceConv"]) if p.get("bigChanceConv") is not None else None
+    if p.get("xgPerShot") is not None:
+        p["xgPerShot"] = float(p["xgPerShot"])
+    elif p["xgTotal"] is not None and p["shots"] and p["shots"] > 0:
+        p["xgPerShot"] = round(p["xgTotal"] / p["shots"], 3)
+    else:
+        p["xgPerShot"] = None
+    p["radar"] = list(p.get("radar") or [])
+    p["dna"] = list(p.get("dna") or [])
+    p["trend"] = list(p.get("trend") or [])
+    p["strength"] = str(
+        p.get("strength")
+        or (f"مشارکت مستمر در فاز هجومی {p['club']} با شاخص XGP {_fa(_f1(p['xgp']))}" if p["xgp"] is not None else f"بازیکن کلیدی {p['club']}")
+    )
     _raw_edge = str(p.get("edgeTag") or "").strip()
     if not _raw_edge or _raw_edge == p["pos"] or _raw_edge.isascii():
         _st = p["stats"]
@@ -252,7 +264,7 @@ def _jersey_svg(p: dict[str, Any], uid: str, sz: int) -> str:
 
 
 def _rating_ring(val: float, color: str, size: int = 74) -> str:
-    num = max(0.0, min(10.0, float(val or 8.0)))
+    num = max(0.0, min(10.0, float(val))) if val is not None else None
     r = 30.0
     circ = 2.0 * math.pi * r
     dash = (num / 10.0) * circ

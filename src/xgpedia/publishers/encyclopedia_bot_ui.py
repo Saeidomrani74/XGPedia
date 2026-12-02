@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import html
 
 from aiogram import Router
@@ -52,7 +53,7 @@ async def cmd_teach_encyclopedia(message: Message) -> None:
 
     lines: list[str] = ["📚 <b>نتیجهٔ به‌روزرسانی دایره‌المعارف:</b>"]
     for wrong, right, cat in pairs:
-        ok, msg = learn_encyclopedia_rule(wrong, right, category=cat)
+        ok, msg = await asyncio.to_thread(learn_encyclopedia_rule, wrong, right, category=cat)
         icon = "✅" if ok else "ℹ️"
         lines.append(f"{icon} {html.escape(msg)}")
     await message.answer("\n".join(lines), parse_mode="HTML")

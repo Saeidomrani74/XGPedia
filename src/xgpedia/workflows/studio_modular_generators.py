@@ -15,7 +15,7 @@ FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "012
 
 
 
-from src.xgpedia.today_workflow import PostGenerationResult, _diagnose_exception
+from src.xgpedia.workflows.result_types import PostGenerationResult, _diagnose_exception
 
 
 
@@ -390,8 +390,6 @@ async def generate_special_poster_post_async(
             data,
             mode=str(data.get("mode") or "derby"),
             fmt=fmt,
-            theme=theme,
-            modules=custom_modules,
         )
 
     ttl = str(item.get("headline") or item.get("title") or "پوستر ویژه XGPedia")

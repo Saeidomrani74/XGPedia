@@ -159,7 +159,7 @@ def test_birthday_module_gating_llm_tribute_and_telegram_caption_with_hashtags()
     }
     full = tp.build_caption(post)
     assert full.startswith("<b>🎂 تولدت مبارک پدری")
-    assert '<a href="https://en.wikipedia.org/wiki/Pedri">Wikidata / Wikipedia</a>' in full
+    assert '<a href="https://en.wikipedia.org/wiki/Pedri"><b>Wikidata / Wikipedia</b></a>' in full
     assert "#XGPedia" in full and "#تولدت_مبارک" in full and "#تولد_اسطوره" in full and "#بارسلونا" in full
     rev = tp.build_review_caption(post)
     assert tp._utf16_len(rev) <= tp.CAPTION_LIMIT

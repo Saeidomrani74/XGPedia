@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import math
 import os
 from typing import Any
 
@@ -21,24 +22,30 @@ from src.xgpedia.core.metrics_learner import (
 )
 
 
-def _env_int(name: str, default: int) -> int:
+def _env_int(name: str, default: int, *, min_floor: int | None = None) -> int:
     raw = (os.getenv(name) or "").strip()
+    floor = default if min_floor is None else min_floor
     if not raw:
         return default
     try:
-        return max(1, int(raw))
+        val = int(raw)
     except ValueError:
         return default
+    return max(floor, val)
 
 
-def _env_float(name: str, default: float) -> float:
+def _env_float(name: str, default: float, *, min_floor: float | None = None, max_ceil: float = 0.9999) -> float:
     raw = (os.getenv(name) or "").strip()
+    floor = default if min_floor is None else min_floor
     if not raw:
         return default
     try:
-        return float(raw)
+        val = float(raw)
     except ValueError:
         return default
+    if not math.isfinite(val):
+        return default
+    return min(max_ceil, max(floor, val))
 
 
 def is_gate_bypassed() -> bool:

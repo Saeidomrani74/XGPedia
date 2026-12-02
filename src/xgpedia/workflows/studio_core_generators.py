@@ -15,7 +15,7 @@ FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "012
 
 
 
-from src.xgpedia.today_workflow import PostGenerationResult, _diagnose_exception
+from src.xgpedia.workflows.result_types import PostGenerationResult, _diagnose_exception
 
 
 

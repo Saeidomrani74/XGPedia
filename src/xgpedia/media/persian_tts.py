@@ -91,7 +91,8 @@ def build_ducked_mix_ffmpeg_cmd(
 ) -> list[str]:
     """ساخت دستور FFmpeg برای داکینگ خودکار موزیک زیر صدای گوینده (`sidechaincompress`)."""
     filt = (
-        f"[1:a]adelay={int(voice_delay_ms)}|{int(voice_delay_ms)},volume={voice_gain:.2f},asplit=2[v_sc][v_mix];"
+        f"[1:a]adelay={int(voice_delay_ms)}|{int(voice_delay_ms)},volume={voice_gain:.2f},asplit=2[v_sc_raw][v_mix];"
+        f"[v_sc_raw]apad[v_sc];"
         f"[0:a]volume={music_gain:.2f}[m_in];"
         f"[m_in][v_sc]sidechaincompress=threshold=0.03:ratio=5:attack=25:release=280[m_duck];"
         f"[m_duck][v_mix]amix=inputs=2:duration=first:dropout_transition=2,alimiter=limit=0.95[aout]"

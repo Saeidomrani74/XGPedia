@@ -124,6 +124,6 @@ def test_transfer_on_demand_llm_enrichment_module_gating_and_telegram_caption():
     }
     full = tp.build_caption(post)
     assert full.startswith("<b>📡 رادار نقل‌وانتقالات")
-    assert '<a href="https://www.theguardian.com/football/2026/gyokeres-arsenal">The Guardian</a>' in full
+    assert '<a href="https://www.theguardian.com/football/2026/gyokeres-arsenal"><b>The Guardian</b></a>' in full
     assert "#XGPedia" in full and "#نقل_و_انتقالات" in full and "#رادار_نقل_و_انتقالات" in full and "#آرسنال" in full
     assert tp._utf16_len(tp.build_review_caption(post)) <= tp.CAPTION_LIMIT

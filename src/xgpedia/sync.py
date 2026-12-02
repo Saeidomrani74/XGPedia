@@ -484,38 +484,24 @@ def last5_from_db(conn: sqlite3.Connection, team: str, before_date: str) -> dict
 
 
 def _team_xg_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict | None:
-    """میانگین xG تیم در بازی‌های خانگی+میهمانی — یک provider واحد."""
-    rows = conn.execute(
-        """
-        SELECT s.value
-        FROM fixture_statistics s
-        JOIN fixtures f ON f.fixture_id = s.fixture_id
-        WHERE s.metric = 'expected_goals' AND s.provider = ? AND s.team = ?
-          AND f.status = 'finished' AND f.kickoff_utc < ?
-        ORDER BY f.kickoff_utc DESC
-        LIMIT 10
-        """,
-        (PRIMARY_STATS_PROVIDER, team, before_date),
-    ).fetchall()
-    if not rows:
-        ph = ",".join("?" for _ in _FALLBACK_REAL_XG_PROVIDERS)
+    """میانگین xG تیم — زنجیرهٔ تک‌منبعی با اولویت ثابت و برچسب منبع دقیق (تصمیم مالک ۳)."""
+    chain = (PRIMARY_STATS_PROVIDER, *[pr for pr in _FALLBACK_REAL_XG_PROVIDERS if pr != PRIMARY_STATS_PROVIDER])
+    for prov in chain:
         rows = conn.execute(
-            f"""
-            SELECT s.value, s.provider
+            """
+            SELECT s.value
             FROM fixture_statistics s
             JOIN fixtures f ON f.fixture_id = s.fixture_id
-            WHERE s.metric = 'expected_goals' AND s.provider IN ({ph}) AND s.team = ?
+            WHERE s.metric = 'expected_goals' AND s.provider = ? AND s.team = ?
               AND f.status = 'finished' AND f.kickoff_utc < ?
-            GROUP BY substr(f.kickoff_utc, 1, 10), f.home_team, f.away_team
             ORDER BY f.kickoff_utc DESC
             LIMIT 10
             """,
-            (*_FALLBACK_REAL_XG_PROVIDERS, team, before_date),
+            (prov, team, before_date),
         ).fetchall()
-    if not rows:
-        return None
-    prov = str(rows[0]["provider"]) if "provider" in rows[0].keys() else PRIMARY_STATS_PROVIDER
-    return {"n": len(rows), "avg": sum(r["value"] for r in rows) / len(rows), "provider": prov}
+        if rows:
+            return {"n": len(rows), "avg": sum(r["value"] for r in rows) / len(rows), "provider": prov}
+    return None
 
 
 def _team_corners_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict | None:
@@ -552,41 +538,26 @@ def _team_corners_avg(conn: sqlite3.Connection, team: str, before_date: str) -> 
 
 
 def _team_xga_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict | None:
-    """میانگین xG حریفان در بازی‌های تیم (xGA) — از ردیف xG حریف در همان بازی، همان provider."""
-    rows = conn.execute(
-        """
-        SELECT s.value
-        FROM fixture_statistics s
-        JOIN fixtures f ON f.fixture_id = s.fixture_id
-        WHERE s.metric = 'expected_goals' AND s.provider = ?
-          AND f.status = 'finished' AND f.kickoff_utc < ?
-          AND s.team = CASE WHEN f.home_team = ? THEN f.away_team ELSE f.home_team END
-          AND (f.home_team = ? OR f.away_team = ?)
-        ORDER BY f.kickoff_utc DESC
-        LIMIT 10
-        """,
-        (PRIMARY_STATS_PROVIDER, before_date, team, team, team),
-    ).fetchall()
-    if not rows:
-        ph = ",".join("?" for _ in _FALLBACK_REAL_XG_PROVIDERS)
+    """میانگین xG حریفان (xGA) — زنجیرهٔ تک‌منبعی با برچسب دقیق منبع (تصمیم مالک ۳)."""
+    chain = (PRIMARY_STATS_PROVIDER, *[pr for pr in _FALLBACK_REAL_XG_PROVIDERS if pr != PRIMARY_STATS_PROVIDER])
+    for prov in chain:
         rows = conn.execute(
-            f"""
-            SELECT s.value, s.provider
+            """
+            SELECT s.value
             FROM fixture_statistics s
             JOIN fixtures f ON f.fixture_id = s.fixture_id
-            WHERE s.metric = 'expected_goals' AND s.provider IN ({ph})
+            WHERE s.metric = 'expected_goals' AND s.provider = ?
               AND f.status = 'finished' AND f.kickoff_utc < ?
               AND s.team = CASE WHEN f.home_team = ? THEN f.away_team ELSE f.home_team END
               AND (f.home_team = ? OR f.away_team = ?)
-            GROUP BY substr(f.kickoff_utc, 1, 10), f.home_team, f.away_team
             ORDER BY f.kickoff_utc DESC
             LIMIT 10
             """,
-            (*_FALLBACK_REAL_XG_PROVIDERS, before_date, team, team, team),
+            (prov, before_date, team, team, team),
         ).fetchall()
-    if not rows:
-        return None
-    return {"n": len(rows), "avg": sum(r["value"] for r in rows) / len(rows)}
+        if rows:
+            return {"n": len(rows), "avg": sum(r["value"] for r in rows) / len(rows), "provider": prov}
+    return None
 
 
 def _team_sot_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict | None:
@@ -874,7 +845,7 @@ def build_match_facts(fixture_id: str, post_match: bool = False) -> dict:
                     value=round(corners["avg"], 1), n=corners["n"], provider=PRIMARY_STATS_PROVIDER
                 ) if corners else None,
                 xg_against_avg=StatValue(
-                    value=round(xga["avg"], 2), n=xga["n"], provider=PRIMARY_STATS_PROVIDER
+                    value=round(xga["avg"], 2), n=xga["n"], provider=xga.get("provider", PRIMARY_STATS_PROVIDER)
                 ) if xga else None,
                 sot_avg=StatValue(
                     value=round(sot["avg"], 1), n=sot["n"], provider=PRIMARY_STATS_PROVIDER

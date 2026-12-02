@@ -93,4 +93,4 @@ def test_v890_extract_narrative_hooks_covers_7_leagues_tactics_and_odds():
 
 def test_v890_phase3_marked_complete_in_roadmap():
     pb = (ROOT / "PROJECT_BIBLE_AND_ROADMAP.md").read_text(encoding="utf-8")
-    assert "- [x] توسعهٔ هشدار اختصاصی تیم (`watchout.py`)" in pb
+    assert "- [x] تحریریهٔ چندلحنی، `narrative.py`، `watchout.py`" in pb

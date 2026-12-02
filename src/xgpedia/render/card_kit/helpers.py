@@ -11,12 +11,17 @@ FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
 
 def fa(val: Any) -> str:
-    """تبدیل ارقام به فارسی با حفظ امن HTML."""
+    """تبدیل ارقام به فارسی با حفظ امن HTML (قانون null ≠ 0: None به رشتهٔ خالی تبدیل می‌شود)."""
+    if val is None:
+        return ""
     return str(val).translate(FA_DIGITS)
 
 
 def esc(val: Any) -> str:
-    return html.escape(str(val or ""))
+    """Escape امن HTML با حفظ مقدار صفر عددی (0 به رشتهٔ خالی تبدیل نمی‌شود)."""
+    if val is None:
+        return ""
+    return html.escape(str(val))
 
 
 def f1(v: float) -> str:

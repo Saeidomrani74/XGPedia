@@ -13,7 +13,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import threading
 import unicodedata
 from functools import lru_cache
 from typing import Any
@@ -24,6 +26,7 @@ ENCYCLOPEDIA_PATH = ROOT / "config" / "football_encyclopedia_fa.json"
 GLOSSARY_PATH = ROOT / "config" / "glossary_fa.json"
 PLAYER_PHOTOS_PATH = ROOT / "config" / "player_photos.json"
 IRAN_TEAMS_PATH = ROOT / "config" / "iran_teams.json"
+_ENC_LOCK = threading.RLock()
 
 _FOREIGN_SCRIPT_RE = re.compile(
     r"[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0E00-\u0E7F]+"
@@ -177,6 +180,33 @@ def resolve_canonical_club_name_fa(club_name: str) -> str:
     return normalize_football_persian(raw)
 
 
+def _replace_dictionary_phrase(text: str, bad: str, good: str) -> str:
+    """جایگزینی عبارت کامل بدون دست‌کاری نام رسمی‌ای که صرفاً پیشوند همان کلید است."""
+    if not text or not bad or bad == good:
+        return text
+    out: list[str] = []
+    cursor = 0
+    word_joiners = {"_", "\u200c", "\u200d"}
+    while True:
+        pos = text.find(bad, cursor)
+        if pos < 0:
+            out.append(text[cursor:])
+            break
+        end = pos + len(bad)
+        left_is_word = pos > 0 and (text[pos - 1].isalnum() or text[pos - 1] in word_joiners)
+        right_is_word = end < len(text) and (text[end].isalnum() or text[end] in word_joiners)
+        # مثال: «بارسلون» -> «بارسلونا» نباید «بارسلونا» را به «بارسلوناا» تبدیل کند؛
+        # و «ناتینگهام» -> «ناتینگهام فارست» نباید نام کامل را دوباره گسترش دهد.
+        canonical_suffix_already_present = good.startswith(bad) and text.startswith(good, pos)
+        if left_is_word or right_is_word or canonical_suffix_already_present:
+            out.append(text[cursor:end])
+        else:
+            out.append(text[cursor:pos])
+            out.append(good)
+        cursor = end
+    return "".join(out)
+
+
 def normalize_football_persian(text: str) -> str:
     """پاک‌سازی و استانداردسازی قطعی متن فارسی فوتبال طبق دایره‌المعارف XGPedia."""
     s = str(text or "")
@@ -186,11 +216,10 @@ def normalize_football_persian(text: str) -> str:
     s = _FOREIGN_SCRIPT_RE.sub("", s)
     # ۲) کشف هوشمند الگوهای ترجمهٔ خط‌تیره‌دار و ثبت خودکار در دایره‌المعارف
     auto_detect_and_record_calques(s)
-    # ۳) جایگزینی اصطلاحات اشتباه، نام تیم‌ها و نام بازیکنان
+    # ۳) جایگزینی عبارت‌های کامل؛ از جایگزینی زیررشته در نام‌های صحیح جلوگیری می‌شود.
     for bad, good in _compiled_replacements():
-        if bad in s:
-            s = s.replace(bad, good)
-    # ۳) تمیزکاری فاصله‌های اضافه
+        s = _replace_dictionary_phrase(s, bad, good)
+    # ۴) تمیزکاری فاصله‌های اضافه
     s = re.sub(r"[ \t]{2,}", " ", s)
     return s.strip()
 
@@ -199,8 +228,8 @@ def find_forbidden_calques(text: str) -> list[str]:
     """برگرداندن لیست اصطلاحات ممنوعه یا غلط‌های رایج موجود در متن (برای گیت اعتبارسنجی)."""
     s = str(text or "")
     found: list[str] = []
-    for bad, _ in _compiled_replacements():
-        if bad in s:
+    for bad, good in _compiled_replacements():
+        if _replace_dictionary_phrase(s, bad, good) != s:
             found.append(bad)
     return found
 
@@ -289,11 +318,12 @@ def clear_encyclopedia_caches() -> None:
 
 
 def _save_encyclopedia_atomic(data: dict[str, Any]) -> None:
-    """ذخیرهٔ اتمی فایل JSON دایره‌المعارف روی دیسک بدون خطر خراب‌شدن فایل."""
-    tmp = ENCYCLOPEDIA_PATH.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(ENCYCLOPEDIA_PATH)
-    clear_encyclopedia_caches()
+    """ذخیرهٔ اتمی و thread-safe فایل JSON دایره‌المعارف روی دیسک بدون خطر خراب‌شدن فایل."""
+    with _ENC_LOCK:
+        tmp = ENCYCLOPEDIA_PATH.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(ENCYCLOPEDIA_PATH)
+        clear_encyclopedia_caches()
 
 
 def learn_encyclopedia_rule(
@@ -310,19 +340,20 @@ def learn_encyclopedia_rule(
     valid_cats = ("forbidden_calques", "club_name_fixes", "player_name_fixes", "tactical_terms")
     cat = category if category in valid_cats else "forbidden_calques"
 
-    data = json.loads(ENCYCLOPEDIA_PATH.read_text(encoding="utf-8")) if ENCYCLOPEDIA_PATH.exists() else {}
-    bucket = data.setdefault(cat, {})
-    if not isinstance(bucket, dict):
-        bucket = {}
-        data[cat] = bucket
-    if bucket.get(w) == r:
-        return False, f"این قانون از قبل ثبت شده است: «{w}» ← «{r}»"
-    bucket[w] = r
-    # اگر در لیست بررسی خودکار بود حذفش کن
-    pending = data.get("pending_review")
-    if isinstance(pending, list) and w in pending:
-        data["pending_review"] = [x for x in pending if x != w]
-    _save_encyclopedia_atomic(data)
+    with _ENC_LOCK:
+        data = json.loads(ENCYCLOPEDIA_PATH.read_text(encoding="utf-8")) if ENCYCLOPEDIA_PATH.exists() else {}
+        bucket = data.setdefault(cat, {})
+        if not isinstance(bucket, dict):
+            bucket = {}
+            data[cat] = bucket
+        if bucket.get(w) == r:
+            return False, f"این قانون از قبل ثبت شده است: «{w}» ← «{r}»"
+        bucket[w] = r
+        # اگر در لیست بررسی خودکار بود حذفش کن
+        pending = data.get("pending_review")
+        if isinstance(pending, list) and w in pending:
+            data["pending_review"] = [x for x in pending if x != w]
+        _save_encyclopedia_atomic(data)
     return True, f"ثبت شد ({cat}): «{w}» ← «{r}»"
 
 
@@ -388,15 +419,26 @@ def auto_detect_and_record_calques(text: str) -> list[str]:
     s = str(text or "")
     if not s:
         return []
+    known_calques = load_encyclopedia().get("forbidden_calques") or {}
     learned: list[str] = []
     for pat, repl in _AUTO_HYPHEN_PATTERNS:
         for m in pat.finditer(s):
             bad = m.group(0)
             good = pat.sub(repl, bad)
-            if bad != good:
-                ok, _ = learn_encyclopedia_rule(bad, good, category="forbidden_calques")
-                if ok:
-                    learned.append(f"{bad} -> {good}")
+            if bad != good and known_calques.get(bad) != good:
+                if (os.getenv("XGPEDIA_ENCYCLOPEDIA_AUTO_PENDING") or "0").strip().lower() in {"1", "true", "yes", "on"}:
+                    with _ENC_LOCK:
+                        data = json.loads(ENCYCLOPEDIA_PATH.read_text(encoding="utf-8")) if ENCYCLOPEDIA_PATH.exists() else {}
+                        pend = data.setdefault("pending_review", [])
+                        if isinstance(pend, list) and bad not in pend:
+                            pend.append(bad)
+                            _save_encyclopedia_atomic(data)
+                            learned.append(f"pending:{bad} -> {good}")
+                else:
+                    ok, _ = learn_encyclopedia_rule(bad, good, category="forbidden_calques")
+                    if ok:
+                        known_calques = load_encyclopedia().get("forbidden_calques") or {}
+                        learned.append(f"{bad} -> {good}")
     return learned
 
 
