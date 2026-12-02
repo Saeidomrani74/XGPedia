@@ -1,55 +1,55 @@
 {
   "quote_rss:BBC Sport": {
-    "ok": 5,
+    "ok": 6,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 4733.5,
+    "avg_ms": 3861.6,
     "cooldown_until": 0.0,
-    "last_ok": 1796118338.0,
+    "last_ok": 1796140825.9,
     "last_err": ""
   },
   "quote_rss:The Guardian": {
-    "ok": 5,
+    "ok": 6,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 7636.1,
+    "avg_ms": 6076.1,
     "cooldown_until": 0.0,
-    "last_ok": 1796118357.1,
+    "last_ok": 1796140828.4,
     "last_err": ""
   },
   "quote_rss:Sky Sports": {
-    "ok": 4,
+    "ok": 5,
     "fail": 1,
-    "streak_fail": 1,
-    "avg_ms": 1367.1,
-    "cooldown_until": 1796118446.4,
-    "last_ok": 1796033809.8,
+    "streak_fail": 0,
+    "avg_ms": 1343.5,
+    "cooldown_until": 0.0,
+    "last_ok": 1796140829.7,
     "last_err": "empty_or_failed"
   },
   "quote_espn:eng.1": {
     "ok": 3,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 1872.1,
-    "cooldown_until": 1796118623.8,
+    "cooldown_until": 1796141317.3,
     "last_ok": 1795755887.9,
     "last_err": "empty_or_failed"
   },
   "quote_espn:uefa.champions": {
-    "ok": 5,
+    "ok": 6,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 4816.6,
+    "avg_ms": 4016.1,
     "cooldown_until": 0.0,
-    "last_ok": 1796118368.7,
+    "last_ok": 1796140831.8,
     "last_err": ""
   },
   "quote_espn:esp.1": {
     "ok": 3,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 1839.9,
-    "cooldown_until": 1796118620.4,
+    "cooldown_until": 1796141315.4,
     "last_ok": 1795755884.5,
     "last_err": "empty_or_failed"
   },
@@ -72,22 +72,22 @@
     "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check:"
   },
   "llm:OpenRouter (nvidia/nemotron-3-ultra-550b-a55b:free)": {
-    "ok": 25,
-    "fail": 0,
+    "ok": 29,
+    "fail": 2,
     "streak_fail": 0,
-    "avg_ms": 32516.3,
+    "avg_ms": 37984.0,
     "cooldown_until": 0.0,
-    "last_ok": 1796118393.8,
-    "last_err": ""
+    "last_ok": 1796155302.0,
+    "last_err": "ReadTimeout: The read operation timed out"
   },
   "llm:OpenRouter (openrouter/free)": {
-    "ok": 1,
-    "fail": 0,
-    "streak_fail": 0,
-    "avg_ms": 29146.7,
-    "cooldown_until": 0.0,
-    "last_ok": 1795667442.6,
-    "last_err": ""
+    "ok": 2,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 38402.7,
+    "cooldown_until": 1796143010.4,
+    "last_ok": 1796141091.6,
+    "last_err": "AttributeError: 'NoneType' object has no attribute 'strip'"
   },
   "omni:x": {
     "ok": 0,
@@ -108,31 +108,31 @@
     "last_err": "Bad Request: peer not found"
   },
   "omni:instagram": {
-    "ok": 14,
+    "ok": 28,
     "fail": 1,
     "streak_fail": 0,
-    "avg_ms": 23769.8,
+    "avg_ms": 20137.2,
     "cooldown_until": 0.0,
-    "last_ok": 1796114130.2,
+    "last_ok": 1796154533.6,
     "last_err": "RuntimeError: Could not generate video thumbnail. Pass thumbnail=... or install MoviePy 2.2.1. Install video dependencies with pip install \""
   },
   "llm:Cohere (command-a-03-2025)": {
     "ok": 8,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 4886.9,
-    "cooldown_until": 1795678594.4,
+    "cooldown_until": 1796155629.8,
     "last_ok": 1795678392.1,
-    "last_err": "ReadTimeout: The read operation timed out"
+    "last_err": "JSONDecodeError: Invalid control character at: line 4 column 255 (char 344)"
   },
   "llm:Cohere (c4ai-aya-expanse-32b)": {
-    "ok": 13,
-    "fail": 1,
+    "ok": 17,
+    "fail": 2,
     "streak_fail": 1,
-    "avg_ms": 8064.5,
-    "cooldown_until": 1795687962.6,
-    "last_ok": 1795687775.0,
-    "last_err": "JSONDecodeError: Extra data: line 3 column 1 (char 663)"
+    "avg_ms": 6990.3,
+    "cooldown_until": 1796155444.1,
+    "last_ok": 1796149844.3,
+    "last_err": "JSONDecodeError: Expecting ',' delimiter: line 1 column 72 (char 71)"
   },
   "llm:Mistral (mistral-medium-3-5-128b)": {
     "ok": 0,
@@ -181,12 +181,12 @@
   },
   "llm:Cloudflare AI (@cf/meta/llama-3.3-70b-instruct-fp8-fast)": {
     "ok": 3,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 4190.4,
-    "cooldown_until": 1795675920.1,
+    "cooldown_until": 1796155633.9,
     "last_ok": 1795675573.5,
-    "last_err": "JSONDecodeError: Unterminated string starting at: line 11 column 3 (char 626)"
+    "last_err": "JSONDecodeError: Invalid control character at: line 1 column 121 (char 120)"
   },
   "llm:Z.ai (glm-4.7-flash)": {
     "ok": 0,
@@ -243,20 +243,20 @@
     "last_err": "HTTP 403"
   },
   "quote_espn:uefa.europa": {
-    "ok": 3,
+    "ok": 4,
     "fail": 0,
     "streak_fail": 0,
-    "avg_ms": 2516.4,
+    "avg_ms": 2324.4,
     "cooldown_until": 0.0,
-    "last_ok": 1796118372.4,
+    "last_ok": 1796140833.7,
     "last_err": ""
   },
   "iran_pgpl:espn": {
     "ok": 0,
-    "fail": 3,
-    "streak_fail": 3,
+    "fail": 6,
+    "streak_fail": 6,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796121694.9,
+    "cooldown_until": 1796145687.3,
     "last_ok": 0.0,
     "last_err": "HTTPError: HTTP Error 400: Bad Request"
   }
