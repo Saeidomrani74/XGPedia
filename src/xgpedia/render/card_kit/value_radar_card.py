@@ -110,8 +110,10 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
     """نمودار پراکندگی هوشمند با محور X شکسته (Broken Axis //) برای فاصله‌های بزرگ قیمت + ضدهم‌پوشانی برچسب‌ها."""
     if not players:
         return ""
-    pts = players[:8]
-    prices = sorted(float(p.get("price") or 5.0) for p in pts)
+    pts = [p for p in players[:8] if p.get("price") is not None]
+    if not pts:
+        return ""
+    prices = sorted(float(p["price"]) for p in pts)
     xgis = [float(p.get("xgi90") or 0.0) for p in pts]
 
     # تشخیص خودکار شکاف بزرگ روی محور قیمت (مثلاً ۵-۷ میلیون در برابر ۱۵ میلیون هالند)

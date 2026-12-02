@@ -207,10 +207,15 @@ def list_db_shotmap_matches(limit: int = 10) -> list[dict[str, Any]]:
                             "xg": float(s[2]),
                             "result": "Goal" if s[3] == "goal" else ("SavedShot" if s[3] == "sot" else "MissedShots"),
                             "player": str(s[4]),
-                            "minute": int(s[5]),
+                            "minute": int(s[5]) if s[5] is not None else None,
                         })
                 comp_fa = competition_name_fa(r["competition"])
-                prov_lbl = "FotMob Opta" if det.get("xg_provider") == "fotmob" else "SofaScore Opta"
+                _xgp = str(det.get("xg_provider") or "").strip().lower()
+                prov_lbl = {
+                    "fotmob": "FotMob Opta",
+                    "sofascore": "SofaScore Opta",
+                    "understat": "Understat",
+                }.get(_xgp, str(det.get("xg_provider") or "xG Data"))
                 items.append({
                     "id": f"opta_sm_{fid.replace(':', '_')}",
                     "competition": comp_fa,

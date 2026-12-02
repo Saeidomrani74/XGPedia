@@ -103,7 +103,7 @@ def _hero_stage_html(data: dict[str, Any], mode: str, hc: str, ac: str, accent: 
     crest_sz = 112 if is_wide else 132
 
     if mode == "record":
-        num_txt = str(data.get("milestone_number") or "100+")
+        num_txt = str(data.get("milestone_number") or "—")
         unit_txt = str(data.get("milestone_unit") or "نقطه عطف تاریخی")
         h_crest = team_crest_svg_or_img(home, "home", 84)
         avatar = _player_portrait_html(

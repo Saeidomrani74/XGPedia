@@ -98,6 +98,7 @@ class VideoStoryboard:
     slowmo_duration_sec: float = 5.0
     outro_sec: float = 1.0
     fps: int = 24
+    is_sample: bool = False
     meta: dict[str, Any] = field(default_factory=dict)
 
 
@@ -956,7 +957,12 @@ def render_beat_video_native(
             stderr_bytes = ff_log.read_bytes() if ff_log.exists() else b""
 
         if proc.returncode != 0 or not out_p.exists() or out_p.stat().st_size < 2048:
-            err = stderr_bytes.decode("utf-8", errors="ignore")[-300:]
+            if out_p.exists():
+                try:
+                    out_p.unlink(missing_ok=True)
+                except Exception:
+                    pass
+            err = stderr_bytes.decode("utf-8", errors="ignore")[-400:]
             return VideoRenderResult(ok=False, template_id=storyboard.template_id, engine="native", error=f"FFmpeg error: {err}")
 
         return VideoRenderResult(
@@ -1077,7 +1083,12 @@ async def render_beat_video_html_async(
             stderr_bytes = ff_log.read_bytes() if ff_log.exists() else b""
 
         if proc.returncode != 0 or not out_p.exists() or out_p.stat().st_size < 2048:
-            err = stderr_bytes.decode("utf-8", errors="ignore")[-300:]
+            if out_p.exists():
+                try:
+                    out_p.unlink(missing_ok=True)
+                except Exception:
+                    pass
+            err = stderr_bytes.decode("utf-8", errors="ignore")[-400:]
             return VideoRenderResult(ok=False, template_id=storyboard.template_id, engine="html", error=f"FFmpeg error: {err}")
 
         return VideoRenderResult(

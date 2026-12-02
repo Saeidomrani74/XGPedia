@@ -612,8 +612,9 @@ def render_on_this_day_html(
         if bg_uri else ""
     )
 
-    year_int = int(event.get("year") or datetime.now(timezone.utc).year)
-    yrs_ago = max(1, datetime.now(timezone.utc).year - year_int)
+    _raw_yr = event.get("year")
+    year_int = int(_raw_yr) if _raw_yr not in (None, "") else None
+    yrs_ago = max(1, datetime.now(timezone.utc).year - year_int) if year_int is not None else None
 
     if slide == "tactical" and "pitch" in avail_ids:
         stage_html = _render_tactical(event, enabled, hc, ac, th["canvas"], is_banner, is_story)
@@ -634,7 +635,7 @@ def render_on_this_day_html(
 
     spine_html = ""
     if foil and not is_banner:
-        spine_txt = f'XGPEDIA ARCHIVE // {event.get("archiveCode") or year_int} // ON THIS DAY'
+        spine_txt = f'XGPEDIA ARCHIVE // {event.get("archiveCode") or (year_int if year_int is not None else "HISTORY")} // ON THIS DAY'
         spine_html = (
             f'<div class="otd-spine">'
             f'<span class="otd-spine-line-t"></span>'
@@ -649,7 +650,7 @@ def render_on_this_day_html(
             f'</div>'
         )
 
-    footer_tag = f'{(event.get("leagueEn") or "ARCHIVE").upper()} | {year_int} | ON THIS DAY'
+    footer_tag = f'{(event.get("leagueEn") or "ARCHIVE").upper()} | {year_int if year_int is not None else "HISTORY"} | ON THIS DAY'
     source_txt = str(event.get("source") or "XGPedia Archive")
     ambient_css = (
         f"radial-gradient(circle at 86% 26%,{hc}38,transparent 48%),"
@@ -657,7 +658,7 @@ def render_on_this_day_html(
         f"radial-gradient(circle at 50% 34%,{th['glow_tint']},transparent 55%)"
     )
     bg_overlay_html = f'<div class="otd-photo-layer">{bg_img_html}<div class="otd-color-grade"></div></div>'
-    ago_pill = f'<span class="otd-ago-pill">{esc(fa(f"{yrs_ago} سال پیش"))}</span>'
+    ago_pill = f'<span class="otd-ago-pill">{esc(fa(f"{yrs_ago} سال پیش"))}</span>' if yrs_ago is not None else ""
     header_html = build_unified_header(
         league_title="در چنین روزی",
         round_text=fa(event.get("dateFa", "")),

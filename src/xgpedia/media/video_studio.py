@@ -305,6 +305,28 @@ def build_storyboard_for_template(
     narration_text: str = "",
     fps: int = 24,
 ) -> VideoStoryboard:
+    """ساخت سناریوی آماده با علامت‌گذاری شفاف `is_sample` هنگام نبود دیتای زنده (G8-05)."""
+    sb = _build_storyboard_for_template_impl(
+        template_id,
+        payload=payload,
+        music_style=music_style,
+        aspect=aspect,
+        narration_text=narration_text,
+        fps=fps,
+    )
+    sb.is_sample = bool((payload or {}).get("is_sample")) or (not bool(payload))
+    return sb
+
+
+def _build_storyboard_for_template_impl(
+    template_id: str,
+    *,
+    payload: dict[str, Any] | None = None,
+    music_style: str | None = None,
+    aspect: str | None = None,
+    narration_text: str = "",
+    fps: int = 24,
+) -> VideoStoryboard:
     """ساخت سناریوی کامل (`VideoStoryboard`) برای هر یک از ۱۲ قالب استودیو (با دادهٔ زنده یا دیتابیس آفلاین)."""
     tpl = TEMPLATE_BY_ID.get(template_id)
     if tpl is None:

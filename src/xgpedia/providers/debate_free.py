@@ -525,7 +525,7 @@ def extract_news_debate_candidate(
 
     low = f"{t} {d}".lower()
     # تشخیص کلیدواژه‌های مناظره و بحث داغ
-    is_var = any(k in low for k in ("var", "referee", "penalty", "red card", "offside", "controversy"))
+    is_var = bool(re.search(r"\bvar\b", low)) or any(k in low for k in ("referee", "penalty", "red card", "offside", "controversy"))
     is_mgr = any(k in low for k in ("sacked", "sack", "pressure", "under fire", "future", "should stay", "job"))
     is_transfer = any(k in low for k in ("transfer", "bid", "sign", "price tag", "worth", "release clause"))
     is_clash = any(k in low for k in (" vs ", " v ", "versus", "title race", "better", "who should", "debate", "rivals"))

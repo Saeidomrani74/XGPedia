@@ -2231,6 +2231,15 @@ async def on_decision(cb: CallbackQuery, bot: Bot) -> None:
 
 
 async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
+    # بازیابی اسلات‌های running منقضی‌شده از کرش قبلی هنگام شروع زمان‌بند (G1-05)
+    try:
+        from src.xgpedia.core.routine_runner import reclaim_stale_running_runs
+
+        reclaimed = await asyncio.to_thread(reclaim_stale_running_runs)
+        if reclaimed:
+            log.info("reclaimed %d stale running routine claim(s) at startup", reclaimed)
+    except Exception as _rec_exc:
+        log.debug("startup stale routine reclaim skipped: %s", _rec_exc)
     transport = make_transport(bot)
 
     async def _notify(admin_id: int, text: str) -> None:
@@ -2555,6 +2564,7 @@ async def main() -> None:
     finally:
         sched_task.cancel()
         warmer_task.cancel()
+        await asyncio.gather(sched_task, warmer_task, return_exceptions=True)
         try:
             await _notify_admins("🔴 ربات XGPedia متوقف شد (آفلاین). برای فعال‌سازی مجدد، python run.py bot را اجرا کنید.")
         except Exception as _em_exc:

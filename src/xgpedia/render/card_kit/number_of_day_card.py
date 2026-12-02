@@ -463,7 +463,8 @@ def render_number_of_day_html(
             f'<text font-family="Space Grotesk,JetBrains Mono,sans-serif" font-weight="800" font-size="11" letter-spacing="2.3" fill="#F8FAFC"><textPath href="#fA" startOffset="0%">★ XGPEDIA COLLECTOR ★ ARCHIVE EDITION </textPath></text>'
             f'<text x="{s_x}" y="{s_y + 8}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="800" font-size="22" fill="{ac}">#{issue_txt}</text></g>{bars}</svg>'
         )
-        hv = max(1.0, float(item.get("heroNumVal") or 91))
+        _raw_hv = item.get("heroNumVal")
+        hv = max(1.0, float(_raw_hv)) if _raw_hv is not None else 0.0
         _raw_bv = item.get("benchVal")
         bv = max(1.0, float(_raw_bv)) if _raw_bv is not None else 0.0
         mx = max(hv, bv, 1.0)

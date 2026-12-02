@@ -936,7 +936,7 @@ def build_match_facts(fixture_id: str, post_match: bool = False) -> dict:
             matchday=fx_matchday,
             round=round_label,
             stadium=stadium_fa,
-            broadcast=_fixture_broadcast(conn, fixture_id) or "پخش آنلاین",
+            broadcast=_fixture_broadcast(conn, fixture_id) or "",
         )
         facts.triggers = evaluate_triggers(facts)
         out_dict = json.loads(facts.model_dump_json() if hasattr(facts, "model_dump_json") else facts.json())

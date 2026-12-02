@@ -55,37 +55,37 @@
   },
   "llm:OpenRouter (google/gemma-4-31b-it:free)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795665765.3,
+    "cooldown_until": 1796187019.6,
     "last_ok": 0.0,
     "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check:"
   },
   "llm:OpenRouter (google/gemma-4-26b-a4b-it:free)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795665765.8,
+    "cooldown_until": 1796187020.1,
     "last_ok": 0.0,
     "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check:"
   },
   "llm:OpenRouter (nvidia/nemotron-3-ultra-550b-a55b:free)": {
     "ok": 29,
-    "fail": 2,
-    "streak_fail": 0,
+    "fail": 3,
+    "streak_fail": 1,
     "avg_ms": 37984.0,
-    "cooldown_until": 0.0,
+    "cooldown_until": 1796186667.0,
     "last_ok": 1796155302.0,
-    "last_err": "ReadTimeout: The read operation timed out"
+    "last_err": "HTTPStatusError: Server error '503 Service Unavailable' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information chec"
   },
   "llm:OpenRouter (openrouter/free)": {
     "ok": 2,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 38402.7,
-    "cooldown_until": 1796143010.4,
+    "cooldown_until": 1796187012.9,
     "last_ok": 1796141091.6,
     "last_err": "AttributeError: 'NoneType' object has no attribute 'strip'"
   },
@@ -118,55 +118,55 @@
   },
   "llm:Cohere (command-a-03-2025)": {
     "ok": 8,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 4886.9,
-    "cooldown_until": 1796155629.8,
+    "cooldown_until": 1796187379.1,
     "last_ok": 1795678392.1,
-    "last_err": "JSONDecodeError: Invalid control character at: line 4 column 255 (char 344)"
+    "last_err": "JSONDecodeError: Invalid control character at: line 4 column 208 (char 306)"
   },
   "llm:Cohere (c4ai-aya-expanse-32b)": {
     "ok": 17,
-    "fail": 2,
-    "streak_fail": 1,
+    "fail": 3,
+    "streak_fail": 2,
     "avg_ms": 6990.3,
-    "cooldown_until": 1796155444.1,
+    "cooldown_until": 1796186853.5,
     "last_ok": 1796149844.3,
-    "last_err": "JSONDecodeError: Expecting ',' delimiter: line 1 column 72 (char 71)"
+    "last_err": "JSONDecodeError: Invalid control character at: line 4 column 277 (char 361)"
   },
   "llm:Mistral (mistral-medium-3-5-128b)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675002.3,
+    "cooldown_until": 1796187020.9,
     "last_ok": 0.0,
     "last_err": "HTTPStatusError: Client error '400 Bad Request' for url 'https://api.mistral.ai/v1/chat/completions'\nFor more information check: https://"
   },
   "llm:Mistral (mistral-small-latest)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675002.8,
+    "cooldown_until": 1796187021.6,
     "last_ok": 0.0,
     "last_err": "HTTPStatusError: Client error '402 Payment Required' for url 'https://api.mistral.ai/v1/chat/completions'\nFor more information check: htt"
   },
   "llm:NVIDIA NIM (z-ai/glm-5.3-flash)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675025.4,
+    "cooldown_until": 1796187044.4,
     "last_ok": 0.0,
     "last_err": "ReadTimeout: The read operation timed out"
   },
   "llm:NVIDIA NIM (nvidia/nemotron-3-ultra-550b-a55b)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675047.8,
+    "cooldown_until": 1796187066.8,
     "last_ok": 0.0,
     "last_err": "ReadTimeout: The read operation timed out"
   },
@@ -199,10 +199,10 @@
   },
   "llm:OVHcloud Free (Qwen3.5-397B-A17B)": {
     "ok": 2,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 7254.2,
-    "cooldown_until": 1795678963.3,
+    "cooldown_until": 1796186876.2,
     "last_ok": 1795678419.4,
     "last_err": "ReadTimeout: The read operation timed out"
   },

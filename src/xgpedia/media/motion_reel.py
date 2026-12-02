@@ -105,16 +105,23 @@ def extract_motion_story(card_kind: str, item: dict[str, Any]) -> dict[str, Any]
         h, a = item.get("home") or {}, item.get("away") or {}
         story["kicker"] = f"ترکیب احتمالی و غایبان • {item.get('competition') or 'لیگ برتر'}"
         story["headline"] = f"{h.get('name', 'میزبان')} × {a.get('name', 'میهمان')}"
-        story["subline"] = f"چیدمان {h.get('formation', '4-3-3')} در برابر {a.get('formation', '4-2-3-1')}"
+        hf = str(h.get("formation") or "").strip()
+        af = str(a.get("formation") or "").strip()
+        story["subline"] = f"چیدمان {hf} در برابر {af}" if (hf and af) else ""
         story["accent"] = str(h.get("color") or "#E62E45")
         story["accent2"] = str(a.get("color") or "#38BDF8")
         story["crest"] = _club_crest_uri(str(h.get("code") or ""), str(h.get("name") or ""))
         story["quote_or_body"] = str(item.get("editorial_verdict") or "")
-        story["metrics"] = [
-            {"label": f"آمادگی {h.get('name', 'میزبان')}", "target": int(h.get("availability_pct") or 85), "suffix": "%", "decimals": 0, "pct": int(h.get("availability_pct") or 85)},
-            {"label": f"آمادگی {a.get('name', 'میهمان')}", "target": int(a.get("availability_pct") or 85), "suffix": "%", "decimals": 0, "pct": int(a.get("availability_pct") or 85)},
-            {"label": "کل غایبان دو تیم", "target": len(h.get("absentees") or []) + len(a.get("absentees") or []), "decimals": 0, "pct": 65},
-        ]
+        story["metrics"] = []
+        if h.get("availability_pct") is not None:
+            hv_av = int(h["availability_pct"])
+            story["metrics"].append({"label": f"آمادگی {h.get('name', 'میزبان')}", "target": hv_av, "suffix": "%", "decimals": 0, "pct": hv_av})
+        if a.get("availability_pct") is not None:
+            av_av = int(a["availability_pct"])
+            story["metrics"].append({"label": f"آمادگی {a.get('name', 'میهمان')}", "target": av_av, "suffix": "%", "decimals": 0, "pct": av_av})
+        tot_abs = len(h.get("absentees") or []) + len(a.get("absentees") or [])
+        if tot_abs > 0:
+            story["metrics"].append({"label": "کل غایبان دو تیم", "target": tot_abs, "decimals": 0, "pct": min(100, tot_abs * 15)})
         for ab in ((h.get("absentees") or [])[:2] + (a.get("absentees") or [])[:2]):
             ch = int(ab.get("chance") or 0)
             story["bars"].append({

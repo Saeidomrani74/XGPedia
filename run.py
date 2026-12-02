@@ -393,14 +393,17 @@ def cmd_publish(args: argparse.Namespace) -> None:
     from src.xgpedia.publishers.telegram_publish import publish_cli
 
     try:
-        sys.exit(asyncio.run(publish_cli(args.post_id, dry_run=args.dry_run)))
+        rc = asyncio.run(publish_cli(args.post_id, dry_run=args.dry_run))
     except SystemExit as e:  # پیام validate_env خودش [FAIL] دارد
+        if isinstance(e.code, int):
+            raise
         if str(e):
             print(str(e))
         sys.exit(2)
     except (ValueError, LookupError, FileNotFoundError) as e:
         print(f"[FAIL] {e}")
         sys.exit(2)
+    sys.exit(rc)
 
 
 def cmd_check_telegram(_: argparse.Namespace) -> None:
