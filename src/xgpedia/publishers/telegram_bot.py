@@ -21,7 +21,7 @@ from typing import Any
 from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, BotCommand, Message, ReplyKeyboardMarkup
+from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, InlineQuery, InlineQueryResultArticle, InputTextMessageContent, KeyboardButton, BotCommand, Message, ReplyKeyboardMarkup
 
 from src.xgpedia.config import ADMIN_TELEGRAM_IDS, TELEGRAM_BOT_TOKEN
 from src.xgpedia.publishers import telegram_publish as tp
@@ -2526,6 +2526,27 @@ async def on_omnichannel_status(cb: CallbackQuery) -> None:
     from src.xgpedia.publishers.omnichannel import format_omnichannel_status_fa
     await _safe_cb_answer(cb)
     await cb.message.answer(format_omnichannel_status_fa(), parse_mode="HTML")
+
+
+@router.inline_query()
+async def on_inline_query(iq: InlineQuery) -> None:
+    """پیشنهاد ۵ (v0.99.22): جستجوی سریع `@XGPedia_bot <عبارت>` در تمام چت‌های تلگرام."""
+    from src.xgpedia.publishers.inline_query import build_inline_search_results
+
+    items = build_inline_search_results(iq.query or "", limit=10)
+    articles = [
+        InlineQueryResultArticle(
+            id=it["id"],
+            title=it["title"],
+            description=it["description"],
+            input_message_content=InputTextMessageContent(
+                message_text=it["message_text"],
+                parse_mode="HTML",
+            ),
+        )
+        for it in items
+    ]
+    await iq.answer(articles, cache_time=60, is_personal=False)
 
 
 async def main() -> None:
