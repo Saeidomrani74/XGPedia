@@ -253,10 +253,10 @@
   },
   "iran_pgpl:espn": {
     "ok": 0,
-    "fail": 7,
-    "streak_fail": 7,
+    "fail": 8,
+    "streak_fail": 8,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796188830.9,
+    "cooldown_until": 1796190664.2,
     "last_ok": 0.0,
     "last_err": "HTTPError: HTTP Error 400: Bad Request"
   }
