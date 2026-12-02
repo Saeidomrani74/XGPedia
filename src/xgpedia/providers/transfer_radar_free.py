@@ -116,6 +116,50 @@ def compute_rumor_hotness(title: str, desc: str, *, tier: int = 2) -> tuple[int,
     return min(99, max(20, score)), status, stage
 
 
+_MONTH_MAP_EN: dict[str, int] = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
+_PLACEHOLDER_PLAYERS: tuple[str, ...] = (
+    "هیچ بازیکنی", "مشخص نشده", "نامشخص", "بازیکن نامشخص", "unknown", "none", "n/a",
+)
+
+
+def _rss_item_age_hours(pub_date_raw: str, link_url: str = "", *, now_utc: Any = None) -> float | None:
+    """محاسبهٔ سن خبر RSS بر حسب ساعت از روی pubDate یا تاریخ داخل URL (مثل /2026/sep/12/)."""
+    from datetime import datetime, timezone
+    from email.utils import parsedate_to_datetime
+
+    ref = now_utc or datetime.now(timezone.utc)
+    if pub_date_raw:
+        try:
+            dt = parsedate_to_datetime(pub_date_raw.strip())
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return max(0.0, (ref - dt.astimezone(timezone.utc)).total_seconds() / 3600.0)
+        except Exception:
+            pass
+    m_url = re.search(r"/(20\d{2})/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/(\d{1,2})/", str(link_url or "").lower())
+    if m_url:
+        try:
+            dt = datetime(int(m_url.group(1)), _MONTH_MAP_EN[m_url.group(2)], int(m_url.group(3)), tzinfo=timezone.utc)
+            return max(0.0, (ref - dt).total_seconds() / 3600.0)
+        except Exception:
+            pass
+    return None
+
+
+def is_valid_transfer_item(out: dict[str, Any]) -> bool:
+    """رد کارت‌های غیرنقل‌وانتقالی (مثل «هیچ بازیکنی مشخص نشده» یا انتقال مبدأ=مقصد)."""
+    pl = out.get("player") or {}
+    p_name = str(pl.get("name") or out.get("player_fa") or "").strip().lower()
+    if not p_name or any(bad in p_name for bad in _PLACEHOLDER_PLAYERS):
+        return False
+    if out.get("guard") == "same_club_destination_cleared":
+        return False
+    return True
+
+
 def parse_transfer_rss_xml(
     raw_xml: bytes,
     *,
@@ -123,6 +167,7 @@ def parse_transfer_rss_xml(
     tier: int = 2,
     require_transfer_kw: bool = True,
     max_items: int = 8,
+    max_age_hours: float = 72.0,
 ) -> list[dict[str, Any]]:
     """پارس ایمن RSS شایعات نقل‌وانتقالات فوتبال (با فیلتر سخت‌گیرانه Soccer-only)."""
     out: list[dict[str, Any]] = []
@@ -137,6 +182,10 @@ def parse_transfer_rss_xml(
         desc = _clean_txt(item.findtext("description"))
         link = _clean_txt(item.findtext("link"))
         if not title:
+            continue
+        pub_raw = _clean_txt(item.findtext("pubDate"))
+        age_h = _rss_item_age_hours(pub_raw, link)
+        if age_h is not None and age_h > max_age_hours:
             continue
         blob = f"{title} {desc}"
         if _NON_SOCCER_RE.search(blob):
@@ -552,4 +601,16 @@ def enrich_transfer_rumor(
             log.info("transfer player bio/photo enrichment skipped (%s): %s", en_name, e)
 
     apply_same_club_guard(out)  # پیشنهاد ۲۹ — «مبدأ = مقصد» هرگز منتشر نشود
+    try:
+        from src.xgpedia.editorial.football_encyclopedia import normalize_football_persian
+
+        if isinstance(out.get("player"), dict) and out["player"].get("name"):
+            out["player"]["name"] = normalize_football_persian(out["player"]["name"])
+        if isinstance(out.get("verdict"), dict):
+            for k in ("headline", "body", "note"):
+                if out["verdict"].get(k):
+                    out["verdict"][k] = normalize_football_persian(out["verdict"][k])
+    except Exception:
+        pass
+    out["invalid_transfer"] = not is_valid_transfer_item(out)
     return out

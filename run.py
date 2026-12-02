@@ -900,6 +900,7 @@ def main(argv: list[str] | None = None) -> int:
     p_vs.add_argument("--fps", type=int, default=24)
     p_vs.add_argument("--live", action="store_true", help="feed live today data (matches/news/transfers/scorers) into the template")
     p_vs.add_argument("--out", default=None, help="optional output MP4 path")
+    sub.add_parser("reset-beta-counter", help="reset post_metrics beta-100 approval counter to 0/100")
 
 
     args = parser.parse_args(argv)
@@ -1170,6 +1171,10 @@ def main(argv: list[str] | None = None) -> int:
         cmd_gen_video(args)
     elif args.cmd == "video-studio":
         cmd_video_studio(args)
+    elif args.cmd == "reset-beta-counter":
+        from src.xgpedia.core.metrics_learner import reset_beta_counter
+        n = reset_beta_counter()
+        print(f"OK - beta-100 counter reset to 0/100 ({n} row(s) cleared from post_metrics)")
     else:
         parser.error("unknown command")
     return 0

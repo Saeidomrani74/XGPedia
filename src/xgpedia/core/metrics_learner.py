@@ -176,3 +176,25 @@ def format_metrics_report_fa(summary: dict[str, Any] | None = None) -> str:
         "🔒 <i>مجوز واقعی انتشار خودکار: ≥۱۰۰ پست تأییدشده کل، ≥۳۰ نمونهٔ همان کارت، Wilson 95% ≥ ۰٫۹۰، میانگین ویرایش ≤ ۰٫۲۵ و فقط کارت‌های داده‌محور.</i>"
     )
     return "\n".join(lines)
+
+
+def reset_beta_counter(*, db_path: Any = None) -> int:
+    """صفرکردن شمارندهٔ بتای ۱۰۰ پست (`post_metrics`) به دستور مالک (مثلاً پس از پاک‌سازی تست‌های اولیه)."""
+    if db_path is not None:
+        import sqlite3
+
+        conn = sqlite3.connect(str(db_path))
+        try:
+            cur = conn.execute("DELETE FROM post_metrics")
+            deleted = int(cur.rowcount or 0)
+            conn.commit()
+            return deleted
+        finally:
+            conn.close()
+    from src.xgpedia.db import db
+
+    with db() as conn:
+        cur = conn.execute("DELETE FROM post_metrics")
+        deleted = int(cur.rowcount or 0)
+        conn.commit()
+    return deleted

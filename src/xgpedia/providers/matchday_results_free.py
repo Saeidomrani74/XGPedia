@@ -868,7 +868,16 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
     if "ger.1" not in by_league:
         try:
             from src.xgpedia.providers.open_football_hub import fetch_openligadb_bundesliga_matchday
-            bl_ms = fetch_openligadb_bundesliga_matchday()
+            raw_bl = fetch_openligadb_bundesliga_matchday() or []
+            # فقط بازی‌هایی که واقعاً در ۲۴ ساعت اخیر تمام شده‌اند وارد کارت ۲۴ ساعته شوند
+            bl_ms = []
+            for bm in raw_bl:
+                k_iso = str(bm.get("kickoff_utc") or bm.get("date") or bm.get("match_date") or "").strip()
+                if not k_iso:
+                    continue
+                ok24, _el = is_finished_within_24h(k_iso, now_utc=now_utc)
+                if ok24:
+                    bl_ms.append(bm)
             if bl_ms:
                 by_league["ger.1"] = ("بوندس‌لیگا آلمان", "BUNDESLIGA", bl_ms)
                 if len(all_matches) < 4:
@@ -914,7 +923,7 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
             f"در {len(all_matches)} مسابقهٔ اخیر {comp_lbl} مجموعاً {tot_g_p} گل به ثمر رسید؛ "
             f"نبرد شاخص روز با {feat_res_txt} همراه بود."
         )
-        pkg["source"] = "Premier League / Opta FPL"
+        pkg["source"] = "Premier League / Opta FPL" if comp_lbl == "لیگ برتر انگلیس" else "ESPN Soccer API (24H Live)"
         cards.append(pkg)
     for slug, fa_name, en_name in ESPN_SOCCER_LEAGUES:
         if slug in by_league:

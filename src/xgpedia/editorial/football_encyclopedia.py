@@ -31,7 +31,7 @@ IRAN_TEAMS_PATH = ROOT / "config" / "iran_teams.json"
 _ENC_LOCK = threading.RLock()
 
 _FOREIGN_SCRIPT_RE = re.compile(
-    r"[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0E00-\u0E7F]+"
+    r"[\u0370-\u03FF\u0400-\u04FF\u0530-\u05FF\u0900-\u0DFF\u0E00-\u0E7F\u10A0-\u10FF\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]+"
 )
 
 

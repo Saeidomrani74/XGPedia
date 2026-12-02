@@ -54,7 +54,7 @@ def validate(draft: DraftOutput, match: MatchFacts, derived_numbers: set[float])
 
     # ۰) خلوص خط فارسی (شامل uncertainties و کره‌ای/هنگول — G5-08)
     script_text = " ".join([text, *(getattr(draft, "uncertainties", None) or [])])
-    bad_script = re.search(r"[\u0590-\u05FF\u0400-\u04FF\u4E00-\u9FFF\uAC00-\uD7AFłŁąĄęĘśŚćĆżŻźŹńŃ]", script_text)
+    bad_script = re.search(r"[\u0370-\u03FF\u0400-\u04FF\u0530-\u05FF\u0900-\u0DFF\u0E00-\u0E7F\u4E00-\u9FFF\uAC00-\uD7AFłŁąĄęĘśŚćĆżŻźŹńŃ]", script_text)
     if bad_script:
         rep.check(False, "persian_script", f"کاراکتر غیرمجاز/غیرفارسی در متن دیده شد: {bad_script.group(0)!r}")
 
