@@ -106,19 +106,16 @@ async def render(
         pg = await ctx.new_page()
         await pg.goto(
             pathlib.Path(html_path).resolve().as_uri(),
-            wait_until="domcontentloaded",
+            wait_until="load",
             timeout=timeout_ms,
         )
+        # قالب یکپارچه ۱۰۰٪ آفلاین است (بدون CDN)؛ حذف مکث ۵۰۰–۳۰۰۰ms مربوط به networkidle (پیشنهاد ۲۸)
         try:
-            await pg.wait_for_load_state("networkidle", timeout=3000)
-        except Exception:
-            pass  # قالب یکپارچه ۱۰۰٪ آفلاین است و نیازی به CDN ندارد
-        try:
-            await asyncio.wait_for(pg.evaluate("document.fonts.ready"), timeout=5.0)
+            await asyncio.wait_for(pg.evaluate("document.fonts.ready"), timeout=3.0)
         except Exception as _em_exc:
             from src.xgpedia.core.error_metrics import record_error as _rec_err
             _rec_err('render.png', _em_exc)
-        await pg.wait_for_timeout(120)
+        await pg.wait_for_timeout(60)
         kw = {"type": "jpeg", "quality": 90} if fmt == "jpeg" else {"type": "png"}
         await pg.screenshot(path=out_path, timeout=timeout_ms, **kw)
     finally:

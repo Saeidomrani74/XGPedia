@@ -757,7 +757,7 @@ def _refresh_live_coaches_on_facts(facts: dict[str, Any]) -> None:
         teams = [t for t in (h_en, a_en) if t]
         if not teams:
             return
-        res = ensure_live_coaches_fresh(teams, season_start=CURRENT_SEASON_START, max_age_hours=4.0, timeout=6.0)
+        res = ensure_live_coaches_fresh(teams, season_start=CURRENT_SEASON_START, max_age_hours=4.0, timeout=5.0)
         cmap = res.get("coaches_fa") or {}
         if h_en:
             hc = cmap.get(canonical_team_name(h_en))
@@ -782,12 +782,27 @@ def _attach_live_breaking_news(facts: dict[str, Any]) -> None:
         h_en = ((facts.get("home") or {}).get("name_en") or "").strip()
         a_en = ((facts.get("away") or {}).get("name_en") or "").strip()
         if h_en and a_en:
-            news = fetch_match_breaking_news(h_en, a_en, max_items=6, timeout=8.0)
+            news = fetch_match_breaking_news(h_en, a_en, max_items=6, timeout=5.0)
             if news:
                 facts["recent_news"] = news
     except Exception as _em_exc:
         from src.xgpedia.core.error_metrics import record_error as _rec_err
         _rec_err('workflow.today', _em_exc)
+
+
+def _enrich_facts_live_parallel(facts: dict[str, Any]) -> None:
+    """اجرای موازی به‌روزرسانی سرمربی زنده و دریافت اخبار داغ پیش‌بازی/پس‌بازی (پیشنهاد ۲۸)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_coach = pool.submit(_refresh_live_coaches_on_facts, facts)
+        f_news = pool.submit(_attach_live_breaking_news, facts)
+        for fut in (f_coach, f_news):
+            try:
+                fut.result()
+            except Exception as _em_exc:
+                from src.xgpedia.core.error_metrics import record_error as _rec_err
+                _rec_err("workflow.today", _em_exc)
 
 
 def generate_match_post(
@@ -827,8 +842,7 @@ def generate_match_post(
                 from src.xgpedia.core.error_metrics import record_error as _rec_err
                 _rec_err('workflow.today', _em_exc)
         facts = build_match_facts(fixture_id, post_match=(post_type == "post_match"))
-        _refresh_live_coaches_on_facts(facts)
-        _attach_live_breaking_news(facts)
+        _enrich_facts_live_parallel(facts)
     except Exception as e:
         title, detail = _diagnose_exception("facts", e)
         return PostGenerationResult(
@@ -959,8 +973,7 @@ async def generate_match_post_async(
 
     def _step1_facts_and_draft() -> tuple[int, dict, dict, str]:
         facts = build_match_facts(fixture_id, post_match=(post_type == "post_match"))
-        _refresh_live_coaches_on_facts(facts)
-        _attach_live_breaking_news(facts)
+        _enrich_facts_live_parallel(facts)
         prov = llm_provider
         if prov is None:
             from src.xgpedia.editorial.llm_provider import build_default_llm

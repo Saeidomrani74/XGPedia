@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import html as _html
+import concurrent.futures
 import json
 import logging
 import re
@@ -655,22 +656,34 @@ def fetch_live_quote_items(*, force_refresh: bool = False, max_items: int = 10) 
     from src.xgpedia.core import api_health
 
     raw_items: list[dict[str, Any]] = []
-    for src_name, url, ticker in api_health.rank_items(list(RSS_QUOTE_FEEDS), lambda x: f"quote_rss:{x[0]}", skip_cooling=True):
+    rss_ranked = api_health.rank_items(list(RSS_QUOTE_FEEDS), lambda x: f"quote_rss:{x[0]}", skip_cooling=True)
+    espn_ranked = api_health.rank_items(list(ESPN_QUOTE_FEEDS), lambda x: f"quote_espn:{x[0]}", skip_cooling=True)
+
+    def _run_rss(src_name: str, url: str, ticker: str) -> tuple[str, list[dict[str, Any]], float]:
         _t0 = time.perf_counter()
-        got = _fetch_rss_quotes(src_name, url, ticker)
-        if got:
-            api_health.record_success(f"quote_rss:{src_name}", (time.perf_counter() - _t0) * 1000.0)
-            raw_items.extend(got)
-        else:
-            api_health.record_failure(f"quote_rss:{src_name}", "empty_or_failed", base_cooldown=120.0)
-    for slug, comp_fa, ticker in api_health.rank_items(list(ESPN_QUOTE_FEEDS), lambda x: f"quote_espn:{x[0]}", skip_cooling=True):
+        got = _fetch_rss_quotes(src_name, url, ticker, timeout=5.0)
+        return f"quote_rss:{src_name}", got, (time.perf_counter() - _t0) * 1000.0
+
+    def _run_espn(slug: str, comp_fa: str, ticker: str) -> tuple[str, list[dict[str, Any]], float]:
         _t0 = time.perf_counter()
-        got = _fetch_espn_quotes(slug, comp_fa, ticker)
-        if got:
-            api_health.record_success(f"quote_espn:{slug}", (time.perf_counter() - _t0) * 1000.0)
-            raw_items.extend(got)
-        else:
-            api_health.record_failure(f"quote_espn:{slug}", "empty_or_failed", base_cooldown=120.0)
+        got = _fetch_espn_quotes(slug, comp_fa, ticker, timeout=5.0)
+        return f"quote_espn:{slug}", got, (time.perf_counter() - _t0) * 1000.0
+
+    total_jobs = len(rss_ranked) + len(espn_ranked)
+    if total_jobs > 0:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(7, total_jobs)) as pool:
+            futs = [pool.submit(_run_rss, s, u, tk) for s, u, tk in rss_ranked]
+            futs.extend(pool.submit(_run_espn, sl, cf, tk) for sl, cf, tk in espn_ranked)
+            for fut in concurrent.futures.as_completed(futs):
+                try:
+                    health_key, got, elapsed_ms = fut.result()
+                except Exception:
+                    continue
+                if got:
+                    api_health.record_success(health_key, elapsed_ms)
+                    raw_items.extend(got)
+                else:
+                    api_health.record_failure(health_key, "empty_or_failed", base_cooldown=120.0)
 
     # حذف موارد تکراری بر اساس متن نقل‌قول
     seen: set[str] = set()
@@ -1012,34 +1025,56 @@ def _resolve_photo_data_uri(photo_url: str, raw_url: str, source_url: str, speak
 
 
 def hydrate_quote_item(item: dict[str, Any]) -> dict[str, Any]:
-    """تکمیل نهایی آیتم نقل‌قول پیش از رندر آفلاین (عکس base64، آمار واقعی FPL، ترجمه فارسی و لوگوی رسمی)."""
+    """تکمیل نهایی آیتم نقل‌قول پیش از رندر آفلاین با اجرای موازی ترجمهٔ LLM، آمار FPL و دریافت عکس (پیشنهاد ۲۸)."""
     out = dict(item)
-    # ۱) ترجمه یک‌مرحله‌ای فارسی نقل‌قول + هدر در یک تماس LLM (سریع‌تر و کامل‌تر)
-    hdr_fa = ""
-    if out.get("quote"):
-        q_fa, hdr_fa = _try_translate_quote_and_header_fa(
+
+    def _task_translate() -> tuple[str, str]:
+        if not out.get("quote"):
+            return "", ""
+        return _try_translate_quote_and_header_fa(
             str(out["quote"]),
             speaker_fa=str(out.get("speaker") or ""),
             competition=str(out.get("competition") or ""),
             context_title=str(out.get("context_title") or ""),
             context_desc=str(out.get("context_desc") or ""),
         )
+
+    def _task_stats() -> dict[str, Any]:
+        tmp = dict(out)
+        _attach_real_fpl_stats(tmp)
+        return tmp
+
+    def _task_photos() -> tuple[str, str | None]:
+        p1 = _resolve_photo_data_uri(
+            str(out.get("photoSrc") or ""),
+            str(out.get("photoSrc_raw") or ""),
+            str(out.get("source_url") or ""),
+            str(out.get("speaker_en") or ""),
+        )
+        p2: str | None = None
+        if out.get("photoSrc2") and str(out["photoSrc2"]).startswith(("http://", "https://")):
+            p2 = _download_image_data_uri(str(out["photoSrc2"])) or ""
+        return p1, p2
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        fut_tr = pool.submit(_task_translate)
+        fut_st = pool.submit(_task_stats)
+        fut_ph = pool.submit(_task_photos)
+        q_fa, hdr_fa = fut_tr.result()
+        st_res = fut_st.result()
+        p1, p2 = fut_ph.result()
+
+    if out.get("quote") and q_fa:
         out["quote"] = q_fa
     if out.get("match") and _looks_mostly_english(str(out["match"])):
         fb_match = f"{out.get('competition') or 'فوتبال جهان'} • {out.get('context') or 'گفت‌وگوی ویژه'}"
         out["match"] = hdr_fa if (hdr_fa and len(hdr_fa) >= 6) else _try_translate_header_fa(str(out["match"]), fb_match)
     if out.get("ticker") and _looks_mostly_english(str(out["ticker"])):
         out["ticker"] = f"{out.get('competition') or 'فوتبال جهان'} • نقل‌قول روز"
-    # ۲) اتصال آمار واقعی FPL / لیگ‌های اروپا در صورت خالی بودن stats (null ≠ 0)
-    _attach_real_fpl_stats(out)
-    # ۳) بازیابی مطمئن عکس باکیفیت و تبدیل به base64 (با حفظ لینک امضادار گاردین + پشتیبان og:image و ویکی‌پدیا)
-    out["photoSrc"] = _resolve_photo_data_uri(
-        str(out.get("photoSrc") or ""),
-        str(out.get("photoSrc_raw") or ""),
-        str(out.get("source_url") or ""),
-        str(out.get("speaker_en") or ""),
-    )
-    if out.get("photoSrc2") and str(out["photoSrc2"]).startswith(("http://", "https://")):
-        uri2 = _download_image_data_uri(str(out["photoSrc2"]))
-        out["photoSrc2"] = uri2 or ""
+
+    if st_res.get("stats") and not out.get("stats"):
+        out["stats"] = st_res["stats"]
+    out["photoSrc"] = p1
+    if p2 is not None:
+        out["photoSrc2"] = p2
     return out

@@ -69,7 +69,7 @@ def _norm_team_key(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", s)
 
 
-def _fetch_understat_league_xg_matches(u_league: str, *, timeout: float = 7.0) -> list[dict[str, Any]]:
+def _fetch_understat_league_xg_matches(u_league: str, *, timeout: float = 5.5) -> list[dict[str, Any]]:
     """استخراج xG واقعی تمام بازی‌های پایان‌یافته یک لیگ از Understat (datesData — یک درخواست سبک بدون کلید)."""
     now = datetime.now(timezone.utc)
     cur_yr = now.year if now.month >= 7 else now.year - 1
@@ -398,7 +398,7 @@ def parse_espn_finished_24h_matches(
 def _fetch_league_24h(slug: str, league_fa: str, league_en: str, dates_param: str, now_utc: datetime) -> list[dict[str, Any]]:
     url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={dates_param}"
     try:
-        payload = _http_get_json(url, timeout=10.0)
+        payload = _http_get_json(url, timeout=6.5)
     except Exception as _em_exc:
         from src.xgpedia.core.error_metrics import record_error as _rec_err
         _rec_err("provider.matchday_results", _em_exc)
@@ -620,8 +620,11 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
     """استخراج مسابقات پایان‌یافته لیگ برتر انگلیس در ۲۴ ساعت اخیر از FPL Official API همراه با xG واقعی و ستاره روز."""
     from src.xgpedia.providers.injury_free import transliterate_player_name_fa
     try:
-        boot = _http_get_json("https://fantasy.premierleague.com/api/bootstrap-static/", timeout=9.0)
-        fixtures = _http_get_json("https://fantasy.premierleague.com/api/fixtures/", timeout=9.0)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as _fpl_pool:
+            _fb = _fpl_pool.submit(_http_get_json, "https://fantasy.premierleague.com/api/bootstrap-static/", 6.0)
+            _ff = _fpl_pool.submit(_http_get_json, "https://fantasy.premierleague.com/api/fixtures/", 6.0)
+            boot = _fb.result()
+            fixtures = _ff.result()
     except Exception:
         return [], None
     if not isinstance(boot, dict) or not isinstance(fixtures, list):
@@ -643,13 +646,25 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
 
     # Fetch event/{gw}/live/ once per unique GW to get REAL team xG and REAL MOTM!
     live_by_gw: dict[int, dict[str, Any]] = {}
-    for fx, _ in matched_fx:
-        gw = fx.get("event")
-        if gw and int(gw) not in live_by_gw:
-            try:
-                live_by_gw[int(gw)] = _http_get_json(f"https://fantasy.premierleague.com/api/event/{int(gw)}/live/", timeout=9.0)
-            except Exception:
-                live_by_gw[int(gw)] = {}
+    unique_gws = sorted({int(fx["event"]) for fx, _ in matched_fx if fx.get("event")})
+    if len(unique_gws) == 1:
+        gw0 = unique_gws[0]
+        try:
+            live_by_gw[gw0] = _http_get_json(f"https://fantasy.premierleague.com/api/event/{gw0}/live/", timeout=6.0)
+        except Exception:
+            live_by_gw[gw0] = {}
+    elif len(unique_gws) > 1:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(unique_gws))) as _gw_pool:
+            _gw_futs = {
+                _gw_pool.submit(_http_get_json, f"https://fantasy.premierleague.com/api/event/{gw}/live/", 6.0): gw
+                for gw in unique_gws
+            }
+            for _gf in concurrent.futures.as_completed(_gw_futs):
+                _gw = _gw_futs[_gf]
+                try:
+                    live_by_gw[_gw] = _gf.result()
+                except Exception:
+                    live_by_gw[_gw] = {}
 
     out: list[dict[str, Any]] = []
     best_motm: dict[str, Any] | None = None
@@ -813,20 +828,19 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
     dates_param = f"{start_d}-{end_d}"
 
     seen_ids: set[str] = set()
-    all_matches, fpl_motm = _fetch_fpl_finished_24h_matches(now_utc)
-    for m in all_matches:
-        m.setdefault("league_slug", "eng.1")
-        m.setdefault("finished_elapsed_sec", int(m.get("elapsed_sec") or 0))
-    seen_pairs = {(m['home']['code'], m['away']['code'], m['home']['score'], m['away']['score']) for m in all_matches}
     by_league: dict[str, tuple[str, str, list[dict[str, Any]]]] = {}
-    if all_matches:
-        by_league["eng.1"] = ("لیگ برتر انگلیس", "PREMIER LEAGUE", list(all_matches))
+    espn_results: list[tuple[str, str, str, list[dict[str, Any]]]] = []
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=7) as pool:
+        fpl_fut = pool.submit(_fetch_fpl_finished_24h_matches, now_utc)
         futs = {
             pool.submit(_fetch_league_24h, slug, fa_name, en_name, dates_param, now_utc): (slug, fa_name, en_name)
             for slug, fa_name, en_name in ESPN_SOCCER_LEAGUES
         }
+        try:
+            all_matches, fpl_motm = fpl_fut.result()
+        except Exception:
+            all_matches, fpl_motm = [], None
         for fut in concurrent.futures.as_completed(futs):
             slug, fa_name, en_name = futs[fut]
             try:
@@ -835,22 +849,32 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
                 from src.xgpedia.core.error_metrics import record_error as _rec_err
                 _rec_err("provider.matchday_results", _em_exc)
                 continue
-            uniq = []
-            for m in ms:
-                eid = str(m.get("event_id") or "")
-                pair_k = (m["home"]["code"], m["away"]["code"], m["home"]["score"], m["away"]["score"])
-                if pair_k in seen_pairs:
-                    continue
-                if eid and eid not in seen_ids:
-                    seen_ids.add(eid)
-                    seen_pairs.add(pair_k)
-                    uniq.append(m)
-            if uniq:
-                if slug in by_league:
-                    by_league[slug][2].extend(uniq)
-                else:
-                    by_league[slug] = (fa_name, en_name, uniq)
-                all_matches.extend(uniq)
+            espn_results.append((slug, fa_name, en_name, ms))
+
+    for m in all_matches:
+        m.setdefault("league_slug", "eng.1")
+        m.setdefault("finished_elapsed_sec", int(m.get("elapsed_sec") or 0))
+    seen_pairs = {(m['home']['code'], m['away']['code'], m['home']['score'], m['away']['score']) for m in all_matches}
+    if all_matches:
+        by_league["eng.1"] = ("لیگ برتر انگلیس", "PREMIER LEAGUE", list(all_matches))
+
+    for slug, fa_name, en_name, ms in espn_results:
+        uniq = []
+        for m in ms:
+            eid = str(m.get("event_id") or "")
+            pair_k = (m["home"]["code"], m["away"]["code"], m["home"]["score"], m["away"]["score"])
+            if pair_k in seen_pairs:
+                continue
+            if eid and eid not in seen_ids:
+                seen_ids.add(eid)
+                seen_pairs.add(pair_k)
+                uniq.append(m)
+        if uniq:
+            if slug in by_league:
+                by_league[slug][2].extend(uniq)
+            else:
+                by_league[slug] = (fa_name, en_name, uniq)
+            all_matches.extend(uniq)
 
     # تکمیل از فید جامع soccer/all/scoreboard در صورت کم بودن نتایج لیگ‌های منتخب
     if len(all_matches) < 5:

@@ -275,38 +275,68 @@ def enrich_post_match_fixture(
     fpl_ok = False
     us_ok = False
 
-    # ۱) FPL Official Live GW -> فقط برای مسابقات لیگ برتر انگلیس
-    if comp.lower() in ("premier league", "pl", "epl", "eng.1"):
+    # ۱ و ۲) اجرای موازی دریافت FPL Official (برای لیگ برتر) و موتور xG واقعی (پیشنهاد ۲۸)
+    is_pl = comp.lower() in ("premier league", "pl", "epl", "eng.1")
+    fpl_det: dict[str, Any] | None = None
+    xg_det: dict[str, Any] | None = None
+
+    def _fetch_fpl_task() -> dict[str, Any] | None:
         try:
-            fpl = FPLFreeProvider(timeout=12.0)
+            fpl = FPLFreeProvider(timeout=8.0)
             try:
-                fpl_det = fpl.fetch_match_post_details(h_en, a_en, m_date)
+                return fpl.fetch_match_post_details(h_en, a_en, m_date)
             finally:
                 fpl.close()
-            if fpl_det:
-                fpl_ok = merge_post_match_details(fixture_id, fpl_det, provider="fpl-official")
+        except Exception:
+            return None
+
+    def _fetch_xg_task() -> dict[str, Any] | None:
+        from src.xgpedia.providers.xg_engine import fetch_real_match_xg
+
+        return fetch_real_match_xg(
+            h_en,
+            a_en,
+            m_date,
+            competition=comp,
+            season_start=CURRENT_SEASON_START,
+            timeout=8.0,
+            allow_playwright=allow_playwright,
+        )
+
+    if is_pl:
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=2) as _pm_pool:
+            _fut_fpl = _pm_pool.submit(_fetch_fpl_task)
+            _fut_xg = _pm_pool.submit(_fetch_xg_task)
+            try:
+                fpl_det = _fut_fpl.result()
+            except Exception:
+                fpl_det = None
+            try:
+                xg_det = _fut_xg.result()
+            except Exception:
+                xg_det = None
+    else:
+        try:
+            xg_det = _fetch_xg_task()
+        except Exception:
+            xg_det = None
+
+    if fpl_det:
+        try:
+            fpl_ok = merge_post_match_details(fixture_id, fpl_det, provider="fpl-official")
         except Exception:
             pass
 
-    # ۲) موتور xG واقعی (SofaScore Opta → FotMob Opta → Understat) برای همهٔ ۶ لیگ + چمپیونزلیگ
+    # ثبت xG واقعی در پایگاه داده (روی رشتهٔ اصلی برای جلوگیری از قفل SQLite)
     try:
-        from src.xgpedia.providers.xg_engine import fetch_real_match_xg
-
         # پاک‌سازی هر xG تقریبی قدیمی espn-public پیش از ثبت xG واقعی Opta
         with db() as _c_purge:
             _c_purge.execute(
                 "DELETE FROM fixture_statistics WHERE fixture_id=? AND metric='expected_goals' AND provider='espn-public'",
                 (fixture_id,),
             )
-        xg_det = fetch_real_match_xg(
-            h_en,
-            a_en,
-            m_date,
-            competition=comp,
-            season_start=CURRENT_SEASON_START,
-            timeout=12.0,
-            allow_playwright=allow_playwright,
-        )
         if xg_det:
             xg_prov = str(xg_det.get("provider") or "sofascore")
             extra_st: dict[str, dict[str, float]] = {}
