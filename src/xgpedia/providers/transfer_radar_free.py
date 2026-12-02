@@ -347,6 +347,58 @@ def _club_code(name: str, fallback: str = "CLB") -> str:
     return fallback
 
 
+def _mapped_club_code(name: str) -> str:
+    low = str(name or "").split("/")[0].strip().lower()
+    for k, code in _CLUB_CODE_MAP.items():
+        if k in low:
+            return code
+    return ""
+
+
+def _club_key(name: str) -> str:
+    """کلید مقایسهٔ نام باشگاه: حروف کوچک، بدون FC/AFC/CF، فاصله و نیم‌فاصله و تفاوت ی/ي و ک/ك."""
+    t = str(name or "").strip().lower()
+    t = t.translate(str.maketrans({"ي": "ی", "ك": "ک", "\u200c": "", " ": "", ".": "", "-": ""}))
+    for tok in ("afc", "fc", "cf"):
+        if t.startswith(tok):
+            t = t[len(tok):]
+        if t.endswith(tok):
+            t = t[: -len(tok)]
+    return t
+
+
+def is_same_club(a: str, b: str) -> bool:
+    """آیا دو نام یک باشگاه‌اند؟ (برابری کلید نام یا کد سه‌حرفی غیر-fallback یکسان)."""
+    ka, kb = _club_key(a), _club_key(b)
+    if not ka or not kb:
+        return False
+    if ka == kb:
+        return True
+    # برابری کد فقط وقتی معتبر است که از جدول صریح `_CLUB_CODE_MAP` آمده باشد؛ کد «۳ حرف اول» حدسی است
+    # و دو باشگاه متفاوت (مثلاً Real Betis / Real Valladolid) را یکی می‌کرد — گارد هرگز نباید مقصد معتبر را پاک کند.
+    ca, cb = _mapped_club_code(a), _mapped_club_code(b)
+    return bool(ca) and ca == cb
+
+
+def apply_same_club_guard(out: dict[str, Any]) -> bool:
+    """گارد پیشنهاد ۲۹: اگر مبدأ و مقصد یک باشگاه‌اند (مثلاً «چلسی ← چلسی») مقصد را پاک کن.
+
+    طبق قانون `null ≠ 0` مقصد حدسی نمی‌شود؛ مقصد خالی می‌ماند و کارت رقبا ساخته نمی‌شود. پرچم
+    `guard` برای لاگ/داشبورد و تصمیم ادمین ثبت می‌شود. خروجی True یعنی گارد اعمال شد.
+    """
+    frm = out.get("from") or {}
+    dst = out.get("to") or {}
+    if is_same_club(str(frm.get("name") or ""), str(dst.get("name") or "")):
+        dst["name"] = ""
+        dst["sub"] = ""
+        dst["code"] = "DST"
+        out["to"] = dst
+        out["rivals"] = []
+        out["guard"] = "same_club_destination_cleared"
+        return True
+    return False
+
+
 _FOREIGN_SCRIPT_RE = re.compile(r"[Ѐ-ԯ一-鿿぀-ヿ가-힯]+")
 
 
@@ -499,4 +551,5 @@ def enrich_transfer_rumor(
         except Exception as e:
             log.info("transfer player bio/photo enrichment skipped (%s): %s", en_name, e)
 
+    apply_same_club_guard(out)  # پیشنهاد ۲۹ — «مبدأ = مقصد» هرگز منتشر نشود
     return out

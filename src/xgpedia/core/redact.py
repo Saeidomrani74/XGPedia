@@ -13,6 +13,18 @@ _KV_SECRET_RE = re.compile(
 )
 _BEARER_RE = re.compile(r"(?i)(Bearer\s+)[^&\s'\"]+")
 _USERINFO_RE = re.compile(r"(//)[^/@\s]+:[^/@\s]+@")
+# v0.99.10 (Review 3 F5): کلید در هدر (`x-goog-api-key: ...`)، بدنهٔ JSON (`"api_key": "..."`) و خط `token: ...`
+_HEADER_OR_JSON_SECRET_RE = re.compile(
+    r"""(?ix)
+    (["']?[A-Za-z_\-]*(?:api[_-]?key|token|secret|password|authorization)["']?\s*:\s*["']?)
+    (?:(?:Bearer|Basic)\s+)?
+    [^\s,"'&}\]]+
+    """
+)
+_PREFIXED_TOKEN_RE = re.compile(
+    r"\b(?:AIza[0-9A-Za-z_\-]{30,}|sk-[A-Za-z0-9_\-]{16,}|gh[pousr]_[A-Za-z0-9]{30,}"
+    r"|gsk_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,}|AKIA[0-9A-Z]{16})\b"
+)
 
 
 def redact_secrets(text: Any) -> str:
@@ -23,6 +35,8 @@ def redact_secrets(text: Any) -> str:
     s = _KV_SECRET_RE.sub(r"\1" + _MASK, s)
     s = _BEARER_RE.sub(r"\1" + _MASK, s)
     s = _USERINFO_RE.sub(r"\1" + _MASK + "@", s)
+    s = _HEADER_OR_JSON_SECRET_RE.sub(lambda m: m.group(1) + _MASK, s)
+    s = _PREFIXED_TOKEN_RE.sub(_MASK, s)
     return s
 
 

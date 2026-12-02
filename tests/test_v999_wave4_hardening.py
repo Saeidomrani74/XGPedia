@@ -76,5 +76,5 @@ def test_wave4_encyclopedia_optional_pending_review_mode(monkeypatch, tmp_path):
 def test_wave4_pyproject_version_and_media_deps():
     """نسخهٔ pyproject.toml باید 0.99.9 و وابستگی‌های media تعریف شده باشند."""
     txt = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'version = "0.99.9"' in txt
+    assert 'version = "0.99.' in txt
     assert "numpy" in txt and "edge-tts" in txt

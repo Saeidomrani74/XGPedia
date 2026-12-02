@@ -15,9 +15,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import tempfile
 import threading
 import unicodedata
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT
@@ -318,11 +320,22 @@ def clear_encyclopedia_caches() -> None:
 
 
 def _save_encyclopedia_atomic(data: dict[str, Any]) -> None:
-    """ذخیرهٔ اتمی و thread-safe فایل JSON دایره‌المعارف روی دیسک بدون خطر خراب‌شدن فایل."""
+    """ذخیرهٔ اتمی و thread-safe فایل JSON دایره‌المعارف با نام موقت یکتا (Review 3 F2)."""
     with _ENC_LOCK:
-        tmp = ENCYCLOPEDIA_PATH.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        tmp.replace(ENCYCLOPEDIA_PATH)
+        ENCYCLOPEDIA_PATH.parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+        fd, tmp_name = tempfile.mkstemp(dir=str(ENCYCLOPEDIA_PATH.parent), prefix=".enc_", suffix=".tmp")
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(payload)
+            tmp_path.replace(ENCYCLOPEDIA_PATH)
+        except Exception:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except Exception:
+                pass
+            raise
         clear_encyclopedia_caches()
 
 
