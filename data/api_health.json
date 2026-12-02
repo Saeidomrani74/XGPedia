@@ -108,12 +108,12 @@
     "last_err": "Bad Request: peer not found"
   },
   "omni:instagram": {
-    "ok": 28,
+    "ok": 29,
     "fail": 1,
     "streak_fail": 0,
-    "avg_ms": 20137.2,
+    "avg_ms": 20378.3,
     "cooldown_until": 0.0,
-    "last_ok": 1796154533.6,
+    "last_ok": 1796187780.4,
     "last_err": "RuntimeError: Could not generate video thumbnail. Pass thumbnail=... or install MoviePy 2.2.1. Install video dependencies with pip install \""
   },
   "llm:Cohere (command-a-03-2025)": {
@@ -253,10 +253,10 @@
   },
   "iran_pgpl:espn": {
     "ok": 0,
-    "fail": 6,
-    "streak_fail": 6,
+    "fail": 7,
+    "streak_fail": 7,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796145687.3,
+    "cooldown_until": 1796188830.9,
     "last_ok": 0.0,
     "last_err": "HTTPError: HTTP Error 400: Bad Request"
   }

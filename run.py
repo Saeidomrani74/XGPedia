@@ -676,6 +676,7 @@ def cmd_video_studio(args: argparse.Namespace) -> None:
                 aspect=getattr(args, "aspect", None),
                 engine=getattr(args, "engine", "auto"),
                 narration_text=getattr(args, "narration", "") or "",
+                use_live_data=bool(getattr(args, "live", False)),
                 fps=int(getattr(args, "fps", 24) or 24),
             )
         )
@@ -897,6 +898,7 @@ def main(argv: list[str] | None = None) -> int:
     p_vs.add_argument("--engine", default="auto", choices=["auto", "html", "native"], help="render engine")
     p_vs.add_argument("--narration", default="", help="optional Persian narration text via edge-tts")
     p_vs.add_argument("--fps", type=int, default=24)
+    p_vs.add_argument("--live", action="store_true", help="feed live today data (matches/news/transfers/scorers) into the template")
     p_vs.add_argument("--out", default=None, help="optional output MP4 path")
 
 

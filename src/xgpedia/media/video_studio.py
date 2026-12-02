@@ -766,6 +766,34 @@ def _build_storyboard_for_template_impl(
     )
 
 
+CUSTOM_AUDIO_BEDS_DIR = ROOT / "assets" / "audio" / "beds"
+CUSTOM_AUDIO_IMPACTS_DIR = ROOT / "assets" / "audio" / "impacts"
+DUAL_FORMAT_ROUTINE_CARDS: frozenset[str] = frozenset({
+    "pre_match",
+    "post_match",
+    "top_scorers",
+    "transfer_radar",
+    "news",
+    "special_poster",
+    "number_of_day",
+})
+
+
+def find_custom_audio_track(music_style: str) -> Path | None:
+    """پیشنهاد ۳۶: جستجوی خودکار موزیک/افکت واقعی سفارشی در `assets/audio/beds/` یا `impacts/`."""
+    style = (music_style or "").strip().lower()
+    candidates = [
+        CUSTOM_AUDIO_BEDS_DIR / f"{style}.mp3",
+        CUSTOM_AUDIO_BEDS_DIR / f"{style}.wav",
+        CUSTOM_AUDIO_IMPACTS_DIR / f"{style}.mp3",
+        CUSTOM_AUDIO_IMPACTS_DIR / f"{style}.wav",
+    ]
+    for c in candidates:
+        if c.exists() and c.is_file() and c.stat().st_size > 1024:
+            return c
+    return None
+
+
 async def render_studio_template_async(
     template_id: str,
     *,
@@ -776,17 +804,27 @@ async def render_studio_template_async(
     engine: str = "auto",
     narration_text: str = "",
     use_ai_video: bool | None = None,
+    use_live_data: bool = False,
     fps: int = 24,
 ) -> VideoRenderResult:
     """تولید کامل یک ویدیو از هر یک از ۱۲ قالب استودیو (آماده برای CLI، ربات تلگرام و روتین‌ها)."""
+    eff_payload = payload
+    if eff_payload is None and use_live_data:
+        from src.xgpedia.media.video_live_feeder import fetch_live_payload_for_template
+
+        eff_payload = await asyncio.to_thread(fetch_live_payload_for_template, template_id)
     sb = build_storyboard_for_template(
         template_id,
-        payload=payload,
+        payload=eff_payload,
         music_style=music_style,
         aspect=aspect,
         narration_text=narration_text,
         fps=fps,
     )
+    if sb.custom_audio_path is None:
+        custom_bed = find_custom_audio_track(sb.music_style)
+        if custom_bed is not None:
+            sb.custom_audio_path = custom_bed
     out = Path(output_mp4) if output_mp4 else (VIDEO_STUDIO_OUT_DIR / f"{template_id}_{sb.music_style}_{sb.aspect.replace(':', 'x')}.mp4")
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -886,3 +924,31 @@ def format_studio_catalog_text() -> str:
     for k, m in MUSIC_STYLES.items():
         lines.append(f"  - {k:20s} | {m['name_fa']} ({int(m['bpm'])} BPM)")
     return "\n".join(lines)
+
+
+async def maybe_build_dual_format_reel_for_routine_async(
+    card_kind: str,
+    feed_image_path: Path | str,
+    *,
+    title_fa: str,
+    subtitle_fa: str = "",
+    dual_reel_enabled: bool | None = None,
+    music_style: str = "trailer_sub_boom",
+) -> VideoRenderResult | None:
+    """پیشنهاد ۳۰: تولید اختیاری ریلز `9:16` همراه کارت فید `4:5` در روتین‌های منتخب."""
+    import os as _os
+
+    enabled = (
+        bool(dual_reel_enabled)
+        if dual_reel_enabled is not None
+        else (_os.getenv("XGPEDIA_ROUTINE_DUAL_REEL") or "0").strip().lower() in {"1", "true", "yes", "on"}
+    )
+    if not enabled or card_kind not in DUAL_FORMAT_ROUTINE_CARDS:
+        return None
+    return await build_dual_format_routine_reel_async(
+        card_kind,
+        feed_image_path,
+        title_fa=title_fa,
+        subtitle_fa=subtitle_fa,
+        music_style=music_style,
+    )

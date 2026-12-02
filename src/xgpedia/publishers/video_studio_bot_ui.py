@@ -41,7 +41,7 @@ _ASPECT_CYCLE: tuple[str, ...] = ("9:16", "4:5", "16:9")
 def _get_prefs(user_id: int) -> dict[str, str]:
     st = _USER_PREFS.get(user_id)
     if st is None:
-        st = {"music": "epic_taiko", "aspect": "9:16"}
+        st = {"music": "trailer_sub_boom", "aspect": "9:16", "live": "on"}
         _USER_PREFS[user_id] = st
     return st
 
@@ -71,7 +71,8 @@ def render_video_studio_home(user_id: int = 0) -> tuple[str, InlineKeyboardMarku
         "🎬 <b>استودیو ویدیو XGPedia v2</b>\n"
         "تولید ویدیوهای پرضرب (طبل حماسی) با کات روی هر ضرب و کلاژ اسلوموشن در ضرب آخر:\n\n"
         f"🥁 <b>موزیک فعلی:</b> {html.escape(str(m_lbl))}\n"
-        f"📐 <b>فرمت فعلی:</b> <code>{html.escape(prefs['aspect'])}</code>\n\n"
+        f"📐 <b>فرمت فعلی:</b> <code>{html.escape(prefs['aspect'])}</code>\n"
+        f"📡 <b>دادهٔ زندهٔ روز:</b> {'روشن ✅' if prefs.get('live', 'on') == 'on' else 'خاموش (حالت نمونه)'}\n\n"
         "یکی از ۵ بخش زیر را انتخاب کن تا قالب‌هایش را ببینی و همان لحظه تست بگیری:"
     )
     rows: list[list[InlineKeyboardButton]] = []
@@ -88,7 +89,8 @@ def render_video_studio_home(user_id: int = 0) -> tuple[str, InlineKeyboardMarku
         InlineKeyboardButton(text=f"📐 فرمت ({prefs['aspect']})", callback_data="vs:cyc:aspect"),
     ])
     rows.append([
-        InlineKeyboardButton(text="🤖 وضعیت APIهای رایگان ویدیوی AI", callback_data="vs:ai"),
+        InlineKeyboardButton(text=f"📡 دادهٔ زنده: {'روشن' if prefs.get('live', 'on') == 'on' else 'خاموش'}", callback_data="vs:cyc:live"),
+        InlineKeyboardButton(text="🤖 وضعیت APIهای AI", callback_data="vs:ai"),
     ])
     return text, InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -207,6 +209,7 @@ async def cb_vs_run_template(cb: CallbackQuery) -> None:
             music_style=prefs["music"],
             aspect=prefs["aspect"],
             engine="auto",
+            use_live_data=(prefs.get("live", "on") == "on"),
         )
         if not res.ok or not res.video_path or not Path(res.video_path).exists():
             await status_msg.edit_text(f"❌ خطا در ساخت ویدیو: {html.escape(res.error[:240])}", parse_mode="HTML")
