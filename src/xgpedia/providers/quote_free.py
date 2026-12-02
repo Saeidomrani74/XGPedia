@@ -264,7 +264,7 @@ def _is_incomplete_fragment(text: str) -> bool:
 
 
 _FOREIGN_SCRIPT_RE = re.compile(
-    r"[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0E00-\u0E7F]"
+    r"[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0900-\u0DFF\u0E00-\u0E7F]"
 )
 _NON_SPEAKER_FIRST = {"the", "a", "an", "why", "how", "what", "who", "when", "watch", "live", "report", "reports", "sources", "breaking", "exclusive", "transfer"}
 
@@ -275,8 +275,10 @@ def _has_foreign_script(text: str) -> bool:
 
 
 def _looks_like_third_person_report(text: str) -> bool:
-    """تشخیص جملات خبری سوم‌شخص (به‌جای نقل‌قول مستقیم اول‌شخص)."""
+    """تشخیص جملات خبری سوم‌شخص یا جملات ناقصِ بی‌فاعل (مثل «من فکر می‌کنم ، یکی از...»)."""
     s = str(text or "").replace("*", "").strip()
+    if re.search(r"(?:فکر می‌کنم|معتقدم|به نظرم|باور دارم|که)\s*[،,]", s):
+        return True
     return bool(re.search(r"(?:خواند|نامید|توصیف کرد|اعلام کرد|تأکید کرد|گفت که|ادعا کرد|اظهار داشت)\.?$", s))
 
 

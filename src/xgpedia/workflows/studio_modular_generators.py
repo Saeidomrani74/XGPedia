@@ -128,7 +128,9 @@ async def generate_player_fc27_post_async(
     from src.xgpedia.providers.player_fc27_free import hydrate_player_fc27_item
     from src.xgpedia.render.card_kit.player_fc27_card import FC27_FORMATS, render_player_fc27_html
     title = f"کارت FC27 | {item.get('name', '')} ({item.get('club', '')})"
-    cap = f"🃏 کارت FC27 {item.get('name', '')} ({item.get('club', '')}) — ریتینگ {item.get('ovr', '')}\n{item.get('verdictBody') or ''}\n@XGPedia"
+    _vb = str(item.get("verdictBody") or "").strip()
+    _ovr = item.get("ovr", "")
+    cap = f"🃏 ریتینگ FC27: {_ovr}\n{_vb}\n@XGPedia" if _vb else f"🃏 ریتینگ FC27: {_ovr}\n@XGPedia"
     return await _generate_v32_modular_post_async(
         post_type="player_fc27", item=item, hydrate_fn=hydrate_player_fc27_item, render_fn=render_player_fc27_html,
         formats_map=FC27_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,

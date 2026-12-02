@@ -22,6 +22,7 @@ import time as _time
 
 import html
 import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -373,6 +374,42 @@ def _format_source_html(raw_source: str, facts: dict) -> str:
     return ""
 
 
+
+
+_CAPTION_FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+_SAFE_TOKEN_RE = re.compile(
+    r"(<[^>]+>|https?://\S+|@[A-Za-z0-9_]+|#[\w\u0600-\u06FF_]+|[A-Za-z]+[0-9][A-Za-z0-9._-]*)"
+)
+
+
+def localize_caption_numbers(html_text: str) -> str:
+    """تبدیل اعداد لاتین در متن فارسی کپشن به ارقام فارسی و اصلاح جهت علامت منفی (`\u200e-۸٫۷`) بدون دست‌کاری تگ HTML/URL/هشتگ."""
+    if not html_text:
+        return ""
+    parts = _SAFE_TOKEN_RE.split(html_text)
+    out: list[str] = []
+    for idx, chunk in enumerate(parts):
+        if idx % 2 == 1:
+            out.append(chunk)
+            continue
+        # منفی عددی: حفظ علامت منفی سمت چپ عدد در متن راست‌به‌چپ
+        c = re.sub(
+            r"(?<!\w)-(\d+(?:[.,]\d+)?)",
+            lambda m: "\u200e-" + m.group(1).replace(".", "٫").translate(_CAPTION_FA_DIGITS),
+            chunk,
+        )
+        c = re.sub(
+            r"(?<!\w)(\d+\.\d+)",
+            lambda m: m.group(1).replace(".", "٫").translate(_CAPTION_FA_DIGITS),
+            c,
+        )
+        c = re.sub(
+            r"(?<!\w)(\d+)(?!\w)",
+            lambda m: m.group(1).translate(_CAPTION_FA_DIGITS),
+            c,
+        )
+        out.append(c)
+    return "".join(out)
 
 
 def _strip_inline_source_lines(raw_cap: str) -> str:

@@ -920,7 +920,7 @@
       ],
       "schedule_spec": "21:00",
       "repeat_rule": "daily",
-      "fmt": "16:9",
+      "fmt": "4:5",
       "tone": "x_thread",
       "leagues": [
         "ALL"

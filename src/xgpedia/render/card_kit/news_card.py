@@ -374,17 +374,23 @@ def render_news_html(
     fz = int(item.get("fz") if item.get("fz") is not None else 105)
     img_style = "object-position:50% 22%;" if real_photo else f"object-position:50% {fy}%;transform:scale({fz / 100:.2f})"
 
-    hl_html = _format_headline_html(str(item.get("headline") or item.get("title") or ""), hl_box)
-    def _clean_complete_lead(raw_lead: str, max_len: int = 195) -> str:
-        s = " ".join(str(raw_lead or "").split()).rstrip(" .…")
+    try:
+        from src.xgpedia.editorial.football_encyclopedia import normalize_football_persian as _norm_fa
+    except Exception:
+        def _norm_fa(x: str) -> str:
+            return str(x or "")
+
+    hl_html = _format_headline_html(_norm_fa(str(item.get("headline") or item.get("title") or "")), hl_box)
+    def _clean_complete_lead(raw_lead: str, max_len: int = 160) -> str:
+        s = _norm_fa(" ".join(str(raw_lead or "").split())).rstrip(" .…")
         if not s:
             return ""
         if len(s) <= max_len:
             return s + ("." if not s.endswith((".", "!", "؟", "?")) else "")
         cut = s[:max_len]
-        for sep in (". ", "؛ ", "، ", " "):
+        for sep in (". ", "؟ ", "! ", "؛ ", "، ", " "):
             pos = cut.rfind(sep)
-            if pos >= int(max_len * 0.55):
+            if pos >= int(max_len * 0.45):
                 cut = cut[:pos].rstrip(" ،؛.")
                 break
         return cut + "."

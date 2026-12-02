@@ -298,8 +298,6 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
             cid = f"vr_pl_{nd['idx']}"
             vr_clips.append(f'<clipPath id="{cid}"><circle cx="{px:.1f}" cy="{py:.1f}" r="{rad}"/></clipPath>')
             dots.append(
-                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad+7}" fill="{col}" fill-opacity=".26"/>'
-                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad+2.5}" fill="none" stroke="{col}" stroke-width="3"/>'
                 f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{rad}" fill="#0B1328"/>'
                 f'<image href="{photo}" x="{px-rad:.1f}" y="{py-rad:.1f}" width="{rad*2}" height="{rad*2}" preserveAspectRatio="xMidYMin slice" clip-path="url(#{cid})"/>'
             )
@@ -323,10 +321,10 @@ def _scatter_svg(players: list[dict[str, Any]], avg_p: float, avg_x: float, w_sv
         f'{"".join(grid_lines)}'
         f'{fair_line}'
         f'{break_band}'
-        f'<text x="{ml+18}" y="{mt+26}" text-anchor="start" fill="#34D399" font-family="Vazirmatn,sans-serif" font-size="19" font-weight="900">منطقهٔ شکار طلایی (+EV — زیرقیمت بازار)</text>'
+        f'<text x="{ml+18}" y="{mt+26}" text-anchor="start" fill="#34D399" font-family="Vazirmatn,sans-serif" font-size="19" font-weight="900">منطقهٔ شکار طلایی (+EV — زیرقیمت فانتزی FPL)</text>'
         f'<text x="{ml+pw-16}" y="{mt+ph-14}" text-anchor="end" fill="#FB7185" font-family="Vazirmatn,sans-serif" font-size="17" font-weight="800" opacity=".90">منطقهٔ گران‌قیمت</text>'
         f'{"".join(dots)}'
-        f'<text x="{ml+pw/2:.1f}" y="{h_svg-8}" text-anchor="middle" fill="#E2E8F0" font-family="Vazirmatn,sans-serif" font-size="19" font-weight="900">قیمت بازار (£ میلیون پوند)</text>'
+        f'<text x="{ml+pw/2:.1f}" y="{h_svg-8}" text-anchor="middle" fill="#E2E8F0" font-family="Vazirmatn,sans-serif" font-size="19" font-weight="900">قیمت فانتزی لیگ برتر — FPL (£ میلیون پوند)</text>'
         f'<text x="24" y="{mt+ph/2:.1f}" text-anchor="middle" fill="#E2E8F0" font-family="Vazirmatn,sans-serif" font-size="19" font-weight="900" transform="rotate(-90 24 {mt+ph/2:.1f})">خروجی امید گل + پاس گل (xGI / 90)</text>'
         f'</svg>'
     )
