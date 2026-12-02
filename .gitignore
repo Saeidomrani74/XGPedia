@@ -10,6 +10,7 @@ venv/
 !.env.example
 *.key
 *.pem
+!config/certs/irib_ca_bundle.pem
 *session*.json
 *_tokens*.json
 data/ig_session.json
@@ -45,3 +46,9 @@ data/backups/
 .DS_Store
 Thumbs.db
 .pytest_tmp_run/
+
+# پکیج‌های زیپ تحویل و پچ (هرگز در گیت کامیت و پوش نشوند)
+*.zip
+XGPedia_handoff.zip
+XGPedia_*_handoff.zip
+.pytest_tmp*/
