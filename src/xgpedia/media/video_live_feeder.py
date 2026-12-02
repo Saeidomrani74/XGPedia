@@ -72,6 +72,8 @@ def build_live_payload_from_today_match(template_id: str, matches: list[Any]) ->
     if template_id == "ai_hybrid_epic_reel":
         return {
             "is_sample": False,
+            "home_en": h_en,
+            "away_en": a_en,
             "title_fa": f"نبرد بزرگ امروز: {h_fa} × {a_fa}",
             "hook_fa": f"{comp} • {kickoff_fa}",
             "climax_fa": f"{h_fa} برابر {a_fa}",

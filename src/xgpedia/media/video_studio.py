@@ -284,6 +284,87 @@ def _list_any_offline_player_photos(limit: int = 8) -> list[Path]:
     return out
 
 
+_POS_STAR_RANK: dict[str, int] = {"FWD": 0, "MID": 1, "DEF": 2, "GK": 3}
+
+
+def _resolve_club_code(club_name: str) -> str:
+    """تبدیل نام انگلیسی/فارسی یا کد باشگاه به کد ۳حرفی استاندارد `glossary_fa.json`."""
+    raw = str(club_name or "").strip()
+    if not raw:
+        return ""
+    up = raw.upper()
+    if len(up) in (2, 3) and up.isalpha():
+        return up
+    try:
+        from src.xgpedia.config import canonical_team_name, load_glossary
+
+        canon = canonical_team_name(raw)
+        low_raw = raw.lower()
+        low_canon = (canon or "").lower()
+        for tm in (load_glossary().get("teams") or []):
+            if not isinstance(tm, dict):
+                continue
+            code = str(tm.get("id") or tm.get("code") or "").strip().upper()
+            if not code:
+                continue
+            names = [
+                str(tm.get("name_en") or "").strip().lower(),
+                str(tm.get("name_fa") or "").strip().lower(),
+                *[str(a).strip().lower() for a in (tm.get("aliases") or [])],
+            ]
+            if low_raw in names or (low_canon and low_canon in names):
+                return code
+    except Exception:
+        pass
+    return ""
+
+
+def find_club_players_offline(club_name: str, *, limit: int = 2) -> list[dict[str, Any]]:
+    """یافتن بازیکنان واقعیِ *همان باشگاه* از `config/player_photos.json` (هرگز بازیکن تیم دیگر برنمی‌گرداند)."""
+    code = _resolve_club_code(club_name)
+    if not code:
+        return []
+    pp_file = ROOT / "config" / "player_photos.json"
+    if not pp_file.exists():
+        return []
+    try:
+        import json as _json
+
+        raw = _json.loads(pp_file.read_text(encoding="utf-8"))
+        players = raw.get("players") if isinstance(raw, dict) else []
+    except Exception:
+        return []
+    matched: list[tuple[int, int, int, dict[str, Any]]] = []
+    for idx, pl in enumerate(players or []):
+        if not isinstance(pl, dict):
+            continue
+        if str(pl.get("team") or "").strip().upper() != code:
+            continue
+        pid = str(pl.get("id") or "").strip()
+        nm_en = str(pl.get("name_en") or "").strip()
+        nm_fa = str(pl.get("name_fa") or nm_en).strip()
+        if not nm_en:
+            continue
+        photo_p = _find_player_photo(pid, nm_en) if pid else _find_player_photo(nm_en)
+        has_photo_rank = 0 if photo_p is not None else 1
+        pos_rank = _POS_STAR_RANK.get(str(pl.get("position") or "").strip().upper(), 4)
+        matched.append((
+            has_photo_rank,
+            pos_rank,
+            idx,
+            {
+                "id": pid,
+                "name_en": nm_en,
+                "name_fa": nm_fa,
+                "team": code,
+                "position": str(pl.get("position") or ""),
+                "photo_path": photo_p,
+            },
+        ))
+    matched.sort(key=lambda x: (x[0], x[1], x[2]))
+    return [item[3] for item in matched[: max(1, int(limit))]]
+
+
 def _pick_photo_or_fallback(preferred: list[str], pool: list[Path], idx: int) -> Path | None:
     p = _find_player_photo(*preferred)
     if p is not None:
@@ -338,25 +419,48 @@ def _build_storyboard_for_template_impl(
     pool = _list_any_offline_player_photos(10)
 
     if template_id == "derby_beat_hype":
+        is_demo = not bool(data)
         home_fa = str(data.get("home_fa") or "آرسنال")
         away_fa = str(data.get("away_fa") or "منچسترسیتی")
         home_en = str(data.get("home_en") or "Arsenal")
         away_en = str(data.get("away_en") or "Manchester City")
-        p_home = _pick_photo_or_fallback([str(data.get("home_star") or "Bukayo Saka"), "saka-ars"], pool, 0)
-        p_away = _pick_photo_or_fallback([str(data.get("away_star") or "Erling Haaland"), "haaland-mci"], pool, 1)
-        p_home2 = _pick_photo_or_fallback(["Martin Odegaard", "Declan Rice"], pool, 2)
-        p_away2 = _pick_photo_or_fallback(["Phil Foden", "Rodri"], pool, 3)
         c_home = _find_crest(home_en)
         c_away = _find_crest(away_en)
         comp = str(data.get("competition") or "لیگ برتر انگلیس")
 
+        if is_demo:
+            h_s1_en, h_s1_fa = "Bukayo Saka", "بوکایو ساکا"
+            a_s1_en, a_s1_fa = "Erling Haaland", "ارلینگ هالند"
+            h_s2_en, h_s2_fa = "Martin Odegaard", "مارتین اودگارد"
+            a_s2_en, a_s2_fa = "Phil Foden", "فیل فودن"
+            p_home = _find_player_photo(h_s1_en, "saka-ars")
+            p_away = _find_player_photo(a_s1_en, "haaland-mci")
+            p_home2 = _find_player_photo(h_s2_en, "Declan Rice")
+            p_away2 = _find_player_photo(a_s2_en, "Rodri")
+        else:
+            # قفل اکید تطابق بازیکن با باشگاه: هرگز بازیکن باشگاه دیگری نمایش داده نمی‌شود
+            h_roster = find_club_players_offline(home_en, limit=2)
+            a_roster = find_club_players_offline(away_en, limit=2)
+            h_s1_en = str(data.get("home_star") or (h_roster[0]["name_en"] if len(h_roster) >= 1 else "")).strip()
+            h_s1_fa = str(data.get("home_star_fa") or (h_roster[0]["name_fa"] if len(h_roster) >= 1 else home_fa)).strip()
+            a_s1_en = str(data.get("away_star") or (a_roster[0]["name_en"] if len(a_roster) >= 1 else "")).strip()
+            a_s1_fa = str(data.get("away_star_fa") or (a_roster[0]["name_fa"] if len(a_roster) >= 1 else away_fa)).strip()
+            h_s2_en = str(data.get("home_star2") or (h_roster[1]["name_en"] if len(h_roster) >= 2 else "")).strip()
+            h_s2_fa = str(data.get("home_star2_fa") or (h_roster[1]["name_fa"] if len(h_roster) >= 2 else f"کلید تاکتیکی {home_fa}")).strip()
+            a_s2_en = str(data.get("away_star2") or (a_roster[1]["name_en"] if len(a_roster) >= 2 else "")).strip()
+            a_s2_fa = str(data.get("away_star2_fa") or (a_roster[1]["name_fa"] if len(a_roster) >= 2 else f"کلید تاکتیکی {away_fa}")).strip()
+            p_home = (_find_player_photo(h_roster[0]["id"], h_s1_en) if (not data.get("home_star") and len(h_roster) >= 1) else _find_player_photo(h_s1_en)) if h_s1_en else None
+            p_away = (_find_player_photo(a_roster[0]["id"], a_s1_en) if (not data.get("away_star") and len(a_roster) >= 1) else _find_player_photo(a_s1_en)) if a_s1_en else None
+            p_home2 = (_find_player_photo(h_roster[1]["id"], h_s2_en) if (not data.get("home_star2") and len(h_roster) >= 2) else _find_player_photo(h_s2_en)) if h_s2_en else None
+            p_away2 = (_find_player_photo(a_roster[1]["id"], a_s2_en) if (not data.get("away_star2") and len(a_roster) >= 2) else _find_player_photo(a_s2_en)) if a_s2_en else None
+
         slides = [
             BeatSlide(title_fa=home_fa, subtitle_fa=f"میزبان • {comp}", kicker_fa="نبرد بزرگ هفته", image_path=c_home or p_home, crest_path=c_home, accent_hex="#E62E45"),
             BeatSlide(title_fa=away_fa, subtitle_fa=f"میهمان • {comp}", kicker_fa="نبرد بزرگ هفته", image_path=c_away or p_away, crest_path=c_away, accent_hex="#38BDF8"),
-            BeatSlide(title_fa=str(data.get("home_star_fa") or "بوکایو ساکا"), subtitle_fa=f"ستارهٔ تهاجمی {home_fa}", kicker_fa="خطرناک‌ترین مهره", stat_badge=str(data.get("home_stat") or "xG + xA برتر"), image_path=p_home, crest_path=c_home, accent_hex="#E62E45"),
-            BeatSlide(title_fa=str(data.get("away_star_fa") or "ارلینگ هالند"), subtitle_fa=f"ماشین گلزنی {away_fa}", kicker_fa="خطرناک‌ترین مهره", stat_badge=str(data.get("away_stat") or "آقای گل لیگ"), image_path=p_away, crest_path=c_away, accent_hex="#38BDF8"),
-            BeatSlide(title_fa=str(data.get("home_star2_fa") or "مغز متفکر میانه میدان"), subtitle_fa=f"کلید تاکتیکی {home_fa}", kicker_fa="دوئل میانه زمین", image_path=p_home2, crest_path=c_home, accent_hex="#E62E45"),
-            BeatSlide(title_fa=str(data.get("away_star2_fa") or "کنترل ریتم و پرس"), subtitle_fa=f"کلید تاکتیکی {away_fa}", kicker_fa="دوئل میانه زمین", image_path=p_away2, crest_path=c_away, accent_hex="#38BDF8"),
+            BeatSlide(title_fa=h_s1_fa, subtitle_fa=f"ستارهٔ تهاجمی {home_fa}", kicker_fa="خطرناک‌ترین مهره", stat_badge=str(data.get("home_stat") or ""), image_path=p_home or c_home, crest_path=c_home, accent_hex="#E62E45"),
+            BeatSlide(title_fa=a_s1_fa, subtitle_fa=f"ستارهٔ تهاجمی {away_fa}", kicker_fa="خطرناک‌ترین مهره", stat_badge=str(data.get("away_stat") or ""), image_path=p_away or c_away, crest_path=c_away, accent_hex="#38BDF8"),
+            BeatSlide(title_fa=h_s2_fa, subtitle_fa=f"کلید تاکتیکی {home_fa}", kicker_fa="دوئل میانه زمین", image_path=p_home2 or p_home or c_home, crest_path=c_home, accent_hex="#E62E45"),
+            BeatSlide(title_fa=a_s2_fa, subtitle_fa=f"کلید تاکتیکی {away_fa}", kicker_fa="دوئل میانه زمین", image_path=p_away2 or p_away or c_away, crest_path=c_away, accent_hex="#38BDF8"),
         ]
         layers = [
             ClimaxLayer(label_fa=home_fa, image_path=p_home or c_home, role="left", drift_x=26.0, drift_y=-10.0, scale_start=0.95, scale_end=1.08),
@@ -382,8 +486,8 @@ def _build_storyboard_for_template_impl(
     if template_id == "player_vs_player_beat":
         p1_fa = str(data.get("p1_fa") or "کیلیان امباپه")
         p2_fa = str(data.get("p2_fa") or "لامین یامال")
-        ph1 = _pick_photo_or_fallback([str(data.get("p1_en") or "Kylian Mbappe"), "Vinicius Junior"], pool, 0)
-        ph2 = _pick_photo_or_fallback([str(data.get("p2_en") or "Lamine Yamal"), "Pedri"], pool, 1)
+        ph1 = _find_player_photo(str(data.get("p1_en"))) if data.get("p1_en") else _pick_photo_or_fallback(["Kylian Mbappe", "Vinicius Junior"], pool, 0)
+        ph2 = _find_player_photo(str(data.get("p2_en"))) if data.get("p2_en") else _pick_photo_or_fallback(["Lamine Yamal", "Pedri"], pool, 1)
         c1 = _find_crest(str(data.get("c1_en") or "Real Madrid"))
         c2 = _find_crest(str(data.get("c2_en") or "Barcelona"))
         slides = [
@@ -417,10 +521,22 @@ def _build_storyboard_for_template_impl(
     if template_id == "this_or_that_flash":
         a_fa = str(data.get("a_fa") or "محمد صلاح")
         b_fa = str(data.get("b_fa") or "کول پالمر")
-        ph_a = _pick_photo_or_fallback([str(data.get("a_en") or "Mohamed Salah")], pool, 0)
-        ph_b = _pick_photo_or_fallback([str(data.get("b_en") or "Cole Palmer")], pool, 1)
         c_a = _find_crest(str(data.get("a_club_en") or "Liverpool"))
         c_b = _find_crest(str(data.get("b_club_en") or "Chelsea"))
+        if data:
+            a_en_v = str(data.get("a_en") or "").strip()
+            b_en_v = str(data.get("b_en") or "").strip()
+            ph_a = _find_player_photo(a_en_v) if a_en_v else None
+            if ph_a is None and data.get("a_club_en"):
+                _ra = find_club_players_offline(str(data["a_club_en"]), limit=1)
+                ph_a = (_ra[0]["photo_path"] if _ra else None) or c_a
+            ph_b = _find_player_photo(b_en_v) if b_en_v else None
+            if ph_b is None and data.get("b_club_en"):
+                _rb = find_club_players_offline(str(data["b_club_en"]), limit=1)
+                ph_b = (_rb[0]["photo_path"] if _rb else None) or c_b
+        else:
+            ph_a = _pick_photo_or_fallback(["Mohamed Salah"], pool, 0)
+            ph_b = _pick_photo_or_fallback(["Cole Palmer"], pool, 1)
         slides = [
             BeatSlide(title_fa=a_fa, subtitle_fa="گزینه اول", kicker_fa="این یا اون؟", image_path=ph_a, crest_path=c_a, accent_hex="#E62E45"),
             BeatSlide(title_fa=b_fa, subtitle_fa="گزینه دوم", kicker_fa="این یا اون؟", image_path=ph_b, crest_path=c_b, accent_hex="#38BDF8"),
@@ -451,7 +567,14 @@ def _build_storyboard_for_template_impl(
     if template_id == "player_spotlight_epic":
         p_fa = str(data.get("player_fa") or "بوکایو ساکا")
         club_fa = str(data.get("club_fa") or "آرسنال")
-        ph = _pick_photo_or_fallback([str(data.get("player_en") or "Bukayo Saka")], pool, 0)
+        if data:
+            p_en_v = str(data.get("player_en") or "").strip()
+            ph = _find_player_photo(p_en_v) if p_en_v else None
+            if ph is None and data.get("club_en"):
+                _rps = find_club_players_offline(str(data["club_en"]), limit=1)
+                ph = (_rps[0]["photo_path"] if _rps else None)
+        else:
+            ph = _pick_photo_or_fallback(["Bukayo Saka"], pool, 0)
         cr = _find_crest(str(data.get("club_en") or "Arsenal"))
         slides = [
             BeatSlide(title_fa=p_fa, subtitle_fa=club_fa, kicker_fa="PLAYER SPOTLIGHT", image_path=ph, crest_path=cr, accent_hex="#E62E45"),
@@ -677,7 +800,14 @@ def _build_storyboard_for_template_impl(
         away_fa = str(data.get("away_fa") or "چلسی")
         c_h = _find_crest(str(data.get("home_en") or "Liverpool"))
         c_a = _find_crest(str(data.get("away_en") or "Chelsea"))
-        ph = _pick_photo_or_fallback([str(data.get("mvp_en") or "Mohamed Salah")], pool, 0)
+        if data:
+            mvp_en_v = str(data.get("mvp_en") or "").strip()
+            ph = _find_player_photo(mvp_en_v) if mvp_en_v else None
+            if ph is None:
+                _rm = find_club_players_offline(str(data.get("home_en") or ""), limit=1)
+                ph = (_rm[0]["photo_path"] if _rm else None) or c_h
+        else:
+            ph = _pick_photo_or_fallback(["Mohamed Salah"], pool, 0)
         slides = [
             BeatSlide(title_fa=f"{home_fa} × {away_fa}", subtitle_fa="روایت عددی و تاکتیکی مسابقه", kicker_fa="🎯 xG MATCH STORY", image_path=c_h, crest_path=c_a, accent_hex="#E62E45"),
             BeatSlide(title_fa="کیفیت موقعیت‌ها (xG)", subtitle_fa=f"{home_fa} در برابر {away_fa}", kicker_fa="داده‌های واقعی", stat_badge=str(data.get("xg_line") or "برتری امید گل"), image_path=ph, crest_path=c_h, accent_hex="#10B981"),
@@ -738,7 +868,14 @@ def _build_storyboard_for_template_impl(
         data.get("ai_prompt")
         or "Dramatic night floodlights over a packed European football stadium pitch, slow motion rain drops and cinematic red navy atmosphere"
     )
-    ph = _pick_photo_or_fallback([str(data.get("player_en") or "Bukayo Saka")], pool, 0)
+    if data:
+        p_en_v = str(data.get("player_en") or "").strip()
+        ph = _find_player_photo(p_en_v) if p_en_v else None
+        if ph is None and data.get("home_en"):
+            _rai = find_club_players_offline(str(data["home_en"]), limit=1)
+            ph = (_rai[0]["photo_path"] if _rai else None) or _find_crest(str(data["home_en"]))
+    else:
+        ph = _pick_photo_or_fallback(["Bukayo Saka"], pool, 0)
     cr = _find_crest(str(data.get("club_en") or "Arsenal"))
     slides = [
         BeatSlide(title_fa=str(data.get("hook_fa") or "شب بزرگ فوتبال اروپا"), subtitle_fa="ترکیب ویدیوی AI + گرافیک XGPedia", kicker_fa="🤖 AI HYBRID REEL", image_path=ph, crest_path=cr, accent_hex="#E62E45"),
