@@ -329,6 +329,13 @@ def _main_panel_markup() -> InlineKeyboardMarkup:
 
 
 def _preview_keyboard(post_id: int, fixture_id: str, post_type: str = "preview", content_version: int = 1) -> dict[str, Any]:
+    kb = _preview_keyboard_core(post_id, fixture_id, post_type=post_type, content_version=content_version)
+    rows = list(kb.get("inline_keyboard") or [])
+    rows.append(tp.build_platform_selector_buttons(post_id))
+    return {"inline_keyboard": rows}
+
+
+def _preview_keyboard_core(post_id: int, fixture_id: str, post_type: str = "preview", content_version: int = 1) -> dict[str, Any]:
     _MODULAR_PK = {
         "players_rating": ("pr", "⭐️ لیست مسابقات نمرات"),
         "standings": ("st", "🏆 لیست جداول لیگ‌ها"),
@@ -2177,6 +2184,43 @@ def _metric_card_type(post_id: int) -> str:
         return str(tp.load_post(post_id).get("post_type") or "match_post")
     except Exception:
         return "match_post"
+
+
+@router.callback_query(F.data.startswith("plt:"))
+async def on_toggle_target_platform(cb: CallbackQuery) -> None:
+    """پیشنهاد ۳۳: روشن/خاموش کردن پلتفرم مقصد زیر پیش‌نمایش پست."""
+    parts = (cb.data or "").split(":")
+    if len(parts) != 3:
+        await _safe_cb_answer(cb, "دکمهٔ انتخاب پلتفرم نامعتبر است.")
+        return
+    try:
+        post_id = int(parts[1])
+    except ValueError:
+        await _safe_cb_answer(cb, "شناسهٔ پست نامعتبر است.")
+        return
+    plat = parts[2]
+    active = tp.toggle_post_target_platform(post_id, plat)
+    new_row = [
+        InlineKeyboardButton(text=b["text"], callback_data=b["callback_data"])
+        for b in tp.build_platform_selector_buttons(post_id)
+    ]
+    if cb.message and cb.message.reply_markup and cb.message.reply_markup.inline_keyboard:
+        updated_rows = []
+        replaced = False
+        for row in cb.message.reply_markup.inline_keyboard:
+            if any((btn.callback_data or "").startswith(f"plt:{post_id}:") for btn in row):
+                updated_rows.append(new_row)
+                replaced = True
+            else:
+                updated_rows.append(row)
+        if not replaced:
+            updated_rows.append(new_row)
+        try:
+            await cb.message.edit_reply_markup(reply_markup=InlineKeyboardMarkup(inline_keyboard=updated_rows))
+        except Exception:
+            pass
+    status_txt = "فعال ✅" if plat in active else "غیرفعال ⬜"
+    await _safe_cb_answer(cb, f"پلتفرم {plat}: {status_txt}")
 
 
 @router.callback_query(F.data.startswith(("approve:", "reject:", "edit:")))

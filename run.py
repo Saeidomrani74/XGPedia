@@ -902,6 +902,7 @@ def main(argv: list[str] | None = None) -> int:
     p_vs.add_argument("--out", default=None, help="optional output MP4 path")
     sub.add_parser("reset-beta-counter", help="reset post_metrics beta-100 approval counter to 0/100")
     sub.add_parser("data-quality-check", help="Data Quality Guard: detect finished matches missing xG after 1.5h")
+    sub.add_parser("sync-promoted-clubs", help="Audit promoted/new clubs in live standings against the 4 symmetric config files")
 
 
     args = parser.parse_args(argv)
@@ -1180,6 +1181,12 @@ def main(argv: list[str] | None = None) -> int:
         from src.xgpedia.core.data_quality_guard import find_finished_matches_missing_xg, format_data_quality_alert_fa
         miss = find_finished_matches_missing_xg()
         print(format_data_quality_alert_fa(miss).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
+    elif args.cmd == "sync-promoted-clubs":
+        from src.xgpedia.core.promoted_clubs_sync import find_missing_clubs_in_standings, format_promoted_clubs_report_fa
+        from src.xgpedia.providers.standings_free import fetch_live_standings
+        items = fetch_live_standings() or []
+        miss = find_missing_clubs_in_standings(items)
+        print(format_promoted_clubs_report_fa(miss).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
     else:
         parser.error("unknown command")
     return 0

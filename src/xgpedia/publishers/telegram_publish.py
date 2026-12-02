@@ -543,6 +543,50 @@ def build_caption(post: dict) -> str:
     return "\n\n".join(parts)
 
 
+_ALL_SELECTIVE_PLATFORMS: tuple[tuple[str, str], ...] = (
+    ("instagram", "IG"),
+    ("bale", "بله"),
+    ("eitaa", "ایتا"),
+    ("x", "X"),
+)
+_POST_TARGET_PLATFORMS: dict[int, set[str]] = {}
+
+
+def get_post_target_platforms(post_id: int) -> set[str]:
+    """پیشنهاد ۳۳: پلتفرم‌های مقصد فعال برای انتشار هم‌زمان یک پست (پیش‌فرض: همهٔ پلتفرم‌های پیکربندی‌شده)."""
+    cur = _POST_TARGET_PLATFORMS.get(int(post_id))
+    if cur is None:
+        return {k for k, _ in _ALL_SELECTIVE_PLATFORMS}
+    return set(cur)
+
+
+def toggle_post_target_platform(post_id: int, platform: str) -> set[str]:
+    """روشن/خاموش‌کردن یک پلتفرم مقصد زیر پیش‌نمایش پست (پیشنهاد ۳۳)."""
+    pid = int(post_id)
+    plat = str(platform or "").strip().lower()
+    valid = {k for k, _ in _ALL_SELECTIVE_PLATFORMS}
+    if plat not in valid:
+        return get_post_target_platforms(pid)
+    cur = _POST_TARGET_PLATFORMS.setdefault(pid, set(valid))
+    if plat in cur:
+        cur.remove(plat)
+    else:
+        cur.add(plat)
+    return set(cur)
+
+
+def build_platform_selector_buttons(post_id: int) -> list[dict[str, str]]:
+    """ساخت ردیف دکمه‌های انتخابگر پلتفرم مقصد زیر پیش‌نمایش (`plt:<post_id>:<plat>` ≤ ۶۴ بایت)."""
+    active = get_post_target_platforms(post_id)
+    return [
+        {
+            "text": f"{'✅' if k in active else '⬜'} {lbl}",
+            "callback_data": f"plt:{int(post_id)}:{k}",
+        }
+        for k, lbl in _ALL_SELECTIVE_PLATFORMS
+    ]
+
+
 def build_review_caption(post: dict) -> str:
     """کپشن پیام بازبینی برای ادمین — همان کپشن انتشار + برچسب وضعیت و پست.
 
@@ -887,11 +931,14 @@ async def submit_for_approval(
     image = find_card_image(post_id, post["content_version"])
     caption = build_review_caption(post)
     keyboard = {
-        "inline_keyboard": [[
-            {"text": "✅ تأیید و انتشار", "callback_data": f"approve:{post_id}:{post['content_version']}"},
-            {"text": "❌ رد", "callback_data": f"reject:{post_id}"},
-            {"text": "✏️ ویرایش", "callback_data": f"edit:{post_id}"},
-        ]]
+        "inline_keyboard": [
+            [
+                {"text": "✅ تأیید و انتشار", "callback_data": f"approve:{post_id}:{post['content_version']}"},
+                {"text": "❌ رد", "callback_data": f"reject:{post_id}"},
+                {"text": "✏️ ویرایش", "callback_data": f"edit:{post_id}"},
+            ],
+            build_platform_selector_buttons(post_id),
+        ]
     }
     # تحویل per-ادمین: یک چتِ خراب (مثلاً شناسهٔ ربات به‌اشتباه در ADMIN_TELEGRAM_IDS،
     # یا کاربری که ربات را start نکرده «chat not found») نباید کل صف را از بین ببرد
@@ -1051,8 +1098,17 @@ async def approve_and_publish(
     omni_results: list[dict] = []
     if cross_post:
         try:
-            from src.xgpedia.publishers.omnichannel import broadcast_photo
-            outs = await broadcast_photo(image, caption, title=str(post.get("title") or ""))
+            selected_plats = sorted(get_post_target_platforms(post_id))
+            if selected_plats:
+                from src.xgpedia.publishers.omnichannel import broadcast_photo
+                outs = await broadcast_photo(
+                    image,
+                    caption,
+                    title=str(post.get("title") or ""),
+                    platforms=selected_plats,
+                )
+            else:
+                outs = []
             for o in outs:
                 omni_results.append({
                     "platform": o.platform,
