@@ -28,57 +28,174 @@ _MIME_BY_EXT = {
 }
 
 
+
 def _norm_key(text: str) -> str:
-    s = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode("ascii").lower().strip()
-    if s:
-        return " ".join(s.split())
-    return " ".join(str(text or "").strip().lower().split())
+    """
+    Normalize English names while preserving Persian/Arabic names.
+
+    Punctuation-only ASCII folds must not erase a Persian name containing
+    a hyphen. Such inputs retain their original Unicode representation.
+    """
+    raw = " ".join(str(text or "").strip().casefold().split())
+
+    folded = (
+        unicodedata.normalize("NFKD", str(text or ""))
+        .encode("ascii", "ignore")
+        .decode("ascii")
+        .lower()
+        .strip()
+    )
+    folded = " ".join(folded.split())
+
+    if folded and any(char.isalnum() for char in folded):
+        return folded
+
+    return raw
 
 
 @lru_cache(maxsize=1)
-def _load_registry_index() -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
+def _load_registry_index() -> tuple[
+    dict[tuple[str, str], dict[str, Any] | None],
+    list[dict[str, Any]],
+]:
+    """
+    Build independent lookup layers.
+
+    Priority:
+      1. Exact player ID
+      2. Full English/Persian name
+      3. Unique alias
+      4. Unique surname
+
+    A key with multiple distinct player IDs is stored as None and is
+    considered ambiguous. An ambiguous higher-priority key must not
+    fall through to a lower-priority layer.
+    """
     if not PLAYER_PHOTOS_REGISTRY.exists():
         return {}, []
+
     try:
         raw = json.loads(PLAYER_PHOTOS_REGISTRY.read_text(encoding="utf-8"))
         entries = raw.get("players") if isinstance(raw, dict) else raw
+
         if not isinstance(entries, list):
             return {}, []
+
     except Exception:
         return {}, []
 
-    index: dict[str, dict[str, Any]] = {}
-    for entry in entries:
+    layer_names = ("id", "name", "alias", "surname")
+
+    # Each key maps player identity -> first registry record for that ID.
+    layers: dict[
+        str,
+        dict[str, dict[str, dict[str, Any]]],
+    ] = {
+        name: {} for name in layer_names
+    }
+
+    def add(
+        layer: str,
+        raw_key: str,
+        identity: str,
+        entry: dict[str, Any],
+    ) -> None:
+        key = _norm_key(raw_key)
+
+        # Reject punctuation-only keys such as "-".
+        if not key or not any(char.isalnum() for char in key):
+            return
+
+        bucket = layers[layer].setdefault(key, {})
+        bucket.setdefault(identity, entry)
+
+    for position, entry in enumerate(entries):
         if not isinstance(entry, dict):
             continue
-        keys = [
-            str(entry.get("id") or "").strip().lower(),
-            _norm_key(str(entry.get("name_en") or "")),
-            str(entry.get("name_fa") or "").strip().lower(),
-        ]
-        for al in entry.get("aliases") or []:
-            keys.append(str(al).strip().lower())
-            keys.append(_norm_key(str(al)))
-        for k in keys:
-            if k and k not in index:
-                index[k] = entry
-    # کلید ثانویهٔ نام خانوادگی یکتا (برای کارت‌هایی مثل رادار ارزش که فقط نام کوتاه مثل Foden / فودن دارند)
-    surname_counts: dict[str, int] = {}
-    surname_map: dict[str, dict[str, Any]] = {}
-    for entry in entries:
-        if not isinstance(entry, dict):
-            continue
-        for raw_nm in (str(entry.get("name_en") or ""), str(entry.get("name_fa") or "")):
-            toks = [t for t in raw_nm.strip().split() if len(t) >= 3]
-            if len(toks) >= 2:
-                last = _norm_key(toks[-1]) if raw_nm.isascii() else toks[-1].strip().lower()
-                if last:
-                    surname_counts[last] = surname_counts.get(last, 0) + 1
-                    surname_map[last] = entry
-    for last_k, cnt in surname_counts.items():
-        if cnt == 1 and last_k not in index:
-            index[last_k] = surname_map[last_k]
+
+        player_id = str(entry.get("id") or "").strip()
+        identity = (
+            player_id.casefold()
+            if player_id
+            else f"__registry_entry_{position}"
+        )
+
+        if player_id:
+            add("id", player_id, identity, entry)
+
+        # Full names have priority over aliases.
+        for field in ("name_en", "name_fa"):
+            value = str(entry.get(field) or "").strip()
+            if value:
+                add("name", value, identity, entry)
+
+        aliases = entry.get("aliases") or []
+
+        if isinstance(aliases, str):
+            aliases = [aliases]
+        elif not isinstance(aliases, (list, tuple)):
+            aliases = []
+
+        for alias in aliases:
+            value = str(alias or "").strip()
+            if value:
+                add("alias", value, identity, entry)
+
+        # Surname lookup is intentionally lower priority.
+        # English and Persian forms belonging to the same ID are deduplicated.
+        for field in ("name_en", "name_fa"):
+            raw_name = str(entry.get(field) or "").strip()
+            tokens = [
+                token
+                for token in raw_name.split()
+                if len(token) >= 3
+            ]
+
+            if len(tokens) >= 2:
+                add("surname", tokens[-1], identity, entry)
+
+    # Flatten the layers. None explicitly represents ambiguity.
+    index: dict[
+        tuple[str, str],
+        dict[str, Any] | None,
+    ] = {}
+
+    for layer_name, key_map in layers.items():
+        for key, matches in key_map.items():
+            if len(matches) == 1:
+                index[(layer_name, key)] = next(iter(matches.values()))
+            else:
+                index[(layer_name, key)] = None
+
     return index, entries
+
+
+def _lookup_registry_entry(
+    name_or_id: str,
+    index: dict[tuple[str, str], dict[str, Any] | None],
+) -> tuple[dict[str, Any] | None, str]:
+    """Return (entry, status): matched, ambiguous, invalid or unknown."""
+    key = _norm_key(name_or_id)
+
+    if not key or not any(char.isalnum() for char in key):
+        return None, "invalid"
+
+    for layer in ("id", "name", "alias", "surname"):
+        lookup_key = (layer, key)
+
+        if lookup_key not in index:
+            continue
+
+        entry = index[lookup_key]
+
+        if entry is None:
+            return None, "ambiguous"
+
+        return entry, "matched"
+
+    return None, "unknown"
+
+
 
 
 def clear_player_photo_cache() -> None:
@@ -88,24 +205,47 @@ def clear_player_photo_cache() -> None:
 
 
 def resolve_player_photo_path(name_or_id: str) -> Path | None:
-    """یافتن فایل عکس آفلاین بازیکن در `brand/player_photos/` بدون تماس با شبکه."""
+    """Resolve an offline player image without network access."""
     q = str(name_or_id or "").strip()
     if not q:
         return None
+
     index, _ = _load_registry_index()
-    entry = index.get(q.lower()) or index.get(_norm_key(q))
+    entry, status = _lookup_registry_entry(q, index)
+
+    # An ambiguous or invalid query must never fall through to a guessed file.
+    if status in ("ambiguous", "invalid"):
+        return None
+
     candidates: list[Path] = []
-    if entry and entry.get("file"):
-        f_rel = Path(str(entry["file"]))
-        candidates.append(f_rel if f_rel.is_absolute() else (ROOT / f_rel))
-        candidates.append(PLAYER_PHOTOS_DIR / f_rel.name)
-    slug = str((entry or {}).get("id") or q).strip().lower().replace(" ", "-")
+
+    if entry is not None:
+        file_value = str(entry.get("file") or "").strip()
+
+        if file_value:
+            f_rel = Path(file_value)
+            candidates.append(
+                f_rel if f_rel.is_absolute() else (ROOT / f_rel)
+            )
+            candidates.append(PLAYER_PHOTOS_DIR / f_rel.name)
+
+        slug = str(entry.get("id") or q).strip().lower().replace(" ", "-")
+
+    else:
+        # Preserve the legacy direct-file fallback for genuinely unknown names.
+        slug = q.lower().replace(" ", "-")
+
     for ext in (".png", ".webp", ".jpg", ".jpeg", ".svg"):
         candidates.append(PLAYER_PHOTOS_DIR / f"{slug}{ext}")
 
-    for cand in candidates:
-        if cand.exists() and cand.is_file() and cand.stat().st_size > 256:
-            return cand
+    for candidate in candidates:
+        if (
+            candidate.exists()
+            and candidate.is_file()
+            and candidate.stat().st_size > 256
+        ):
+            return candidate
+
     return None
 
 

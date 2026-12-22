@@ -3933,7 +3933,9 @@
         "Burrowes"
       ],
       "fpl_code": 645618,
-      "stage": 2
+      "stage": 2,
+      "file": "brand/player_photos/bradley-burrowes.jpg",
+      "source": "wikidata_p18"
     },
     {
       "id": "george-hemmings",
@@ -10306,7 +10308,9 @@
       "fpl_code": 629583,
       "stage": 2,
       "league": "uefa.europa",
-      "espn_id": "3111010"
+      "espn_id": "3111010",
+      "file": "brand/player_photos/tom-proctor.jpg",
+      "source": "wikidata_p18"
     },
     {
       "id": "leo-roman",

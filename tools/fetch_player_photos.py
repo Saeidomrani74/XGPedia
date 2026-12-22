@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import codecs
+import hashlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 import json
@@ -47,6 +48,11 @@ BROWSER_UA = (
 UA = WIKI_UA  # سازگاری با ارجاعات قبلی
 TIMEOUT = 15
 MIN_PHOTO_BYTES = 1200
+
+# Exact TheSportsDB image URL -> approved content SHA-256.
+# Add an entry only after image-specific licence/permission evidence
+# has been reviewed and recorded. No pilot image is currently approved.
+THESPORTSDB_APPROVED_IMAGE_SHA256_BY_URL: dict[str, str] = {}
 
 ESPN_SOCCER_LEAGUES = ("eng.1", "esp.1", "ita.1", "ger.1", "fra.1", "uefa.champions", "uefa.europa")
 UNDERSTAT_LEAGUE_SLUGS: dict[str, str] = {
@@ -93,14 +99,35 @@ def _norm_name(name: str) -> str:
 
 
 def _title_matches_player(title: str, name_en: str) -> bool:
-    tn = _norm_name(title)
-    parts = _norm_name(name_en).split()
-    if not tn or not parts:
+    """
+    Conservative identity match using normalized whole-name tokens.
+
+    Multi-token names require the first name and at least one of the
+    final two name tokens to match exactly. Single-token names require
+    an exact token match.
+    """
+    title_tokens = _norm_name(title).split()
+    name_tokens = _norm_name(name_en).split()
+
+    if not title_tokens or not name_tokens:
         return False
-    last = parts[-1]
-    if len(last) >= 3 and last in tn.split():
-        return True
-    return all(p in tn for p in parts if len(p) >= 3)
+
+    title_set = set(title_tokens)
+    name_set = set(name_tokens)
+
+    if len(name_tokens) == 1:
+        return name_tokens[0] in title_set
+
+    shared = title_set.intersection(name_set)
+    final_tokens = set(name_tokens[-2:])
+
+    return (
+        name_tokens[0] in title_set
+        and bool(final_tokens.intersection(title_set))
+        and len(shared) >= 2
+    )
+
+
 
 
 def _select_ua(url: str) -> str:
@@ -198,20 +225,64 @@ def parse_wikipedia_infobox_image(wikitext: str) -> str | None:
     return raw
 
 
-def filter_thesportsdb_soccer_photo(payload: dict[str, Any] | None) -> str | None:
-    """استخراج URL عکس بازیکن از TheSportsDB با فیلتر اکید `strSport == 'Soccer'` (Association Football ONLY)."""
+def filter_thesportsdb_soccer_photo(
+    payload: dict[str, Any] | None,
+    name_en: str | None = None,
+) -> str | None:
+    """
+    Extract a Soccer player photo.
+
+    When name_en is supplied, results must match the requested player.
+    Multiple distinct matching player IDs are rejected as ambiguous.
+    Omitting name_en preserves the legacy Soccer-only filter behavior.
+    """
     if not isinstance(payload, dict):
         return None
-    for p in payload.get("player") or []:
-        if not isinstance(p, dict):
+
+    matches: dict[str, str] = {}
+
+    for player in payload.get("player") or []:
+        if not isinstance(player, dict):
             continue
-        if str(p.get("strSport") or "").strip().lower() != "soccer":
+
+        if str(player.get("strSport") or "").strip().lower() != "soccer":
             continue
-        for k in ("strCutout", "strRender", "strThumb"):
-            u = str(p.get(k) or "").strip()
-            if u.startswith("https://"):
-                return u
-    return None
+
+        if name_en is not None:
+            candidate_name = str(player.get("strPlayer") or "").strip()
+            if not candidate_name:
+                continue
+            if not _title_matches_player(candidate_name, name_en):
+                continue
+
+        image_url = ""
+        for field in ("strCutout", "strRender", "strThumb"):
+            value = str(player.get(field) or "").strip()
+            if value.startswith("https://"):
+                image_url = value
+                break
+
+        if not image_url:
+            continue
+
+        if name_en is None:
+            return image_url
+
+        player_id = str(
+            player.get("idPlayer") or player.get("id") or ""
+        ).strip()
+
+        # When no provider ID exists, different image URLs are treated
+        # as distinct candidates rather than silently choosing the first.
+        identity = player_id or f"url:{image_url}"
+        matches.setdefault(identity, image_url)
+
+    if len(matches) != 1:
+        return None
+
+    return next(iter(matches.values()))
+
+
 
 
 def extract_espn_roster_athletes(payload: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -462,11 +533,16 @@ def _fetch_from_fpl(
     fpl_idx: dict[str, Any],
     *,
     team: str = "",
+    exclude_codes: set[int] | None = None,
 ) -> tuple[bytes, str, str] | None:
     codes = _lookup_fpl_codes(name_en, team, fpl_idx)
     if not codes:
         return None
+
+    excluded = exclude_codes if exclude_codes is not None else set()
     for code in codes:
+        if code in excluded:
+            continue
         got = _download_fpl_code(code)
         if got is not None:
             return got
@@ -500,7 +576,7 @@ def filter_espn_soccer_athlete(
         if not is_soccer:
             continue
         disp = str(item.get("displayName") or item.get("name") or "").strip()
-        if disp and not _title_matches_player(disp, name_en):
+        if not disp or not _title_matches_player(disp, name_en):
             continue
         raw_id = str(item.get("id") or "").strip()
         if not raw_id and "~a:" in uid:
@@ -515,11 +591,17 @@ def filter_espn_soccer_athlete(
     return None, None
 
 
-def _fetch_from_espn_search(name_en: str) -> tuple[bytes, str, str] | None:
+def _fetch_from_espn_search(
+    name_en: str,
+    *,
+    known_404_urls: set[str] | None = None,
+) -> tuple[bytes, str, str] | None:
     queries = [name_en]
     ascii_q = _norm_name(name_en)
     if ascii_q and ascii_q.lower() != name_en.strip().lower():
         queries.append(ascii_q)
+
+    not_found_urls = known_404_urls if known_404_urls is not None else set()
 
     for q_text in queries:
         q = urllib.parse.quote(q_text)
@@ -533,7 +615,11 @@ def _fetch_from_espn_search(name_en: str) -> tuple[bytes, str, str] | None:
         if direct_img:
             urls.append(direct_img)
         for url in urls:
+            if url in not_found_urls:
+                continue
             st, data, ctype = _http_get_bytes(url)
+            if st == 404:
+                not_found_urls.add(url)
             ext = _is_valid_image(data, ctype) if st == 200 else None
             if ext:
                 return data, ext, "espn_search"
@@ -542,23 +628,57 @@ def _fetch_from_espn_search(name_en: str) -> tuple[bytes, str, str] | None:
 
 def _fetch_from_fotmob(name_en: str) -> tuple[bytes, str, str] | None:
     q = urllib.parse.quote(name_en)
-    sug = _http_get_json(f"https://www.fotmob.com/api/search/suggest?term={q}")
-    if not isinstance(sug, list):
+    suggestions = _http_get_json(
+        f"https://www.fotmob.com/api/search/suggest?term={q}"
+    )
+    if not isinstance(suggestions, list):
         return None
-    pid = None
-    for group in sug:
-        for item in (group.get("suggestions") or []) if isinstance(group, dict) else []:
-            if isinstance(item, dict) and item.get("type") == "player" and item.get("id"):
-                pid = str(item["id"])
-                break
-        if pid:
-            break
-    if not pid:
+
+    matches: dict[str, dict[str, Any]] = {}
+
+    for group in suggestions:
+        if not isinstance(group, dict):
+            continue
+
+        for item in group.get("suggestions") or []:
+            if not isinstance(item, dict):
+                continue
+            if item.get("type") != "player" or not item.get("id"):
+                continue
+
+            candidate_name = str(
+                item.get("name")
+                or item.get("title")
+                or item.get("shortName")
+                or ""
+            ).strip()
+
+            if not candidate_name:
+                continue
+
+            if not _title_matches_player(candidate_name, name_en):
+                continue
+
+            player_id = str(item["id"]).strip()
+            if player_id:
+                matches.setdefault(player_id, item)
+
+    # Do not guess when FotMob returns multiple matching player IDs.
+    if len(matches) != 1:
         return None
-    url = f"https://images.fotmob.com/image_resources/playerimages/{pid}.png"
-    st, data, ctype = _http_get_bytes(url)
-    ext = _is_valid_image(data, ctype) if st == 200 else None
+
+    player_id = next(iter(matches))
+    url = (
+        "https://images.fotmob.com/image_resources/"
+        f"playerimages/{urllib.parse.quote(player_id)}.png"
+    )
+
+    status, data, content_type = _http_get_bytes(url)
+    ext = _is_valid_image(data, content_type) if status == 200 else None
+
     return (data, ext, "fotmob_cdn") if ext else None
+
+
 
 
 def _fetch_from_wikidata_p18(qid: str) -> tuple[bytes, str, str] | None:
@@ -587,44 +707,252 @@ def _fetch_from_wikipedia_infobox(
     fast: bool = False,
     league: str = "",
 ) -> tuple[bytes, str, str] | None:
+    combined_used = False
+    combined_pages: list[dict[str, Any]] = []
+
     if not fast:
-        q_en = urllib.parse.quote(name_en)
-        search = _http_get_json(
-            f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={q_en}%20footballer&srlimit=3&format=json"
+        search_text = f"{name_en} footballer"
+        combined_params = {
+            "action": "query",
+            "list": "search",
+            "srsearch": search_text,
+            "srlimit": "3",
+            "generator": "search",
+            "gsrsearch": search_text,
+            "gsrlimit": "3",
+            "prop": "pageimages|pageprops",
+            "pithumbsize": "360",
+            "piprop": "thumbnail",
+            "ppprop": "wikibase_item",
+            "format": "json",
+        }
+        combined_url = (
+            "https://en.wikipedia.org/w/api.php?"
+            + urllib.parse.urlencode(combined_params)
         )
-        hits = ((search or {}).get("query") or {}).get("search") or []
-        matched_hits = [h for h in hits if _title_matches_player(str(h.get("title") or ""), name_en)]
-        for hit in (matched_hits or hits[:1]):
-            title = urllib.parse.quote(str(hit.get("title") or ""))
-            rev = _http_get_json(
-                f"https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvsection=0&titles={title}&format=json"
+        combined_payload = _http_get_json(combined_url)
+
+        combined_query = (
+            combined_payload.get("query")
+            if isinstance(combined_payload, dict)
+            else None
+        )
+        raw_pages = (
+            combined_query.get("pages")
+            if isinstance(combined_query, dict)
+            else None
+        )
+        combined_hits = (
+            combined_query.get("search")
+            if isinstance(combined_query, dict)
+            else None
+        )
+
+        matched_list_titles = (
+            {
+                str(hit.get("title") or "")
+                for hit in combined_hits
+                if isinstance(hit, dict)
+                and _title_matches_player(
+                    str(hit.get("title") or ""), name_en
+                )
+            }
+            if isinstance(combined_hits, list)
+            else set()
+        )
+
+        matched_generator_titles = (
+            {
+                str(page.get("title") or "")
+                for page in raw_pages.values()
+                if isinstance(page, dict)
+                and _title_matches_player(
+                    str(page.get("title") or ""), name_en
+                )
+            }
+            if isinstance(raw_pages, dict)
+            else set()
+        )
+
+        combined_valid = (
+            isinstance(combined_payload, dict)
+            and not combined_payload.get("error")
+            and isinstance(combined_query, dict)
+            and isinstance(combined_hits, list)
+            and isinstance(raw_pages, dict)
+            and all(
+                isinstance(page, dict)
+                for page in raw_pages.values()
             )
-            pages = ((rev or {}).get("query") or {}).get("pages") or {}
-            wikitext = ""
-            for pg in pages.values():
-                revs = pg.get("revisions") or []
-                if revs:
-                    wikitext = str(revs[0].get("*") or "")
-                    break
-            fname = parse_wikipedia_infobox_image(wikitext)
-            if not fname:
-                continue
-            ft = urllib.parse.quote(f"File:{fname}")
-            info = _http_get_json(
-                f"https://en.wikipedia.org/w/api.php?action=query&titles={ft}&prop=imageinfo&iiprop=url&iiurlwidth=360&format=json"
+            and matched_list_titles == matched_generator_titles
+        )
+
+        if combined_valid:
+            combined_used = True
+
+            if isinstance(raw_pages, dict):
+                combined_pages = [
+                    page for page in raw_pages.values()
+                    if isinstance(page, dict)
+                ]
+
+            combined_pages.sort(
+                key=lambda page: int(page.get("index") or 99)
             )
-            for pg in ((info or {}).get("query") or {}).get("pages", {}).values():
-                ii = (pg.get("imageinfo") or [{}])[0]
-                img_url = str(ii.get("thumburl") or ii.get("url") or "")
-                if img_url.startswith("https://"):
-                    st, data, ctype = _http_get_bytes(img_url)
-                    ext = _is_valid_image(data, ctype) if st == 200 else None
-                    if ext:
-                        return data, ext, "wikipedia_infobox"
+            pages_by_title = {
+                str(page.get("title") or ""): page
+                for page in combined_pages
+            }
+
+            # Preserve the old list=search order and identity filter.
+            # Use embedded revisions; fetch only missing revisions separately.
+            for hit in combined_hits:
+                if not isinstance(hit, dict):
+                    continue
+
+                matched_title = str(hit.get("title") or "")
+                if not _title_matches_player(matched_title, name_en):
+                    continue
+
+                page = pages_by_title.get(matched_title)
+                revisions = (page or {}).get("revisions") or []
+
+                if revisions:
+                    wikitext = str(revisions[0].get("*") or "")
+                else:
+                    title = urllib.parse.quote(matched_title)
+                    revision_payload = _http_get_json(
+                        "https://en.wikipedia.org/w/api.php"
+                        "?action=query&prop=revisions&rvprop=content"
+                        f"&rvsection=0&titles={title}&format=json"
+                    )
+                    revision_pages = (
+                        ((revision_payload or {}).get("query") or {})
+                        .get("pages") or {}
+                    )
+                    wikitext = ""
+                    for revision_page in revision_pages.values():
+                        revision_list = (
+                            revision_page.get("revisions") or []
+                        )
+                        if revision_list:
+                            wikitext = str(
+                                revision_list[0].get("*") or ""
+                            )
+                            break
+
+                filename = parse_wikipedia_infobox_image(wikitext)
+                if not filename:
+                    continue
+
+                encoded_file = urllib.parse.quote(f"File:{filename}")
+                info = _http_get_json(
+                    "https://en.wikipedia.org/w/api.php"
+                    f"?action=query&titles={encoded_file}"
+                    "&prop=imageinfo&iiprop=url&iiurlwidth=360&format=json"
+                )
+
+                for info_page in (
+                    ((info or {}).get("query") or {})
+                    .get("pages", {}).values()
+                ):
+                    image_info = (
+                        info_page.get("imageinfo") or [{}]
+                    )[0]
+                    image_url = str(
+                        image_info.get("thumburl")
+                        or image_info.get("url")
+                        or ""
+                    )
+                    if image_url.startswith("https://"):
+                        status, data, content_type = _http_get_bytes(
+                            image_url
+                        )
+                        ext = (
+                            _is_valid_image(data, content_type)
+                            if status == 200 else None
+                        )
+                        if ext:
+                            return data, ext, "wikipedia_infobox"
+
+        else:
+            # Combined request failed or was structurally incomplete.
+            # Retain the original legacy sequence unchanged.
+            q_en = urllib.parse.quote(name_en)
+            search = _http_get_json(
+                "https://en.wikipedia.org/w/api.php"
+                f"?action=query&list=search&srsearch={q_en}%20footballer"
+                "&srlimit=3&format=json"
+            )
+            hits = (
+                ((search or {}).get("query") or {}).get("search") or []
+            )
+            matched_hits = [
+                hit for hit in hits
+                if _title_matches_player(
+                    str(hit.get("title") or ""), name_en
+                )
+            ]
+
+            for hit in matched_hits:
+                title = urllib.parse.quote(
+                    str(hit.get("title") or "")
+                )
+                revision_payload = _http_get_json(
+                    "https://en.wikipedia.org/w/api.php"
+                    "?action=query&prop=revisions&rvprop=content"
+                    f"&rvsection=0&titles={title}&format=json"
+                )
+                pages = (
+                    ((revision_payload or {}).get("query") or {})
+                    .get("pages") or {}
+                )
+                wikitext = ""
+                for page in pages.values():
+                    revisions = page.get("revisions") or []
+                    if revisions:
+                        wikitext = str(
+                            revisions[0].get("*") or ""
+                        )
+                        break
+
+                filename = parse_wikipedia_infobox_image(wikitext)
+                if not filename:
+                    continue
+
+                encoded_file = urllib.parse.quote(f"File:{filename}")
+                info = _http_get_json(
+                    "https://en.wikipedia.org/w/api.php"
+                    f"?action=query&titles={encoded_file}"
+                    "&prop=imageinfo&iiprop=url&iiurlwidth=360&format=json"
+                )
+
+                for page in (
+                    ((info or {}).get("query") or {})
+                    .get("pages", {}).values()
+                ):
+                    image_info = (page.get("imageinfo") or [{}])[0]
+                    image_url = str(
+                        image_info.get("thumburl")
+                        or image_info.get("url")
+                        or ""
+                    )
+                    if image_url.startswith("https://"):
+                        status, data, content_type = _http_get_bytes(
+                            image_url
+                        )
+                        ext = (
+                            _is_valid_image(data, content_type)
+                            if status == 200 else None
+                        )
+                        if ext:
+                            return data, ext, "wikipedia_infobox"
 
     if fast:
         langs_list: list[tuple[str, str]] = [WIKI_LANG_QUERIES[0]]
-        native = LEAGUE_NATIVE_WIKI.get(str(league or "").strip().lower())
+        native = LEAGUE_NATIVE_WIKI.get(
+            str(league or "").strip().lower()
+        )
         if native and native not in langs_list:
             langs_list.append(native)
         langs: tuple[tuple[str, str], ...] = tuple(langs_list)
@@ -632,34 +960,61 @@ def _fetch_from_wikipedia_infobox(
         langs = WIKI_LANG_QUERIES
 
     qids: list[str] = []
-    for lang, kw in langs:
-        q = urllib.parse.quote(f"{name_en} {kw}")
-        res = _http_get_json(
-            f"https://{lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch={q}"
-            f"&gsrlimit=3&prop=pageimages|pageprops&pithumbsize=360&piprop=thumbnail"
-            f"&ppprop=wikibase_item&format=json"
-        )
-        pages = list(((res or {}).get("query") or {}).get("pages", {}).values())
-        pages.sort(key=lambda p: int(p.get("index") or 99))
-        for pg in pages:
-            title = str(pg.get("title") or "")
+
+    for lang, keyword in langs:
+        if combined_used and lang == "en":
+            # The combined response already contains the English generator
+            # results, in the same page-index order.
+            pages = combined_pages
+        else:
+            query = urllib.parse.quote(f"{name_en} {keyword}")
+            response = _http_get_json(
+                f"https://{lang}.wikipedia.org/w/api.php"
+                f"?action=query&generator=search&gsrsearch={query}"
+                "&gsrlimit=3&prop=pageimages|pageprops"
+                "&pithumbsize=360&piprop=thumbnail"
+                "&ppprop=wikibase_item&format=json"
+            )
+            pages = list(
+                ((response or {}).get("query") or {})
+                .get("pages", {}).values()
+            )
+            pages.sort(
+                key=lambda page: int(page.get("index") or 99)
+            )
+
+        for page in pages:
+            title = str(page.get("title") or "")
             if not _title_matches_player(title, name_en):
                 continue
-            qid = str((pg.get("pageprops") or {}).get("wikibase_item") or "")
+
+            qid = str(
+                (page.get("pageprops") or {}).get("wikibase_item") or ""
+            )
             if qid and qid not in qids:
                 qids.append(qid)
-            thumb = str((pg.get("thumbnail") or {}).get("source") or "")
-            if thumb.startswith("https://") and not thumb.lower().endswith(".svg.png"):
-                st, data, ctype = _http_get_bytes(thumb)
-                ext = _is_valid_image(data, ctype) if st == 200 else None
+
+            thumbnail = str(
+                (page.get("thumbnail") or {}).get("source") or ""
+            )
+            if (
+                thumbnail.startswith("https://")
+                and not thumbnail.lower().endswith(".svg.png")
+            ):
+                status, data, content_type = _http_get_bytes(thumbnail)
+                ext = (
+                    _is_valid_image(data, content_type)
+                    if status == 200 else None
+                )
                 if ext:
                     return data, ext, f"wikipedia_{lang}_pageimage"
 
     if not fast:
         for qid in qids[:2]:
-            wd = _fetch_from_wikidata_p18(qid)
-            if wd is not None:
-                return wd
+            wikidata_result = _fetch_from_wikidata_p18(qid)
+            if wikidata_result is not None:
+                return wikidata_result
+
     return None
 
 
@@ -670,13 +1025,22 @@ def _fetch_from_thesportsdb(name_en: str) -> tuple[bytes, str, str] | None:
         queries.append(ascii_q)
     for q_text in queries:
         q = urllib.parse.quote(q_text)
-        payload = _http_get_json(f"https://www.thesportsdb.com/api/v1/json/3/searchplayers.php?p={q}")
-        img_url = filter_thesportsdb_soccer_photo(payload)
-        if not img_url:
+        payload = _http_get_json(f"https://www.thesportsdb.com/api/v1/json/123/searchplayers.php?p={q}")
+        img_url = filter_thesportsdb_soccer_photo(payload, name_en)
+        expected_sha256 = THESPORTSDB_APPROVED_IMAGE_SHA256_BY_URL.get(
+            img_url or ""
+        )
+        if not img_url or not expected_sha256:
             continue
+
         st, data, ctype = _http_get_bytes(img_url)
         ext = _is_valid_image(data, ctype) if st == 200 else None
-        if ext:
+        actual_sha256 = hashlib.sha256(data).hexdigest() if ext else None
+
+        if (
+            ext
+            and actual_sha256 == expected_sha256.strip().lower()
+        ):
             return data, ext, "thesportsdb_soccer"
     return None
 
@@ -885,13 +1249,24 @@ def fetch_one_player(
                 return pid, f"brand/player_photos/{pid}{ext}", "cached"
 
     res: tuple[bytes, str, str] | None = None
+    attempted_fpl_codes: set[int] = set()
+    attempted_espn_404_urls: set[str] = set()
+
     if entry.get("fpl_code"):
         try:
-            res = _download_fpl_code(int(entry["fpl_code"]))
+            direct_fpl_code = int(entry["fpl_code"])
+            attempted_fpl_codes.add(direct_fpl_code)
+            res = _download_fpl_code(direct_fpl_code)
         except (TypeError, ValueError):
             res = None
+
     if res is None:
-        res = _fetch_from_fpl(name_en, fpl_idx, team=team)
+        res = _fetch_from_fpl(
+            name_en,
+            fpl_idx,
+            team=team,
+            exclude_codes=attempted_fpl_codes,
+        )
     if res is None and entry.get("headshot_url"):
         st, data, ctype = _http_get_bytes(str(entry["headshot_url"]))
         ext = _is_valid_image(data, ctype) if st == 200 else None
@@ -900,11 +1275,16 @@ def fetch_one_player(
     if res is None and entry.get("espn_id"):
         url = f"https://a.espncdn.com/combiner/i?img=/i/headshots/soccer/players/full/{entry['espn_id']}.png&w=250&h=250"
         st, data, ctype = _http_get_bytes(url)
+        if st == 404:
+            attempted_espn_404_urls.add(url)
         ext = _is_valid_image(data, ctype) if st == 200 else None
         if ext:
             res = (data, ext, "espn_cdn")
     if res is None and not fast_stage2:
-        res = _fetch_from_espn_search(name_en)
+        res = _fetch_from_espn_search(
+            name_en,
+            known_404_urls=attempted_espn_404_urls,
+        )
     if res is None:
         res = _fetch_from_fotmob(name_en)
     if res is None:

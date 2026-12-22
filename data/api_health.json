@@ -1,93 +1,93 @@
 {
   "quote_rss:BBC Sport": {
-    "ok": 6,
-    "fail": 0,
-    "streak_fail": 0,
-    "avg_ms": 3861.6,
-    "cooldown_until": 0.0,
-    "last_ok": 1796140825.9,
-    "last_err": ""
+    "ok": 13,
+    "fail": 3,
+    "streak_fail": 1,
+    "avg_ms": 3403.1,
+    "cooldown_until": 1796659348.7,
+    "last_ok": 1796636741.7,
+    "last_err": "empty_or_failed"
   },
   "quote_rss:The Guardian": {
-    "ok": 6,
-    "fail": 0,
-    "streak_fail": 0,
-    "avg_ms": 6076.1,
-    "cooldown_until": 0.0,
-    "last_ok": 1796140828.4,
-    "last_err": ""
+    "ok": 15,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 4890.7,
+    "cooldown_until": 1796659349.9,
+    "last_ok": 1796636741.7,
+    "last_err": "empty_or_failed"
   },
   "quote_rss:Sky Sports": {
-    "ok": 5,
-    "fail": 1,
+    "ok": 8,
+    "fail": 8,
     "streak_fail": 0,
-    "avg_ms": 1343.5,
+    "avg_ms": 2817.9,
     "cooldown_until": 0.0,
-    "last_ok": 1796140829.7,
+    "last_ok": 1796659228.7,
     "last_err": "empty_or_failed"
   },
   "quote_espn:eng.1": {
     "ok": 3,
-    "fail": 3,
-    "streak_fail": 3,
+    "fail": 13,
+    "streak_fail": 13,
     "avg_ms": 1872.1,
-    "cooldown_until": 1796141317.3,
+    "cooldown_until": 1796660426.1,
     "last_ok": 1795755887.9,
     "last_err": "empty_or_failed"
   },
   "quote_espn:uefa.champions": {
-    "ok": 6,
-    "fail": 0,
-    "streak_fail": 0,
-    "avg_ms": 4016.1,
-    "cooldown_until": 0.0,
-    "last_ok": 1796140831.8,
-    "last_err": ""
+    "ok": 7,
+    "fail": 9,
+    "streak_fail": 9,
+    "avg_ms": 6298.7,
+    "cooldown_until": 1796660426.1,
+    "last_ok": 1796227292.3,
+    "last_err": "empty_or_failed"
   },
   "quote_espn:esp.1": {
     "ok": 3,
-    "fail": 3,
-    "streak_fail": 3,
+    "fail": 13,
+    "streak_fail": 13,
     "avg_ms": 1839.9,
-    "cooldown_until": 1796141315.4,
+    "cooldown_until": 1796660426.1,
     "last_ok": 1795755884.5,
     "last_err": "empty_or_failed"
   },
   "llm:OpenRouter (google/gemma-4-31b-it:free)": {
     "ok": 0,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796187019.6,
+    "cooldown_until": 1796445759.1,
     "last_ok": 0.0,
-    "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check:"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:OpenRouter (google/gemma-4-26b-a4b-it:free)": {
     "ok": 0,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796187020.1,
+    "cooldown_until": 1796445759.1,
     "last_ok": 0.0,
-    "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check:"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:OpenRouter (nvidia/nemotron-3-ultra-550b-a55b:free)": {
-    "ok": 29,
-    "fail": 3,
-    "streak_fail": 1,
-    "avg_ms": 37984.0,
-    "cooldown_until": 1796186667.0,
-    "last_ok": 1796155302.0,
-    "last_err": "HTTPStatusError: Server error '503 Service Unavailable' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information chec"
+    "ok": 115,
+    "fail": 6,
+    "streak_fail": 2,
+    "avg_ms": 55776.6,
+    "cooldown_until": 1796662384.4,
+    "last_ok": 1796656581.8,
+    "last_err": "ReadTimeout: The read operation timed out"
   },
   "llm:OpenRouter (openrouter/free)": {
     "ok": 2,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 38402.7,
-    "cooldown_until": 1796187012.9,
+    "cooldown_until": 1796445759.0,
     "last_ok": 1796141091.6,
-    "last_err": "AttributeError: 'NoneType' object has no attribute 'strip'"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "omni:x": {
     "ok": 0,
@@ -108,130 +108,130 @@
     "last_err": "Bad Request: peer not found"
   },
   "omni:instagram": {
-    "ok": 29,
-    "fail": 1,
-    "streak_fail": 0,
-    "avg_ms": 20378.3,
-    "cooldown_until": 0.0,
-    "last_ok": 1796187780.4,
-    "last_err": "RuntimeError: Could not generate video thumbnail. Pass thumbnail=... or install MoviePy 2.2.1. Install video dependencies with pip install \""
+    "ok": 38,
+    "fail": 2,
+    "streak_fail": 1,
+    "avg_ms": 24279.0,
+    "cooldown_until": 1796632828.2,
+    "last_ok": 1796483689.1,
+    "last_err": "AccountSuspended: challenge_required"
   },
   "llm:Cohere (command-a-03-2025)": {
     "ok": 8,
-    "fail": 3,
-    "streak_fail": 3,
+    "fail": 4,
+    "streak_fail": 4,
     "avg_ms": 4886.9,
-    "cooldown_until": 1796187379.1,
+    "cooldown_until": 1796446239.0,
     "last_ok": 1795678392.1,
-    "last_err": "JSONDecodeError: Invalid control character at: line 4 column 208 (char 306)"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:Cohere (c4ai-aya-expanse-32b)": {
-    "ok": 17,
-    "fail": 3,
-    "streak_fail": 2,
-    "avg_ms": 6990.3,
-    "cooldown_until": 1796186853.5,
-    "last_ok": 1796149844.3,
-    "last_err": "JSONDecodeError: Invalid control character at: line 4 column 277 (char 361)"
+    "ok": 19,
+    "fail": 5,
+    "streak_fail": 1,
+    "avg_ms": 5878.3,
+    "cooldown_until": 1796662182.0,
+    "last_ok": 1796661040.6,
+    "last_err": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
   },
   "llm:Mistral (mistral-medium-3-5-128b)": {
     "ok": 0,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796187020.9,
+    "cooldown_until": 1796445759.1,
     "last_ok": 0.0,
-    "last_err": "HTTPStatusError: Client error '400 Bad Request' for url 'https://api.mistral.ai/v1/chat/completions'\nFor more information check: https://"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:Mistral (mistral-small-latest)": {
     "ok": 0,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796187021.6,
+    "cooldown_until": 1796445759.2,
     "last_ok": 0.0,
-    "last_err": "HTTPStatusError: Client error '402 Payment Required' for url 'https://api.mistral.ai/v1/chat/completions'\nFor more information check: htt"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:NVIDIA NIM (z-ai/glm-5.3-flash)": {
     "ok": 0,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796187044.4,
+    "cooldown_until": 1796445759.2,
     "last_ok": 0.0,
-    "last_err": "ReadTimeout: The read operation timed out"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:NVIDIA NIM (nvidia/nemotron-3-ultra-550b-a55b)": {
     "ok": 0,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796187066.8,
+    "cooldown_until": 1796445759.3,
     "last_ok": 0.0,
-    "last_err": "ReadTimeout: The read operation timed out"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:Cloudflare AI (@cf/google/gemma-4-26b-a4b-it)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675070.2,
+    "cooldown_until": 1796662768.4,
     "last_ok": 0.0,
     "last_err": "ReadTimeout: The read operation timed out"
   },
   "llm:Cloudflare AI (@cf/meta/llama-3.3-70b-instruct-fp8-fast)": {
     "ok": 3,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 4190.4,
-    "cooldown_until": 1796155633.9,
+    "cooldown_until": 1796445758.9,
     "last_ok": 1795675573.5,
-    "last_err": "JSONDecodeError: Invalid control character at: line 1 column 121 (char 120)"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:Z.ai (glm-4.7-flash)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675074.8,
+    "cooldown_until": 1796662774.0,
     "last_ok": 0.0,
     "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.z.ai/api/paas/v4/chat/completions'\nFor more information check:"
   },
   "llm:OVHcloud Free (Qwen3.5-397B-A17B)": {
     "ok": 2,
-    "fail": 2,
-    "streak_fail": 2,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 7254.2,
-    "cooldown_until": 1796186876.2,
+    "cooldown_until": 1796445759.0,
     "last_ok": 1795678419.4,
-    "last_err": "ReadTimeout: The read operation timed out"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:OVHcloud Free (Qwen3.8-27B)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 3,
+    "streak_fail": 3,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675715.6,
+    "cooldown_until": 1796662796.9,
     "last_ok": 0.0,
     "last_err": "ReadTimeout: The read operation timed out"
   },
   "llm:Kilo Code Free (kilo-auto/free)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675740.4,
+    "cooldown_until": 1796445398.8,
     "last_ok": 0.0,
-    "last_err": "ReadTimeout: The read operation timed out"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "llm:LLM7.io Free (gpt-oss:20b)": {
     "ok": 0,
-    "fail": 1,
-    "streak_fail": 1,
+    "fail": 2,
+    "streak_fail": 2,
     "avg_ms": 2000.0,
-    "cooldown_until": 1795675743.0,
+    "cooldown_until": 1796445398.9,
     "last_ok": 0.0,
-    "last_err": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://api.llm7.io/v1/chat/completions'\nFor more information check: https"
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   },
   "xg:sofascore": {
     "ok": 0,
@@ -243,21 +243,120 @@
     "last_err": "HTTP 403"
   },
   "quote_espn:uefa.europa": {
-    "ok": 4,
-    "fail": 0,
-    "streak_fail": 0,
-    "avg_ms": 2324.4,
-    "cooldown_until": 0.0,
-    "last_ok": 1796140833.7,
-    "last_err": ""
+    "ok": 5,
+    "fail": 9,
+    "streak_fail": 9,
+    "avg_ms": 4667.3,
+    "cooldown_until": 1796660426.4,
+    "last_ok": 1796227290.8,
+    "last_err": "empty_or_failed"
   },
   "iran_pgpl:espn": {
     "ok": 0,
-    "fail": 9,
-    "streak_fail": 9,
+    "fail": 46,
+    "streak_fail": 46,
     "avg_ms": 2000.0,
-    "cooldown_until": 1796205366.6,
+    "cooldown_until": 1796664741.8,
     "last_ok": 0.0,
-    "last_err": "HTTPError: HTTP Error 400: Bad Request"
+    "last_err": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  "llm:Google Gemini (gemini-4-hydrogen)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.3,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:Google Gemini (gemini-4-neon)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.4,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:Google Gemini (gemini-3.8-flash)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.4,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:Google Gemini (gemini-3.6-flash)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.4,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:Google Gemini (gemini-3.5-flash-lite)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.5,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:Google Gemini (gemini-2.5-flash)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.5,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:Pollinations (openai)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.5,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:Pollinations (mistral)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.6,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:Pollinations (gemini-3-flash)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.6,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:GitHub Models (meta/Llama-3.3-70B-Instruct)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.7,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
+  },
+  "llm:GitHub Models (cohere/cohere-command-a)": {
+    "ok": 0,
+    "fail": 1,
+    "streak_fail": 1,
+    "avg_ms": 2000.0,
+    "cooldown_until": 1796445219.7,
+    "last_ok": 0.0,
+    "last_err": "ConnectError: [Errno 11001] getaddrinfo failed"
   }
 }

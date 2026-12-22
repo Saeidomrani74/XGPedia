@@ -51,45 +51,115 @@ def load_encyclopedia() -> dict[str, Any]:
         return {}
 
 
+def _has_persian_script_letter(value: str) -> bool:
+    """??? ??? ????? ?? ??? ?? ?? ????/????? ?????"""
+    for char in str(value or ""):
+        if (
+            unicodedata.category(char).startswith("L")
+            and unicodedata.name(char, "").startswith("ARABIC ")
+        ):
+            return True
+    return False
+
+
 @lru_cache(maxsize=1)
 def _player_name_index() -> dict[str, str]:
-    """ایندکس جامع نام انگلیسی/لقب/alias به نام رسمی فارسی از `glossary_fa.json` و `player_photos.json`."""
-    idx: dict[str, str] = {}
-    # اولویت ۱: glossary_fa.json (نام‌های دست‌چین و تاییدشدهٔ تحریریه)
+    """
+    ?????? ??? ???????? ?? ??? ????? ????.
+
+    ????? ?????:
+      - Glossary ???? ?????????? ? ?????????? ???.
+      - name_fa ???? ??? ?????/????? ????? ????? ???????.
+      - ???? ????? ??? ???? ????? ??????? ???? ??? ? ??? ??????.
+      - ???? ???? Glossary ?? ???? Photo Registry ???????? ???????.
+      - ??????? ???? ??? ?? ??? ASCII? ????? '-'? ?????? ????? ???????.
+    """
+
+    def collect_source(entries: Any) -> dict[str, set[str]]:
+        buckets: dict[str, set[str]] = {}
+
+        if not isinstance(entries, list):
+            return buckets
+
+        for player in entries:
+            if not isinstance(player, dict):
+                continue
+
+            fa_name = str(player.get("name_fa") or "").strip()
+
+            # ??? ??????? Stage 2 ????? ???????? ??? ????? ??????? ???.
+            if not _has_persian_script_letter(fa_name):
+                continue
+
+            aliases = player.get("aliases") or []
+
+            if isinstance(aliases, str):
+                aliases = [aliases]
+            elif not isinstance(aliases, (list, tuple)):
+                aliases = []
+
+            raw_keys = [player.get("name_en"), player.get("id")]
+            raw_keys.extend(aliases)
+
+            for raw_key in raw_keys:
+                key = _norm_ascii(str(raw_key or ""))
+
+                # ??? ??????? ???? ? ???? ???/???? ????? ?? ???? ????.
+                if not key or not any(char.isalnum() for char in key):
+                    continue
+
+                buckets.setdefault(key, set()).add(fa_name)
+
+        return buckets
+
+    glossary_entries: list[dict[str, Any]] = []
     if GLOSSARY_PATH.exists():
         try:
             raw = json.loads(GLOSSARY_PATH.read_text(encoding="utf-8"))
-            for p in raw.get("players") or []:
-                if not isinstance(p, dict):
-                    continue
-                fa_nm = str(p.get("name_fa") or "").strip()
-                if not fa_nm:
-                    continue
-                for k in [p.get("name_en"), p.get("id")] + list(p.get("aliases") or []):
-                    nk = _norm_ascii(str(k or ""))
-                    if nk and nk not in idx:
-                        idx[nk] = fa_nm
+            if isinstance(raw, dict):
+                candidate = raw.get("players")
+                if isinstance(candidate, list):
+                    glossary_entries = candidate
         except Exception:
             pass
 
-    # اولویت ۲: player_photos.json (۲٬۰۶۹ بازیکن با نام فارسی رسمی)
+    photo_entries: list[dict[str, Any]] = []
     if PLAYER_PHOTOS_PATH.exists():
         try:
             raw = json.loads(PLAYER_PHOTOS_PATH.read_text(encoding="utf-8"))
-            entries = raw.get("players") if isinstance(raw, dict) else raw
-            for p in entries or []:
-                if not isinstance(p, dict):
-                    continue
-                fa_nm = str(p.get("name_fa") or "").strip()
-                if not fa_nm:
-                    continue
-                for k in [p.get("name_en"), p.get("id")] + list(p.get("aliases") or []):
-                    nk = _norm_ascii(str(k or ""))
-                    if nk and nk not in idx:
-                        idx[nk] = fa_nm
+
+            if isinstance(raw, dict):
+                candidate = raw.get("players")
+            elif isinstance(raw, list):
+                candidate = raw
+            else:
+                candidate = []
+
+            if isinstance(candidate, list):
+                photo_entries = candidate
         except Exception:
             pass
-    return idx
+
+    glossary_index = collect_source(glossary_entries)
+    photo_index = collect_source(photo_entries)
+
+    index: dict[str, str] = {}
+
+    # ????? ???: ??? ??????? ???? ????? ?? Glossary ??????? ???????.
+    for key, targets in glossary_index.items():
+        if len(targets) == 1:
+            index[key] = next(iter(targets))
+
+    # ????? ???: Photo Registry ??? ??????? ???? ????? ?? Glossary
+    # ?? ????? ??????? ??????? ???? Glossary ??? ????? ????? ????????.
+    for key, targets in photo_index.items():
+        if key in glossary_index:
+            continue
+
+        if len(targets) == 1:
+            index[key] = next(iter(targets))
+
+    return index
 
 
 @lru_cache(maxsize=1)
