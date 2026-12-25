@@ -673,7 +673,8 @@ def claim_reel_outbox(
         return False, "invalid_id"
     ts = _t.time() if now is None else float(now)
     iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    with db() as conn:
+    # REL-07: قفل نوشتن پیش از SELECT گرفته می‌شود تا دو worker یک ردیف را claim نکنند.
+    with db(immediate=True) as conn:
         row = conn.execute(
             "SELECT status, claimed_at FROM reel_outbox WHERE reel_id=?", (rid,)
         ).fetchone()
