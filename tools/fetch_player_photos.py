@@ -947,6 +947,20 @@ def merge_registry_entries(
     return list(merged.values())
 
 
+def _load_registry() -> list[dict[str, Any]]:
+    """رجیستری موجود؛ نبودن یا خالی‌بودن فایل یعنی شروع تازه، هر خرابی دیگر خطاست (DATA-03)."""
+    if not REGISTRY_PATH.exists():
+        return []
+    text = REGISTRY_PATH.read_text(encoding="utf-8")
+    if not text.strip():
+        return []
+    data = json.loads(text)
+    players = data.get("players") if isinstance(data, dict) else None
+    if not isinstance(players, list):
+        raise ValueError('expected a JSON object with a "players" list')
+    return players
+
+
 def _save_registry(players: list[dict[str, Any]]) -> None:
     REGISTRY_PATH.write_text(
         json.dumps({"version": "0.86.6", "players": players}, ensure_ascii=False, indent=2) + "\n",
@@ -970,12 +984,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
-    existing_players: list[dict[str, Any]] = []
-    if REGISTRY_PATH.exists():
-        try:
-            existing_players = json.loads(REGISTRY_PATH.read_text(encoding="utf-8")).get("players") or []
-        except Exception:
-            existing_players = []
+    try:
+        existing_players = _load_registry()
+    except (OSError, ValueError) as e:
+        print(
+            f"ERROR: cannot read photo registry {REGISTRY_PATH}: {e}\n"
+            "Nothing was changed. Fix or restore the file, then run again.",
+            file=sys.stderr,
+        )
+        return 1
 
     entries = load_stage1_key_players()
     if args.stage == 2:
