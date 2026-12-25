@@ -1,13 +1,21 @@
-"""پارس امن XML برای فیدهای RSS — رد صریح DOCTYPE/ENTITY پیش از ElementTree (D-10)."""
+"""پارس امن XML برای فیدهای RSS — رد صریح DOCTYPE در خودِ پارسر (D-10، SEC-02).
+
+قاعده: هر اعلامیهٔ DOCTYPE، در هر جای سند و با هر کدگذاری، با ``ValueError`` رد می‌شود؛
+چون تعریف ENTITY فقط داخل DOCTYPE ممکن است، entity سفارشی هم رد می‌شود. متن «<!DOCTYPE»
+داخل comment یا CDATA دادهٔ عادی است و رد نمی‌شود.
+محدودیت: سقف اندازه و عمق سند اینجا کنترل نمی‌شود. متن غیر XML (مثلاً صفحهٔ HTML خطا)
+ممکن است به‌جای ``ValueError`` خطای ``ET.ParseError`` بدهد.
+"""
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
 
-def safe_xml_fromstring(raw: str | bytes | bytearray) -> ET.Element:
-    """رد هرگونه اعلامیهٔ DOCTYPE یا ENTITY پیش از پارس XML برای جلوگیری از XXE/Billion Laughs."""
-    text = raw.decode("utf-8", errors="ignore") if isinstance(raw, (bytes, bytearray)) else str(raw)
-    head = text[:4096].upper()
-    if "<!DOCTYPE" in head or "<!ENTITY" in head:
+class _NoDoctypeBuilder(ET.TreeBuilder):
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
         raise ValueError("Unsafe XML payload rejected: DOCTYPE/ENTITY declarations are not allowed")
-    return ET.fromstring(raw)
+
+
+def safe_xml_fromstring(raw: str | bytes | bytearray) -> ET.Element:
+    """رد DOCTYPE (و در نتیجه ENTITY) هنگام پارس، برای جلوگیری از XXE/Billion Laughs."""
+    return ET.fromstring(raw, parser=ET.XMLParser(target=_NoDoctypeBuilder()))
