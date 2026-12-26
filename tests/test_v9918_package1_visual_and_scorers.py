@@ -35,7 +35,7 @@ def test_v9918_top_scorers_hydrate_resolves_offline_photos_for_all_8_players():
 def test_v9918_this_or_that_uses_real_crest_and_center_out_bars():
     """کارت این یا اون باید لوگوی واقعی باشگاه را بخواند و کپسول‌ها از وسط شروع شوند."""
     src = inspect.getsource(this_or_that_card)
-    assert "team_crest_data_uri" in src
+    assert "_crest_data_uri" in src  # BUG-06: render.crests وجود نداشت
     assert "direction:ltr" in src
 
 

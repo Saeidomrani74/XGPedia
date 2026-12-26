@@ -154,6 +154,8 @@ async def cb_vs_cycle_home(cb: CallbackQuery) -> None:
         prefs["music"] = _next_opt(prefs["music"], _MUSIC_CYCLE)
     elif which == "aspect":
         prefs["aspect"] = _next_opt(prefs["aspect"], _ASPECT_CYCLE)
+    elif which == "live":
+        prefs["live"] = "off" if prefs.get("live", "on") == "on" else "on"
     text, kb = render_video_studio_home(uid)
     await cb.answer("تنظیمات به‌روزرسانی شد ✅")
     await _safe_edit(cb.message, text, kb)

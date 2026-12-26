@@ -129,12 +129,12 @@ def _side_visual(side: dict[str, Any], uid: str, size: int) -> str:
         )
     if side.get("art") == "crest":
         try:
-            from src.xgpedia.render.crests import team_crest_data_uri
+            from src.xgpedia.render.cards import _crest_data_uri
 
             for cand in (side.get("name_en"), side.get("name"), side.get("code")):
                 c_str = str(cand or "").strip()
                 if c_str:
-                    uri = team_crest_data_uri(c_str)
+                    uri = _crest_data_uri(c_str)
                     if uri:
                         col = ensure_dark_bg_contrast(str(side.get("color") or "#E62E45"), bg="#0D1730", min_ratio=4.2)
                         return (

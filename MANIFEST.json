@@ -1,0 +1,2660 @@
+{
+ "format": 1,
+ "project": "XGPedia",
+ "version": "0.99.23",
+ "created_utc": "2026-12-25T05:22:55Z",
+ "algorithm": "sha256",
+ "file_count": 530,
+ "files": [
+  {
+   "path": ".editorconfig",
+   "size": 249,
+   "sha256": "b5ca942975ad898040b407dc0cd1d6b04bf07f81e23f7f19f5994459f3e13fb5"
+  },
+  {
+   "path": ".env.example",
+   "size": 6556,
+   "sha256": "e67a20f989bdc4b017dd0b4dcc5d5f14fb1918fbf61101cf1929a945384b28f5"
+  },
+  {
+   "path": ".gitattributes",
+   "size": 271,
+   "sha256": "09a6f47a7dda9f974ed61ca716d525849a467fd20425364f0ba634231d7fff68"
+  },
+  {
+   "path": ".github/PULL_REQUEST_TEMPLATE.md",
+   "size": 604,
+   "sha256": "2adcc24c55e4b07304e1d3f911577b7658ee0666616b762b09bcbe2a6b570eb2"
+  },
+  {
+   "path": ".github/workflows/jobs.yml",
+   "size": 1518,
+   "sha256": "123311fdae242d8b326941da9381314dd6be038a8bcea3e49d2db61d8d303eff"
+  },
+  {
+   "path": ".github/workflows/pr_ci.yml",
+   "size": 1407,
+   "sha256": "61854a8b28b3087871b1b862268eed86dffd6a64dcd7103ad559434334862975"
+  },
+  {
+   "path": ".gitignore",
+   "size": 1087,
+   "sha256": "94d3a22bcb0b13046e9c69d90f27b253c481b1fcb7631ccd5c1aef181a06df1c"
+  },
+  {
+   "path": "PROJECT_BIBLE_AND_ROADMAP.md",
+   "size": 37021,
+   "sha256": "42ee2e3edb5b5fa9c6ba1d36fd46d68caa2466bc29ae236a8dd1f904510b4833"
+  },
+  {
+   "path": "README.md",
+   "size": 19395,
+   "sha256": "ccbf24a2dfcdbf99f2238365784619fc1a086c74bef6d83f3766e38fca720338"
+  },
+  {
+   "path": "START_NEW_CHAT_PROMPT.md",
+   "size": 3762,
+   "sha256": "29ca658096ab1b38c7497eaa12a66b9b5ceeeb3c34c7fdc2dd83338d64c4f956"
+  },
+  {
+   "path": "brand/brand.json",
+   "size": 14301,
+   "sha256": "9ec4cc87f94bee95f1546cbe7f6f59518b6d9fa69f29c14868fd94bebe8fa64a"
+  },
+  {
+   "path": "brand/icons/ball.svg",
+   "size": 469,
+   "sha256": "04e9db142b548d9031dae70552a96542f7b23a6d2131b712da69aa6ffcdfe88d"
+  },
+  {
+   "path": "brand/icons/captain.svg",
+   "size": 274,
+   "sha256": "0f1d5cc0d8d812805d02f14f947a01acf098bd7a05642b89383dc98e0570e232"
+  },
+  {
+   "path": "brand/icons/clock.svg",
+   "size": 258,
+   "sha256": "7f639ef5d7593f5a33d261527fd233893b1138b4396b21d187583a98e35ce98b"
+  },
+  {
+   "path": "brand/icons/ev_crown.svg",
+   "size": 275,
+   "sha256": "de8a22f1e570aacd5be9108219ce8e9d4136ab43e1ff837f1eaa1e350b4b9725"
+  },
+  {
+   "path": "brand/icons/injury.svg",
+   "size": 265,
+   "sha256": "6609b5c4ed1cf42073182b25e611ae92e4c7ea4af6132470324d56e37d35ae47"
+  },
+  {
+   "path": "brand/icons/radar.svg",
+   "size": 345,
+   "sha256": "d361ba8a4107fee6a42bd763a31a2bd3a014aaf2bf23526cb4d8f276330a890d"
+  },
+  {
+   "path": "brand/icons/red_card.svg",
+   "size": 206,
+   "sha256": "eb4b988721d4181e2b668b7cc26d90b61a8b220154b5242bd3d59a0de472ba91"
+  },
+  {
+   "path": "brand/icons/stadium.svg",
+   "size": 393,
+   "sha256": "2e65b1b14bc27fb581d8d42182f21619a29e006b8a3233803013e9051f62f3c0"
+  },
+  {
+   "path": "brand/icons/sub.svg",
+   "size": 261,
+   "sha256": "90bbc0f46b71ad067d2277902f12bc8153d805712ddbf4cef8ba0e23cc7a7ec2"
+  },
+  {
+   "path": "brand/icons/trophy.svg",
+   "size": 300,
+   "sha256": "2bf67d9a9cd872779449801b07b76d901265224d1c36abe4ba02f26b72ad3ef3"
+  },
+  {
+   "path": "brand/icons/whistle.svg",
+   "size": 302,
+   "sha256": "a1a21b79402d809361aeda91ab5c473bafa5ae1dc7fa14d85b0f9395b496d840"
+  },
+  {
+   "path": "brand/icons/yellow_card.svg",
+   "size": 206,
+   "sha256": "3e5d455ffd1fbcf6ce7fff536f6bb427eb0521e0716d33b8d3ba30fb7ba6816e"
+  },
+  {
+   "path": "brand/logo/png/logo-watermark-white.png",
+   "size": 124785,
+   "sha256": "4f91d2f7afa84e0358c47db69447c48ac74a51afb027dcab8035ff929500b1d3"
+  },
+  {
+   "path": "brand/logo/png/logo-watermark.png",
+   "size": 175474,
+   "sha256": "c3f3f6497b1b16f9b94b10051bf74b78739d2905e7d17e4010bcafce25fa05be"
+  },
+  {
+   "path": "brand/logo/png/logo-white.png",
+   "size": 132715,
+   "sha256": "ce4f3467ca84b234bfe94a2aa2c972699d06988b9e925778e7688cbcc75034f3"
+  },
+  {
+   "path": "brand/logo/png/logo-xg-navy.png",
+   "size": 4330,
+   "sha256": "d1d5d9e37ff39ad72380a85d2d6e7211e9c3191eaa11646468c69f2843b582bb"
+  },
+  {
+   "path": "brand/logo/png/logo-xg-red.png",
+   "size": 4106,
+   "sha256": "a52280c4596480908080486b58f819ee0e0c4253973c08d7167185e74392a75f"
+  },
+  {
+   "path": "brand/logo/png/logo-xg-watermark-white.png",
+   "size": 2949,
+   "sha256": "1fc187924ed2003b5a006700f1d4e4eaa93dbf15076658dd773361e53de8b8a6"
+  },
+  {
+   "path": "brand/logo/png/logo-xg-white-full.png",
+   "size": 75003,
+   "sha256": "7ee46cd84a5f30b17c74214ac493b30a0b0653eb24810f6cb77194a69c6e626b"
+  },
+  {
+   "path": "brand/logo/png/logo-xg-white.png",
+   "size": 2602,
+   "sha256": "a4fef943a799bb87babddc7a97aa9c079be4d71eb5df0c154e0f4d7b878a1f71"
+  },
+  {
+   "path": "brand/logo/png/logo.png",
+   "size": 171348,
+   "sha256": "628321a47f5500f370acd222ea248f266d33cc82dd45295868147c9001693ce1"
+  },
+  {
+   "path": "brand/logo/subbrands/xgpedia-club-template.svg",
+   "size": 681,
+   "sha256": "6d7609c830cb6d2eccf7c2b8e42c31394d897a70f30c2b338499ee0a9fe537c0"
+  },
+  {
+   "path": "brand/logo/subbrands/xgpedia-iran.svg",
+   "size": 879,
+   "sha256": "bdc311efb855df78a7b7f2bb249479d763de53007f99588e3f80f3f45b733948"
+  },
+  {
+   "path": "brand/logo/subbrands/xgpedia-light.svg",
+   "size": 683,
+   "sha256": "7bd869d7e1e69cd7ca1b8756a069ce5671726423e9e533f7c473d6576a3d5a7b"
+  },
+  {
+   "path": "brand/logo/subbrands/xgpedia-mono.svg",
+   "size": 397,
+   "sha256": "f6f317dcce5e83ffc3a8912694fc22ccba6ae01ca0d60bca6c9a748f61475b35"
+  },
+  {
+   "path": "brand/logo/svg/logo-watermark-white.svg",
+   "size": 57526,
+   "sha256": "cd94b456a723a56d3610507f38a15a3bb2d79d0e90e657ab9ef229c92da5bd17"
+  },
+  {
+   "path": "brand/logo/svg/logo-watermark.svg",
+   "size": 57526,
+   "sha256": "74a8552efcdff8b98f816c3b0612207c51e12964b9d37c8734a2552a56c23177"
+  },
+  {
+   "path": "brand/logo/svg/logo-white.svg",
+   "size": 57512,
+   "sha256": "62d35b74555c7653f616357dbcd4d875d2f23c10023b2e6af53ab153c44552ae"
+  },
+  {
+   "path": "brand/logo/svg/logo-xg-navy.svg",
+   "size": 16420,
+   "sha256": "fdab0110fe4126b14c30cb849f84a93b4e7124ada9b760104af0d95a6378df33"
+  },
+  {
+   "path": "brand/logo/svg/logo-xg-red.svg",
+   "size": 16420,
+   "sha256": "bad13eb21b2ba42b7dc9d038502830c2dfe639778cae5850d755dec568b1706d"
+  },
+  {
+   "path": "brand/logo/svg/logo-xg-watermark-white.svg",
+   "size": 16434,
+   "sha256": "0582a6104733036828dcbe68b3045c04cd2c26585dbee1f338dafe0dd47e76dd"
+  },
+  {
+   "path": "brand/logo/svg/logo-xg-white-full.svg",
+   "size": 16424,
+   "sha256": "96dbab24928a2d2e18daeb6b2791ec2db8a39b348cd297114714e0db4d35f286"
+  },
+  {
+   "path": "brand/logo/svg/logo-xg-white.svg",
+   "size": 16420,
+   "sha256": "53f9a44db3cf946e7145b5711d1cdb6b23440575a1219dc81879f58df814e5f5"
+  },
+  {
+   "path": "brand/logo/svg/logo.svg",
+   "size": 57512,
+   "sha256": "d52e3e51262fc342febd3a15765d738775fb49f7968a46af6fb5356909acffdc"
+  },
+  {
+   "path": "build_handoff_zip.bat",
+   "size": 639,
+   "sha256": "11f5df7b290f6afe7186e9020b3adfe0bfb18bbad5271f1a27958f4e738b3a43"
+  },
+  {
+   "path": "check_env.py",
+   "size": 6516,
+   "sha256": "d2971fbc627393a98233f83c96c3fc89d337547f4266859fd7de765343f46b73"
+  },
+  {
+   "path": "config/automation_routines.json",
+   "size": 28491,
+   "sha256": "04f4cb1be4ac4ce413937f575f0424246235ac002ba82f48c44e93a6a5548639"
+  },
+  {
+   "path": "config/automation_routines_turbo.json",
+   "size": 41058,
+   "sha256": "a3f8a2696d3fe7586f24f096ad1d5a14ca41a9e5a964d8bd5d4e51113cd18c7d"
+  },
+  {
+   "path": "config/birthday_presets.json",
+   "size": 13825,
+   "sha256": "6d8dd62ba842b6e95df96f5565942fe1f1a1b5cef72f21d864f27e3480b1377e"
+  },
+  {
+   "path": "config/certs/irib_ca_bundle.pem",
+   "size": 438,
+   "sha256": "03a179bb85839e0b1a0152f67a1c36da25b16c9db7ee353a60d853fd171ee3a6"
+  },
+  {
+   "path": "config/data_source_chains.json",
+   "size": 22255,
+   "sha256": "e6e2378fdc07c2ccf0bdadf04b0bd2c6b8d41fdbd193d195610911e1472d6468"
+  },
+  {
+   "path": "config/debate_presets.json",
+   "size": 21180,
+   "sha256": "d534c900de7dc9383ef9bcff5208d3de1ded68c41fca0eb8d91188c3e4c33fb7"
+  },
+  {
+   "path": "config/football_encyclopedia_fa.json",
+   "size": 9327,
+   "sha256": "d97990dfc0dbeafe102549dd297ae978f62026a14e3bb2ccb30b61500610098b"
+  },
+  {
+   "path": "config/form_power_presets.json",
+   "size": 5627,
+   "sha256": "fe980ce36e7a27502cdc0516643fc1c2d54085651318215ba29ddf0643849e39"
+  },
+  {
+   "path": "config/glossary_fa.json",
+   "size": 97232,
+   "sha256": "ca8ca70c37d7f2d84b20fff770a28eed7f5778a4c550a7f2db03fa229afb83cc"
+  },
+  {
+   "path": "config/h2h_players_presets.json",
+   "size": 26796,
+   "sha256": "abdb5dbb5896c54e22bcc82b52cae855db166fa981ec21d6702537007a7c50d5"
+  },
+  {
+   "path": "config/h2h_teams_presets.json",
+   "size": 22626,
+   "sha256": "6c8ccad853921e1d7e6e5bbf8ebc1545ca2cf11734933091fbf676a28b7a82f2"
+  },
+  {
+   "path": "config/injury_presets.json",
+   "size": 17171,
+   "sha256": "77c1e56a035404bb73f209b8101b908794dace1edcd2608a4935940bbdcada03"
+  },
+  {
+   "path": "config/iran_teams.json",
+   "size": 7170,
+   "sha256": "585c1695959eb5e083bfa40673ef5727843b8041ee936f78109af3c2052fc4f2"
+  },
+  {
+   "path": "config/lineup_injuries_presets.json",
+   "size": 12026,
+   "sha256": "1acadb36ac6c9069e21806c66226d846f721f8eb7d815d6c9deb2ee1b31fde70"
+  },
+  {
+   "path": "config/live_ticker_presets.json",
+   "size": 3937,
+   "sha256": "7fc195341b781c5a009d53e803dcdcfa7e49bcf90c6f783dfc04fd31e88e9c3e"
+  },
+  {
+   "path": "config/matchday_results_presets.json",
+   "size": 16902,
+   "sha256": "cae56e8d996c132446cd165ff1990102ab7def13c8d4b2a30e2a96d03dde9b18"
+  },
+  {
+   "path": "config/matchweek_wrapup_presets.json",
+   "size": 10742,
+   "sha256": "9cdcbec4061805f1f9006b78ca1a7e056dcb78e11b9619d7fc688766967f2bb2"
+  },
+  {
+   "path": "config/news_presets.json",
+   "size": 10875,
+   "sha256": "6c65bae646dec95c9f9f8945b62f4a88b684ef7386e9711600bc47d0c0a7464a"
+  },
+  {
+   "path": "config/number_of_day_presets.json",
+   "size": 6778,
+   "sha256": "223f0a2b4ab2713adef26b4063640094a16f6e847712f189c2dac89d281e6ded"
+  },
+  {
+   "path": "config/on_this_day_archive.json",
+   "size": 20602,
+   "sha256": "3e4fb2d0dc3ed635f0908a2c4773398cba154fb118c12cea2dd66a4b573ba7aa"
+  },
+  {
+   "path": "config/pl_h2h_history.json",
+   "size": 12774,
+   "sha256": "00c1de5626021e31d04466633e68669af01d90202c59880b47b9fabae97091f6"
+  },
+  {
+   "path": "config/player_fc27_presets.json",
+   "size": 107619,
+   "sha256": "7ee7a2eb51c1e4c70ad6986ef3b99513bf6e7e570e54864cfdc15857a80e9615"
+  },
+  {
+   "path": "config/player_photos.json",
+   "size": 661048,
+   "sha256": "4e51e401af211c6cee551ab1e3053bb1640f217894e1c974b48f83bac43f3cff"
+  },
+  {
+   "path": "config/player_profile_presets.json",
+   "size": 118307,
+   "sha256": "4a8b0ad8cd9fba1b781e742d0b999cc2fe68614bdb905e89d400f14d7c4726d9"
+  },
+  {
+   "path": "config/players_rating_presets.json",
+   "size": 36538,
+   "sha256": "4fda3ddf68ef9b592e020668bd4785f85f301a12905da3d79aadef9b1f01c0d6"
+  },
+  {
+   "path": "config/quote_presets.json",
+   "size": 8822,
+   "sha256": "af7ff4fb1678b3bf508f9576bba6bce3e3828d84066e03f07113bcda61db0119"
+  },
+  {
+   "path": "config/shotmap_xg_presets.json",
+   "size": 8112,
+   "sha256": "c8f340ff046937b65ad8da2333bec89122e7853d0a6a0b790e8f0b4e5b2422e0"
+  },
+  {
+   "path": "config/special_poster_presets.json",
+   "size": 8134,
+   "sha256": "18d0e7572e8b1abe4f1804edade9d949787ef29f2f160ba2940f150ad52ab2f1"
+  },
+  {
+   "path": "config/standings_presets.json",
+   "size": 52996,
+   "sha256": "e0d32cfaa27ec1525ad91d96cccb52e14464ad8742aa19af1bb860f20e0ffac4"
+  },
+  {
+   "path": "config/team_identities.json",
+   "size": 27384,
+   "sha256": "a2501fad0f9cc50dd5af55f41b21477aba7cb7f086be489a2400e08d49a92bd0"
+  },
+  {
+   "path": "config/team_mapping.json",
+   "size": 34047,
+   "sha256": "cf87609c133fb4e3894aa1a9a165d981ebb420d3570b31ad48a4a017567f4f29"
+  },
+  {
+   "path": "config/team_venues.json",
+   "size": 18779,
+   "sha256": "f26110467b5399bcef1d4325801d0307ed0c94c300d761521f075ca371f78180"
+  },
+  {
+   "path": "config/this_or_that_presets.json",
+   "size": 18645,
+   "sha256": "256146d0d4f6d68e1934e0586039fc12b5ca0e76de870f522f8ea1849c95941e"
+  },
+  {
+   "path": "config/thresholds.json",
+   "size": 309,
+   "sha256": "abf477dcd9cb3374380c4042a48124639b1444c9d5d57243a0a7f378c87a5b57"
+  },
+  {
+   "path": "config/top_scorers_presets.json",
+   "size": 24955,
+   "sha256": "bfe07b69addc0cb94e3e7c8d9c3f035d52314b9b0d2444668c52c0b4854145ff"
+  },
+  {
+   "path": "config/transfer_presets.json",
+   "size": 20286,
+   "sha256": "92dd3809e10ba103d833589393f536a4f4106bd4a6c48bce34571464985cb9e4"
+  },
+  {
+   "path": "config/value_radar_presets.json",
+   "size": 8921,
+   "sha256": "8029e052619d39fa03bc24d7accd56d8c4a1a476002a0aaadb507ab821013911"
+  },
+  {
+   "path": "daily-sync.bat",
+   "size": 1509,
+   "sha256": "2d121fba4ae33ce8d49ee7f23d7e569eaa444edf9700c51361d646b81814a1ba"
+  },
+  {
+   "path": "designs/post_match_studio.html",
+   "size": 69133,
+   "sha256": "363c19dca377fac97180adcf2171eb5d023b9f4fe97624a2b90dfd60be23f2b6"
+  },
+  {
+   "path": "designs/pre_match_studio.html",
+   "size": 62212,
+   "sha256": "2f7f428592b1e8e61fdca7732f335696f16d36d494bc64bdb04a2d5aa0240d10"
+  },
+  {
+   "path": "docs/AUDIT_STATUS_v0.83.3_FA.md",
+   "size": 8306,
+   "sha256": "5109724dfcee1c380f5a5f512149031062276a42f7f565f306457e9e068dceed"
+  },
+  {
+   "path": "docs/AUDIT_v0.80.4_FA.md",
+   "size": 26993,
+   "sha256": "dc8d4081e310e77e9e56709a3675c8d247c62849fc6fa2a9daee54fc9972976d"
+  },
+  {
+   "path": "docs/CAPABILITY_MATRIX_FA.md",
+   "size": 2026,
+   "sha256": "21b3f325348b1ce48e8d0195c489692c9deab94a6f79ffd78767ed6066f44531"
+  },
+  {
+   "path": "docs/CHANGELOG_v0.84_to_v0.99.13_FA.md",
+   "size": 33291,
+   "sha256": "d9bdc8c83ca6044ab18c2d7f4ca60a8486bd7a8cbcc759aecadbf2af55b38d47"
+  },
+  {
+   "path": "docs/CORRECTIONS_WORKFLOW_FA.md",
+   "size": 2019,
+   "sha256": "10ab45df7c9fb48fe3df41ce18da2a5bec07809e63ddadd06f0b0f595c0c3009"
+  },
+  {
+   "path": "docs/DATA_SOURCE_CHAINS_FA.md",
+   "size": 2044,
+   "sha256": "e3c92a9ce7a50c5ee2a516631a50439e203a6c4f8db70957502c293d3c3c88f3"
+  },
+  {
+   "path": "docs/FREE_AI_SETUP_FA.md",
+   "size": 5128,
+   "sha256": "5a6583a44d5656c8cbfa826a93331b556b310ee86b75933e4f8de43cec213d0c"
+  },
+  {
+   "path": "docs/GATE3_RUNBOOK.md",
+   "size": 8872,
+   "sha256": "ae4fd9453c060ae1a37ff2c102fdc5e612c369ddf8fd0e66128d63577c382060"
+  },
+  {
+   "path": "docs/OMNICHANNEL_SETUP_GUIDE_FA.md",
+   "size": 7119,
+   "sha256": "a3ae45a56091d8ef09b8545aaba0e042849fa240256ca9cf164d840021915214"
+  },
+  {
+   "path": "docs/RESTORE_DRILL_RUNBOOK_FA.md",
+   "size": 11535,
+   "sha256": "5b30743a9ff1a932f9143ea673fc74ea91b393277fc0257633d1c6bdad730521"
+  },
+  {
+   "path": "docs/UNIFIED_DESIGN_SYSTEM_PLAN_FA.md",
+   "size": 8318,
+   "sha256": "0ca532552550dcde10327288c99506b87d11dab8d1dbd624f56e81b39249035d"
+  },
+  {
+   "path": "docs/VIDEO_STUDIO_V2_AND_FREE_AI_APIS_FA.md",
+   "size": 8350,
+   "sha256": "986aea380281fd93c5f7eba0f3fdd9b2fc59f74b7f1c3f1fc9424420698b1729"
+  },
+  {
+   "path": "docs/archive/HANDOFF.md",
+   "size": 13822,
+   "sha256": "a72866249d2782586d9d2977683f37cb527f70246aae8369720b030437120f04"
+  },
+  {
+   "path": "docs/archive/NEW_CHAT_HANDOFF.md",
+   "size": 12947,
+   "sha256": "cba0456bbed1e47b7d11ae9a2bc0e5083e67d7306e34c6eabd1544c7e109eba1"
+  },
+  {
+   "path": "docs/archive/NEXT_STEPS.md",
+   "size": 12896,
+   "sha256": "a2aa9933499c0c31c53702dfefffd0c746d80e7134311d778ecd7bb54e8f2bed"
+  },
+  {
+   "path": "docs/archive/ROADMAP.md",
+   "size": 6917,
+   "sha256": "ab36fea16388131f9753651bd70eb73ea6cc0f2c2b7d380ec59f89687d236cc4"
+  },
+  {
+   "path": "docs/archive/XGPEDIA_HANDOFF_V060_FA.md",
+   "size": 9399,
+   "sha256": "587b9f65d8e39e8af9dfe6be160cb180557f88972d5b919d71df8182d7daac4f"
+  },
+  {
+   "path": "docs/archive/XGPEDIA_HANDOFF_V071_FA.md",
+   "size": 22699,
+   "sha256": "e66e1e9af2452e429c54d222916ad88f582f20f6a0a3bb4fe3f73caca226cf07"
+  },
+  {
+   "path": "docs/brand-check.md",
+   "size": 61,
+   "sha256": "f3ef683b13a92098dfa1b4bc74f940c69c9d804bbfd4274daf64ecefa53c90ad"
+  },
+  {
+   "path": "docs/calendar.md",
+   "size": 154,
+   "sha256": "d464d2d37bff48142d8999e41f09d5c9a715261da32a698b9c0e0322974d21b2"
+  },
+  {
+   "path": "docs/corrections.md",
+   "size": 526,
+   "sha256": "268cceb080815a50bc5a8a62b2882cc2c4b02ba87add9a06b40962601f9fe84b"
+  },
+  {
+   "path": "docs/decisions.md",
+   "size": 79084,
+   "sha256": "7572f6e8eb7e00a5a49af299abab82415debe9dd27e0d95bec8d0fe94c5c025a"
+  },
+  {
+   "path": "docs/provider-test.md",
+   "size": 767,
+   "sha256": "01f16f995b331a03cafcf48a78a949da1c975008b27d670405e320945edb83fc"
+  },
+  {
+   "path": "docs/weekly/week-2026-11-15_2026-11-21.md",
+   "size": 695,
+   "sha256": "dbf30338b20ecf62c502ff2ab2965ed38ab30e550e777e1f12895a4fe86ba0d7"
+  },
+  {
+   "path": "pyproject.toml",
+   "size": 2417,
+   "sha256": "e80b07cd5a93e999c0a8c915041a5ee9a177723790d4975d952600edc9b7b400"
+  },
+  {
+   "path": "requirements.lock",
+   "size": 2937,
+   "sha256": "b12705f202802c185363641fa211f2154f1743ac36e35adc81b36fd2ff3a4bce"
+  },
+  {
+   "path": "run.py",
+   "size": 61975,
+   "sha256": "65879018b874f25ae72bc2fe8e4bb652d16bdc0c1aba521090bec1120a2eca23"
+  },
+  {
+   "path": "scripts/audit_football_apis.py",
+   "size": 3688,
+   "sha256": "21af3c774fa98a41b0cf6a065edbba3367a881bac7059f36f222333bb8935f06"
+  },
+  {
+   "path": "scripts/new_feature_branch.ps1",
+   "size": 680,
+   "sha256": "3560fa57bcfec4dba1aeef543d4742d6501745a71bb346c0776eb22fc6ae5705"
+  },
+  {
+   "path": "setup.bat",
+   "size": 3205,
+   "sha256": "44cf78cc4af726e683533794987e82786e7affdebc98f1656963abd832a44b57"
+  },
+  {
+   "path": "src/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "src/xgpedia/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "src/xgpedia/analytics/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "src/xgpedia/analytics/metrics.py",
+   "size": 5526,
+   "sha256": "aaa22292d2599a7efc503810f0901e84a8851d7da62c0bc8fe437684962f02dc"
+  },
+  {
+   "path": "src/xgpedia/config.py",
+   "size": 37045,
+   "sha256": "6b190a29e878ffa11b16c22fd087eefc168a23219e195c3aff209466198c021d"
+  },
+  {
+   "path": "src/xgpedia/core/__init__.py",
+   "size": 112,
+   "sha256": "8312bb0a52ce812fe6814b5df0c8d37bff05186b12f644739a4535c1c0cddb65"
+  },
+  {
+   "path": "src/xgpedia/core/alerting.py",
+   "size": 7269,
+   "sha256": "b29792dae02f9297c602d3f5f872b92f2dcd0ddf6e7bde83a3528cbe2f16fe85"
+  },
+  {
+   "path": "src/xgpedia/core/api_health.py",
+   "size": 12535,
+   "sha256": "88523da2fb013d7cf31a211f9e47846e98366b948e441a1dfab5d3099f716088"
+  },
+  {
+   "path": "src/xgpedia/core/auto_publish_guard.py",
+   "size": 7145,
+   "sha256": "8f98070b5c7574ab654035fa9302ed3e7f372f80f2b50db8dc87589c8a702ee7"
+  },
+  {
+   "path": "src/xgpedia/core/background_warmer.py",
+   "size": 5339,
+   "sha256": "ec50e449329f5b01da3a427ae2f5c47f38f9e3ac85a60ef3dcba26368f8cfe7f"
+  },
+  {
+   "path": "src/xgpedia/core/bounded_cache.py",
+   "size": 2637,
+   "sha256": "099733e321eb18a3b94406402afac54e4bfb47c7dbf6ab3ff0730d9d054138db"
+  },
+  {
+   "path": "src/xgpedia/core/capability_telemetry.py",
+   "size": 18606,
+   "sha256": "4e7fe5bcf120df127ae84a97f3799bb6d1b152d767f2f2093e9794a881ee1c9e"
+  },
+  {
+   "path": "src/xgpedia/core/corrections.py",
+   "size": 2719,
+   "sha256": "d1051d3f2131280036809f1fcf1181a1b300b42f690fbdf23736303bbbc2a3d2"
+  },
+  {
+   "path": "src/xgpedia/core/daily_ops_digest.py",
+   "size": 5879,
+   "sha256": "69e355ac27f9f5cfd0e4c7078b2475a93142849cbbf2d154665e004930067572"
+  },
+  {
+   "path": "src/xgpedia/core/data_quality_guard.py",
+   "size": 5403,
+   "sha256": "4dc16c6ad927de55a39375fed99650b9800edf355cb0607dbda19f7eb406f780"
+  },
+  {
+   "path": "src/xgpedia/core/endpoint_telemetry_hook.py",
+   "size": 7201,
+   "sha256": "1783b1007cb7e03d341606476706e5d8b2eccd2def56cf6fabe3c90c8d7b08f2"
+  },
+  {
+   "path": "src/xgpedia/core/error_metrics.py",
+   "size": 1857,
+   "sha256": "4d5ed797e96ae8163a977c5d6322ae6c56cb54ca05eea8f869e95a4fe319fd3f"
+  },
+  {
+   "path": "src/xgpedia/core/event_triggers.py",
+   "size": 15498,
+   "sha256": "2281887a78999c965da809035689660d42bf828539e99c45df011d4bdd79fd71"
+  },
+  {
+   "path": "src/xgpedia/core/hydration_cache.py",
+   "size": 10466,
+   "sha256": "3ce801f532ce129fdfac6649dfb7275775f80a732b947044f2f82923ec578870"
+  },
+  {
+   "path": "src/xgpedia/core/identity_service.py",
+   "size": 7723,
+   "sha256": "76b9bfed6bfa38889953b469614757ab0725017748a2e85056aa80ed0dc5cb07"
+  },
+  {
+   "path": "src/xgpedia/core/leagues.py",
+   "size": 7145,
+   "sha256": "bf1899028bafdbefc6ade3440a3242dd7f64075a912239a188adc37f68b84bcb"
+  },
+  {
+   "path": "src/xgpedia/core/match_tier.py",
+   "size": 10771,
+   "sha256": "a89270f236004e47c97eb98bca817828db09fa30082093a6d6a2e6e96805083d"
+  },
+  {
+   "path": "src/xgpedia/core/metrics_learner.py",
+   "size": 9005,
+   "sha256": "bda2d58d7b93fb0e8c8b20a60c36b078d786b33537e06c8be67b213422ba64ae"
+  },
+  {
+   "path": "src/xgpedia/core/promoted_clubs_sync.py",
+   "size": 7035,
+   "sha256": "94b70877846cba2832271f1ffee4d0ff7c4c4224cae603eeffeb4a9777355be3"
+  },
+  {
+   "path": "src/xgpedia/core/provenance.py",
+   "size": 4151,
+   "sha256": "794404e775ead34ea8ac3f26826e5ac8ed535b92cc5bf29576970b30e4c32455"
+  },
+  {
+   "path": "src/xgpedia/core/redact.py",
+   "size": 4168,
+   "sha256": "52a4820103bce3fada8417d420d37c35c12e086019908264d7945a1d3ffb3641"
+  },
+  {
+   "path": "src/xgpedia/core/routine_manager.py",
+   "size": 26440,
+   "sha256": "f9980657b88fdbd43cf06f76a766eb03de419bcb494473acc618de8947be3fa3"
+  },
+  {
+   "path": "src/xgpedia/core/routine_runner.py",
+   "size": 56527,
+   "sha256": "394ecf109ccd43289b4c01027b3f30cac252c2355495b34d150dfb4dfd70263b"
+  },
+  {
+   "path": "src/xgpedia/core/routine_smoke_suite.py",
+   "size": 18178,
+   "sha256": "61a776d9d9baedb07f17b8a7f38e2fb0e70e0e5cf761f70754fd7fcfe84fe449"
+  },
+  {
+   "path": "src/xgpedia/core/safe_xml.py",
+   "size": 1270,
+   "sha256": "9c99d26aafd47f30ff061e3bb678c1999bd80ef47eee107c2b0926d620d1a810"
+  },
+  {
+   "path": "src/xgpedia/core/source_chain.py",
+   "size": 10159,
+   "sha256": "2c3e5e8b6e91db343465bb3d9f0c5a0b1a88648ad4937f1bbfef15075903517a"
+  },
+  {
+   "path": "src/xgpedia/core/uefa_coverage.py",
+   "size": 6264,
+   "sha256": "34e70482125d3c691f8947d7851ca95295d93156f339ca9b363cbe67337cc4c2"
+  },
+  {
+   "path": "src/xgpedia/daily.py",
+   "size": 13983,
+   "sha256": "f940a1ff7c00b5c39e1d619848f61270c130b4dfea561d54e284d0c815caee63"
+  },
+  {
+   "path": "src/xgpedia/db.py",
+   "size": 29411,
+   "sha256": "866c9da850d3952c463c9b4f1b206ef7e398eaee20556198b86e513076913f23"
+  },
+  {
+   "path": "src/xgpedia/editorial/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "src/xgpedia/editorial/draft.py",
+   "size": 8055,
+   "sha256": "7d9186acc3235306af96f2ffa0fb016827d0409790b5bd28f37a8d3d4984b0f6"
+  },
+  {
+   "path": "src/xgpedia/editorial/football_encyclopedia.py",
+   "size": 22898,
+   "sha256": "148dd198df885833fc20d66966cd6c3b614661a97c498848bf13dffff7be78df"
+  },
+  {
+   "path": "src/xgpedia/editorial/llm_provider.py",
+   "size": 35840,
+   "sha256": "6a9e2adc449d33cd0b948f70307a9240828384e466ec8d5a3f9406297f237654"
+  },
+  {
+   "path": "src/xgpedia/editorial/narrative.py",
+   "size": 11498,
+   "sha256": "c677c7a0d6a35b0a1f16dbf3bdef171e5cc19896294a3c14b31273b936553d53"
+  },
+  {
+   "path": "src/xgpedia/editorial/prompt.py",
+   "size": 10044,
+   "sha256": "87fbc9f98499e1351104f1ae3f092e9eb46c9e833aa766eabc3b3600fbe66d66"
+  },
+  {
+   "path": "src/xgpedia/editorial/validate.py",
+   "size": 25170,
+   "sha256": "c78da99a05463bbd7c933be9bc92db60a2b1049bcc73d5921036d87d21321907"
+  },
+  {
+   "path": "src/xgpedia/editorial/watchout.py",
+   "size": 6378,
+   "sha256": "2cec62b83bd07c6d5e9b84e722532e5dfe86268e5650b5f48a17d157079e2539"
+  },
+  {
+   "path": "src/xgpedia/layout_templates.py",
+   "size": 5562,
+   "sha256": "f46dbf2762524a3771c1af87e91e53f4175314c6a79a2c6505726736842d7250"
+  },
+  {
+   "path": "src/xgpedia/media/__init__.py",
+   "size": 118,
+   "sha256": "9fab22808d796bf4b64de387da143921f41870025e8cd496e23e2252f0b6840e"
+  },
+  {
+   "path": "src/xgpedia/media/ai_video_providers.py",
+   "size": 18502,
+   "sha256": "89a70a0f95afe999137af1693420414f69798bd67419c789ae213e023a2103b6"
+  },
+  {
+   "path": "src/xgpedia/media/audio_synth.py",
+   "size": 5782,
+   "sha256": "52ebd3c666cfcd04475d6876788d80f2a112d5626f548de87d68ae028d8d85eb"
+  },
+  {
+   "path": "src/xgpedia/media/beat_sync_engine.py",
+   "size": 53857,
+   "sha256": "c00980aa99a9808bbd15e9277c75d21fec838f561f75f59b61ec084ce8f12bed"
+  },
+  {
+   "path": "src/xgpedia/media/clip_cover_and_slideshow.py",
+   "size": 12906,
+   "sha256": "8fdd3fc3f69052b8229947226a8e3f9af721c5801c6108d14709108090f81150"
+  },
+  {
+   "path": "src/xgpedia/media/epic_drums_synth.py",
+   "size": 19992,
+   "sha256": "ac1dffc16ea3951f5354d53f04d15a5a2bd253bbab51c8ab884e989fd987e915"
+  },
+  {
+   "path": "src/xgpedia/media/free_media.py",
+   "size": 19065,
+   "sha256": "69b8043bbe08c441f2ce476a2502f4d449bf39afadbcc2b167b54b541263454f"
+  },
+  {
+   "path": "src/xgpedia/media/motion_reel.py",
+   "size": 31311,
+   "sha256": "c6bf888d2e519dee164bf874d1e31afe5cdaeecbe1d501e29b5308992a0a538a"
+  },
+  {
+   "path": "src/xgpedia/media/persian_tts.py",
+   "size": 5009,
+   "sha256": "e7a6963f7bb548f06cc344d75e96ea739c272c0b6808628e30796694759755ca"
+  },
+  {
+   "path": "src/xgpedia/media/video_live_feeder.py",
+   "size": 14694,
+   "sha256": "79a1f987252eb6cee1cff357b5bfa37c08c161a64347d118ce98217eb996c08a"
+  },
+  {
+   "path": "src/xgpedia/media/video_pipeline.py",
+   "size": 17735,
+   "sha256": "f424b3978fcdd7fba65611de85f0f47dc716f4585d428091caf3a89a6da6b7bd"
+  },
+  {
+   "path": "src/xgpedia/media/video_studio.py",
+   "size": 58053,
+   "sha256": "91e2b668f73e73d3419edc810d561e461316ad4b9ae1fca6edc98e0b9130bc6d"
+  },
+  {
+   "path": "src/xgpedia/normalization/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "src/xgpedia/normalization/models.py",
+   "size": 6911,
+   "sha256": "fb52d389869d88c7153e1cfd0f0c7769ae223a50820aea055c30002bab831a4d"
+  },
+  {
+   "path": "src/xgpedia/providers/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "src/xgpedia/providers/api_football.py",
+   "size": 3251,
+   "sha256": "a27a0e7143f9feb57f71ab3bda10592bdeaba92fc33993926733192f954ce2d6"
+  },
+  {
+   "path": "src/xgpedia/providers/base.py",
+   "size": 5206,
+   "sha256": "8c88bf9f795426c235cb5f66048c35a78179e42e9536ee457c1a9cf74a277451"
+  },
+  {
+   "path": "src/xgpedia/providers/birthday_free.py",
+   "size": 41985,
+   "sha256": "a4f9cacbd3cd4b62b8ca1de01fe07485afd6234415898e683fc0644c3d4b0bd6"
+  },
+  {
+   "path": "src/xgpedia/providers/breaking_news_free.py",
+   "size": 28196,
+   "sha256": "650f0c54b5cc42bdd5433eff1a6551edc7ff9b432520406dd5a198ee8ba48a22"
+  },
+  {
+   "path": "src/xgpedia/providers/bundesliga_live_free.py",
+   "size": 8083,
+   "sha256": "b873789066f7ef51bba03d98158f57e7f74ff77944a2f94895703f944befd6ef"
+  },
+  {
+   "path": "src/xgpedia/providers/debate_free.py",
+   "size": 49372,
+   "sha256": "cc509643cd71bda6c578c1e774e525f49d79e1ebfc3d219ce3db8be9783c639c"
+  },
+  {
+   "path": "src/xgpedia/providers/dynamic_crests.py",
+   "size": 7292,
+   "sha256": "52a14a998a0faff69df2a5d8e46a8927ad9d03b146a57282d9746f525c94c4e5"
+  },
+  {
+   "path": "src/xgpedia/providers/espn_free.py",
+   "size": 42239,
+   "sha256": "f18f91b037c262e73b3ac08565221b8910598caf0915b24658cacfad5f6e0a7b"
+  },
+  {
+   "path": "src/xgpedia/providers/football_data_couk.py",
+   "size": 15928,
+   "sha256": "28eb7a2b1d3de19464a0772d3eb3896fdcc3fd54e4a17f682cd9817bdf96e9a9"
+  },
+  {
+   "path": "src/xgpedia/providers/football_data_org.py",
+   "size": 6736,
+   "sha256": "8f99f19fc96db373edcd56573625ddba5d24033654f4a5c41740812afdca0342"
+  },
+  {
+   "path": "src/xgpedia/providers/form_power_free.py",
+   "size": 13430,
+   "sha256": "0e7eb50de69ce37ec25f837dd5dcbba61774f59689724af73a7d46e1f314c4f7"
+  },
+  {
+   "path": "src/xgpedia/providers/fpl_free.py",
+   "size": 17499,
+   "sha256": "8e3c0bbf5ce798925167ed89b0dd7a9f6c087cb7a92083052b7ec3b811a8ca2a"
+  },
+  {
+   "path": "src/xgpedia/providers/goal_api.py",
+   "size": 8030,
+   "sha256": "963851dccbdbb292b211f1f094b7a49d90d5e68c55d27a17c485fe54f79a28f2"
+  },
+  {
+   "path": "src/xgpedia/providers/h2h_players_free.py",
+   "size": 15274,
+   "sha256": "1cc7039a0d275efbf3f21a941e1ae1749372103b098ed4204ed12ce967b09b77"
+  },
+  {
+   "path": "src/xgpedia/providers/h2h_teams_free.py",
+   "size": 12985,
+   "sha256": "334e574a4509d467b451166b899b81317687294b75f07c7bd032c64ef83c9e7d"
+  },
+  {
+   "path": "src/xgpedia/providers/injury_free.py",
+   "size": 38179,
+   "sha256": "de45bfd1012eb559fae51ce448af3d3040ff83df7e701607c8451ec3de435cd6"
+  },
+  {
+   "path": "src/xgpedia/providers/iran_pgpl.py",
+   "size": 11900,
+   "sha256": "8fb60c9c5dd9d63af4f2b33ce82670707cd360a736735a393182ef095a343f4c"
+  },
+  {
+   "path": "src/xgpedia/providers/irib_conductor.py",
+   "size": 12615,
+   "sha256": "c2615f0612f59b84dfd1f94799b239c8d5b45b4775dde228c4f800dd0ad70e42"
+  },
+  {
+   "path": "src/xgpedia/providers/laliga_live_free.py",
+   "size": 7961,
+   "sha256": "20cb4fc0cb1bf19ba574e0a019a8c7b57b73c1ad928d32aea6e8d20eda71c58e"
+  },
+  {
+   "path": "src/xgpedia/providers/league_live_registry.py",
+   "size": 1396,
+   "sha256": "51d3e487d848843213379c9cd73551c3de37976f91c0333aba788d2b30f1dd83"
+  },
+  {
+   "path": "src/xgpedia/providers/ligue1_live_free.py",
+   "size": 7982,
+   "sha256": "39c8b9d76a2c9de2cd12f3ac4436da4f00516be1212fb23ca1e4fec40f1fca86"
+  },
+  {
+   "path": "src/xgpedia/providers/lineup_injuries_free.py",
+   "size": 14218,
+   "sha256": "74b85f97e5e361cd6cab05395f33c6ccb19cdcadfecbb75dcd125cbac8afe647"
+  },
+  {
+   "path": "src/xgpedia/providers/live_intel_free.py",
+   "size": 24554,
+   "sha256": "0a794d70b914cfb9c873bb2dbccc0c057bc39b5adcd2eb8b602e8f9204665421"
+  },
+  {
+   "path": "src/xgpedia/providers/live_ticker_free.py",
+   "size": 16077,
+   "sha256": "02e3783a7508de9135d8a7020a9c9e1d0c66f1f874e73bbae9c44d4e8c779b1c"
+  },
+  {
+   "path": "src/xgpedia/providers/matchday_results_free.py",
+   "size": 46066,
+   "sha256": "ee9715521aa5feefb61daf262ce5240b3014368cb231cad37b08662df3b38994"
+  },
+  {
+   "path": "src/xgpedia/providers/matchweek_wrapup_free.py",
+   "size": 17616,
+   "sha256": "206a7c27d80893d22c51e9f5c180a2a7ab0bf703dc353c9d591564f4fcda47f1"
+  },
+  {
+   "path": "src/xgpedia/providers/number_of_day_free.py",
+   "size": 31185,
+   "sha256": "2973e4f51e727cd64909b9e0d4eed9c80acf3540eb98f691537a2344aeca4dbf"
+  },
+  {
+   "path": "src/xgpedia/providers/on_this_day_free.py",
+   "size": 14828,
+   "sha256": "c9cdc6c394702b8328ee755574eecb036e1f3b8f51a3afd76eebd27e95f46470"
+  },
+  {
+   "path": "src/xgpedia/providers/open_football_hub.py",
+   "size": 24255,
+   "sha256": "f4d3e5189961ae8f35a5d25ee152600596bd35f6ebb7a4622c7c460ec76888cf"
+  },
+  {
+   "path": "src/xgpedia/providers/opta_hub.py",
+   "size": 17532,
+   "sha256": "2ba37e580d2ab0e403d5a23d67fd6b29f4ad042fe4fb9982a7374d4eee7a0a85"
+  },
+  {
+   "path": "src/xgpedia/providers/pl_badges_free.py",
+   "size": 10823,
+   "sha256": "049950902be0e388e43147dd1ef3a4dd5a0dbb1d85ba7ec4676ba3188e5078ec"
+  },
+  {
+   "path": "src/xgpedia/providers/pl_picker_free.py",
+   "size": 37840,
+   "sha256": "c2cee1784e68ed2912f5786b77adb20219566bf7f3b84bdaba07a7a3887d9cad"
+  },
+  {
+   "path": "src/xgpedia/providers/player_fc27_free.py",
+   "size": 19424,
+   "sha256": "d1e2cd660bd27690d66767cffffddc5dd4babef9d660890207f0e0a9a475551c"
+  },
+  {
+   "path": "src/xgpedia/providers/player_photos_offline.py",
+   "size": 6151,
+   "sha256": "736a5407a3980e1d2614ad61f4739d6c4f57ac6d8b464a79765f566a885830ae"
+  },
+  {
+   "path": "src/xgpedia/providers/player_profile_free.py",
+   "size": 27670,
+   "sha256": "d4dfeb054d7cd617a76791c7681099d547dee93a10abc531676900f0d423715f"
+  },
+  {
+   "path": "src/xgpedia/providers/players_rating_free.py",
+   "size": 40854,
+   "sha256": "29e6fa8d641285660ac2873b139a409b2c66d7b4edc15a4d115a4e1c3de77a6c"
+  },
+  {
+   "path": "src/xgpedia/providers/quote_free.py",
+   "size": 58376,
+   "sha256": "8cf5f96ceac702c45a07111ba04bb3f11a8a9ab669755f8111b6dcc9d09eb0f5"
+  },
+  {
+   "path": "src/xgpedia/providers/seriea_live_free.py",
+   "size": 7968,
+   "sha256": "eceb31064228c86517317bebac4a61dff4e9d3c277ad9bc0747ce0155c904967"
+  },
+  {
+   "path": "src/xgpedia/providers/shotmap_xg_free.py",
+   "size": 11855,
+   "sha256": "10002ed6ddccb0a974566237e1bd2028796b7c1c4c7681a87947d6136165d355"
+  },
+  {
+   "path": "src/xgpedia/providers/special_poster_live.py",
+   "size": 6461,
+   "sha256": "bf6929669b3a084fe3822b66abf12f525fbf5c3c107f57c5cec7612d2e5d4106"
+  },
+  {
+   "path": "src/xgpedia/providers/standings_free.py",
+   "size": 34126,
+   "sha256": "e272a8e3b61aeaa7dfb5cacd02cf1863f6882fb8f32ec6ea9806fff00d2d997f"
+  },
+  {
+   "path": "src/xgpedia/providers/the_odds_api.py",
+   "size": 4675,
+   "sha256": "4bd4965bae93e154dd456b96f1df4e512bc8e49b042c3fd25bde2daf4ed1e18c"
+  },
+  {
+   "path": "src/xgpedia/providers/this_or_that_free.py",
+   "size": 10825,
+   "sha256": "0e5231013ece92508f4bca53bfe42fb2011558f5bafe7c43467baaba74886082"
+  },
+  {
+   "path": "src/xgpedia/providers/top_scorers_free.py",
+   "size": 34035,
+   "sha256": "cf9ca4b5a1fb956ead5cc4d8481d94041a36214e72d695f51e244ff92bb6ac56"
+  },
+  {
+   "path": "src/xgpedia/providers/transfer_radar_free.py",
+   "size": 29778,
+   "sha256": "65eba278212368adf2538bf986936e63b7465029cefb0e3224d33da51dd067a2"
+  },
+  {
+   "path": "src/xgpedia/providers/ucl_badges_free.py",
+   "size": 12473,
+   "sha256": "78448d2d0035611aa5c98128ac2efe34d2c0562de3974e06c11a40a20cd7cbcf"
+  },
+  {
+   "path": "src/xgpedia/providers/ucl_live_free.py",
+   "size": 8482,
+   "sha256": "2e3d56f9e1dbea3760323d7a2f01d7e157aee3d1fa31ad2a072eff29d79f5f83"
+  },
+  {
+   "path": "src/xgpedia/providers/understat.py",
+   "size": 14914,
+   "sha256": "75191ea9cc510a84c06a897db9eb038093f9b5be88b44e54ffbba958784b7b45"
+  },
+  {
+   "path": "src/xgpedia/providers/value_radar_free.py",
+   "size": 11746,
+   "sha256": "c98da1315f6a577c265c2756a051b36c2c060e278d7a54f0a6e11ccd7982de9d"
+  },
+  {
+   "path": "src/xgpedia/providers/xg_engine.py",
+   "size": 16820,
+   "sha256": "90d5382ad8975b335478d10c72e2ce0bd34c25e4fed4ca94dafa15c70c580252"
+  },
+  {
+   "path": "src/xgpedia/providers/xg_engine_common.py",
+   "size": 15407,
+   "sha256": "1834a5b4a8518c76544b7e6c3ce9b967c461c4f5c1d0f8f491752e49b0496a29"
+  },
+  {
+   "path": "src/xgpedia/providers/xg_engine_fotmob.py",
+   "size": 23621,
+   "sha256": "71ec5a8a464320c177791efbc73c57aded954cc644e749501b32408bb60a9c55"
+  },
+  {
+   "path": "src/xgpedia/providers/xg_engine_playwright.py",
+   "size": 17997,
+   "sha256": "5ea48576a720165312116a1c4bd8682c3f8d0ae4a79a98ca3aff097f7d776f4a"
+  },
+  {
+   "path": "src/xgpedia/publishers/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "src/xgpedia/publishers/bot_studio_bday_transfer_tot.py",
+   "size": 57862,
+   "sha256": "c2ba5a667703f6186deec031c2671ae11e61b4ffe8ee7a58fe5f7cc53bc9a793"
+  },
+  {
+   "path": "src/xgpedia/publishers/bot_studio_otd_news.py",
+   "size": 28609,
+   "sha256": "af6702ee423085e83e521745c7719b1c0d77e07174575874abffeb0faa6ec5c5"
+  },
+  {
+   "path": "src/xgpedia/publishers/encyclopedia_bot_ui.py",
+   "size": 5743,
+   "sha256": "7bae3b8987487f3991f9eec378c5a7a6510bc15c65075831fb0a456a756ae982"
+  },
+  {
+   "path": "src/xgpedia/publishers/gallery_server.py",
+   "size": 7166,
+   "sha256": "9ca3ed76ab7985b14e367896350d4977b6075fee9e235c427b584bba698000ec"
+  },
+  {
+   "path": "src/xgpedia/publishers/inline_query.py",
+   "size": 12076,
+   "sha256": "75195dc9d825ed11be99a69bddd5bd99359d8af59f741a6ed7efe41b05c8c80e"
+  },
+  {
+   "path": "src/xgpedia/publishers/modular_cards_bot.py",
+   "size": 74953,
+   "sha256": "3a2d995f8d58b4b0a8df1ceb5ccaf0d8591945c2d59d50536c12c6f55540e2b3"
+  },
+  {
+   "path": "src/xgpedia/publishers/modular_cards_helpers.py",
+   "size": 18895,
+   "sha256": "dd1e5f68e734cb56e59bc0135779efddd4df8fa85a494de3ec245529e28bf749"
+  },
+  {
+   "path": "src/xgpedia/publishers/omnichannel.py",
+   "size": 30948,
+   "sha256": "26f4f918f9504891adfb521f683bf6b9961bc44ed41daee34a389401ed5417e7"
+  },
+  {
+   "path": "src/xgpedia/publishers/progress_utils.py",
+   "size": 3545,
+   "sha256": "7308dde2e81620ea50fe78f229ad7410c992f490a68ce52a9ea786bbf5b2c62c"
+  },
+  {
+   "path": "src/xgpedia/publishers/routine_bot_ui.py",
+   "size": 23778,
+   "sha256": "aae67873fdb7d2aadbab00c673c1bd93b4ba6de5855bc1df65116a1267c74b43"
+  },
+  {
+   "path": "src/xgpedia/publishers/telegram_bot.py",
+   "size": 130372,
+   "sha256": "b7ac87403e9e93457296d910f529a09b681e7991844e0d8e6444cc422edf160f"
+  },
+  {
+   "path": "src/xgpedia/publishers/telegram_check.py",
+   "size": 6258,
+   "sha256": "be496a6a37a545e95c2170c503dd70364ead1a351f25a45c3996087e2f545557"
+  },
+  {
+   "path": "src/xgpedia/publishers/telegram_publish.py",
+   "size": 55622,
+   "sha256": "e557657067e3d2504b5eb4c3ca4d549c3e0a14cab582ab4806f979b82c927e24"
+  },
+  {
+   "path": "src/xgpedia/publishers/video_studio_bot_ui.py",
+   "size": 10690,
+   "sha256": "f873240a9ea652b5bd1bae8d6359a9fe7a76623fb357526142435b1216747e8a"
+  },
+  {
+   "path": "src/xgpedia/publishers/x_oauth.py",
+   "size": 10200,
+   "sha256": "5f65548e022e4bc9959c2ef0453c9f4dca45301e417b10d53376220f237dfcb3"
+  },
+  {
+   "path": "src/xgpedia/render/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/__init__.py",
+   "size": 1104,
+   "sha256": "d9e9742a8176db1b5b973486ca99edae2ac292a8efb56474ca382d1b6b001b20"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/base_shell.py",
+   "size": 36791,
+   "sha256": "dd740182633c68cd552426f8f30bc8599e0aa1f35aebb0e3719911a14a54ade1"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/birthday_card.py",
+   "size": 45868,
+   "sha256": "a965bfefeefeb8bb9a92aa1ca85800648161de7f7f9a6bcf9ea9878f33e069d0"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/brand_logos.py",
+   "size": 6189,
+   "sha256": "be3a701cb37a2c065d1747b8a6f675b07259187b8dae729a3ab7ed38a1d90da2"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/debate_card.py",
+   "size": 49511,
+   "sha256": "ad164f4005eea87e30882aabb49a52cf2665e29f6c152f0c2979f61c6c155b55"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/design_tokens.py",
+   "size": 12272,
+   "sha256": "c8b9f955a4fdad77aef63358e6e592182ff9515ffca0c0f29e7954e010606c80"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/form_power_card.py",
+   "size": 17786,
+   "sha256": "9b37b2e782b0bcac8397bc42f091a8dd77ab3dd12b26a27c15f697608f4e0a53"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/h2h_players_card.py",
+   "size": 66192,
+   "sha256": "8fe16c6a047e086ce50e8963c0a01c631b698bf6a76303a844c5aa91c4be7919"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/h2h_teams_card.py",
+   "size": 49860,
+   "sha256": "0265bc47785b112a98ef4c2a8a900a7e9b9beff7fb9153f1606e3b001bce5d32"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/helpers.py",
+   "size": 13086,
+   "sha256": "d766e4897e34b535aca777eb98c0f674a2169d74ffb460115aa3e444ee9281b0"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/icons.py",
+   "size": 2092,
+   "sha256": "9524c01df56e4fc84b3a7bca69be6d3f0505418d83522466db452d974937b221"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/injury_card.py",
+   "size": 43516,
+   "sha256": "fa58c7c745027d2e959e30dfcef20429ba18d1a9c88c8c9a60086ddb0fee0b21"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/lineup_injuries_card.py",
+   "size": 24833,
+   "sha256": "8a491abd4688b3e7f622e3cc09ee08496ac42ad19b69f5ded05359e5d6ecc925"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/live_ticker_card.py",
+   "size": 15845,
+   "sha256": "8ebb941510f5cd06795776ff7158548ccc2df686edb9d445497a79cff93d5418"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/matchday_results_card.py",
+   "size": 53273,
+   "sha256": "f17385885e394612e873146d515a5f6faff584eebf498bd1a79127239f585d36"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/matchweek_wrapup_card.py",
+   "size": 22321,
+   "sha256": "20c27e1cd90acb77f68a79db7778d28e697bb2af8e0ef0f9b1aec5ab8a1043f1"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/modules/__init__.py",
+   "size": 3629,
+   "sha256": "d1b3df88a848e2596da119773b464c5e34ccb022076835ab36294ded856594cc"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/modules/keyduel.py",
+   "size": 1832,
+   "sha256": "d098d6ac8a0425d86ef74b874a3275fc1db1cbfaea8e8c13f8ae36210c7d2625"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/modules/poisson.py",
+   "size": 2410,
+   "sha256": "e4c1ec27c42e9fba4a1b88e50b926dc7c25976722ab3b29fbfa9c3ec566a3c68"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/modules/post_modules.py",
+   "size": 15248,
+   "sha256": "cbd5c92a522995b61ae2baa8dc889452e21dd1982910f227e3d65e1480e7ba58"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/modules/radar.py",
+   "size": 4388,
+   "sha256": "ab3c0a21cf0073b28d21cf93f66faec71ebf4a3037db20170b909ecf7ff4fddc"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/modules/signals.py",
+   "size": 2654,
+   "sha256": "879a1c5f82984a08223857a05f8f806ec0cea9230a8c930098dec5b741321dc8"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/modules/stats.py",
+   "size": 2107,
+   "sha256": "7db13312c17f98071a1ea4914ab040f759ffffb77caafc1a7c8a0f68e345a2de"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/modules/trend10.py",
+   "size": 10557,
+   "sha256": "5ec2e0eeb2a028d3ebdc0c9a1a30b2efedde3222b38689ec7a4d952079bfd1e1"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/news_card.py",
+   "size": 48510,
+   "sha256": "73f7362079129bb9e31df6c23f5b722b85e3cece5cf35169cd61ec691d7dc86e"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/number_of_day_card.py",
+   "size": 40142,
+   "sha256": "59b0dc58ee80ae52b2f7ba8956fac4987fb1d8f79a2e28b4e9180b72eb61dc5f"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/on_this_day_art.py",
+   "size": 18976,
+   "sha256": "d486cd5bd2cd88ca65de2134d2893c38dbfd7ed05ae71dbd8f8993336bdf8f3c"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/on_this_day_card.py",
+   "size": 50509,
+   "sha256": "2fd7a1ba2d107d2406ff14f45e53cb98ddaee1aa9072ec2b36034e5a05a36e03"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/player_card.py",
+   "size": 51684,
+   "sha256": "52afe0fc0318f91675474136d2b6ba2973b0f4d1bfd5405a21cd9384fcfe73da"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/player_fc27_card.py",
+   "size": 50264,
+   "sha256": "a6ad6d3d4236dcf0eb48aded8ee5ba9308647c7ae6e6a47036ded62e8a563e3b"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/players_rating_card.py",
+   "size": 44380,
+   "sha256": "91bf00479d6600268396ad440ea2f81cba2ee1f685b1e371d5c6e559d2db43a9"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/quote_card.py",
+   "size": 44504,
+   "sha256": "6929ba7cc4199d0749c8c46d0b8fee2df1716ca65f53ef4ba668a2c5d6c73a8f"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/shotmap_xg_card.py",
+   "size": 29625,
+   "sha256": "ace474c0054d0c2116b9ac983dabbbd1270867ac0523539b0ca04f991adf66bb"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/special_poster_card.py",
+   "size": 21835,
+   "sha256": "14689da7da1f64906754a3ddbb1b7521d81d259162dfe01f2bf967b9e2c01519"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/standings_card.py",
+   "size": 52522,
+   "sha256": "a06445d9c9beb14085c804997281eb221d9ab602e183b3bf44095e08682a13d5"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/this_or_that_card.py",
+   "size": 36360,
+   "sha256": "9a8c39e39f79e8ef19ab4594b66af9cc0c0b680046e47458d936bdcd2fd2fb20"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/top_scorers_card.py",
+   "size": 53494,
+   "sha256": "2f9d2fbe3bcde7e725a56ca951d92488fcd4a45f845fda3b275b4ab1828b7d54"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/transfer_radar_card.py",
+   "size": 63994,
+   "sha256": "db735d6bc34ac9e4ce6507f93c4596430fea952ccf4e50eeec64de979d738574"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/unified_shell.py",
+   "size": 16971,
+   "sha256": "9f0d448fc41879a6b638297481da2188359b78e6a13cc1680cb6bc53a82f26a2"
+  },
+  {
+   "path": "src/xgpedia/render/card_kit/value_radar_card.py",
+   "size": 36072,
+   "sha256": "550e0e4ff09925cd47ab987fdaed09fad1c67b576fea3cdcefbaaacab878b565"
+  },
+  {
+   "path": "src/xgpedia/render/cards.py",
+   "size": 35529,
+   "sha256": "873c0cc5205394a9baaae87cf213cd65e199c40abd205e673c7bee3b93e665bf"
+  },
+  {
+   "path": "src/xgpedia/render/post_match_cards.py",
+   "size": 22133,
+   "sha256": "f9e0d728dd6d2f32d21b102076b2c73067e4a4b288ddaf2beea01b5fdf756c54"
+  },
+  {
+   "path": "src/xgpedia/render/render_png.py",
+   "size": 5623,
+   "sha256": "66179a550e9ed217512d634bc80051e1cd07855b48f3dd59eeea46cbada80600"
+  },
+  {
+   "path": "src/xgpedia/render/studio_engine.py",
+   "size": 42355,
+   "sha256": "76e002a4a2857a1ebc4d619cd718ea3f9d1c5d04bf9f3b86741f917187c89b6c"
+  },
+  {
+   "path": "src/xgpedia/render/visual_qa.py",
+   "size": 14939,
+   "sha256": "3a745da9aade69c43daeab4767a4d56274f80b22f39adb0b0cc5012d7b4e1848"
+  },
+  {
+   "path": "src/xgpedia/reports.py",
+   "size": 6789,
+   "sha256": "bf3273ddde5a6963851d8a25f77db042109bf538755fa18935ba23908820087f"
+  },
+  {
+   "path": "src/xgpedia/sync.py",
+   "size": 48010,
+   "sha256": "bf203f33fa14408ea0bb036b0146b275fc98413024154f73e3810bd61482f098"
+  },
+  {
+   "path": "src/xgpedia/sync_enrichments.py",
+   "size": 30611,
+   "sha256": "70b06299053d3f54a3e2b7aa1d770ff576f0924f0f160024e3f15ec03369fef2"
+  },
+  {
+   "path": "src/xgpedia/today_workflow.py",
+   "size": 52723,
+   "sha256": "db9d1a9dc88f100c2d76b53b126dbfb91dcb951ef20f2438334bba7589702268"
+  },
+  {
+   "path": "src/xgpedia/workflows/__init__.py",
+   "size": 169,
+   "sha256": "95c7b5281de3b2b4cfff0c6dbcbd15314409a0db96a710a5f1503e4bbcd9092f"
+  },
+  {
+   "path": "src/xgpedia/workflows/post_match.py",
+   "size": 15697,
+   "sha256": "830c20a679ae346fd0af2fb7c2cfa825326e0f646414f6acd76ed402e57a9941"
+  },
+  {
+   "path": "src/xgpedia/workflows/result_types.py",
+   "size": 4756,
+   "sha256": "32f9f2637dbea8d8378272f738f5823e9ce7e9b55127d1f0f2b87327f4930862"
+  },
+  {
+   "path": "src/xgpedia/workflows/scheduling.py",
+   "size": 13394,
+   "sha256": "ec1f195b2e48d8dcc85e7baa97a5bc8c4255117d49dd0992c8cdad43103e10e4"
+  },
+  {
+   "path": "src/xgpedia/workflows/studio_core_generators.py",
+   "size": 47109,
+   "sha256": "c8fe7531cde37c70e89433f6915f19f91d20508e4db0dab76c5c243efeaa68ea"
+  },
+  {
+   "path": "src/xgpedia/workflows/studio_generators.py",
+   "size": 1265,
+   "sha256": "05feb53ae5a9736799e0883d9e10e0edcaf7403731e112b2034ad5091d4d1277"
+  },
+  {
+   "path": "src/xgpedia/workflows/studio_modular_generators.py",
+   "size": 23803,
+   "sha256": "bfb2fa2af6369e1ac538045a4d5d665063fe91635ed01797d9302b3e07b85791"
+  },
+  {
+   "path": "studio_templates/README.md",
+   "size": 3826,
+   "sha256": "90cf9e9e0b8e395cd377c1a0ca2939cd6e4f60fc08823847ab923cc73887232d"
+  },
+  {
+   "path": "studio_templates/birthday.html",
+   "size": 69217,
+   "sha256": "5d772c2df05e18069d001bc5c4a57f59f0d670c0883feb416f88925637883ff0"
+  },
+  {
+   "path": "studio_templates/breaking_news.html",
+   "size": 67406,
+   "sha256": "819405b87d723a4bc7d686d1ee288dcec1f15e88b06038131bbb431166065487"
+  },
+  {
+   "path": "studio_templates/h2h_players.html",
+   "size": 98884,
+   "sha256": "7fe3aa7a699b270572385d9eb080fcab33d5b26f8a2d1ab51f38652791d0a42b"
+  },
+  {
+   "path": "studio_templates/h2h_teams.html",
+   "size": 80677,
+   "sha256": "e8ba51e009e87b08019df6454bad225d888f2af0363b3b8ae3395f3a3b1bc893"
+  },
+  {
+   "path": "studio_templates/injury_lab.html",
+   "size": 69257,
+   "sha256": "bcc50cafb94b5c2ac96e44fd12b8124769e728df97b7733e20c5a783b856ee72"
+  },
+  {
+   "path": "studio_templates/matchday_results.html",
+   "size": 77530,
+   "sha256": "6f7af2048422402a8fc8c1e7c9896e2bb2a3d27afe3d98b12513106d205e7b2a"
+  },
+  {
+   "path": "studio_templates/on_this_day.html",
+   "size": 79737,
+   "sha256": "f6af9233d69c2ee44d992348e6ed39c37ab4210ec23d8a5dca5af1eb5fa3f490"
+  },
+  {
+   "path": "studio_templates/player_fc27.html",
+   "size": 88994,
+   "sha256": "4b90be51e07d161120feb51b628f4dfc75c5729b8ba3f407daaa16efe68cee94"
+  },
+  {
+   "path": "studio_templates/player_profile.html",
+   "size": 89618,
+   "sha256": "c109263dcf693e1cd365ede72cc68c9b5292e32aa398cbca277a0fd64af5f5e8"
+  },
+  {
+   "path": "studio_templates/players_rating.html",
+   "size": 64112,
+   "sha256": "0f6a3741ef570112019999e1316a8c70eee5d56fe9ec196454df31e35f702f70"
+  },
+  {
+   "path": "studio_templates/post_match.html",
+   "size": 69133,
+   "sha256": "363c19dca377fac97180adcf2171eb5d023b9f4fe97624a2b90dfd60be23f2b6"
+  },
+  {
+   "path": "studio_templates/pre_match.html",
+   "size": 62212,
+   "sha256": "2f7f428592b1e8e61fdca7732f335696f16d36d494bc64bdb04a2d5aa0240d10"
+  },
+  {
+   "path": "studio_templates/standings.html",
+   "size": 72732,
+   "sha256": "272697a213073b1123337e0d83df5c7887a17e3aaf5a21948e3bd71cb6411c50"
+  },
+  {
+   "path": "studio_templates/this_or_that.html",
+   "size": 60707,
+   "sha256": "7a4d7a9caf6aa43de188e54f6eb1275d9eed5413faf78646320bfe36a456718a"
+  },
+  {
+   "path": "studio_templates/top_scorers.html",
+   "size": 74450,
+   "sha256": "f0f8521cd5abd4ca595afa3d33ad6746a16f8ed2c541562cf50ecf9ab4558be3"
+  },
+  {
+   "path": "studio_templates/transfer_radar.html",
+   "size": 83257,
+   "sha256": "f4edc5cdad0cd1b684e9c5e05148eee4aa96acab5506cc6e017d3a00f67e0778"
+  },
+  {
+   "path": "tests/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "tests/conftest.py",
+   "size": 19826,
+   "sha256": "8ea64d2218602492013480e63babdc54c96c86676eafeea96ec3ef048691d931"
+  },
+  {
+   "path": "tests/fixtures/contracts/espn_summary.json",
+   "size": 1815,
+   "sha256": "01284edfa843bebe9e85e022b5e5fa7897d28645649b09cda80c197f685cb884"
+  },
+  {
+   "path": "tests/fixtures/contracts/fdo_fixtures.json",
+   "size": 339,
+   "sha256": "36b6e96137b1f07dd5cf8b2f3e32048d3dc15af78df68dea7072162a02e63cea"
+  },
+  {
+   "path": "tests/fixtures/contracts/fotmob_match_details.json",
+   "size": 10694,
+   "sha256": "14de62f7299c20dafa704dfcfd9c0881b328ae4461fcd7abe6e8d36599ebd026"
+  },
+  {
+   "path": "tests/fixtures/contracts/fpl_live_match.json",
+   "size": 2032,
+   "sha256": "0f7568d5d2366691087d1bf5bd51100ec722a4f1f220a93a2d55c73df9c3ab3f"
+  },
+  {
+   "path": "tests/fixtures/contracts/understat_shots.json",
+   "size": 469,
+   "sha256": "07478db5d85b3d1a1a53dae03c5568b418b2b5aabdfab8b4be347b77bf55c758"
+  },
+  {
+   "path": "tests/fixtures/fact.json",
+   "size": 1406,
+   "sha256": "9072c8aa705f305a2ac6d7391d7cf36e4aa90d2794d5251962734939164a9b98"
+  },
+  {
+   "path": "tests/test_analytics_dc.py",
+   "size": 4513,
+   "sha256": "f63c135dd76dfe7bd8eb81259240c5f92568ee124cc6e9f380eb79539afa4d28"
+  },
+  {
+   "path": "tests/test_card_kit.py",
+   "size": 6337,
+   "sha256": "59e00ddda3699213ad384a49094e6d9b15f92e7afa288436cf0802bd6faeaea6"
+  },
+  {
+   "path": "tests/test_core_rules.py",
+   "size": 1981,
+   "sha256": "201336c48f3bd07f249d70056dca67f0416dcbb536ea9f7f7c4fc453f9adccfa"
+  },
+  {
+   "path": "tests/test_d02_telegram_bot_harness.py",
+   "size": 5458,
+   "sha256": "800ff700df708de3033787ae800e2bea541fa8091c985fafceaf79f2b9c512c6"
+  },
+  {
+   "path": "tests/test_daily.py",
+   "size": 10307,
+   "sha256": "ad0306e212b18aed9ede4ac513b7e0d2af81e7261e72bec74a53c2b88afed493"
+  },
+  {
+   "path": "tests/test_editorial_draft.py",
+   "size": 9034,
+   "sha256": "6cf74c5194fb3699f07d27cc7de7a7f67573652d29e9dbf4f95485501ab51139"
+  },
+  {
+   "path": "tests/test_free_ai_routers.py",
+   "size": 6355,
+   "sha256": "21fa8a80b6b7118f40bf3292755a5ff037f686c7b73d1dae96020436dd0ff7f9"
+  },
+  {
+   "path": "tests/test_free_enrichments.py",
+   "size": 7528,
+   "sha256": "9329e699dc95a7009d16ae0896a085fcdf6791efed88206ccbd8e43afecf5de6"
+  },
+  {
+   "path": "tests/test_gate3_tools.py",
+   "size": 9806,
+   "sha256": "d7756a26bb4fe47122fdadaf79c9fb13253106284d7202a7e56fbb3e438579d5"
+  },
+  {
+   "path": "tests/test_live_team_metadata.py",
+   "size": 2670,
+   "sha256": "6718a1c4a1eafbeb3fa5add19ff66103729596d1aa83a3452c47f2de2acb031e"
+  },
+  {
+   "path": "tests/test_llm_transient_retry.py",
+   "size": 5439,
+   "sha256": "0835ca7b9d9d7b2783a500493108bdb7815be9c559bc841eb6fc9e79a44f3498"
+  },
+  {
+   "path": "tests/test_post_match_cards.py",
+   "size": 12105,
+   "sha256": "d4eabcc641c263287d75aadacbd76bb6eeb1bbe89be75921c7819922264085ce"
+  },
+  {
+   "path": "tests/test_providers_v8.py",
+   "size": 5243,
+   "sha256": "2a64e29b4d8c198164852de8cfaf8722959f51e859b2a2d44d2f28bfac674fb5"
+  },
+  {
+   "path": "tests/test_release_validator.py",
+   "size": 11974,
+   "sha256": "695586127cf2c4fbb16a607ff0d933041f458e58ecc3170dee33c8abbe5b000d"
+  },
+  {
+   "path": "tests/test_render_cards.py",
+   "size": 13715,
+   "sha256": "b905d205f818792cfa7ddcfb12c270c5153ed8354446c4e79d358e0ed0f07a09"
+  },
+  {
+   "path": "tests/test_restore_drill.py",
+   "size": 7216,
+   "sha256": "42c61bb392fb6b0f240e9f1cb10b68b1336c423e5a44fc524235f65d4fbdab19"
+  },
+  {
+   "path": "tests/test_stage2_a20_isolation.py",
+   "size": 4303,
+   "sha256": "46a8735bc2e1a84b9b5f6e02931418ef3013988e6c02eb5ffed4f3b227a898c5"
+  },
+  {
+   "path": "tests/test_stage2_bug01_check_env.py",
+   "size": 251,
+   "sha256": "07110f7eee519358cec38532f04bbde73379088acdd7b3c8204a64bf90261cf4"
+  },
+  {
+   "path": "tests/test_stage2_bug02_guard_db.py",
+   "size": 670,
+   "sha256": "4be62eccf7cf770aa6a956ac1ed6a74b45fa89132185e89a05e2855ceb7afa58"
+  },
+  {
+   "path": "tests/test_stage2_bug03_uefa_espn_xg.py",
+   "size": 1212,
+   "sha256": "9fce21b467e0599ceb766e822d2e200d75c4e1dfc2bb9bffb7d3a6190f504ea6"
+  },
+  {
+   "path": "tests/test_stage2_bug04_duel_missing_data.py",
+   "size": 1862,
+   "sha256": "b7a27542e7712d142588ffe161525416fc4eaab76d6d023fd064724a4412f694"
+  },
+  {
+   "path": "tests/test_stage2_bug05_inline_disabled.py",
+   "size": 625,
+   "sha256": "38b0fe414d18105b1d40c77e94e62b33d4f8010f4b3ce6a13d59a7b2a78f3c1e"
+  },
+  {
+   "path": "tests/test_stage2_bug06_missing_imports.py",
+   "size": 1442,
+   "sha256": "588b476f376d8af5dfbcd050f5209246892093bab7e3712b78dbe667ea9daae5"
+  },
+  {
+   "path": "tests/test_stage2_bug07_verdict_fa.py",
+   "size": 646,
+   "sha256": "ed6bc71930b71cb6fab33570c94c295db0cd7487a462ba771124153822401236"
+  },
+  {
+   "path": "tests/test_stage2_bug08_openfootball.py",
+   "size": 1806,
+   "sha256": "ba4569054a87b5501872632826dccf74b9209e61678b6136943e03cbd335c4af"
+  },
+  {
+   "path": "tests/test_stage2_bug09_opta_merge.py",
+   "size": 1621,
+   "sha256": "6e116823b8885e886fe566c9a4294b92542ce9b0ccc25e99d4ddb9b6f13736de"
+  },
+  {
+   "path": "tests/test_stage2_bug10_watchout.py",
+   "size": 567,
+   "sha256": "3206c4fd26524fc7a93e2dc980a320cf5ebeefc0cdc6653c86900af62a857824"
+  },
+  {
+   "path": "tests/test_stage2_bug11_none_percent.py",
+   "size": 551,
+   "sha256": "81942b77b9c91a8c4b4d7183a8ec8d7cf16e4a6bc9e4afc39559c9941b88178c"
+  },
+  {
+   "path": "tests/test_stage2_bug12_toggles.py",
+   "size": 1147,
+   "sha256": "30fc858b22c569134c803e229a892667d79e68a223197bc14c291f681abb1782"
+  },
+  {
+   "path": "tests/test_stage2_bug13_branches.py",
+   "size": 595,
+   "sha256": "3de06fbdec5d57e93f8f67e5fb98ee9076d24f915783a09abb8cde2e25854c92"
+  },
+  {
+   "path": "tests/test_stage2_bug14_live_toggle.py",
+   "size": 687,
+   "sha256": "c1518efeb7e2c8beae5eee2bc4056c87889ebbe6a439d99227a8518fa23bcad6"
+  },
+  {
+   "path": "tests/test_stage2_bug15_bday_buttons.py",
+   "size": 551,
+   "sha256": "a463339195aed653d383c68f6412f1d8a5ce61778176a5c5deed5770bc32104a"
+  },
+  {
+   "path": "tests/test_stage2_bug16_cache_del.py",
+   "size": 384,
+   "sha256": "d8ea6821efdadc3e3f7f3aee3ba3df8902120918f95933e1eb6eb64b93d36a2e"
+  },
+  {
+   "path": "tests/test_stage2_bug17_image_handle.py",
+   "size": 1179,
+   "sha256": "1aaf0f82eaca9b38169b3c89e5d710ac6eab6290ecbdde7ef3d10a7613629005"
+  },
+  {
+   "path": "tests/test_stage2_build01_no_stray_artifact.py",
+   "size": 853,
+   "sha256": "2e4d5ab3daacc58be8da2601b3e5d23cb1a6e10295fc8a66f51b6dae8abe6d1b"
+  },
+  {
+   "path": "tests/test_stage2_data03_photo_registry.py",
+   "size": 1490,
+   "sha256": "4d18a1e826754bfc8da1ccd76deeabb2d902747721569e1cc6e89c21ec74c23f"
+  },
+  {
+   "path": "tests/test_stage2_deps02_dependency_usage.py",
+   "size": 3435,
+   "sha256": "881f7bc6480ad0e6e939da2ab7416d67a64033c23f3763d128fd8f48596ed5a4"
+  },
+  {
+   "path": "tests/test_stage2_rel07_reel_claim_race.py",
+   "size": 1925,
+   "sha256": "588f7d5741c07d52d6c03c4f9d5e2e0e123010dbc450205d46748f402d8e800f"
+  },
+  {
+   "path": "tests/test_stage2_sec02_xml_doctype.py",
+   "size": 1470,
+   "sha256": "0043477cebfb1de9649bac631e762e95a28dea3d70148191c1d1b8427ffef4c5"
+  },
+  {
+   "path": "tests/test_sync_facts.py",
+   "size": 5879,
+   "sha256": "2ce15ebf46d39c56899a1ecca34696eb54a62f28e38ed29123d7b1ebae3c6245"
+  },
+  {
+   "path": "tests/test_telegram_publish.py",
+   "size": 13079,
+   "sha256": "7a416edbf8d7e209b80fd73d5329b09ff5e8e4ef14797003a250b508f14df275"
+  },
+  {
+   "path": "tests/test_today_workflow.py",
+   "size": 15433,
+   "sha256": "3fb441a1635848bcf3bb39613a9a47571c7f79e2ee0ffa439b930cf763b859a0"
+  },
+  {
+   "path": "tests/test_v16_features.py",
+   "size": 4061,
+   "sha256": "17a511bab0d08b58f0d315b2f707b0db908c89cd5fbb16dd7404a6e4cfbb068a"
+  },
+  {
+   "path": "tests/test_v19_all_modules_and_logo.py",
+   "size": 5923,
+   "sha256": "b90802ca679c802d52c8d30daace6475c060922aff0571ed04c36d78d1c6655d"
+  },
+  {
+   "path": "tests/test_v20_fpl_wave_reorder_schematic.py",
+   "size": 8493,
+   "sha256": "0500b146399b20e683179bdbc9fd99e63ef62f9df61bc959e22c885a6730d45a"
+  },
+  {
+   "path": "tests/test_v21_live_intel_llm_start_signals_trend.py",
+   "size": 9443,
+   "sha256": "cffe61aa0705dd7ad7c8ecc634e1315918a1c7bc19f22d9007d82bf5ba889894"
+  },
+  {
+   "path": "tests/test_v24_coach_and_readability.py",
+   "size": 13689,
+   "sha256": "9350155d12ae931c1cf65263bc28cecbe2fdcff0f94e827747757ab75064a63b"
+  },
+  {
+   "path": "tests/test_v25_post_match_workflow.py",
+   "size": 20080,
+   "sha256": "3168feaf58b5368989b50d910b3d2332a7ce76c79930abf645abccf29239b9b9"
+  },
+  {
+   "path": "tests/test_v26_on_this_day.py",
+   "size": 7678,
+   "sha256": "994b8caf479cdedbef26c25c1166d77e21ba11aed53cb7a66dfeae3a5d077ffe"
+  },
+  {
+   "path": "tests/test_v273_llm_multikey_and_sync.py",
+   "size": 7018,
+   "sha256": "2225e135390dab24fc1c432ca3b604cb0872b5e65a826286b44965a088683a5d"
+  },
+  {
+   "path": "tests/test_v274_news_quality_tint_hashtags.py",
+   "size": 6590,
+   "sha256": "1703e0d783e3cbb5519bf67a6e4f1048311e8a5463ccfc76877a41f1a6e38161"
+  },
+  {
+   "path": "tests/test_v27_breaking_news.py",
+   "size": 7698,
+   "sha256": "791e30682225893e2f8b43b941345695fd4e1600656a1b863365f8ff8656a56e"
+  },
+  {
+   "path": "tests/test_v28_birthday_studio.py",
+   "size": 8603,
+   "sha256": "cc9ab4c782e0cea5dc2dc6d536a99fddb7a9abde57c63d72a2b5d835543a9884"
+  },
+  {
+   "path": "tests/test_v291_modular_templates_and_package_fix.py",
+   "size": 5139,
+   "sha256": "fc2296eb8c58671df5cb30c91fa0305fa37e15a5655fc567b03bef097951a57f"
+  },
+  {
+   "path": "tests/test_v29_transfer_radar.py",
+   "size": 6191,
+   "sha256": "f8589c15c9b45cc3fc124f9cfdf693ae385eda097c315a507e06b35f9d1f2558"
+  },
+  {
+   "path": "tests/test_v30_this_or_that.py",
+   "size": 3528,
+   "sha256": "cded219a2cc3427a7d59ed02e1df7212944a019eb96db5e721e3dbb95b803365"
+  },
+  {
+   "path": "tests/test_v31_four_modular_cards.py",
+   "size": 15107,
+   "sha256": "c0d365fd20832aedc816122bcaedb61c1be3591ebd334eaee15a2b6661e60e0c"
+  },
+  {
+   "path": "tests/test_v32_five_modular_cards.py",
+   "size": 28557,
+   "sha256": "968e7adf83049a229c92f67230b86a48d8070f96ef94a3b5bdc0d02fb7a8a4c3"
+  },
+  {
+   "path": "tests/test_v33_quote_card.py",
+   "size": 4885,
+   "sha256": "2800c64b82af665f077b56993f686e53e23904523a8e7f57635af11ca28e7883"
+  },
+  {
+   "path": "tests/test_v34_debate_card.py",
+   "size": 5722,
+   "sha256": "7fd567fa644091e1e75e12a7b6daacee04fe4b03a772a66beb309ba82372ca18"
+  },
+  {
+   "path": "tests/test_v35_number_of_day_card.py",
+   "size": 4795,
+   "sha256": "9a846d53c5184a2bf1aeb87fc59ca4889a05aab04ddd5a6cb90dd4ef54918490"
+  },
+  {
+   "path": "tests/test_v361_five_cards_fixes.py",
+   "size": 9643,
+   "sha256": "c1438e3eb18cd33747aa8a690932860e14efa97e2b490993da059e1a8bfb86c5"
+  },
+  {
+   "path": "tests/test_v362_hotfixes.py",
+   "size": 2378,
+   "sha256": "8781e934eabba339ab4d5374be83013286f09f08c12b7a94a6dfd3a553d37b81"
+  },
+  {
+   "path": "tests/test_v363_fixes.py",
+   "size": 6082,
+   "sha256": "f7f58a18bb4fd94a6b07de2ddaabae879475472f951c1f7579191ce0c6eaf136"
+  },
+  {
+   "path": "tests/test_v36_open_football_hub.py",
+   "size": 6879,
+   "sha256": "6b014e7463a2714cd802d961f94145c5118b6c34d57eef1d45b6ef99bd10dbe8"
+  },
+  {
+   "path": "tests/test_v37_matchweek_wrapup_and_h2h.py",
+   "size": 7600,
+   "sha256": "127c2484324fd915a5641f73ee67496dd560ff9071792c2c237d82dafa28738d"
+  },
+  {
+   "path": "tests/test_v381_hotfixes.py",
+   "size": 2627,
+   "sha256": "73351a7254a5017e17765072bea9aa92a58a26f62216c57643610aa381bd93c4"
+  },
+  {
+   "path": "tests/test_v382_quote_fixes.py",
+   "size": 5660,
+   "sha256": "5657b157c6baa26461666d24e14ab3ebb81560b7a877bee709e255f508c7dd39"
+  },
+  {
+   "path": "tests/test_v383_ci_speed_and_quote_photo.py",
+   "size": 3696,
+   "sha256": "82cad8a780bd09c25be0bd92209246a67b2d6f73c5323767997a91a3d347ea24"
+  },
+  {
+   "path": "tests/test_v385_quote_polish.py",
+   "size": 3398,
+   "sha256": "5c21ce51fcd101631445717006e232035f268c66fd80442f1f9ab5f1f9d9dd1a"
+  },
+  {
+   "path": "tests/test_v38_shotmap_xg_card.py",
+   "size": 3573,
+   "sha256": "acd21f12a0cf21f6afddf6b7e3c6493f52897e195b4968a8ad5944bfff497254"
+  },
+  {
+   "path": "tests/test_v39_value_radar_card.py",
+   "size": 5378,
+   "sha256": "8f78c0c06a47962a21a3e0659af3be0fd9eab84752f1343297d79fa9e04dce64"
+  },
+  {
+   "path": "tests/test_v401_value_radar_polish.py",
+   "size": 3111,
+   "sha256": "c3971e021dcac33d57505f80b15cfbfd95084213a9b18213c47a3957509a6c8c"
+  },
+  {
+   "path": "tests/test_v40_lineup_injuries_card.py",
+   "size": 3648,
+   "sha256": "f7b9b34f5be8cf973138f06242ee7ca8a045d6acf78bb02334ab09dc98072e02"
+  },
+  {
+   "path": "tests/test_v41_editorial_tones_and_polls.py",
+   "size": 5323,
+   "sha256": "00bf59244fcebab7cd0314496e80addfc02311403494663eeff24315d30006e6"
+  },
+  {
+   "path": "tests/test_v42_api_health_and_bot_opt.py",
+   "size": 2594,
+   "sha256": "a15d9bab3f83a8a60b36f8a87e932d39b7d3de6df0a5bb33fda435f630bbef4d"
+  },
+  {
+   "path": "tests/test_v43_video_pipeline.py",
+   "size": 4215,
+   "sha256": "0173824fbcff8138540ae18022314a23a6c4e3fbf7042044d6f2757fa102d9da"
+  },
+  {
+   "path": "tests/test_v45_ucl_full_support.py",
+   "size": 4349,
+   "sha256": "0ab14c622c9c833927e1000eb6cd4f517824b67aa164729dd7834ebf3eb97954"
+  },
+  {
+   "path": "tests/test_v46_laliga_full_support.py",
+   "size": 4580,
+   "sha256": "7ad6000ec44c7a32d7865566b6f5264815fecfd7461be04e41eb83f57424bdf3"
+  },
+  {
+   "path": "tests/test_v47_seriea_full_support.py",
+   "size": 4471,
+   "sha256": "0f09e045c5c57740b3022c0bddce3e1e71a2d505c563ebd611658f3d29499479"
+  },
+  {
+   "path": "tests/test_v48_bundesliga_full_support.py",
+   "size": 4935,
+   "sha256": "d3b22f18c96eaa0eede204546cb3feeeaf1063b2a68dffcedcbe1aa893a8d72a"
+  },
+  {
+   "path": "tests/test_v49_ligue1_full_support.py",
+   "size": 4422,
+   "sha256": "20be393feb770e722ad640b402acde4caa9f10e2924291048e99bdbbe2758bdc"
+  },
+  {
+   "path": "tests/test_v50_omnichannel_publishers.py",
+   "size": 5391,
+   "sha256": "bb95b1027fe8509fb5d64fe301b5a5727fb0c5fd45f78d4943e1655f115db31f"
+  },
+  {
+   "path": "tests/test_v51_all_european_leagues.py",
+   "size": 7776,
+   "sha256": "da7c60f58f613b170d14e597c336061989cd8324b7730c567e2a1651112e2684"
+  },
+  {
+   "path": "tests/test_v52_crests_coaches_shortnames_validator.py",
+   "size": 5880,
+   "sha256": "53bac2b0f9c385d520c1f327f03a7c52fd026851b5e737c619513fa20ba85b75"
+  },
+  {
+   "path": "tests/test_v53_ucl_dynamic_crests_and_persian.py",
+   "size": 3693,
+   "sha256": "0b95bad8414984b11bab8295a5fe471a008c1f035a1222038af6a811a65317d5"
+  },
+  {
+   "path": "tests/test_v54_real_opta_xg_engine.py",
+   "size": 6897,
+   "sha256": "6bb1836cd0a47688f26daa625eb8e0a387af8edd56bbc2840417a63ac46e5b8b"
+  },
+  {
+   "path": "tests/test_v55_team_names_dedup_and_players.py",
+   "size": 6382,
+   "sha256": "61bc903d90a3528a31afb8e4535446f081906f0971df0208d5105c2cd6a8a575"
+  },
+  {
+   "path": "tests/test_v57_full_fotmob_7_modules.py",
+   "size": 7298,
+   "sha256": "21b56e29e9d8e03c7494efdbd5683b049bc7c833178758bf85cb08ce34c2f445"
+  },
+  {
+   "path": "tests/test_v58_opta_hub_all_cards.py",
+   "size": 5901,
+   "sha256": "180a598c8397fb8de9149736c8f7c99f13c0a23e1ab9cb3ac188c256d89722c8"
+  },
+  {
+   "path": "tests/test_v59_data_source_chains.py",
+   "size": 3353,
+   "sha256": "6e79d66a10929d5068009125d04a7e0042c121c4103bba87571036723ce806a7"
+  },
+  {
+   "path": "tests/test_v60_integrity_and_handoff.py",
+   "size": 2157,
+   "sha256": "25e9a7f7bad140114ca6e0354668a8d363d4208934d3ea02f032d34a4587b2f1"
+  },
+  {
+   "path": "tests/test_v61_post_match_7_modules_and_speed.py",
+   "size": 14550,
+   "sha256": "cf82574935fbd6a6f4a5ddd74b1c91142e086f5401477619af1af85f73b485de"
+  },
+  {
+   "path": "tests/test_v62_player_identity_ui_and_validator.py",
+   "size": 6418,
+   "sha256": "61e0190d61198433d78bc6de5351e6c994a052ddc701e328c45a32316ffcf4a7"
+  },
+  {
+   "path": "tests/test_v63_europa_league_full_support.py",
+   "size": 4877,
+   "sha256": "d2cad23c7c30c6837380d30ac78968fbc10e7a2214b44a6db1eb192ed6166375"
+  },
+  {
+   "path": "tests/test_v64_europa_league_real_data_sources.py",
+   "size": 6895,
+   "sha256": "df7d133b8e39cfced9291e53c1d861a4efc754aabb2ed76639b4e54ca8215ff7"
+  },
+  {
+   "path": "tests/test_v65_parallel_sync_and_timeout_fix.py",
+   "size": 1238,
+   "sha256": "73d66eac9ae17ef7195af096756654040b670350f1abc377fd03898dd35380e2"
+  },
+  {
+   "path": "tests/test_v66_espn_calendar_history_and_3slot_preview.py",
+   "size": 3468,
+   "sha256": "662cde52d47ea81ddf385ede20a6fa9cf5da883d4b94ffc338a33b375bd42a86"
+  },
+  {
+   "path": "tests/test_v67_keyduel_persian_and_espn_uefa_fix.py",
+   "size": 3403,
+   "sha256": "14c593a739494c2ccceed1d9367128364baf8bebce85c610652d6e0843aa0937"
+  },
+  {
+   "path": "tests/test_v68_top_scorers_penalties_crests_and_goal_api.py",
+   "size": 3790,
+   "sha256": "f16ebaa6d551b4fe9162ac21195cb3febea1c1654074d705be274417979617ae"
+  },
+  {
+   "path": "tests/test_v69_top_scorers_understat_xhr_and_trajectory.py",
+   "size": 6206,
+   "sha256": "ef520db3aca7d86d64fef8a56bb38c64c68b2e4463c7c2e1e8cd27bc1ed6be1f"
+  },
+  {
+   "path": "tests/test_v70_fc27_form_opponents_and_player_names.py",
+   "size": 5660,
+   "sha256": "ed1794bc10fb68fdbba3eb4d90d6713a78b00a01d904023bd198ee6a4f2bb336"
+  },
+  {
+   "path": "tests/test_v71_sofascore_feature_flag.py",
+   "size": 2307,
+   "sha256": "6777ef00dbe20ef75c9de01459d7fa6034e235e397d13e3ed510f245051edaa7"
+  },
+  {
+   "path": "tests/test_v72_audit_fixes.py",
+   "size": 15355,
+   "sha256": "460b32f7566941011c46cc7c42cbe39dff027d0431fc185d9c7f177bfab668c5"
+  },
+  {
+   "path": "tests/test_v74_metrics_state_and_crests.py",
+   "size": 5476,
+   "sha256": "4305dc12364f934e4bd3112b3cecd1d7f3168bffe53656ef43930e275c387178"
+  },
+  {
+   "path": "tests/test_v75_visual_regression_smoke.py",
+   "size": 5796,
+   "sha256": "a231d72e586a2376c462cd080bf7f7716557471925a18a7b3072c0a2f7dd655e"
+  },
+  {
+   "path": "tests/test_v76_final_polish_and_team_codes.py",
+   "size": 4429,
+   "sha256": "310e3650b2d7b234f062004933592a673688720eb37a9c4c39b683ce1253a0b5"
+  },
+  {
+   "path": "tests/test_v77_unified_identity_service.py",
+   "size": 2682,
+   "sha256": "bc1e62a372beffc1b1c5769b44d61a18555163377850ee842df84d641fa524d9"
+  },
+  {
+   "path": "tests/test_v78_hydration_cache_and_warmer.py",
+   "size": 4099,
+   "sha256": "fa1ce3e19f10031578a49c92dbcfa514a271b08f14c3bf37be80283877396668"
+  },
+  {
+   "path": "tests/test_v794_audit_hardening.py",
+   "size": 14916,
+   "sha256": "4ea4ec747734883a0b416b35e802b53210617b9a0796fa6742b66eeb0983aa0e"
+  },
+  {
+   "path": "tests/test_v800_provider_contracts.py",
+   "size": 4204,
+   "sha256": "7fba05a7f10baca2b37587b3b51729c64de14b1732b93e41fb54d9d3c599b320"
+  },
+  {
+   "path": "tests/test_v800_stabilization.py",
+   "size": 3810,
+   "sha256": "20b3f3270c194cb0a1a660e9f0035e551bf0698d13861e74f3d640ae7ae64cbd"
+  },
+  {
+   "path": "tests/test_v803_gate3_and_alerting.py",
+   "size": 6058,
+   "sha256": "84fe8f61b39fe8d955e188366d500cb2a73f21873ca8a991860345c7cd39e66c"
+  },
+  {
+   "path": "tests/test_v804_audit_fixes.py",
+   "size": 22205,
+   "sha256": "2951fa15e3afea67f358a44619a05cecd11e835dc785f182ce9d1a0ca75a4427"
+  },
+  {
+   "path": "tests/test_v807_unified_review3.py",
+   "size": 7075,
+   "sha256": "1fb19225295c0b7b61c65f15458dd7a776e0e2ed785d753ea223887ca252e5ad"
+  },
+  {
+   "path": "tests/test_v810_form_power.py",
+   "size": 4472,
+   "sha256": "e46e036fbc2db03cd5d69b4fb20f1d3b81c111275ec7b7ae8e6f1872354f0092"
+  },
+  {
+   "path": "tests/test_v820_live_ticker.py",
+   "size": 4092,
+   "sha256": "c833786106ed59605d73e1fbacb38c04f922a7088891b32901e96df4611fb521"
+  },
+  {
+   "path": "tests/test_v830_player_photos_and_icons.py",
+   "size": 4048,
+   "sha256": "8c9d5b144aa594f43b3fd63471d786b90b1fe13e9f3264b90e6678c5deecb602"
+  },
+  {
+   "path": "tests/test_v831_f401_and_corrections.py",
+   "size": 3649,
+   "sha256": "ee4058b5783c77cda07ae25ea3c227d1005b2a6b1b350a3dc1d671837d8fd11a"
+  },
+  {
+   "path": "tests/test_v832_category1_hardening.py",
+   "size": 3039,
+   "sha256": "0712792b72cfc8007514b81dff7310a147ad0e374fbd26736c33eb6c74b101c0"
+  },
+  {
+   "path": "tests/test_v833_real_data_and_bot_bugs.py",
+   "size": 5790,
+   "sha256": "87425afffabc72a772833f30c6745a3a361cca11cb3bd40a2a7aa7da6e178ce5"
+  },
+  {
+   "path": "tests/test_v840_design_system_phase0.py",
+   "size": 6146,
+   "sha256": "8e268bd3869d78a74f2dc3c097ad5d5fdb590c231a125cc6fc0c518c114515f9"
+  },
+  {
+   "path": "tests/test_v842_design_system_wave1.py",
+   "size": 2577,
+   "sha256": "d7e9d98491f7744e6daa50fd259644161e2665290c9db983e25707d06aa18fd4"
+  },
+  {
+   "path": "tests/test_v843_design_system_wave2.py",
+   "size": 2465,
+   "sha256": "f02cc90d1cb826625be3eb0276e475d18e0bcbadbc6a7a579c88bc05a20b2bde"
+  },
+  {
+   "path": "tests/test_v844_design_system_wave3.py",
+   "size": 2377,
+   "sha256": "178f52906e2d6022ca0be89b7e7abde1ee4b947901eb3546e5adcfb4c8f0a751"
+  },
+  {
+   "path": "tests/test_v845_design_system_wave4.py",
+   "size": 2251,
+   "sha256": "ce73f6e4e00b599412f06cd906947068df809bc4e9f26089e9df6c99b3ce632e"
+  },
+  {
+   "path": "tests/test_v846_design_system_wave5.py",
+   "size": 1944,
+   "sha256": "1f0c5f75e3a86f7090660c14cbffb72cf417ff6a6cacdbbebeb1efe8fea8f63f"
+  },
+  {
+   "path": "tests/test_v847_design_system_wave6.py",
+   "size": 2467,
+   "sha256": "b52559e42b15f9df64cc3f25342f739489c3460d4caa2c26e83d2c6341351f32"
+  },
+  {
+   "path": "tests/test_v850_d07_and_final_docs.py",
+   "size": 2363,
+   "sha256": "aece3defe958db76a2c8f3ee72c37db415eac3a7a3790f8e550fed18a413e8f1"
+  },
+  {
+   "path": "tests/test_v851_audit_r01_r04.py",
+   "size": 8646,
+   "sha256": "b137d0e9a2781ac6f13aaeaa1a6539aa33fab2fc8dd45f7337029c4ccdc7ad3e"
+  },
+  {
+   "path": "tests/test_v852_audit_r07_r14.py",
+   "size": 3542,
+   "sha256": "a83f977974d4c5cc885ad059ff3be1d874951da5d315252a1af82119ae7b28c3"
+  },
+  {
+   "path": "tests/test_v853_audit_r18_r27.py",
+   "size": 3792,
+   "sha256": "6b151c71dd0bc3eee2fd05814573495dcc2d513f9c7eeb6d56cdfe715cdd761f"
+  },
+  {
+   "path": "tests/test_v854_audit_r25_r38_d06.py",
+   "size": 4683,
+   "sha256": "de201d143f5d60b14e7c0ac2624793184b3096db13912847ca26a1a009fa1fbe"
+  },
+  {
+   "path": "tests/test_v855_review4_unified.py",
+   "size": 5740,
+   "sha256": "ddf3c27049e8af1a74c8d7a69f1e9bee559928b1cc74bdc1e4ba6c28d0607c88"
+  },
+  {
+   "path": "tests/test_v860_interactive_design_masters.py",
+   "size": 2450,
+   "sha256": "cac97afa370c92e2f4f4eac62132064331ee20e9daf3461d6e522ac7a275abb7"
+  },
+  {
+   "path": "tests/test_v861_bot_harness_and_remaining_audit.py",
+   "size": 2808,
+   "sha256": "81290fd0ece8bf1024729c5c732b39e7361137df4834b9c2e1ce152558ad12a0"
+  },
+  {
+   "path": "tests/test_v862_player_photo_fetcher_upgrades.py",
+   "size": 7782,
+   "sha256": "b71d61a4250bd5a6a4ecf34bfa8505094216f3ef3ee333ac79ecfe87fcaf4720"
+  },
+  {
+   "path": "tests/test_v870_phase2_brand_and_posters.py",
+   "size": 4094,
+   "sha256": "e30622ca59e1708f4c3d76da3fc9528b016921c48e9725a1ec4df4c77f96f77d"
+  },
+  {
+   "path": "tests/test_v873_review4_quick_wins.py",
+   "size": 2546,
+   "sha256": "79c5599a42c6d620b328d807d7f49a1eca51bda6c1897b63e4ac512d8280b173"
+  },
+  {
+   "path": "tests/test_v880_editorial_provenance_ssl_hardening.py",
+   "size": 5901,
+   "sha256": "3c88040855f6bad08d67ca20e5a3a4cb7cf666b129f497b4488de16ad1f3b44d"
+  },
+  {
+   "path": "tests/test_v890_phase3_watchout_and_narrative.py",
+   "size": 4158,
+   "sha256": "124831db781cb0fe04f321e1e7131185b7806d16f493c43b2ab9a2751800d642"
+  },
+  {
+   "path": "tests/test_v900_phase6_cover_watermark_slideshow.py",
+   "size": 3964,
+   "sha256": "435fdfade400c4810827491c97a8de0f51d5bd017b537b67bd5df9b1e747c9eb"
+  },
+  {
+   "path": "tests/test_v910_phase4_iran_pgpl.py",
+   "size": 5383,
+   "sha256": "cb16b31d736db2eaa5a9b4d6d24abbac548102a7b9e7d4282dca7e6fcacb229c"
+  },
+  {
+   "path": "tests/test_v920_gallery_webapp.py",
+   "size": 2681,
+   "sha256": "3027b6f9ffc7035e114aeff70f0b2a17fe4e40960b57f5925c0ff4f10bbf5e70"
+  },
+  {
+   "path": "tests/test_v921_validator_and_viewer_panzoom.py",
+   "size": 2326,
+   "sha256": "456ad5cdff76adcdaa74a4ff5fa1b7ee434ec6bd30c3900e54c9766ba80a78a2"
+  },
+  {
+   "path": "tests/test_v930_capability_telemetry.py",
+   "size": 3463,
+   "sha256": "bc42a4375f7819b4634c89e30b59ed2b37c5f80db5198b858d77899da067f205"
+  },
+  {
+   "path": "tests/test_v940_automation_routine_engine.py",
+   "size": 5177,
+   "sha256": "14a363fedd894a74ef2646292807bcbb7a3b0cb0f81a2fb4c333f7a774bfa093"
+  },
+  {
+   "path": "tests/test_v950_routine_runner.py",
+   "size": 3957,
+   "sha256": "5b9d9da2db20139378652dc475a6606fac067856c6f1dee9fbb5c68bc64b9f4a"
+  },
+  {
+   "path": "tests/test_v953_routine_smoke_suite.py",
+   "size": 6359,
+   "sha256": "7238f427ba4c7b51461f99d835af8537473340e852530fffcb56b1eb8262e073"
+  },
+  {
+   "path": "tests/test_v954_smoke_fixes.py",
+   "size": 3702,
+   "sha256": "5bdcf8d5dda9d63dc56dd691d41583848abc2d77f649305594d1341c36ea0c01"
+  },
+  {
+   "path": "tests/test_v955_postmatch_formpower_fixes.py",
+   "size": 2939,
+   "sha256": "6b6b370eeece2fcddf0a20720b9d286f05d08f9f9aef0d3119b8603b89ea2a6a"
+  },
+  {
+   "path": "tests/test_v956_form_power_live_and_timeout.py",
+   "size": 3778,
+   "sha256": "d76f44ae272257fa1a0d3bae93ca1cf314f15b0f08851f5e053121ac4fddfa5d"
+  },
+  {
+   "path": "tests/test_v958_review5_p0_scheduler_and_gate.py",
+   "size": 10262,
+   "sha256": "d46c84165aea40f52fc6a24774f5aa722a57242824549c0c669034e25ac99392"
+  },
+  {
+   "path": "tests/test_v959_review5_p1_quality_telemetry_and_hygiene.py",
+   "size": 5667,
+   "sha256": "812940f7a7ea39ce1c5ea6f0c7782349afa60415cc58034474284ce7fec52209"
+  },
+  {
+   "path": "tests/test_v960_dedup_target_ref_tier_and_calendar.py",
+   "size": 5062,
+   "sha256": "4a654a04ad016683417a700565f4c7ee9c5be97933cf8a0e0d6dd3980c7df23a"
+  },
+  {
+   "path": "tests/test_v962_review5_quick_wins_hardening.py",
+   "size": 3819,
+   "sha256": "ea9b3430ac780d95eb13c6fbb4427430cce916147dde9f43dddacf3fe71f110f"
+  },
+  {
+   "path": "tests/test_v963_deep_audit_fixes.py",
+   "size": 4425,
+   "sha256": "6b550b7f06614f55f954ae771ded136aa95b87c51ac1a1575c073e58943c56cd"
+  },
+  {
+   "path": "tests/test_v970_event_daemon_and_endpoint_telemetry.py",
+   "size": 6544,
+   "sha256": "a17cd9cc1b65884520e03b17d3f1fe3f4c1c75fc33045a4db07f8b04142181e4"
+  },
+  {
+   "path": "tests/test_v971_beta100_ops_kit.py",
+   "size": 3673,
+   "sha256": "30b5195c482a009eacd228cf4077a099bd830bb298b33d1737b357cb53d95f6c"
+  },
+  {
+   "path": "tests/test_v973_live_poster_iran_pgpl_and_tone_leagues.py",
+   "size": 5944,
+   "sha256": "2dd54e4cf6411bfe18a07e8d2a7bfaf63023227bd8c103671a9c1f3c66dd6ef4"
+  },
+  {
+   "path": "tests/test_v974_live_ux_and_visual_fixes.py",
+   "size": 4620,
+   "sha256": "b37d3fd1a54b2e91e576b4c06077b99f162f812a34aafec8c9bcc016714780d2"
+  },
+  {
+   "path": "tests/test_v975_capsule_unification_and_card_polish.py",
+   "size": 4003,
+   "sha256": "243a76027bf28883a33b7fa830489f009b5601f728dd34d0dccbe4db4f4c42ba"
+  },
+  {
+   "path": "tests/test_v976_global_capsule_unification.py",
+   "size": 1127,
+   "sha256": "baabdf087dbe10c9d2838233edbe0ff5edc6496fe80c4d7b68ae7d1aa614f9b5"
+  },
+  {
+   "path": "tests/test_v977_otd_persian_transfer_crests_and_clean_preview.py",
+   "size": 3338,
+   "sha256": "8159aabb6e328572ad0db0dd96531a40c109a2f8103804bd827c18682a670e04"
+  },
+  {
+   "path": "tests/test_v978_audit_fixes.py",
+   "size": 6102,
+   "sha256": "79531434cb00426707fd85ff9364c56e610f031ce93c6a1a9fbaa1bdd2362a8e"
+  },
+  {
+   "path": "tests/test_v979_turbo_busy_routine_profile.py",
+   "size": 3679,
+   "sha256": "ae7554d00e5e778db7a9205eb2034c22da8c3056475d31cf199e9f71a7be148a"
+  },
+  {
+   "path": "tests/test_v980_standings_full_persian_crests_and_clean_captions.py",
+   "size": 3627,
+   "sha256": "cc17f542162b6b1357f2cf03ae59ddb443c883dc1e5a0d41f564bedc41d3449d"
+  },
+  {
+   "path": "tests/test_v981_feed_4x5_and_ig_aspect_guard.py",
+   "size": 1399,
+   "sha256": "751a487d1d2b50de4de1ed85fd45b511058cea178ffa9d6f43cc4042f448ced0"
+  },
+  {
+   "path": "tests/test_v982_audit_fixes.py",
+   "size": 2482,
+   "sha256": "c8a44ed13f77a115875283dc93055e9802906bf6cf45f4e2efa323c6fe63f332"
+  },
+  {
+   "path": "tests/test_v9911_wave5_null_ne_zero.py",
+   "size": 3063,
+   "sha256": "552bd6bd8d047ffc51cfed4dc321ad2438015492c2031404ff3bc6818ae0dcea"
+  },
+  {
+   "path": "tests/test_v9912_wave6_bot_video_cli.py",
+   "size": 2396,
+   "sha256": "dadbd9060fc76091041606b26e4725501b9654d39ab0934504057ed5f38daf3e"
+  },
+  {
+   "path": "tests/test_v9913_wave7_lazy_season_and_docs.py",
+   "size": 1795,
+   "sha256": "089534c631b84f333a58fb125ca7ebb3a96efc2e19900fbf9f098d0aae5315c3"
+  },
+  {
+   "path": "tests/test_v9914_phase6_live_video_studio.py",
+   "size": 5128,
+   "sha256": "83c7c9976841c567f5cafc7fa638e68ed64483b799751f4d8fb1fbf5763d4b0b"
+  },
+  {
+   "path": "tests/test_v9915_video_club_player_integrity.py",
+   "size": 3455,
+   "sha256": "b3cddf638c9f20834e8b833eb05c118bcf7c969af91b4f2d40f134406aca0da1"
+  },
+  {
+   "path": "tests/test_v9916_live_beta_hotfixes.py",
+   "size": 3954,
+   "sha256": "e7ae90a0fdd715129f029f416eb9080f5890eb9be8b30a0f48cd33a60c78d94f"
+  },
+  {
+   "path": "tests/test_v9917_visual_and_caption_polish.py",
+   "size": 2802,
+   "sha256": "84016b3784f4408136c36b940c67b36adeaacfac048918495baec99f5c4313ef"
+  },
+  {
+   "path": "tests/test_v9918_package1_visual_and_scorers.py",
+   "size": 2396,
+   "sha256": "d08cd66d5073253d73dff767b26a15c21fc8e80ade619dad932893aecca8cee9"
+  },
+  {
+   "path": "tests/test_v9919_category2_ops_proposals.py",
+   "size": 3512,
+   "sha256": "1070eb3996eee73269d0e54193dcb4a020e0eff9145fa90bb405d253bf4e6622"
+  },
+  {
+   "path": "tests/test_v991_video_studio_v2.py",
+   "size": 6531,
+   "sha256": "38d68df078d71ad8bb8401aa50bdd592db5586ee2bbab2cc24a31c2c3be534e7"
+  },
+  {
+   "path": "tests/test_v9920_category2_part2.py",
+   "size": 3320,
+   "sha256": "779b50c024c9c900c3c57b0df4e2cc3ff19be02acec86dbe3c4f490481285781"
+  },
+  {
+   "path": "tests/test_v9921_slow_cards_speedup.py",
+   "size": 5479,
+   "sha256": "c929d7c586a3ba0577716394b83fe4aeb6b139442940b3d051a7c0022a99b96d"
+  },
+  {
+   "path": "tests/test_v9922_inline_query_and_docs.py",
+   "size": 4561,
+   "sha256": "e9585fba0e1613aee4923d63083adeeadba2e834e4d375d100314e1f771bbf47"
+  },
+  {
+   "path": "tests/test_v9923_uefa_coverage_hardening.py",
+   "size": 6676,
+   "sha256": "aae42ec25759303f00a9f92e33fbeb37e100accc08f4894b9295ba5de3e91cd9"
+  },
+  {
+   "path": "tests/test_v992_hotfixes.py",
+   "size": 3932,
+   "sha256": "6c098b9204e7e20a70062cf9bb2ce7eaa084c69be0d8565f0e0c502cae26dbe6"
+  },
+  {
+   "path": "tests/test_v996_football_encyclopedia.py",
+   "size": 2924,
+   "sha256": "8e44eb1c9bb08ce765c5213da11316cbe63fe0f27977fec477a8384c7607c343"
+  },
+  {
+   "path": "tests/test_v997_encyclopedia_learning.py",
+   "size": 2369,
+   "sha256": "cc231435c29cfaeca522c0b1dc761598c52a01f9276a38931d4dbbfac24ff669"
+  },
+  {
+   "path": "tests/test_v998_transfer_same_club_guard.py",
+   "size": 1276,
+   "sha256": "124c011ab6559b8f1908b4b97e30e8b4b61c93bfc5668d6216946b65d506374f"
+  },
+  {
+   "path": "tests/test_v999_redact_hardening.py",
+   "size": 1515,
+   "sha256": "d6b37e261be693ed6aca753e28ad0b76c6a3c7aea84814753674f0c8dc72ff16"
+  },
+  {
+   "path": "tests/test_v999_wave1_audit_fixes.py",
+   "size": 8521,
+   "sha256": "27da59438b22c9255bf16249ff4c2bb9cb47c1f365e92b4cb5ed8e27cab8ba28"
+  },
+  {
+   "path": "tests/test_v999_wave2_p0_data_integrity.py",
+   "size": 5405,
+   "sha256": "8a7e4a41dd15c319b0403e6be315e07b24afa88741c068c9281e475ffc19b029"
+  },
+  {
+   "path": "tests/test_v999_wave3_p1_stability.py",
+   "size": 5769,
+   "sha256": "fd853196bd2ca6e2f9fda12806cc820e2df9ec45c712dfcbbf1856a0555fa812"
+  },
+  {
+   "path": "tests/test_v999_wave4_hardening.py",
+   "size": 4095,
+   "sha256": "dd73c5b624ff561bf891cef96ca1beb8eaca2984e15fa396ead6357d9fba4d12"
+  },
+  {
+   "path": "tests/test_validator_injections.py",
+   "size": 5015,
+   "sha256": "12e9b75fddc1cbe7fd0f97c6440f1858d174e57593f7af1e57f9c94a0dd036fd"
+  },
+  {
+   "path": "tools/build_handoff_zip.py",
+   "size": 5489,
+   "sha256": "290df1542622b277c76f434b2ae0b535fbbfab2c6396caf77ba70412883efba6"
+  },
+  {
+   "path": "tools/check_post_overflow.py",
+   "size": 4897,
+   "sha256": "524c210d588f53a921951b14790c443433b0c5133169d1d39f0d46da1f018f69"
+  },
+  {
+   "path": "tools/design_master_showcase.py",
+   "size": 23475,
+   "sha256": "a161ea639b23d2f31063617a7bfa52627435c752c095d278c6ee88ff08f558a0"
+  },
+  {
+   "path": "tools/export_design_masters.py",
+   "size": 34296,
+   "sha256": "b640cbeebf8f6790d78f9c5aa8e4b160ef53a64163e0cd4810b2fdf8b90c2caf"
+  },
+  {
+   "path": "tools/fetch_crests.py",
+   "size": 22585,
+   "sha256": "0cbd78e888dd56bbbdb7592b8978df9ee20bffa1f79d0a0207c4032ee03a9e56"
+  },
+  {
+   "path": "tools/fetch_player_photos.py",
+   "size": 43096,
+   "sha256": "8268a9f25dcbe1224b2bb20f31225d930c941c510a1045584e588c1ccff8fdbb"
+  },
+  {
+   "path": "tools/make_sample_postmatch.py",
+   "size": 4173,
+   "sha256": "3035bb37b12b04e83f6c8f075dd5e843a9753aa0c1e437169bc8fac4a5ddd6b5"
+  },
+  {
+   "path": "tools/matchday_studio.html",
+   "size": 124883,
+   "sha256": "ffdf255fdff015168685819a7faa8a5f444e2351f9c7fb4bf1185a00ae696817"
+  },
+  {
+   "path": "tools/release_validator.py",
+   "size": 10149,
+   "sha256": "99462603f3247fc00369edbe320eb9600fed5d7f0421167a2dd5431614e86fbe"
+  },
+  {
+   "path": "tools/render_pm_pngs.py",
+   "size": 1835,
+   "sha256": "94c124334e431f83d3ae9d31b761dc7a3074145a0bc833ad4d530b7bfdb991ea"
+  },
+  {
+   "path": "tools/restore_drill.py",
+   "size": 20580,
+   "sha256": "e98bb30290aef93b7c863a0be69e2e835e88460e056f411dd90872e3c73e6b27"
+  }
+ ]
+}

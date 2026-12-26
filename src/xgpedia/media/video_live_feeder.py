@@ -219,6 +219,19 @@ def build_live_payload_from_finished_match(matches: list[Any], *, opta_lookup: d
     }
 
 
+def _persian_news_items(items: list[dict[str, Any]], *, limit: int = 5) -> list[dict[str, Any]]:
+    """تیترهای زنده انگلیسی‌اند؛ فقط آن‌هایی که واقعاً فارسی شده‌اند روی ویدیو می‌روند."""
+    from src.xgpedia.providers import breaking_news_free as news
+
+    out: list[dict[str, Any]] = []
+    for item in items[:limit]:
+        translated = news.translate_news_item_to_persian(item)
+        headline = str(translated.get("headline") or "").replace("*", "").strip()
+        if translated.get("lang") == "fa" and headline and not news._looks_mostly_english(headline):
+            out.append({**translated, "headline": headline})
+    return out
+
+
 def fetch_live_payload_for_template(template_id: str) -> dict[str, Any] | None:
     """دریافت خودکار دیتای زندهٔ روز برای هر یک از ۱۲ قالب استودیو ویدیو (با مدیریت خطای امن)."""
     try:
@@ -229,9 +242,9 @@ def fetch_live_payload_for_template(template_id: str) -> dict[str, Any] | None:
             return build_live_payload_from_today_match(template_id, matches)
 
         if template_id == "daily_news_beat_reel":
-            from src.xgpedia.providers.news_free import fetch_live_news_items
+            from src.xgpedia.providers.breaking_news_free import fetch_live_breaking_news
 
-            return build_live_payload_from_news(fetch_live_news_items() or [])
+            return build_live_payload_from_news(_persian_news_items(fetch_live_breaking_news() or []))
 
         if template_id == "transfer_radar_flash":
             from src.xgpedia.providers.transfer_radar_free import list_transfer_items

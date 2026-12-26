@@ -23,7 +23,6 @@ render = [
 # مرحلهٔ انتشار: تلگرام و RSS
 publish = [
     "aiogram>=3.13",         # ربات تلگرام (approval/publish)
-    "feedparser>=6.0",       # RSS اخبار رسمی (Workflow F)
 ]
 # اسکریپینگ و منابع کمکی اختیاری (FotMob/IRIB)
 scrape = [

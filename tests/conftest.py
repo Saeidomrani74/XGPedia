@@ -4,6 +4,9 @@
 - ایزوله‌سازی کامل حافظهٔ سلامت APIها (`api_health`) در حالت حافظه (بدون نوشتن روی دیسک)
 - مسدودسازی درخواست‌های تصادفی شبکه (ویکی‌پدیا / RSS / FPL / LLM آنلاین / urllib خارجی)
   در تست‌های واحد تا کل مجموعهٔ تست‌ها سریع، یکدست و ۱۰۰٪ مستقل از اینترنت باشد.
+- Stage Two / A20: یک اجرای تست درخت کاری را دست‌نخورده می‌گذارد؛ همهٔ مسیرهای نوشتنی
+  (DB، payload خام، کش providerها، دایرةالمعارف) به پوشهٔ موقت می‌روند و در پایان جلسه،
+  هر تغییر در درخت پروژه گزارش و اجرا FAIL می‌شود.
 """
 from __future__ import annotations
 
@@ -25,7 +28,15 @@ import pytest
 if not os.environ.get("XGPEDIA_TEST_KEEP_DB"):
     _TEST_DB_DIR = tempfile.mkdtemp(prefix="xgpedia_pytest_db_")
     os.environ["DATABASE_PATH"] = os.path.join(_TEST_DB_DIR, "pytest.sqlite")
+    # A20: payload خام providerها هم بیرون از درخت پروژه نوشته شود
+    os.environ["RAW_PAYLOAD_DIR"] = os.path.join(_TEST_DB_DIR, "raw")
+    _TEST_DB_PATH = Path(os.environ["DATABASE_PATH"])
+    _SCRATCH_DIR = Path(tempfile.mkdtemp(prefix="xgpedia_pytest_scratch_"))
     atexit.register(shutil.rmtree, _TEST_DB_DIR, ignore_errors=True)
+    atexit.register(shutil.rmtree, _SCRATCH_DIR, ignore_errors=True)
+else:
+    _TEST_DB_PATH = None
+    _SCRATCH_DIR = None
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _FIXTURE_FACT = _REPO_ROOT / "tests" / "fixtures" / "fact.json"
@@ -33,10 +44,76 @@ _SAMPLE_FACT = _REPO_ROOT / "data" / "samples" / "fact.json"
 
 
 @pytest.fixture(scope="session", autouse=True)
+def _isolate_writable_paths():
+    """A20: ثابت‌های مسیری که در زمان import به داخل درخت پروژه اشاره می‌کنند، برای کل جلسه موقت می‌شوند."""
+    if _SCRATCH_DIR is None:
+        yield
+        return
+    from src.xgpedia.core import capability_telemetry, routine_manager, routine_runner
+    from src.xgpedia.editorial import football_encyclopedia
+    from src.xgpedia.providers import (
+        dynamic_crests,
+        pl_badges_free,
+        pl_picker_free,
+        shotmap_xg_free,
+        ucl_badges_free,
+    )
+
+    saved: list[tuple[object, str, object]] = []
+
+    def redirect(obj: object, name: str, target: object) -> None:
+        saved.append((obj, name, getattr(obj, name)))
+        setattr(obj, name, target)
+
+    # پوشه‌های کش providerها (mkdir در زمان فراخوانی) — نام پوشه مثل درخت واقعی می‌ماند
+    for module, name in (
+        (shotmap_xg_free, "SHOTMAP_CACHE_DIR"),
+        (dynamic_crests, "BADGE_CACHE_DIR"),
+        (pl_badges_free, "BADGE_CACHE_DIR"),
+        (ucl_badges_free, "BADGE_CACHE_DIR"),
+        (pl_picker_free, "_UNDERSTAT_CACHE_DIR"),
+        (pl_picker_free, "_CSV_H2H_CACHE_DIR"),
+    ):
+        redirect(module, name, _SCRATCH_DIR / "output" / getattr(module, name).name)
+
+    # دایرةالمعارفِ تحت کنترل نسخه: تست‌ها روی یک کپی کار می‌کنند
+    original_encyclopedia = football_encyclopedia.ENCYCLOPEDIA_PATH
+    encyclopedia_copy = _SCRATCH_DIR / "config" / original_encyclopedia.name
+    encyclopedia_copy.parent.mkdir(parents=True, exist_ok=True)
+    if original_encyclopedia.exists():
+        shutil.copyfile(original_encyclopedia, encyclopedia_copy)
+    redirect(football_encyclopedia, "ENCYCLOPEDIA_PATH", encyclopedia_copy)
+
+    # وقتی یک تست محیط را پاک می‌کند (patch.dict(..., clear=True))، مسیر پیش‌فرض DB واقعی
+    # پروژه نباید به‌کار بیفتد؛ در آن حالت DB آزمایشی جلسه برگردانده می‌شود
+    for module in (capability_telemetry, routine_manager, routine_runner):
+        original = module._active_db_path
+
+        def guarded(db_path=None, *, _original=original):
+            if db_path is None and not str(os.environ.get("DATABASE_PATH") or "").strip():
+                return _TEST_DB_PATH
+            return _original(db_path)
+
+        redirect(module, "_active_db_path", guarded)
+
+    yield
+    for obj, name, value in reversed(saved):
+        setattr(obj, name, value)
+
+
+@pytest.fixture(scope="session", autouse=True)
 def _ensure_sample_fact_fixture():
-    """در checkout تمیز که پوشهٔ data/ وجود ندارد، فیکسچر fact.json را از tests/fixtures/ کپی می‌کند."""
+    """در checkout تمیز که پوشهٔ data/ وجود ندارد، فیکسچر fact.json را از tests/fixtures/ کپی می‌کند.
+
+    پوشه‌هایی که این فیکسچر خودش ساخته است در پایان جلسه حذف می‌شوند تا درخت پروژه دست‌نخورده بماند.
+    """
     created = False
+    created_dirs: list[Path] = []
     if not _SAMPLE_FACT.exists() and _FIXTURE_FACT.exists():
+        probe = _SAMPLE_FACT.parent
+        while not probe.exists():
+            created_dirs.append(probe)
+            probe = probe.parent
         _SAMPLE_FACT.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(_FIXTURE_FACT, _SAMPLE_FACT)
         created = True
@@ -44,6 +121,11 @@ def _ensure_sample_fact_fixture():
     if created and _SAMPLE_FACT.exists():
         try:
             _SAMPLE_FACT.unlink()
+        except OSError:
+            pass
+    for directory in sorted(created_dirs, key=lambda p: len(p.parts), reverse=True):
+        try:
+            directory.rmdir()
         except OSError:
             pass
 
@@ -203,3 +285,84 @@ def pytest_runtest_setup(item):
     req = _ASSET_DEPENDENT_TESTS.get(str(item.nodeid).replace("\\", "/"))
     if req and _asset_missing(req):
         pytest.skip(f"دارایی سنگین در این checkout موجود نیست: {req} (از زیپ handoff حذف شده است)")
+
+
+# ── Stage Two / A20 — بررسی درخت کاری در پایان جلسه ───────────────────────────
+# تصویر درخت: مسیر نسبی → (اندازه، mtime_ns) برای فایل و None برای پوشه. خروجی‌های خودِ
+# ابزار تست (کش pytest، pyc، دادهٔ coverage) نادیده گرفته می‌شوند. اندازه و mtime نمایشگر
+# سریع تغییرند؛ گزارش شواهد با SHA-256 همهٔ فایل‌ها جداگانه و بیرون از pytest سنجیده می‌شود.
+_TREE_IGNORED_DIRS = frozenset({
+    ".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+    "htmlcov", "node_modules",
+})
+_TREE_BEFORE: dict[str, tuple[int, int] | None] | None = None
+_TREE_LIST_LIMIT = 20
+
+
+def _snapshot_tree(root: Path) -> dict[str, tuple[int, int] | None]:
+    snapshot: dict[str, tuple[int, int] | None] = {}
+    for dirpath, dirnames, filenames in os.walk(root):
+        # `.pytest_tmp*` همان basetemp خود pytest است (دستور استاندارد روی ویندوز) و در .gitignore آمده
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if d not in _TREE_IGNORED_DIRS and not d.endswith(".egg-info") and not d.startswith(".pytest_tmp")
+        )
+        base = Path(dirpath)
+        for name in dirnames:
+            snapshot[f"d:{(base / name).relative_to(root).as_posix()}"] = None
+        for name in sorted(filenames):
+            if name.startswith(".coverage") or name.endswith((".pyc", ".pyo")):
+                continue
+            path = base / name
+            try:
+                stat = path.stat()
+            except OSError:
+                continue
+            snapshot[f"f:{path.relative_to(root).as_posix()}"] = (stat.st_size, stat.st_mtime_ns)
+    return snapshot
+
+
+def _tree_changes(
+    before: dict[str, tuple[int, int] | None], after: dict[str, tuple[int, int] | None]
+) -> dict[str, list[str]]:
+    """تفاوت دو تصویر درخت: فایل تغییرکرده، ورودی تازه (فایل یا پوشه) و ورودی حذف‌شده."""
+    return {
+        "modified": sorted(
+            key[2:] for key in before.keys() & after.keys()
+            if key.startswith("f:") and before[key] != after[key]
+        ),
+        "added": sorted(key[2:] for key in after.keys() - before.keys()),
+        "removed": sorted(key[2:] for key in before.keys() - after.keys()),
+    }
+
+
+def pytest_sessionstart(session) -> None:
+    global _TREE_BEFORE
+    if _SCRATCH_DIR is not None:
+        _TREE_BEFORE = _snapshot_tree(_REPO_ROOT)
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_sessionfinish(session, exitstatus) -> None:
+    """تغییر درخت کاری در طول جلسه = آلودگی تست؛ با پیام روشن، اجرا FAIL می‌شود."""
+    if _TREE_BEFORE is None:
+        return
+    changes = _tree_changes(_TREE_BEFORE, _snapshot_tree(_REPO_ROOT))
+    if not any(changes.values()):
+        return
+    lines = ["A20: the test session changed the working tree (it must stay byte-identical):"]
+    for kind in ("modified", "added", "removed"):
+        for rel in changes[kind][:_TREE_LIST_LIMIT]:
+            lines.append(f"  {kind}: {rel}")
+        hidden = len(changes[kind]) - _TREE_LIST_LIMIT
+        if hidden > 0:
+            lines.append(f"  {kind}: ... and {hidden} more")
+    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+    if reporter is not None:
+        reporter.write_sep("=", "A20 working-tree check", red=True)
+        for line in lines:
+            reporter.write_line(line, red=True)
+    else:
+        for line in lines:
+            print(line)
+    session.exitstatus = pytest.ExitCode.TESTS_FAILED

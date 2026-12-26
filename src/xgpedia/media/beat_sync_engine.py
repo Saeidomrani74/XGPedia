@@ -190,7 +190,8 @@ def _safe_open_rgba(path: str | Path | None) -> Image.Image | None:
     if not p.exists() or not p.is_file() or p.suffix.lower() == ".svg":
         return None
     try:
-        return Image.open(p).convert("RGBA")
+        with Image.open(p) as im:  # BUG-17: دستهٔ فایل بلافاصله بسته شود
+            return im.convert("RGBA")
     except Exception:
         return None
 

@@ -70,9 +70,9 @@ def main() -> int:
         check(f"package {pkg}", importlib.util.find_spec(pkg) is not None)
 
     # 2b) render extras (optional at this stage - needed from week 5 / render layer)
-    render_pkgs = ("jinja2", "playwright", "jdatetime")
+    render_pkgs = ("playwright", "jdatetime")
     missing_render = [p for p in render_pkgs if importlib.util.find_spec(p) is None]
-    check("render extras (jinja2+playwright+jdatetime)", not missing_render,
+    check("render extras (playwright+jdatetime)", not missing_render,
           "pip install -e \".[render]\" then: playwright install chromium"
           if missing_render else "", warn_only=True)
     if not missing_render:

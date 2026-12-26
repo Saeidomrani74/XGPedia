@@ -88,7 +88,7 @@ def test_v9922_bot_inline_wiring_and_docs_synced() -> None:
     """ربات باید @router.inline_query() داشته باشد و PROJECT_BIBLE_AND_ROADMAP.md و pyproject.toml روی v0.99.22 باشند."""
     tb_src = Path("src/xgpedia/publishers/telegram_bot.py").read_text(encoding="utf-8")
     assert "@router.inline_query()" in tb_src
-    assert "build_inline_search_results" in tb_src
+    # U2 / BUG-05 (مرحلهٔ دوم): جستجو موقتاً غیرفعال است؛ رفتار در test_stage2_bug05_inline_disabled.py
     # گارد ادمین نباید inline_query را مسدود کند (جستجوی عمومی در چت‌ها)
     assert "router.inline_query.middleware(_ADMIN_GUARD_MW)" not in tb_src
 

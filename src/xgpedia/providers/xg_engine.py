@@ -227,8 +227,8 @@ def fetch_espn_uefa_match_xg(
         return None
 
     sb_url = f"{espn_scoreboard_url(slug)}?dates={d_clean}"
-    st, sb = _http_get_json(sb_url, timeout=timeout)
-    if st != 200 or not isinstance(sb, dict):
+    sb = _http_get_json(sb_url, timeout=timeout)
+    if not isinstance(sb, dict):
         return None
 
     event_id = ""
@@ -255,8 +255,8 @@ def fetch_espn_uefa_match_xg(
     if not event_id:
         return None
 
-    st2, summ = _http_get_json(f"{espn_summary_url(slug)}?event={event_id}", timeout=timeout)
-    if st2 != 200 or not isinstance(summ, dict):
+    summ = _http_get_json(f"{espn_summary_url(slug)}?event={event_id}", timeout=timeout)
+    if not isinstance(summ, dict):
         return None
     parsed = parse_espn_finished_summary(summ, competition_name=competition or "UEFA Europa League", league_slug=slug)
     if not isinstance(parsed, dict):

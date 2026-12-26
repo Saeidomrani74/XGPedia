@@ -36,6 +36,10 @@ class BoundedTTLCache(dict):
         super().__setitem__(key, value)
         self._prune(now)
 
+    def __delitem__(self, key: Any) -> None:
+        super().__delitem__(key)
+        self._exp.pop(key, None)
+
     def __getitem__(self, key: Any) -> Any:
         self._prune()
         return super().__getitem__(key)

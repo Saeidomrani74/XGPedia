@@ -74,8 +74,8 @@ def test_v9923_fetch_espn_uefa_match_xg_real_only_and_null_safe() -> None:
 
     def fake_get_json(url: str, timeout: float = 8.0):
         if "scoreboard" in url:
-            return 200, sb_payload
-        return 200, summ_with_xg
+            return sb_payload
+        return summ_with_xg
 
     with patch.object(xg_engine, "_http_get_json", side_effect=fake_get_json):
         res = xg_engine.fetch_espn_uefa_match_xg(
@@ -99,7 +99,7 @@ def test_v9923_fetch_espn_uefa_match_xg_real_only_and_null_safe() -> None:
     with patch.object(
         xg_engine,
         "_http_get_json",
-        side_effect=lambda u, timeout=8.0: (200, sb_payload if "scoreboard" in u else summ_no_xg),
+        side_effect=lambda u, timeout=8.0: sb_payload if "scoreboard" in u else summ_no_xg,
     ):
         assert xg_engine.fetch_espn_uefa_match_xg("Sparta Prague", "AZ", "2026-11-27", competition="UEFA Europa League") is None
 
