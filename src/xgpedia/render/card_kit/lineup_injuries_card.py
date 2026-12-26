@@ -356,17 +356,23 @@ def render_lineup_injuries_html(
             f"</div>"
             for d in duels
         )
-        inner_body = (
-            f'<div class="card-panel">'
-            f'<div class="sec-hdr"><span>شاخص آمادگی ترکیب (وزن‌دهی بر اساس دقایق فصل)</span><span class="cnt-pill">مقایسه سلامت</span></div>'
-            f'<div class="bar-cmp">'
+        # BUG-11 — تیمی که عدد آمادگی ندارد نوار هم ندارد
+        h_bar = (
             f'<div class="bar-lbl"><span>{h_nm}</span><b style="color:#34D399">{fa(str(h_av))}٪</b></div>'
             f'<div class="bar-tr"><div class="bar-fl" style="width:{h_av}%;background:linear-gradient(90deg,#10B981,#34D399)"></div></div>'
+        ) if h_av is not None else ""
+        a_bar = (
             f'<div class="bar-lbl" style="margin-top:14px"><span>{a_nm}</span><b style="color:#38BDF8">{fa(str(a_av))}٪</b></div>'
             f'<div class="bar-tr"><div class="bar-fl" style="width:{a_av}%;background:linear-gradient(90deg,#0EA5E9,#38BDF8)"></div></div>'
             f"</div></div>"
             f'<div class="card-panel flex1">'
             f'<div class="sec-hdr"><span>دوئل‌های کلیدی داخل ترکیب احتمالی</span><span class="cnt-pill">کلید تاکتیکی</span></div>'
+        ) if a_av is not None else ""
+        inner_body = (
+            f'<div class="card-panel">'
+            f'<div class="sec-hdr"><span>شاخص آمادگی ترکیب (وزن‌دهی بر اساس دقایق فصل)</span><span class="cnt-pill">مقایسه سلامت</span></div>'
+            f'<div class="bar-cmp">'
+            f'{h_bar}{a_bar}'
             f'<div class="fcol gap12 flex1" style="justify-content:center">{d_rows or "<div class=empty-ok>اطلاعات دوئل ثبت نشده است.</div>"}</div>'
             f"</div>"
         )
