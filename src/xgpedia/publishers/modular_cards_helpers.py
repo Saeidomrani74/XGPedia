@@ -166,6 +166,14 @@ def _get_slides_and_modules(card_kind: str, item: dict[str, Any], slide: str) ->
         from src.xgpedia.render.card_kit.lineup_injuries_card import LINEUP_SLIDES, get_lineup_injuries_modules
         mods, miss = get_lineup_injuries_modules(preview_it, slide)
         return LINEUP_SLIDES, mods, miss
+    if card_kind == "form_power":
+        from src.xgpedia.render.card_kit.form_power_card import FORM_POWER_SLIDES, get_form_power_modules
+        mods, miss = get_form_power_modules(preview_it, slide)
+        return FORM_POWER_SLIDES, mods, miss
+    if card_kind == "live_ticker":
+        from src.xgpedia.render.card_kit.live_ticker_card import LIVE_TICKER_SLIDES, get_live_ticker_modules
+        mods, miss = get_live_ticker_modules(preview_it, slide)
+        return LIVE_TICKER_SLIDES, mods, miss
     from src.xgpedia.render.card_kit.player_card import PLAYER_SLIDES, get_player_modules
     if not preview_it.get("scout"):
         preview_it["scout"] = {"title": "گزارش دیده‌بان", "body": "(در مرحله ساخت تکمیل می‌شود)", "strengths": [], "watchout": "", "tag": "XGPedia"}
