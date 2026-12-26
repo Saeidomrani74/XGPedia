@@ -519,9 +519,9 @@ def compute_openfootball_h2h(matches_list: list[dict[str, Any]], team1: str, tea
             continue
         s1, s2 = int(sc[0]), int(sc[1])
         if t1_q in m1 and t2_q in m2:
-            g1, g2 = s1, s2
+            g1, g2, t1_home = s1, s2, True
         elif t2_q in m1 and t1_q in m2:
-            g1, g2 = s2, s1
+            g1, g2, t1_home = s2, s1, False
         else:
             continue
         t1_g += g1
@@ -536,7 +536,7 @@ def compute_openfootball_h2h(matches_list: list[dict[str, Any]], team1: str, tea
             t2_w += 1
         else:
             draws += 1
-        recent.append({"date": str(m.get("date") or ""), "s1": g1, "s2": g2})
+        recent.append({"date": str(m.get("date") or ""), "s1": g1, "s2": g2, "t1_home": t1_home})
 
     recent.sort(key=lambda x: x["date"], reverse=True)
     return {

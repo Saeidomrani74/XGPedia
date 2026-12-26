@@ -433,20 +433,12 @@ def build_pl_h2h_teams_item(
             from src.xgpedia.providers.open_football_hub import fetch_openfootball_h2h
             of_res = fetch_openfootball_h2h("en.1", t1["raw_name"], t2["raw_name"])
             by_date = {g["date"]: g for g in hist if g.get("date")}
-            for rg in (of_res.get("recent") or []):
+            for rg in (of_res.get("recent5") or []):
                 dt_k = str(rg.get("date") or "")[:10]
                 if dt_k and dt_k not in by_date:
-                    r1 = _norm_pl_team_h2h(str(rg.get("team1") or ""))
-                    r2 = _norm_pl_team_h2h(str(rg.get("team2") or ""))
-                    n1 = _norm_pl_team_h2h(t1["raw_name"])
-                    n2 = _norm_pl_team_h2h(t2["raw_name"])
-                    if r1 == n1 and r2 == n2:
-                        t1_h = True
-                    elif r1 == n2 and r2 == n1:
-                        t1_h = False
-                    else:
-                        continue
-                    s1, s2 = int(rg.get("g1") or 0), int(rg.get("g2") or 0)
+                    # s1/s2 از دید team1 است؛ t1_home میزبانی واقعی را نگه می‌دارد
+                    t1_h = bool(rg["t1_home"])
+                    s1, s2 = int(rg["s1"]), int(rg["s2"])
                     hist.append({
                         "date": dt_k, "year": dt_k[:4], "comp": "لیگ برتر", "t1_is_home": t1_h,
                         "hg": s1 if t1_h else s2, "ag": s2 if t1_h else s1, "hxg": None, "axg": None,
