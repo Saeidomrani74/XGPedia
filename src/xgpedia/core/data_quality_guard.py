@@ -42,9 +42,9 @@ def find_finished_matches_missing_xg(
         conn.row_factory = sqlite3.Row
         close_conn = True
     else:
-        from src.xgpedia.config import ROOT
+        from src.xgpedia import config
 
-        default_db = ROOT / "data" / "dev.sqlite"
+        default_db = config.DATABASE_PATH
         if not default_db.exists():
             return []
         conn = sqlite3.connect(str(default_db))
