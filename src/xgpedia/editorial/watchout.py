@@ -94,7 +94,7 @@ def build_team_watchout(
             if not isinstance(av, dict):
                 continue
             av_team = str(av.get("team") or av.get("team_name") or "").strip().lower()
-            if av_team and (av_team in (own_en, own_fa) or own_en in av_team or own_fa in av_team):
+            if av_team and any(own and own in av_team for own in (own_en, own_fa)):  # نام خالی با همه‌چیز تطبیق می‌خورد
                 pname = str(av.get("player") or av.get("name") or "").strip()
                 if pname:
                     alerts.append(f"تأثیر غیبت احتمالی {pname} بر توازن ترکیب")
