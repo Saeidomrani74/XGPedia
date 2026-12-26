@@ -339,6 +339,7 @@ def parse_espn_match_summary(
             name = str(ath.get("shortName") or ath.get("displayName") or "").strip()
             if not name:
                 continue
+            full_name = str(ath.get("displayName") or name).strip()  # نام کامل برای ادغام با Opta
             try:
                 num = int(entry.get("jersey") or ath.get("jersey") or 0) or 1
             except (TypeError, ValueError):
@@ -388,12 +389,12 @@ def parse_espn_match_summary(
             )
             if starter:
                 xi.append({
-                    "name": name, "num": num, "pos": pos_code, "line": line, "col": 0.5,
+                    "name": name, "name_en": full_name, "num": num, "pos": pos_code, "line": line, "col": 0.5,
                     "rating": rating, "g": goals, "a": assists, "yc": yc, "rc": rc,
                     "sub": 1 if subbed_out else 0, "motm": 0,
                 })
             elif subbed_in:
-                subs.append({"name": name, "num": num, "min": sub_min or "۷۰'", "rating": rating, "g": goals, "a": assists})
+                subs.append({"name": name, "name_en": full_name, "num": num, "min": sub_min or "۷۰'", "rating": rating, "g": goals, "a": assists})
         _assign_cols(xi)
         return xi[:11], subs[:4], formation, scorers
 
@@ -433,8 +434,8 @@ def parse_espn_match_summary(
         "awayXg": None,
         "homeScorers": " • ".join(h_scorers[:4]) if h_scorers else "—",
         "awayScorers": " • ".join(a_scorers[:4]) if a_scorers else "—",
-        "home": {"name": h_fa, "code": h_code, "color": h_col, "secondary": h_sec, "formation": h_form, "coach": "", "links": [[5, 8], [5, 6], [6, 2]] if len(h_xi) >= 9 else [], "xi": h_xi, "subs": h_subs},
-        "away": {"name": a_fa, "code": a_code, "color": a_col, "secondary": a_sec, "formation": a_form, "coach": "", "links": [[5, 7], [3, 5]] if len(a_xi) >= 8 else [], "xi": a_xi, "subs": a_subs},
+        "home": {"name": h_fa, "name_en": h_name_en, "code": h_code, "color": h_col, "secondary": h_sec, "formation": h_form, "coach": "", "links": [[5, 8], [5, 6], [6, 2]] if len(h_xi) >= 9 else [], "xi": h_xi, "subs": h_subs},
+        "away": {"name": a_fa, "name_en": a_name_en, "code": a_code, "color": a_col, "secondary": a_sec, "formation": a_form, "coach": "", "links": [[5, 7], [3, 5]] if len(a_xi) >= 8 else [], "xi": a_xi, "subs": a_subs},
         "verdict": None,
     }
 
@@ -757,8 +758,9 @@ def hydrate_players_rating_match(item: dict[str, Any]) -> dict[str, Any]:
                                     pl["rating"] = opta_by_key[rkey]
                                     merged_any = True
                                 else:
-                                    pnm = str(pl.get("name") or "").strip().lower()
-                                    if pnm in opta_by_name:
+                                    names = (str(pl.get(k) or "").strip().lower() for k in ("name_en", "name"))
+                                    pnm = next((n for n in names if n in opta_by_name), None)
+                                    if pnm:
                                         pl["rating"] = opta_by_name[pnm]
                                         merged_any = True
                     if opta.get("motm") and opta["motm"].get("name"):
