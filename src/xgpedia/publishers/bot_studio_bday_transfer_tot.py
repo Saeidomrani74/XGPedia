@@ -370,10 +370,10 @@ async def on_bday_customizer_action(cb: CallbackQuery, bot: Bot) -> None:
         t_rows = []
         for idx, tp_it in enumerate(tpls):
             t_rows.append([
-                InlineKeyboardButton(text=f"📌 {tp_it['name']} ({tp_it.get('fmt', '4:5')})", callback_data=f"bdc:tpl_use:{idx}"),
-                InlineKeyboardButton(text="🗑", callback_data=f"bdc:tpl_del:{idx}"),
+                InlineKeyboardButton(text=f"📌 {tp_it['name']} ({tp_it.get('fmt', '4:5')})", callback_data=f"bdayc:tpl_use:{idx}"),
+                InlineKeyboardButton(text="🗑", callback_data=f"bdayc:tpl_del:{idx}"),
             ])
-        t_rows.append([InlineKeyboardButton(text="↩️ بازگشت به کاستومایزر", callback_data="bdc:tpl_back")])
+        t_rows.append([InlineKeyboardButton(text="↩️ بازگشت به کاستومایزر", callback_data="bdayc:tpl_back")])
         await cb.message.edit_text(
             f"📂 <b>قالب‌های ذخیره‌شده کارت تولد ({len(tpls)} از {MAX_SAVED_TEMPLATES})</b>\nروی نام قالب بزنید تا فوری اعمال شود:",
             parse_mode="HTML",
