@@ -15,10 +15,11 @@ from __future__ import annotations
 import asyncio
 import html
 import logging
+import sys
 from pathlib import Path
 from typing import Any
 
-from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
+from aiogram import BaseMiddleware, Bot, Dispatcher, F
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, FSInputFile, InlineKeyboardButton, InlineKeyboardMarkup, InlineQuery, KeyboardButton, BotCommand, Message, ReplyKeyboardMarkup
@@ -29,9 +30,12 @@ from src.xgpedia import today_workflow as tw
 from src.xgpedia.render.card_kit.base_shell import validate_half_width_layout
 
 from src.xgpedia.db import PersistentStateDict
+from src.xgpedia.publishers.bot_core import _safe_cb_answer, log, router
 
-router = Router()
-log = logging.getLogger("xgpedia.bot")
+# با `python -m` این فایل `__main__` است؛ بدون این نام مستعار، import بعدیِ
+# `telegram_bot` آن را دوباره اجرا و هندلرها را دوباره ثبت می‌کرد (ARCH-03).
+if __name__ == "__main__":
+    sys.modules.setdefault("src.xgpedia.publishers.telegram_bot", sys.modules[__name__])
 
 
 class AdminOnlyMiddleware(BaseMiddleware):
@@ -91,19 +95,6 @@ def _broadcast_index_for(label: str) -> int:
     if "سه" in s:
         return 1
     return 0
-
-
-async def _safe_cb_answer(
-    cb: CallbackQuery, text: str | None = None, *, show_alert: bool = False
-) -> None:
-    """پاسخ امن به CallbackQuery — در صورت انقضای کوئری (query is too old) هندلر کرش نمی‌کند."""
-    try:
-        if text is None:
-            await cb.answer(show_alert=show_alert)
-        else:
-            await cb.answer(text, show_alert=show_alert)
-    except Exception as e:
-        log.debug("cb.answer ignored (%s): %s", type(e).__name__, e)
 
 
 def validate_env() -> None:
