@@ -58,9 +58,9 @@ _SLIDE_TO_LAYOUT: dict[str, str] = {
 _MODULE_SPECS: list[tuple[str, str, bool]] = [
     ("stats", "نوار بررسی آماری XGPedia (۳ شاخص)", True),
     ("watermark", "واترمارک تایپوگرافی پس‌زمینه", True),
-    ("grid", "خطوط زمین تاکتیکی و رادار", True),
+    ("grid", "خطوط زمین تاکتیکی و رادار", False),
     ("grain", "بافت فیلم و چاپ مجله‌ای", True),
-    ("scan", "اسکن‌لاین ظریف پخش زنده", True),
+    ("scan", "اسکن‌لاین ظریف پخش زنده", False),
 ]
 
 
@@ -272,9 +272,9 @@ def render_quote_html(
     mod_map = {m["id"]: bool(m.get("enabled", True)) for m in (modules or []) if isinstance(m, dict) and m.get("id")}
     show_stats = mod_map.get("stats", True)
     show_wm = mod_map.get("watermark", True)
-    show_grid = mod_map.get("grid", True)
+    show_grid = mod_map.get("grid", False)
     show_grain = mod_map.get("grain", True)
-    show_scan = mod_map.get("scan", True)
+    show_scan = mod_map.get("scan", False)
 
     raw_col = str(item.get("color") or "#E62E45")
     col = ensure_dark_bg_contrast(raw_col, min_ratio=4.6)
@@ -556,17 +556,24 @@ def render_quote_html(
     )
 
     grid_svg = (
-        f'<g id="fgrid"><rect width="100%" height="100%" fill="url(#tg)"/>'
+        f'<g id="fgrid"><rect width="100%" height="100%" fill="url(#xgl-tg)"/>'
         f'<rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>'
         f'<g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.5">'
         f'<line x1="{w // 2}" y1="12" x2="{w // 2}" y2="{h - 12}" stroke-dasharray="8 8"/>'
         f'<circle cx="{w // 2}" cy="{int(h * 0.34)}" r="155"/></g>'
-        f'<circle cx="{w // 2}" cy="{int(h * 0.34)}" r="245" fill="url(#rf)"/>'
+        f'<circle cx="{w // 2}" cy="{int(h * 0.34)}" r="245" fill="url(#xgl-rf)"/>'
         f'<circle cx="{w // 2}" cy="{int(h * 0.34)}" r="225" stroke="#E62E45" stroke-opacity=".18" stroke-width="1.2" stroke-dasharray="4 6"/>'
         f'<circle cx="{w // 2}" cy="{int(h * 0.34)}" r="320" stroke="#F8FAFC" stroke-opacity=".06"/></g>'
         if show_grid else ""
     )
     scan_div = '<div class="abs-fill scanl"></div>' if show_scan else ""
+    grid_layer = (
+        f'<svg id="xgl-grid" class="abs-fill" style="width:100%;height:100%" viewBox="0 0 {w} {h}" preserveAspectRatio="none" fill="none">'
+        '<defs><pattern id="xgl-tg" width="90" height="90" patternUnits="userSpaceOnUse"><rect width="45" height="90" fill="#F8FAFC" fill-opacity=".025"/></pattern>'
+        '<radialGradient id="xgl-rf"><stop offset="0" stop-color="#E62E45" stop-opacity=".12"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></radialGradient>'
+        '</defs>'
+        f'{grid_svg}</svg>'
+    ) if show_grid else ""
     grain_div = '<div class="abs-fill grain"></div>' if show_grain else ""
 
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
@@ -589,7 +596,7 @@ def render_quote_html(
         source=str(item.get("source") or "XGPedia"),
     )
     stage_html = f'<main class="stage">{body_html}</main>'
-    bg_overlay = f"{bg_photo_html}{wm_html}{grain_div}"
+    bg_overlay = f"{bg_photo_html}{wm_html}{grain_div}{grid_layer}{scan_div}"
     extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
 .flex1{{flex:1}}.min0{{min-width:0;min-height:0}}

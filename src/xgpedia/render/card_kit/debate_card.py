@@ -61,8 +61,8 @@ _THEMES: dict[str, dict[str, str]] = {
 }
 
 _MODULE_SPECS: list[tuple[str, str, bool]] = [
-    ("pitch", "شکاف پلاسمای مورب و بافت زمین چمن", True),
-    ("scan", "بافت اسکن‌لاین مانیتور پخش زنده", True),
+    ("pitch", "شکاف پلاسمای مورب و بافت زمین چمن", False),
+    ("scan", "بافت اسکن‌لاین مانیتور پخش زنده", False),
     ("blindspot", "باکس چالش اصلی / نقطه کور", True),
     ("verdict", "نوار جمع‌بندی تحریریه XGPedia", True),
 ]
@@ -287,8 +287,8 @@ def render_debate_html(
     th = _THEMES.get(theme, _THEMES["classic"])
 
     mod_map = {m["id"]: bool(m.get("enabled", True)) for m in (modules or []) if isinstance(m, dict) and m.get("id")}
-    show_pitch = mod_map.get("pitch", True)
-    show_scan = mod_map.get("scan", True)
+    show_pitch = mod_map.get("pitch", False)
+    show_scan = mod_map.get("scan", False)
     show_blind = mod_map.get("blindspot", True)
     show_verdict = mod_map.get("verdict", True)
 
@@ -541,16 +541,23 @@ def render_debate_html(
     sb_cd = esc(str(sb.get("code") or "B")[:3].upper())
 
     pitch_svg = (
-        f'<rect width="100%" height="100%" fill="url(#tg)"/>'
+        f'<rect width="100%" height="100%" fill="url(#xgl-tg)"/>'
         f'<rect x="12" y="12" width="{w - 24}" height="{h - 24}" rx="18" stroke="#F8FAFC" stroke-opacity=".12" stroke-width="1.5"/>'
         f'<g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.5">'
         f'<line x1="{w // 2}" y1="12" x2="{w // 2}" y2="{h - 12}" stroke-dasharray="8 8"/>'
         f'<circle cx="{w // 2}" cy="{int(h * 0.40)}" r="185"/><circle cx="{w // 2}" cy="{int(h * 0.40)}" r="300" stroke-opacity=".05" stroke-dasharray="4 8"/></g>'
-        f'<path d="M{int(w * .57)} 12 L{int(w * .53)} {int(h * .25)} L{int(w * .55)} {int(h * .28)} L{w // 2} {int(h * .40)} L{int(w * .45)} {int(h * .53)} L{int(w * .47)} {int(h * .56)} L{int(w * .43)} {h - 12}" stroke="url(#riftCore)" stroke-width="3" stroke-opacity=".62"/>'
-        f'<circle cx="{w // 2}" cy="{int(h * 0.40)}" r="310" fill="url(#rf)"/>'
+        f'<path d="M{int(w * .57)} 12 L{int(w * .53)} {int(h * .25)} L{int(w * .55)} {int(h * .28)} L{w // 2} {int(h * .40)} L{int(w * .45)} {int(h * .53)} L{int(w * .47)} {int(h * .56)} L{int(w * .43)} {h - 12}" stroke="url(#xgl-riftCore)" stroke-width="3" stroke-opacity=".62"/>'
+        f'<circle cx="{w // 2}" cy="{int(h * 0.40)}" r="310" fill="url(#xgl-rf)"/>'
         if show_pitch else ""
     )
     scan_div = '<div class="abs-fill scanl"></div>' if show_scan else ""
+    pitch_layer = (
+        f'<svg id="xgl-pitch" class="abs-fill" style="width:100%;height:100%" viewBox="0 0 {w} {h}" preserveAspectRatio="none" fill="none">'
+        '<defs><pattern id="xgl-tg" width="90" height="90" patternUnits="userSpaceOnUse"><rect width="45" height="90" fill="#F8FAFC" fill-opacity=".025"/></pattern>'
+        '<radialGradient id="xgl-rf"><stop offset="0" stop-color="#10B981" stop-opacity=".12"/><stop offset="1" stop-color="#10B981" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="xgl-riftCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10B981" stop-opacity="0"/><stop offset=".5" stop-color="#F8FAFC"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></linearGradient></defs>'
+        f'{pitch_svg}</svg>'
+    ) if show_pitch else ""
     ep_pill = "" if header_mode == "compact" else f'<span class="ep-pill">{ep_txt}</span>'
 
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
@@ -687,5 +694,5 @@ def render_debate_html(
         show_pitch=True,
         is_sample=is_sample_preset(item),
         card_id="debate",
-        bg_overlay_html=ghost_overlay,
+        bg_overlay_html=f"{ghost_overlay}{pitch_layer}{scan_div}",
     )
