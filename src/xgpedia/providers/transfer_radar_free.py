@@ -607,7 +607,7 @@ def enrich_transfer_rumor(
         if isinstance(out.get("player"), dict) and out["player"].get("name"):
             out["player"]["name"] = normalize_football_persian(out["player"]["name"])
         if isinstance(out.get("verdict"), dict):
-            for k in ("headline", "body", "note"):
+            for k in ("headline", "body", "note", "title", "tag"):
                 if out["verdict"].get(k):
                     out["verdict"][k] = normalize_football_persian(out["verdict"][k])
     except Exception:
