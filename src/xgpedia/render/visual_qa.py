@@ -183,7 +183,7 @@ def check_migrated_cards_design_system(htmls: dict[str, str]) -> dict[str, list[
 def check_all_25_cards_design_system(fmt: str = "4:5") -> dict[str, list[str]]:
     """گیت کامل R45: بررسی انطباق دیزاین‌سیستم و آفلاین‌بودن روی هر ۲۵ خانوادهٔ کارت XGPedia."""
     from src.xgpedia.render.card_kit.design_tokens import check_design_system_compliance
-    from tools.export_design_masters import MASTER_EXPORTERS
+    from src.xgpedia.design_masters import MASTER_EXPORTERS
 
     report: dict[str, list[str]] = {}
     for card_id, renderer in MASTER_EXPORTERS.items():
