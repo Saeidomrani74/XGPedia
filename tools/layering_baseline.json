@@ -1,0 +1,18 @@
+{
+ "config -> core": 1,
+ "core -> editorial": 1,
+ "core -> providers": 12,
+ "core -> publishers": 1,
+ "core -> render": 4,
+ "core -> today_workflow": 4,
+ "core -> workflows": 1,
+ "media -> publishers": 1,
+ "providers -> editorial": 13,
+ "providers -> render": 3,
+ "providers -> sync": 1,
+ "providers -> today_workflow": 1,
+ "render -> design_masters": 1,
+ "render -> providers": 31,
+ "today_workflow -> publishers": 1,
+ "workflows -> publishers": 1
+}
