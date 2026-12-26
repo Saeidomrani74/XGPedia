@@ -766,7 +766,21 @@ def render_h2h_players_html(
 
     if modules is None:
         modules, _ = get_h2h_players_modules(item, slide)
-    active_mods = [m for m in modules if m.get("enabled")]
+    # BUG-04 — ماژولی که دادهٔ واقعی ندارد حذف می‌شود (null ≠ 0)
+    unavailable: set[str] = set()
+    if any(p[k] is None for p in (p1, p2) for k in ("goals", "xgTotal", "shots", "bigChanceConv")):
+        unavailable.add("finishing")
+    if not (p1["trend"] and p2["trend"]):
+        unavailable.add("trend")
+    # D75 — بدون دادهٔ واقعی، مقدار پیش‌فرض (DNA=۵۰، مناطق ثابت) رسم نمی‌شود
+    raw = (item.get("p1") or {}, item.get("p2") or {})
+    if any(len(p.get("dna") or []) < len(DNA_AXES) for p in raw):
+        unavailable.add("dna")
+    if any(len(p.get("radar") or []) < 8 for p in raw):
+        unavailable.add("radar")
+    if not all(p.get("zones") for p in raw):
+        unavailable.add("pitch")
+    active_mods = [m for m in modules if m.get("enabled") and m.get("id") not in unavailable]
     if not active_mods:
         active_mods = [{"id": "vitals", "span": "full", "enabled": True}]
     is_dense = slide == "slide5" or len(active_mods) >= 4
