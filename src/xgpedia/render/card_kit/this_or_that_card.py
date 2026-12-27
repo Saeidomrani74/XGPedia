@@ -15,6 +15,7 @@ from src.xgpedia.render.card_kit.unified_shell import (
     build_unified_header,
     render_shell_document,
 )
+from src.xgpedia.render.card_kit.helpers import luminance_or_brand as _lum
 
 TOT_DEFAULT_LAYOUT = "diagonal"
 
@@ -38,18 +39,6 @@ _DEFAULT_ROUNDS = [
     {"cat": "لحظه جاودان", "a": "گل دقیقه ۹۰+۴", "b": "مهار پنالتی فینال", "cA": "#A855F7", "cB": "#3B82F6"},
     {"cat": "قهرمان تاریخ", "a": "فصل بی‌شکست لیگ", "b": "قهرمانی لیگ قهرمانان", "cA": "#F59E0B", "cB": "#E62E45"},
 ]
-
-
-def _lum(hex_c: str) -> float:
-    c = (hex_c or "#E62E45").lstrip("#")
-    if len(c) == 3:
-        c = "".join(ch * 2 for ch in c)
-    n = int(c, 16) if len(c) == 6 else 0xE62E45
-    vals = []
-    for ch in ((n >> 16) & 255, (n >> 8) & 255, n & 255):
-        v = ch / 255.0
-        vals.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
-    return vals[0] * 0.2126 + vals[1] * 0.7152 + vals[2] * 0.0722
 
 
 def _ctr(hex_c: str) -> str:

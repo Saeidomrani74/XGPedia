@@ -16,6 +16,7 @@ from typing import Any
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
+from src.xgpedia.render.card_kit.helpers import rgba_css as _rgba
 
 NEWS_DEFAULT_LAYOUT = "cinematic"
 
@@ -52,14 +53,6 @@ NEWS_TINT_MODES: list[tuple[str, str]] = [
     ("light", "شفاف (فیلتر کم)"),
     ("strong", "دراماتیک (فیلتر زیاد)"),
 ]
-
-
-def _rgba(hex_c: str, alpha: float) -> str:
-    c = (hex_c or "#E62E45").lstrip("#")
-    if len(c) == 3:
-        c = "".join(ch * 2 for ch in c)
-    n = int(c, 16) if len(c) == 6 else 0xE62E45
-    return f"rgba({(n >> 16) & 255},{(n >> 8) & 255},{n & 255},{alpha})"
 
 
 def _mk_mode(mid: str, fa_lbl: str, en_lbl: str, badge: str, color: str, hi: str, seal: str, ticker: str) -> dict[str, str]:

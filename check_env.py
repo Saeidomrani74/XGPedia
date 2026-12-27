@@ -88,11 +88,12 @@ def main() -> int:
     env_file = root / ".env"
     has_env = env_file.exists()
     check(".env file", has_env, "(copy .env.example to .env)" if not has_env else "", warn_only=True)
-    token = os.environ.get("FOOTBALL_DATA_ORG_TOKEN", "")
+    names = ("FOOTBALL_DATA_API_KEY", "FOOTBALL_DATA_ORG_TOKEN")  # نام قدیمی مقدم است
+    token = any(os.environ.get(n, "").strip() for n in names)
     if has_env and not token:
         # lightweight read from .env itself (no dotenv dependency needed here)
         for line in env_file.read_text(encoding="utf-8-sig").splitlines():
-            if line.startswith("FOOTBALL_DATA_ORG_TOKEN=") and line.split("=", 1)[1].strip():
+            if line.split("=", 1)[0].strip() in names and "=" in line and line.split("=", 1)[1].strip():
                 token = "set"
     check("FOOTBALL_DATA_ORG_TOKEN (upcoming fixtures)", bool(token),
           "register free at https://www.football-data.org" if not token else "", warn_only=True)

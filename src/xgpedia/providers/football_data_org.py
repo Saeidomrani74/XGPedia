@@ -8,7 +8,6 @@
 """
 from __future__ import annotations
 
-import os
 from typing import Any
 
 import httpx
@@ -16,6 +15,7 @@ import httpx
 from src.xgpedia.config import CURRENT_SEASON_START
 from src.xgpedia.core.leagues import EUROPEAN_FDO_CODES
 from src.xgpedia.providers.base import ProviderError, RateLimitBudget, RawResponse, parse_retry_after, with_backoff
+from src.xgpedia.config import football_data_token
 
 PROVIDER = "football-data-org"
 BASE = "https://api.football-data.org/v4"
@@ -30,7 +30,7 @@ class FootballDataOrg:
         token: str | None = None,
         budget: RateLimitBudget | None = None,
     ) -> None:
-        self.token = token or os.environ.get("FOOTBALL_DATA_ORG_TOKEN", "")
+        self.token = token or football_data_token()
         if not self.token:
             raise ProviderError(
                 "FOOTBALL_DATA_ORG_TOKEN is not set - register free at football-data.org and fill .env"

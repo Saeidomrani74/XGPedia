@@ -101,6 +101,19 @@ def list_this_or_that_suggestions(*, include_live_matches: bool = True) -> list[
     return live + presets
 
 
+def _apply_side_line(side: dict[str, Any], line: str, default_code: str) -> None:
+    """خط `A:`/`B:` پاسخ LLM را روی همان طرف دوئل اعمال می‌کند (بخش خالی، مقدار قبلی را نگه می‌دارد)."""
+    pts = [x.strip() for x in line.split(":", 1)[1].split("|")]
+    if len(pts) >= 1 and pts[0]:
+        side["name"] = pts[0]
+    if len(pts) >= 2 and pts[1]:
+        side["sub"] = pts[1]
+    if len(pts) >= 3 and pts[2]:
+        side["code"] = re.sub(r"[^A-Za-z0-9]", "", pts[2]).upper()[:4] or default_code
+    if len(pts) >= 4 and pts[3]:
+        side["tags"] = [t.strip() for t in re.split(r"[،,]", pts[3]) if t.strip()][:3]
+
+
 def generate_ai_debate_proposal(
     *,
     topic_hint: str = "",
@@ -149,25 +162,9 @@ def generate_ai_debate_proposal(
 
     for line in buls:
         if line.upper().startswith("A:"):
-            pts = [x.strip() for x in line.split(":", 1)[1].split("|")]
-            if len(pts) >= 1 and pts[0]:
-                side_a["name"] = pts[0]
-            if len(pts) >= 2 and pts[1]:
-                side_a["sub"] = pts[1]
-            if len(pts) >= 3 and pts[2]:
-                side_a["code"] = re.sub(r"[^A-Za-z0-9]", "", pts[2]).upper()[:4] or "A"
-            if len(pts) >= 4 and pts[3]:
-                side_a["tags"] = [t.strip() for t in re.split(r"[،,]", pts[3]) if t.strip()][:3]
+            _apply_side_line(side_a, line, "A")
         elif line.upper().startswith("B:"):
-            pts = [x.strip() for x in line.split(":", 1)[1].split("|")]
-            if len(pts) >= 1 and pts[0]:
-                side_b["name"] = pts[0]
-            if len(pts) >= 2 and pts[1]:
-                side_b["sub"] = pts[1]
-            if len(pts) >= 3 and pts[2]:
-                side_b["code"] = re.sub(r"[^A-Za-z0-9]", "", pts[2]).upper()[:4] or "B"
-            if len(pts) >= 4 and pts[3]:
-                side_b["tags"] = [t.strip() for t in re.split(r"[،,]", pts[3]) if t.strip()][:3]
+            _apply_side_line(side_b, line, "B")
         elif line.upper().startswith("STATS:"):
             parsed_st = []
             for seg in line.split(":", 1)[1].split("|"):

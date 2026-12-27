@@ -22,6 +22,7 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, esc
+from src.xgpedia.render.card_kit.helpers import luminance_or_dim as _lum
 
 
 H2H_PLAYERS_FORMATS: dict[str, tuple[int, int]] = {
@@ -56,20 +57,6 @@ DNA_AXES = [
     ("ذخیره انرژی", "پرسینگ بالا", "CONSERVE", "HIGH PRESS"),
     ("توپ‌گیری در پا", "فرار در عمق", "TO FEET", "IN BEHIND"),
 ]
-
-
-def _lum(hex_col: str) -> float:
-    c = (hex_col or "#E62E45").lstrip("#")
-    if len(c) == 3:
-        c = "".join(ch * 2 for ch in c)
-    try:
-        n = int(c[:6], 16)
-    except ValueError:
-        return 0.2
-    rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-    a = [(v / 255.0) / 12.92 if (v / 255.0) <= 0.03928 else (((v / 255.0) + 0.055) / 1.055) ** 2.4 for v in rgb]
-    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]
-
 
 
 def _ensure_readable_color(hex_col: str) -> str:

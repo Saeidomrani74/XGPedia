@@ -17,6 +17,7 @@ from typing import Any
 
 from src.xgpedia.providers.pl_badges_free import resolve_distinct_team_colors
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, esc
+from src.xgpedia.render.card_kit.helpers import luminance_or_dim as _lum
 
 
 MATCHDAY_RESULTS_FORMATS: dict[str, tuple[int, int]] = {
@@ -51,19 +52,6 @@ def _fa(v: Any) -> str:
 
 def _en_digits(s: str) -> str:
     return str(s or "").translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
-
-
-def _lum(hex_col: str) -> float:
-    c = (hex_col or "#E62E45").lstrip("#")
-    if len(c) == 3:
-        c = "".join(ch * 2 for ch in c)
-    try:
-        n = int(c[:6], 16)
-    except ValueError:
-        return 0.2
-    rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-    a = [(v / 255.0) / 12.92 if (v / 255.0) <= 0.03928 else (((v / 255.0) + 0.055) / 1.055) ** 2.4 for v in rgb]
-    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]
 
 
 def _ctr(hex_col: str) -> str:

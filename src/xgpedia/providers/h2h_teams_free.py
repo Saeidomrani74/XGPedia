@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
-import os
 import re
 import time
 import urllib.request
@@ -24,6 +23,7 @@ from src.xgpedia.providers.players_rating_free import (
     _clean_fa_text,
     _resolve_club_meta,
 )
+from src.xgpedia.config import football_data_token
 
 PRESETS_PATH = ROOT / "config" / "h2h_teams_presets.json"
 USER_AGENT = "XGPediaBot/0.32 (+https://t.me/XGPedia)"
@@ -328,7 +328,7 @@ def hydrate_h2h_teams_item(item: dict[str, Any]) -> dict[str, Any]:
         ]
 
     # تکمیل اختیاری از Football-Data.org در صورت وجود کلید
-    fd_key = os.environ.get("FOOTBALL_DATA_API_KEY", "").strip()
+    fd_key = football_data_token()
     if fd_key and total == 0:
         item["source"] = "ESPN Soccer API"
 

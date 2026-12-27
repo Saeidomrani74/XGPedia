@@ -15,7 +15,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import time
 import urllib.request
@@ -24,6 +23,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.config import football_data_token
 
 PRESETS_PATH = ROOT / "config" / "standings_presets.json"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -650,7 +650,7 @@ def fetch_live_standings(force_refresh: bool = False) -> list[dict[str, Any]]:
 
     dt = datetime.now(timezone.utc)
     season_yr = dt.year if dt.month >= 7 else dt.year - 1
-    fd_key = (os.getenv("FOOTBALL_DATA_API_KEY") or "").strip()
+    fd_key = football_data_token()
 
     def _fetch_one(spec: dict[str, Any]) -> dict[str, Any] | None:
         if spec.get("fd_code") == "PGPL":

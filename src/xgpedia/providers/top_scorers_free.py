@@ -13,7 +13,6 @@ from __future__ import annotations
 from src.xgpedia.config import current_season_label
 
 import json
-import os
 import time
 import urllib.request
 from typing import Any
@@ -30,6 +29,7 @@ from src.xgpedia.providers.player_profile_free import (
 )
 from src.xgpedia.providers.pl_badges_free import get_pl_badge_data_uri
 from src.xgpedia.providers.players_rating_free import _resolve_club_meta
+from src.xgpedia.config import football_data_token
 
 PRESETS_PATH = ROOT / "config" / "top_scorers_presets.json"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -48,12 +48,8 @@ _FD_LEAGUES: list[tuple[str, str, str, str | None]] = [
 
 
 def _get_fdo_token() -> str:
-    """خواندن توکن football-data.org از نام استاندارد `.env` (`FOOTBALL_DATA_ORG_TOKEN`) و نام قدیمی."""
-    return (
-        os.environ.get("FOOTBALL_DATA_ORG_TOKEN")
-        or os.environ.get("FOOTBALL_DATA_API_KEY")
-        or ""
-    ).strip()
+    """توکن football-data.org (هر دو نام `.env`)."""
+    return football_data_token()
 
 
 _PROMOTED_CLUB_FA: dict[str, tuple[str, str, str, str]] = {

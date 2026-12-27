@@ -25,6 +25,7 @@ from src.xgpedia.render.card_kit.helpers import (
     esc,
     fa,
 )
+from src.xgpedia.render.card_kit.helpers import modules_from_specs
 
 DEBATE_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -68,11 +69,7 @@ _MODULE_SPECS: list[tuple[str, str, bool]] = [
 
 
 def get_debate_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list[dict[str, Any]], list[str]]:
-    mods = [
-        {"id": mid, "title_fa": title_fa, "enabled": def_on, "span": "full", "can_half": False}
-        for mid, title_fa, def_on in _MODULE_SPECS
-    ]
-    return mods, []
+    return modules_from_specs(_MODULE_SPECS)
 
 
 def _hl_title(title: str, highlight: str | None) -> str:

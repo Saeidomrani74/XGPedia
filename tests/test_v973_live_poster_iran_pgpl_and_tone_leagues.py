@@ -109,7 +109,9 @@ def test_routine_forwards_tone_and_filters_leagues(tmp_path: Path) -> None:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS fixtures (fixture_id TEXT PRIMARY KEY, competition TEXT, kickoff_utc TEXT, home_team TEXT, away_team TEXT, status TEXT)"
     )
-    ko_utc = (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # ساعت ثابت (ظهر تهران): «اکنون + ۲ ساعت» بین ۲۲ تا ۲۴ به روز بعد می‌افتاد
+    noon = datetime(2026, 5, 10, 12, 0, tzinfo=rr.now_tehran().tzinfo)
+    ko_utc = (noon + timedelta(hours=2)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn.execute(
         "INSERT OR REPLACE INTO fixtures VALUES (?, ?, ?, ?, ?, ?)",
         ("fdo:derby1", "PL", ko_utc, "Arsenal", "Tottenham Hotspur", "scheduled"),
@@ -118,7 +120,9 @@ def test_routine_forwards_tone_and_filters_leagues(tmp_path: Path) -> None:
     conn.close()
 
     mock_sp = AsyncMock(return_value=_FakeRes())
-    with patch("src.xgpedia.today_workflow.generate_special_poster_post_async", mock_sp):
+    with patch("src.xgpedia.today_workflow.generate_special_poster_post_async", mock_sp), patch.object(
+        rr, "now_tehran", return_value=noon
+    ):
         asyncio.run(
             rr.generate_routine_post_async(
                 "d_matchday_poster",

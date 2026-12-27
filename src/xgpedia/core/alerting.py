@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 
@@ -14,6 +13,7 @@ from src.xgpedia.config import (
     TELEGRAM_CHANNEL_ID,
 )
 from src.xgpedia.core.error_metrics import get_error_counts
+from src.xgpedia.config import football_data_token
 
 
 def resolve_alert_chat_id() -> str | int | None:
@@ -76,7 +76,7 @@ def collect_gate3_health(*, days: int = 7) -> dict[str, Any]:
         "runtime_errors_total": total_runtime_errors,
         "runtime_errors_by_module": err_counts,
         "env_checks": {
-            "FOOTBALL_DATA_ORG_TOKEN": bool(os.environ.get("FOOTBALL_DATA_ORG_TOKEN", "").strip()),
+            "FOOTBALL_DATA_ORG_TOKEN": bool(football_data_token()),
             "TELEGRAM_BOT_TOKEN": bool(TELEGRAM_BOT_TOKEN),
             "TELEGRAM_CHANNEL_ID": bool(TELEGRAM_CHANNEL_ID),
             "ALERT_TARGET": resolve_alert_chat_id() is not None,

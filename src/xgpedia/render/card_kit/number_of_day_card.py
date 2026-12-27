@@ -25,6 +25,7 @@ from src.xgpedia.render.card_kit.helpers import (
     esc,
     fa,
 )
+from src.xgpedia.render.card_kit.helpers import modules_from_specs
 
 NOD_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -61,11 +62,7 @@ _MODULE_SPECS: list[tuple[str, str, bool]] = [
 
 
 def get_number_of_day_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list[dict[str, Any]], list[str]]:
-    mods = [
-        {"id": mid, "title_fa": title_fa, "enabled": def_on, "span": "full", "can_half": False}
-        for mid, title_fa, def_on in _MODULE_SPECS
-    ]
-    return mods, []
+    return modules_from_specs(_MODULE_SPECS)
 
 
 def _num_str(val: Any, font_style: str) -> str:

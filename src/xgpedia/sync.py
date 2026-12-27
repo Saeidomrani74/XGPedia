@@ -504,18 +504,19 @@ def _team_xg_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict 
     return None
 
 
-def _team_corners_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict | None:
+def _team_metric_avg(conn: sqlite3.Connection, team: str, metric: str, before_date: str) -> dict | None:
+    """میانگین ۱۰ بازی اخیر یک آمار: منبع اصلی و در نبود آن، منابع جایگزین (بدون تکرار بازی)."""
     rows = conn.execute(
         """
         SELECT s.value
         FROM fixture_statistics s
         JOIN fixtures f ON f.fixture_id = s.fixture_id
-        WHERE s.metric = 'corner_kicks' AND s.provider = ? AND s.team = ?
+        WHERE s.metric = ? AND s.provider = ? AND s.team = ?
           AND f.status = 'finished' AND f.kickoff_utc < ?
         ORDER BY f.kickoff_utc DESC
         LIMIT 10
         """,
-        (PRIMARY_STATS_PROVIDER, team, before_date),
+        (metric, PRIMARY_STATS_PROVIDER, team, before_date),
     ).fetchall()
     if not rows:
         ph = ",".join("?" for _ in _FALLBACK_GOAL_PROVIDERS)
@@ -524,17 +525,21 @@ def _team_corners_avg(conn: sqlite3.Connection, team: str, before_date: str) -> 
             SELECT s.value
             FROM fixture_statistics s
             JOIN fixtures f ON f.fixture_id = s.fixture_id
-            WHERE s.metric = 'corner_kicks' AND s.provider IN ({ph}) AND s.team = ?
+            WHERE s.metric = ? AND s.provider IN ({ph}) AND s.team = ?
               AND f.status = 'finished' AND f.kickoff_utc < ?
             GROUP BY substr(f.kickoff_utc, 1, 10), f.home_team, f.away_team
             ORDER BY f.kickoff_utc DESC
             LIMIT 10
             """,
-            (*_FALLBACK_GOAL_PROVIDERS, team, before_date),
+            (metric, *_FALLBACK_GOAL_PROVIDERS, team, before_date),
         ).fetchall()
     if not rows:
         return None
     return {"n": len(rows), "avg": sum(r["value"] for r in rows) / len(rows)}
+
+
+def _team_corners_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict | None:
+    return _team_metric_avg(conn, team, "corner_kicks", before_date)
 
 
 def _team_xga_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict | None:
@@ -562,36 +567,7 @@ def _team_xga_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict
 
 def _team_sot_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict | None:
     """میانگین شوت در چارچوب — CSV football-data.co.uk و در نبود آن، ESPN/FotMob/SofaScore."""
-    rows = conn.execute(
-        """
-        SELECT s.value
-        FROM fixture_statistics s
-        JOIN fixtures f ON f.fixture_id = s.fixture_id
-        WHERE s.metric = 'shots_on_target' AND s.provider = ? AND s.team = ?
-          AND f.status = 'finished' AND f.kickoff_utc < ?
-        ORDER BY f.kickoff_utc DESC
-        LIMIT 10
-        """,
-        (PRIMARY_STATS_PROVIDER, team, before_date),
-    ).fetchall()
-    if not rows:
-        ph = ",".join("?" for _ in _FALLBACK_GOAL_PROVIDERS)
-        rows = conn.execute(
-            f"""
-            SELECT s.value
-            FROM fixture_statistics s
-            JOIN fixtures f ON f.fixture_id = s.fixture_id
-            WHERE s.metric = 'shots_on_target' AND s.provider IN ({ph}) AND s.team = ?
-              AND f.status = 'finished' AND f.kickoff_utc < ?
-            GROUP BY substr(f.kickoff_utc, 1, 10), f.home_team, f.away_team
-            ORDER BY f.kickoff_utc DESC
-            LIMIT 10
-            """,
-            (*_FALLBACK_GOAL_PROVIDERS, team, before_date),
-        ).fetchall()
-    if not rows:
-        return None
-    return {"n": len(rows), "avg": sum(r["value"] for r in rows) / len(rows)}
+    return _team_metric_avg(conn, team, "shots_on_target", before_date)
 
 
 def _team_xg_series(

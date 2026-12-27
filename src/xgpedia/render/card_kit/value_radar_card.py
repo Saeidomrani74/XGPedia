@@ -18,6 +18,7 @@ from src.xgpedia.render.card_kit.helpers import (
     esc,
     fa,
 )
+from src.xgpedia.render.card_kit.helpers import modules_with_verdict
 
 VALUE_RADAR_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -48,16 +49,7 @@ _MODULE_SPECS: list[tuple[str, str, bool]] = [
 
 
 def get_value_radar_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list[dict[str, Any]], list[str]]:
-    mods: list[dict[str, Any]] = []
-    missing: list[str] = []
-    has_verdict = bool(str(item.get("editorial_verdict") or "").strip())
-    for mid, title_fa, def_on in _MODULE_SPECS:
-        if mid == "verdict" and not has_verdict:
-            missing.append("جمع‌بندی تحریریه (متن ندارد)")
-            mods.append({"id": mid, "title_fa": title_fa, "enabled": False, "span": "full", "can_half": False})
-        else:
-            mods.append({"id": mid, "title_fa": title_fa, "enabled": def_on, "span": "full", "can_half": False})
-    return mods, missing
+    return modules_with_verdict(item, _MODULE_SPECS)
 
 
 def _f1(v: Any) -> str:

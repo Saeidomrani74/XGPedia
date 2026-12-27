@@ -20,6 +20,7 @@ from src.xgpedia.render.card_kit.unified_shell import (
     build_unified_header,
     render_shell_document,
 )
+from src.xgpedia.render.card_kit.helpers import rgba_css as _rgba
 
 BIRTHDAY_DEFAULT_MODE = "poster"
 
@@ -36,14 +37,6 @@ BIRTHDAY_MODES: list[tuple[str, str, str]] = [
 ]
 
 _RADAR_LABELS = ("تمام‌کنندگی", "خلاقیت", "دریبل", "هوش فضایی", "ایستگاهی", "بازی بزرگ")
-
-
-def _rgba(hex_c: str, alpha: float) -> str:
-    c = (hex_c or "#E62E45").lstrip("#")
-    if len(c) == 3:
-        c = "".join(ch * 2 for ch in c)
-    n = int(c, 16) if len(c) == 6 else 0xE62E45
-    return f"rgba({(n >> 16) & 255},{(n >> 8) & 255},{n & 255},{alpha})"
 
 
 def _parse_int(val: Any) -> int:

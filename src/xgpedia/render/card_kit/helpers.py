@@ -294,3 +294,57 @@ def with_sample_badge(fn):
         item = args[0] if args else next(iter(kwargs.values()), None)
         return inject_sample_badge_html(html, item if isinstance(item, dict) else None)
     return _wrapped
+
+
+def _relative_luminance(n: int) -> float:
+    vals = []
+    for ch in ((n >> 16) & 255, (n >> 8) & 255, n & 255):
+        v = ch / 255.0
+        vals.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
+    return vals[0] * 0.2126 + vals[1] * 0.7152 + vals[2] * 0.0722
+
+
+def _hex6(hex_color: str) -> str:
+    c = (hex_color or "#E62E45").lstrip("#")
+    return "".join(ch * 2 for ch in c) if len(c) == 3 else c
+
+
+def luminance_or_brand(hex_color: str) -> float:
+    """درخشندگی نسبی؛ طول نامعتبر → قرمز برند."""
+    c = _hex6(hex_color)
+    return _relative_luminance(int(c, 16) if len(c) == 6 else 0xE62E45)
+
+
+def luminance_or_dim(hex_color: str) -> float:
+    """درخشندگی نسبی شش رقم اول؛ مقدار ناخوانا → 0.2 (تیره)."""
+    try:
+        n = int(_hex6(hex_color)[:6], 16)
+    except ValueError:
+        return 0.2
+    return _relative_luminance(n)
+
+
+def rgba_css(hex_color: str, alpha: float) -> str:
+    c = _hex6(hex_color)
+    n = int(c, 16) if len(c) == 6 else 0xE62E45
+    return f"rgba({(n >> 16) & 255},{(n >> 8) & 255},{n & 255},{alpha})"
+
+
+def modules_from_specs(specs) -> tuple[list[dict], list[str]]:
+    """فهرست ماژول‌های تمام‌عرض از (id، عنوان، روشن‌بودن پیش‌فرض)."""
+    mods = [
+        {"id": mid, "title_fa": title_fa, "enabled": def_on, "span": "full", "can_half": False}
+        for mid, title_fa, def_on in specs
+    ]
+    return mods, []
+
+
+def modules_with_verdict(item: dict, specs) -> tuple[list[dict], list[str]]:
+    """مثل `modules_from_specs`؛ ماژول جمع‌بندی بدون متن خاموش و گزارش می‌شود."""
+    mods, missing = modules_from_specs(specs)
+    if not str(item.get("editorial_verdict") or "").strip():
+        for mod in mods:
+            if mod["id"] == "verdict":
+                mod["enabled"] = False
+                missing.append("جمع‌بندی تحریریه (متن ندارد)")
+    return mods, missing

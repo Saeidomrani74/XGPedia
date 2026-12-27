@@ -719,7 +719,7 @@ def discover_stage2_all_league_players(
     out: list[dict[str, Any]] = []
     seen_norm: set[str] = set(existing_norm_names or set())
     seen_ids: set[str] = set(existing_ids)
-    fd_key = _read_env_key("FOOTBALL_DATA_API_KEY")
+    fd_key = _read_env_key("FOOTBALL_DATA_API_KEY") or _read_env_key("FOOTBALL_DATA_ORG_TOKEN")
 
     def _add_player(
         full: str,

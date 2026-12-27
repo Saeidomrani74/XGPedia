@@ -202,6 +202,10 @@ def _block_accidental_live_http_and_llm(monkeypatch, tmp_path):
 
     monkeypatch.setattr(urllib.request, "urlopen", _offline_urlopen)
 
+    # توکن‌های واقعی `.env` مالک وارد تست‌ها نشوند (DEPS-03)
+    for _name in ("FOOTBALL_DATA_API_KEY", "FOOTBALL_DATA_ORG_TOKEN"):
+        monkeypatch.delenv(_name, raising=False)
+
     # ۵) محافظ آفلاین در سطح socket (Review 4 — جلوگیری از نشت httpx.get / httpx.Client / curl_cffi به اینترنت)
     if not os.environ.get("XGPEDIA_TEST_ALLOW_NET"):
         _orig_sock_connect = socket.socket.connect

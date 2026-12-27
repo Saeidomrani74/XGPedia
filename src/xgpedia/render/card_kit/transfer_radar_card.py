@@ -12,6 +12,7 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
+from src.xgpedia.render.card_kit.helpers import luminance_or_brand as _lum
 
 TRANSFER_DEFAULT_SLIDE = "slide1"
 TRANSFER_DEFAULT_HEADER = "full"
@@ -39,18 +40,6 @@ TRANSFER_SLIDES: list[tuple[str, str, str, list[str]]] = [
 ]
 
 _RADAR_AXES = ("پرسینگ", "حمل توپ", "تمام‌کنندگی", "خلق موقعیت", "نبرد هوایی", "بازی‌سازی")
-
-
-def _lum(hex_c: str) -> float:
-    c = (hex_c or "#E62E45").lstrip("#")
-    if len(c) == 3:
-        c = "".join(ch * 2 for ch in c)
-    n = int(c, 16) if len(c) == 6 else 0xE62E45
-    vals = []
-    for ch in ((n >> 16) & 255, (n >> 8) & 255, n & 255):
-        v = ch / 255.0
-        vals.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
-    return vals[0] * 0.2126 + vals[1] * 0.7152 + vals[2] * 0.0722
 
 
 def _ctr(hex_c: str) -> str:
@@ -322,7 +311,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         nodes = "".join(
             f'<div class="tr-st-col">'
             f'<div class="tr-st-dot" style="background:{"#10B981" if i < cur else (st["color"] if i == cur else "#1E293B")};border-color:{"#34D399" if i < cur else ("#FFFFFF" if i == cur else "rgba(255,255,255,.18)")};color:{"#FFFFFF" if i <= cur else "#94A3B8"}">'
-            f'{f"<span class=tr-pulse-ring style=border-color:{st[chr(99)+chr(111)+chr(108)+chr(111)+chr(114)]}></span>" if i == cur else ""}'
+            f'{f"<span class=tr-pulse-ring style=border-color:{st["color"]}></span>" if i == cur else ""}'
             f'{"✓" if i < cur else esc(fa(i))}</div>'
             f'<div class="tr-st-fa" style="color:{"#FFFFFF" if i <= cur else "#94A3B8"}">{esc(lb)}</div>'
             f'<div dir="ltr" class="fm tr-st-en" style="color:{"#FF8A9A" if i == cur else "#64748B"}">{en}</div></div>'
@@ -330,7 +319,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         )
         return (
             f'<div class="xm {span_cls}">'
-            f'{_mod_hdr("مسیر پیشرفت معامله", f"<span class=tr-pill style=background:{st[chr(98)+chr(103)]};border-color:{st[chr(98)+chr(100)]};color:{st[chr(116)+chr(120)]}>مرحله {esc(fa(cur))} از ۵</span>", "#E62E45")}'
+            f'{_mod_hdr("مسیر پیشرفت معامله", f"<span class=tr-pill style=background:{st["bg"]};border-color:{st["bd"]};color:{st["tx"]}>مرحله {esc(fa(cur))} از ۵</span>", "#E62E45")}'
             f'<div class="tr-pipe-wrap"><div class="tr-pipe-bar"><div class="tr-pipe-fill" style="width:{fill_w:.0f}%;background:linear-gradient(270deg,#10B981,{st["color"]})"></div></div>'
             f'<div class="tr-pipe-grid">{nodes}</div></div></div>'
         )
@@ -385,7 +374,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
             f'<div class="tr-mini-bar"><div style="width:{int(s.get("conf", 80))}%;background:#34D399"></div></div></div></div>'
             for s in srcs
         )
-        return f'<div class="xm {span_cls}">{_mod_hdr("اعتبار منابع و خبرنگاران", f"<span class=fm style=font-size:19px;font-weight:900;color:#34D399>{esc(fa(cred.get(chr(115)+chr(99)+chr(111)+chr(114)+chr(101), 80)))}/۱۰۰</span>", "#38BDF8")}<div class="fcol tr-gap-8 tr-my-auto">{rows}</div></div>'
+        return f'<div class="xm {span_cls}">{_mod_hdr("اعتبار منابع و خبرنگاران", f"<span class=fm style=font-size:19px;font-weight:900;color:#34D399>{esc(fa(cred.get("score", 80)))}/۱۰۰</span>", "#38BDF8")}<div class="fcol tr-gap-8 tr-my-auto">{rows}</div></div>'
 
     if mid == "tacticalfit":
         tf = item.get("tacticalFit") or {}
@@ -446,7 +435,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         pnum = esc(str((item.get("player") or {}).get("num") or 9))
         spots = "".join(f'<circle cx="{10 + x * 4.4:.1f}" cy="{10 + y * 2.7:.1f}" r="{r * 1.85:.1f}" fill="url(#ht1)"/>' for x, y, r in hs)
         return (
-            f'<div class="xm {span_cls}">{_mod_hdr("نقشه حرارتی و نقش جدید", f"<span style=font-size:15px;font-weight:800;color:#FCD34D>{esc(fa(tf.get(chr(102)+chr(111)+chr(114)+chr(109)+chr(97)+chr(116)+chr(105)+chr(111)+chr(110), chr(52)+chr(45)+chr(51)+chr(45)+chr(51))))}</span>", "#F59E0B")}'
+            f'<div class="xm {span_cls}">{_mod_hdr("نقشه حرارتی و نقش جدید", f"<span style=font-size:15px;font-weight:800;color:#FCD34D>{esc(fa(tf.get("formation", "4-3-3")))}</span>", "#F59E0B")}'
             f'<div class="fc tr-flex-1" dir="ltr"><svg class="psv" viewBox="0 0 460 290" fill="none">'
             f'<defs><radialGradient id="ht1"><stop offset="0" stop-color="{to_c}" stop-opacity=".85"/><stop offset=".55" stop-color="{to_c}" stop-opacity=".32"/><stop offset="1" stop-color="{to_c}" stop-opacity="0"/></radialGradient>'
             f'<marker id="arw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9Z" fill="#FBBF24"/></marker></defs>'
@@ -484,7 +473,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         rows = "".join(
             f'<div class="er"><div class="tr-minw-0"><div class="et">{esc(fa(v.get("title", "")))}</div><div class="em">{esc(fa(v.get("sub", "")))}</div></div>'
             f'<div class="ebc">{_vbar("ارزش مدل XGPedia", "m", v.get("mPct", 75))}{_vbar("هزینه / ریسک بازار", "k", v.get("kPct", 70))}</div>'
-            f'<div class="epw {esc(str(v.get("cls", "ed")))}"><div dir="ltr" class="epb">{"+" if float(v.get("ev", 0)) >= 0 else ""}{esc(fa(f"{float(v.get(chr(101)+chr(118), 0)):.1f}"))}٪ EV</div><span class="eps">{esc(fa(v.get("lbl", "")))}</span></div></div>'
+            f'<div class="epw {esc(str(v.get("cls", "ed")))}"><div dir="ltr" class="epb">{"+" if float(v.get("ev", 0)) >= 0 else ""}{esc(fa(f"{float(v.get("ev", 0)):.1f}"))}٪ EV</div><span class="eps">{esc(fa(v.get("lbl", "")))}</span></div></div>'
             for v in vals
         )
         return f'<div class="xm {span_cls}">{_mod_hdr("ارزش‌گذاری هوشمند انتقال", "<span dir=ltr class=fm style=font-size:15px;font-weight:700;color:#94A3B8>TRANSFER VALUE // MODEL VS MARKET</span>", "#34D399")}<div class="el">{rows}</div></div>'
@@ -674,7 +663,7 @@ def render_transfer_radar_html(
             f'<div class="tr-med-inner" style="width:{m_sz - 24}px;height:{m_sz - 24}px">{_player_visual(item, m_sz - 24)}</div>'
             f'<div class="tr-med-pill" style="border-color:{st["color"]};box-shadow:0 8px 22px {st["color"]}44"><span class="tr-med-pct" style="color:{st["tx"]}">{esc(fa(prob))}٪</span><span class="tr-med-lbl">احتمال انجام</span></div></div>'
             f'<h1 class="tr-pl-name">{esc(fa(pl.get("name", "")))}</h1>'
-            f'<div class="tr-pl-meta">{f"<span dir=ltr class=fm style=color:#E2E8F0>{en_nm}</span> | " if en_nm else ""}{esc(fa(pl.get("pos", "")))}{f" | {fa(pl[chr(97)+chr(103)+chr(101)])} ساله" if pl.get("age") else ""} {nat_pill}</div>'
+            f'<div class="tr-pl-meta">{f"<span dir=ltr class=fm style=color:#E2E8F0>{en_nm}</span> | " if en_nm else ""}{esc(fa(pl.get("pos", "")))}{f" | {fa(pl["age"])} ساله" if pl.get("age") else ""} {nat_pill}</div>'
             f'<div class="tr-q-row">'
             f'<div class="tr-qbox"><div class="tr-ql">بسته مالی</div><div dir="ltr" class="fm tr-qv">{fee_str}</div></div>'
             f'<div class="tr-qbox"><div class="tr-ql">{"انطباق تاکتیکی" if fit_sc else "داغ بودن شایعه"}</div><div class="tr-qv" style="color:#34D399">{esc(fa(fit_sc or item.get("hotness") or 80))}٪</div></div>'

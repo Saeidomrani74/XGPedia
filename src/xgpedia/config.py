@@ -44,6 +44,15 @@ TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHANNEL_ID = os.environ.get("TELEGRAM_CHANNEL_ID", "")
 TELEGRAM_GROUP_ID = os.environ.get("TELEGRAM_GROUP_ID", "")
 ALERT_TELEGRAM_CHAT_ID = os.environ.get("ALERT_TELEGRAM_CHAT_ID", "").strip()
+def football_data_token() -> str:
+    """توکن football-data.org؛ هر دو نام پذیرفته می‌شود و نام قدیمی مقدم است (U10)."""
+    for name in ("FOOTBALL_DATA_API_KEY", "FOOTBALL_DATA_ORG_TOKEN"):
+        value = (os.environ.get(name) or "").strip()
+        if value:
+            return value
+    return ""
+
+
 def _parse_admin_telegram_ids(raw: str) -> frozenset[int]:
     out: set[int] = set()
     for tok in (raw or "").split(","):
