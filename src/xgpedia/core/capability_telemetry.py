@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
 import re
 import sqlite3
@@ -20,6 +19,7 @@ from typing import Any
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.core.redact import redact_secrets
+from src.xgpedia.core.sqlite_util import active_db_path as _active_db_path
 
 _LOCK = threading.Lock()
 _INITIALIZED_DBS: set[tuple[str, int, int, int]] = set()
@@ -41,15 +41,6 @@ CREATE TABLE IF NOT EXISTS capability_telemetry (
     PRIMARY KEY (kind, name)
 );
 """
-
-
-def _active_db_path(db_path: Path | None = None) -> Path:
-    if db_path is not None:
-        return Path(db_path)
-    env_p = str(os.environ.get("DATABASE_PATH") or "").strip()
-    if env_p:
-        return Path(env_p)
-    return ROOT / "data" / "dev.sqlite"
 
 
 def _connect(db_path: Path | None = None) -> sqlite3.Connection:

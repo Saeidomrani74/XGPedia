@@ -512,12 +512,8 @@ def render_debate_html(
 
     pad_top = 139 if is9 else (24 if is16 else 22)
     pad_bot = 171 if is9 else (24 if is16 else 26)
-    rx1, rx2, by1, by2 = w - 24, w - 44, h - 24, h - 44
 
-    cat_txt = esc(item.get("category") or "مناظره فوتبالی")
-    ep_txt = fa(esc(item.get("episode") or "مناظره زنده"))
     tag_txt = esc(str(item.get("tag") or "XGPEDIA DEBATE").upper())
-    src_txt = esc(item.get("source") or "DEBATE ROOM")
     sa_cd = esc(str(sa.get("code") or "A")[:3].upper())
     sb_cd = esc(str(sb.get("code") or "B")[:3].upper())
 
@@ -539,7 +535,6 @@ def render_debate_html(
         '<linearGradient id="xgl-riftCore" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10B981" stop-opacity="0"/><stop offset=".5" stop-color="#F8FAFC"/><stop offset="1" stop-color="#E62E45" stop-opacity="0"/></linearGradient></defs>'
         f'{pitch_svg}</svg>'
     ) if show_pitch else ""
-    ep_pill = "" if header_mode == "compact" else f'<span class="ep-pill">{ep_txt}</span>'
 
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.unified_shell import (

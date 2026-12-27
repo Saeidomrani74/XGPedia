@@ -13,19 +13,11 @@ from typing import Any
 from src.xgpedia.core import routine_manager as rm
 from src.xgpedia.core import sqlite_util
 from src.xgpedia.core.redact import redact_secrets
+from src.xgpedia.core.match_tier import _build_tehran_tz
 
 _LOCK = threading.Lock()
 _INITIALIZED_DBS: set[tuple[str, int, int, int]] = set()
 _active_db_path = sqlite_util.active_db_path
-
-
-def _build_tehran_tz():
-    try:
-        from zoneinfo import ZoneInfo
-
-        return ZoneInfo("Asia/Tehran")
-    except Exception:
-        return timezone(timedelta(hours=3, minutes=30))
 
 
 _TEHRAN_TZ = _build_tehran_tz()

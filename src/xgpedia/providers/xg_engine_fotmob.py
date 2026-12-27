@@ -101,7 +101,6 @@ def parse_fotmob_match_details(payload: dict[str, Any]) -> dict[str, Any]:
     header = root.get("header") if isinstance(root.get("header"), dict) else {}
 
     home_id = (general.get("homeTeam") or {}).get("id")
-    away_id = (general.get("awayTeam") or {}).get("id")
     header_teams = header.get("teams") if isinstance(header.get("teams"), list) else []
     home_goals = _to_float(header_teams[0].get("score")) if len(header_teams) >= 2 and isinstance(header_teams[0], dict) else None
     away_goals = _to_float(header_teams[1].get("score")) if len(header_teams) >= 2 and isinstance(header_teams[1], dict) else None
@@ -113,7 +112,6 @@ def parse_fotmob_match_details(payload: dict[str, Any]) -> dict[str, Any]:
             away_goals = float(m_sc.group(2))
     if home_id is None and len(header_teams) >= 2:
         home_id = header_teams[0].get("id")
-        away_id = header_teams[1].get("id")
 
     # ── ۱) آمار کلی تیم‌ها (xG, Big Chances, Inside Box, Possession, Shots, SOT, Corners) ──
     stats_obj = content.get("stats") or {}
@@ -294,7 +292,6 @@ def parse_fotmob_match_details(payload: dict[str, Any]) -> dict[str, Any]:
                 opp_g = away_goals if side_key == "home" else home_goals
                 if opp_g is None and goals_conc is not None:
                     opp_g = goals_conc
-                opp_xg = out.get("away_xg") if side_key == "home" else out.get("home_xg")
                 psxg_v = xgot
                 if eff_saves is not None and psxg_v is not None:
                     gk_by_side[side_key] = {
@@ -376,7 +373,6 @@ def parse_fotmob_match_details(payload: dict[str, Any]) -> dict[str, Any]:
                 opp_g = away_goals if side_key == "home" else home_goals
                 if opp_g is None:
                     opp_g = _fotmob_stat_val(pstat.get("stats"), ("goals conceded", "goals_conceded"))
-                opp_xg = out.get("away_xg") if side_key == "home" else out.get("home_xg")
                 psxg_v = xgot
                 if eff_saves is not None and psxg_v is not None:
                     gk_by_side[side_key] = {

@@ -6,6 +6,7 @@ from typing import Any
 
 from src.xgpedia.config import canonical_team_name, current_season_label, team_identity, team_name_fa
 from src.xgpedia.core.match_tier import classify_match_tier
+from src.xgpedia.core.match_tier import _mget
 
 _COMP_FA: dict[str, str] = {
     "PL": "لیگ برتر انگلیس",
@@ -28,12 +29,6 @@ _COMP_EN: dict[str, str] = {
     "EL": "UEFA EUROPA LEAGUE",
     "PGPL": "PERSIAN GULF PRO LEAGUE",
 }
-
-
-def _mget(match: Any, key: str, default: Any = None) -> Any:
-    if isinstance(match, dict):
-        return match.get(key, default)
-    return getattr(match, key, default)
 
 
 def _lookup_team_color(canonical_name: str, default_color: str) -> str:
@@ -67,9 +62,13 @@ def _resolve_irib_broadcast_label(
     programs = irib_programs
     if programs is None and fetch_irib:
         try:
-            from src.xgpedia.providers.irib_conductor import fetch_today_irib_programs
+            from src.xgpedia.providers.irib_conductor import IRIBConductorProvider
 
-            programs = fetch_today_irib_programs()
+            api = IRIBConductorProvider()
+            try:
+                programs, _errors = api.fetch_all_programs()
+            finally:
+                api.close()
         except Exception:
             programs = []
     if not programs:

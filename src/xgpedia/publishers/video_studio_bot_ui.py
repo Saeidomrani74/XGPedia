@@ -174,8 +174,7 @@ async def cb_vs_cycle_section(cb: CallbackQuery) -> None:
             prefs["aspect"] = _next_opt(prefs["aspect"], _ASPECT_CYCLE)
         text, kb = render_video_section_view(sec_id, uid)
         await cb.answer("به‌روزرسانی شد ✅")
-        if cb.message:
-            await cb.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+        await _safe_edit(cb.message, text, kb)
 
 
 @video_studio_router.callback_query(F.data.startswith("vs:sec:"))

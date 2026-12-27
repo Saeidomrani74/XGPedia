@@ -53,6 +53,8 @@ target-version = "py312"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# تست گیرکرده بعد از ۱۲۰ ثانیه traceback همهٔ threadها را چاپ می‌کند
+faulthandler_timeout = 120
 
 [tool.ruff.lint]
 # مطابق دروازهٔ CI (pr_ci.yml) — خروجی محلی با CI یکسان و مستقل از تغییر پیش‌فرض‌های نسخه‌های ruff

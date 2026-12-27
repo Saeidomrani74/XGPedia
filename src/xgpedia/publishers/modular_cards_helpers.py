@@ -276,8 +276,8 @@ def _resolve_reel_pipeline(card_kind: str):
         from src.xgpedia.render.card_kit.top_scorers_card import TOP_SCORERS_SLIDES, render_top_scorers_html
         return [s[0] for s in TOP_SCORERS_SLIDES[:4]], render_top_scorers_html, None
     if card_kind == "matchday_results":
-        from src.xgpedia.render.card_kit.matchday_results_card import RESULTS_SLIDES, render_matchday_results_html
-        return [s[0] for s in RESULTS_SLIDES[:4]], render_matchday_results_html, None
+        from src.xgpedia.render.card_kit.matchday_results_card import MATCHDAY_RESULTS_SLIDES, render_matchday_results_html
+        return [s[0] for s in MATCHDAY_RESULTS_SLIDES[:4]], render_matchday_results_html, None
     if card_kind == "h2h_teams":
         from src.xgpedia.render.card_kit.h2h_teams_card import H2H_TEAMS_SLIDES, render_h2h_teams_html
         return [s[0] for s in H2H_TEAMS_SLIDES[:4]], render_h2h_teams_html, None

@@ -133,7 +133,7 @@ def parse_wikipedia_on_this_day_payload(
 ) -> list[dict[str, Any]]:
     """استخراج و نرمال‌سازی رویدادهای واقعی فوتبال از خروجی Wikimedia REST API.
 
-    بخش‌های `selected`, `events`, و `births` بررسی می‌شوند (اولویت با رویدادهای مسابقه‌ای و سپس زادروز اسطوره‌ها).
+    بخش‌های `selected` و `events` بررسی می‌شوند (اولویت با رویدادهای مسابقه‌ای و سپس زادروز اسطوره‌ها).
     هیچ عدد یا نتیجهٔ جعلی ساخته نمی‌شود (`null ≠ 0`).
     """
     if not isinstance(payload, dict):
@@ -187,12 +187,8 @@ def parse_wikipedia_on_this_day_payload(
             ev_id = f"wiki_{lang}_{month:02d}{day:02d}_{year}_{slug_hash}"
 
             # عنوان کوتاه و خوانا
-            if sec_key == "births":
-                short_title = pg_title or text.split("،")[0].split(",")[0][:48]
-                headline = f"زادروز {short_title}" if lang == "fa" else f"{short_title} ({year})"
-            else:
-                short_title = pg_title or text[:52].rstrip(" .،,")
-                headline = short_title[:56]
+            short_title = pg_title or text[:52].rstrip(" .،,")
+            headline = short_title[:56]
 
             yrs_ago = max(1, now_year - year)
             body_text = extract[:340].rstrip() if len(extract) > len(text) + 20 else text
@@ -218,7 +214,7 @@ def parse_wikipedia_on_this_day_payload(
                 "month": month,
                 "day": day,
                 "year": year,
-                "defaultBg": "spotlight" if sec_key == "births" else "stadium",
+                "defaultBg": "stadium",
                 "shortLabel": f"{headline[:26]} ({year})",
                 "archiveCode": f"WIKI-{year}-{month:02d}{day:02d}",
                 "dateFa": date_fa,

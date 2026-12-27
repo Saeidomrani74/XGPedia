@@ -112,7 +112,6 @@ def _synthesize_numpy(
 
     mix_l = np.zeros(total_samples, dtype=np.float64)
     mix_r = np.zeros(total_samples, dtype=np.float64)
-    beat_sec = 60.0 / bpm
 
     def _add(at_t: float, sig_l: Any, sig_r: Any | None = None) -> None:
         i0 = int(at_t * sample_rate)

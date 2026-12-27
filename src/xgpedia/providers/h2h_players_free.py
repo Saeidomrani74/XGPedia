@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from src.xgpedia.config import current_season_label
 
-import json
 import time
 import urllib.parse
 from typing import Any
@@ -29,6 +28,7 @@ from src.xgpedia.providers.player_profile_free import (
     _http_get_json,
     _percentile,
 )
+from src.xgpedia.providers.shared import read_json_list
 
 PRESETS_PATH = ROOT / "config" / "h2h_players_presets.json"
 _LIVE_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
@@ -36,13 +36,7 @@ _CACHE_TTL_SEC = 900.0
 
 
 def load_h2h_players_presets() -> list[dict[str, Any]]:
-    if not PRESETS_PATH.exists():
-        return []
-    try:
-        data = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:
-        return []
+    return read_json_list(PRESETS_PATH)
 
 
 

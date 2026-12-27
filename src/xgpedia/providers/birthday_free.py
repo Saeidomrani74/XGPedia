@@ -32,6 +32,7 @@ from src.xgpedia.config import ROOT
 log = logging.getLogger(__name__)
 
 from src.xgpedia.config import TEHRAN_TZ
+from src.xgpedia.core.jalali import gregorian_to_jalali as _gregorian_to_jalali
 USER_AGENT = "XGPediaBot/2.8 (https://t.me/XGPedia; football-analytics-birthday)"
 BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -70,29 +71,6 @@ _JALALI_MONTHS = (
     "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
 )
 _CLUB_PALETTE = ("#E62E45", "#38BDF8", "#F59E0B", "#10B981", "#8B5CF6", "#F472B6")
-
-
-def _gregorian_to_jalali(gy: int, gm: int, gd: int) -> tuple[int, int, int]:
-    g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
-    gy2 = gy + 1 if gm > 2 else gy
-    days = (
-        355666 + (365 * gy) + ((gy2 + 3) // 4) - ((gy2 + 99) // 100)
-        + ((gy2 + 399) // 400) + gd + g_d_m[gm - 1]
-    )
-    jy = -1595 + (33 * (days // 12053))
-    days %= 12053
-    jy += 4 * (days // 1461)
-    days %= 1461
-    if days > 365:
-        jy += (days - 1) // 365
-        days = (days - 1) % 365
-    if days < 186:
-        jm = 1 + (days // 31)
-        jd = 1 + (days % 31)
-    else:
-        jm = 7 + ((days - 186) // 30)
-        jd = 1 + ((days - 186) % 30)
-    return jy, jm, jd
 
 
 def format_jalali_birth(gy: int, gm: int, gd: int) -> str:

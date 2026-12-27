@@ -685,10 +685,6 @@ def render_transfer_radar_html(
 
     mods_html = "".join(_render_module(m, item, st, is_wide=is_wide) for m in active_mods)
     cx_bg, cy_bg = w // 2, (h // 2 if is_wide else 330)
-    crh_d = (
-        f"M24 44V24H44M{w - 24} 44V24H{w - 44}"
-        f"M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
-    )
 
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.unified_shell import (

@@ -172,14 +172,6 @@ def start_gallery_server(
         return handle
 
 
-def stop_singleton_gallery_server() -> None:
-    global _ACTIVE_HANDLE
-    with _HANDLE_LOCK:
-        if _ACTIVE_HANDLE is not None:
-            _ACTIVE_HANDLE.stop()
-            _ACTIVE_HANDLE = None
-
-
 def build_telegram_gallery_button(url_override: str | None = None) -> Any:
     """ساخت دکمهٔ `InlineKeyboardButton` (حالت Mini App با `WebAppInfo` یا راهنمای راه‌اندازی سریع)."""
     from aiogram.types import InlineKeyboardButton, WebAppInfo

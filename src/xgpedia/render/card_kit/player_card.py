@@ -282,7 +282,6 @@ def render_player_html(
     """تولید HTML کامل و ۱۰۰٪ آفلاین کارت ماژولار پروفایل فنی بازیکن (D54)."""
     w, h = PLAYER_FORMATS.get(fmt, PLAYER_FORMATS["4:5"])
     is_wide = fmt == "16:9"
-    is_story = fmt == "9:16"
     is_dense = slide == "slide5"
     sl_meta = next((s for s in PLAYER_SLIDES if s[0] == slide), PLAYER_SLIDES[0])
     eff_hm = header_mode or sl_meta[2]
@@ -500,9 +499,6 @@ def render_player_html(
             mods_html += f'<div class="xm {sc}">' + _mod_hdr("شباهت آماری بازیکنان (DNA Match)", '<span dir="ltr" class="fm pl-sub-tag">COSINE SIMILARITY</span>', "#A78BFA", theme) + f'<div class="fcol pl-g10" style="margin:auto 0">{"".join(scards)}</div></div>'
 
     hero_html = _render_hero(p, theme, eff_hm, is_wide, is_dense)
-    pad_top = "139px" if is_story else ("22px" if is_wide else "24px")
-    pad_bot = "171px" if is_story else ("16px" if is_wide else "20px")
-    crh_d = f"M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.unified_shell import (
         build_unified_footer,

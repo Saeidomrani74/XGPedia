@@ -743,8 +743,6 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
         a_scorers_list: list[str] = []
         goals: list[dict[str, Any]] = []
         # Distribute unknown exact minutes cleanly across match for timeline/step-chart if ESPN didn't provide exact minutes
-        h_g_idx = 0
-        a_g_idx = 0
         for stat in fx.get("stats") or []:
             if isinstance(stat, dict) and stat.get("identifier") == "goals_scored":
                 for side_key, team_flag, sc_list in (("h", "h", h_scorers_list), ("a", "a", a_scorers_list)):

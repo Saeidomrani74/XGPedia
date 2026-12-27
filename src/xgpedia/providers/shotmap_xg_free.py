@@ -20,6 +20,7 @@ from typing import Any
 from src.xgpedia.config import ROOT
 from src.xgpedia.providers.pl_badges_free import resolve_distinct_team_colors
 from src.xgpedia.providers.players_rating_free import _resolve_club_meta
+from src.xgpedia.providers.shared import transliterate_or_keep as _fa_player
 
 log = logging.getLogger(__name__)
 
@@ -50,14 +51,6 @@ def load_shotmap_xg_presets(path: Path | None = None) -> list[dict[str, Any]]:
     except Exception as e:
         log.warning("failed to load shotmap_xg_presets.json: %s", e)
         return []
-
-
-def _fa_player(name: str) -> str:
-    try:
-        from src.xgpedia.providers.injury_free import transliterate_player_name_fa
-        return transliterate_player_name_fa(name)
-    except Exception:
-        return name
 
 
 def _http_get_text(url: str, timeout: float = 7.0) -> str:

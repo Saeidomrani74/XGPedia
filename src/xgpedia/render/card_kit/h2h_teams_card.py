@@ -599,7 +599,6 @@ def render_h2h_teams_html(
         cls = "mf" if is_half else "w-full"
         blocks.append(f'<div class="mod-slot {cls}">{fn(data)}</div>')
 
-    cx = w // 2
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.icons import icon_svg
     from src.xgpedia.render.card_kit.unified_shell import (

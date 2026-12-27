@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from src.xgpedia.config import current_season_label
 
-import json
 import time
 import urllib.parse
 from typing import Any
@@ -31,6 +30,7 @@ from src.xgpedia.providers.player_profile_free import (
     _http_get_json,
     _percentile,
 )
+from src.xgpedia.providers.shared import read_json_list
 
 PRESETS_PATH = ROOT / "config" / "player_fc27_presets.json"
 _LIVE_CACHE: dict[str, Any] = {"ts": 0.0, "items": [], "teams_by_id": {}}
@@ -66,8 +66,8 @@ def _short_opp_label_fa(raw_team_name: str, short_fallback: str = "") -> str:
     if any("\u0600" <= c <= "\u06ff" for c in club_fa):
         return club_fa
     try:
-        from src.xgpedia.config import translate_team_fa
-        tr = translate_team_fa(raw_team_name)
+        from src.xgpedia.config import team_name_fa
+        tr = team_name_fa(raw_team_name)
         if tr in _SHORT_CLUB_FA:
             return _SHORT_CLUB_FA[tr]
         if any("\u0600" <= c <= "\u06ff" for c in tr):
@@ -87,13 +87,7 @@ _POS_FC27: dict[int, tuple[str, str]] = {
 
 
 def load_player_fc27_presets() -> list[dict[str, Any]]:
-    if not PRESETS_PATH.exists():
-        return []
-    try:
-        data = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:
-        return []
+    return read_json_list(PRESETS_PATH)
 
 
 def _clamp_attr(val: float, lo: int = 45, hi: int = 97) -> int:

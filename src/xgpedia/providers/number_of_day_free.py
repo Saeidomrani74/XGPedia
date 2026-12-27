@@ -27,6 +27,7 @@ from typing import Any
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.providers.pl_badges_free import lookup_pl_club
+from src.xgpedia.providers.shared import transliterate_or_keep as _fa_name
 
 log = logging.getLogger(__name__)
 
@@ -67,14 +68,6 @@ def _clean(raw: str) -> str:
 def _is_soccer(t: str, d: str) -> bool:
     blob = f" {t} {d} ".lower()
     return not any(b in blob for b in _NON_SOCCER_BLOCK)
-
-
-def _fa_name(en_name: str) -> str:
-    try:
-        from src.xgpedia.providers.injury_free import transliterate_player_name_fa
-        return transliterate_player_name_fa(en_name)
-    except Exception:
-        return en_name
 
 
 def build_fpl_live_numbers(boot: dict[str, Any] | None = None, fixtures: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:

@@ -181,7 +181,7 @@ def list_db_shotmap_matches(limit: int = 10) -> list[dict[str, Any]]:
                 if not opta or opta.get("home_xg") is None or opta.get("away_xg") is None:
                     continue
 
-                hg_r = conn.execute(
+                conn.execute(
                     "SELECT value FROM fixture_statistics WHERE fixture_id=? AND metric='goals' ORDER BY collected_at DESC",
                     (fid,),
                 ).fetchall()

@@ -22,6 +22,7 @@ from typing import Any
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.providers.pl_badges_free import lookup_pl_club
+from src.xgpedia.providers.shared import transliterate_or_keep as _fa_player
 
 log = logging.getLogger(__name__)
 
@@ -45,14 +46,6 @@ def load_matchweek_wrapup_presets(path: Path | None = None) -> list[dict[str, An
     except Exception as e:
         log.warning("failed to load matchweek_wrapup_presets.json: %s", e)
         return []
-
-
-def _fa_player(name: str) -> str:
-    try:
-        from src.xgpedia.providers.injury_free import transliterate_player_name_fa
-        return transliterate_player_name_fa(name)
-    except Exception:
-        return name
 
 
 def _fetch_fpl_gw_live(gw: int, timeout: float = 8.0) -> dict[str, Any]:

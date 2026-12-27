@@ -7,21 +7,7 @@
 from __future__ import annotations
 
 from typing import Any
-
-
-def _metric_float(val: Any) -> float | None:
-    if val is None:
-        return None
-    if isinstance(val, dict):
-        val = val.get("value")
-    elif hasattr(val, "value") and not isinstance(val, (int, float, str)):
-        val = getattr(val, "value", None)
-    if val is None:
-        return None
-    try:
-        return float(val)
-    except (TypeError, ValueError):
-        return None
+from src.xgpedia.editorial.narrative import _num as _metric_float
 
 
 def _side_dict(side: Any) -> dict[str, Any]:

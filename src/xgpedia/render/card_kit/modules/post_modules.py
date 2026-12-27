@@ -266,7 +266,6 @@ def render_motm(payload: dict[str, Any], span: str = "full", fmt: str = "4:5") -
         return ""
     tm = m["away"] if mt.get("side") == "away" else m["home"]
     ru = mt.get("runnerUp") or {}
-    rt = m["away"] if ru.get("side") == "away" else m["home"]
     is_half = span == "half"
     chips = "".join(
         f'<div class="mt-chip"><div class="mt-cl">{esc(c["label"])}</div><div class="mt-cv">{fa(esc(c["val"]))}</div></div>'

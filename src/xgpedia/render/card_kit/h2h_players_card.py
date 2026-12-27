@@ -758,7 +758,6 @@ def render_h2h_players_html(
         active_mods = [{"id": "vitals", "span": "full", "enabled": True}]
     is_dense = slide == "slide5" or len(active_mods) >= 4
 
-    mood_bg = "#09102B" if theme == "ucl" else ("#111322" if theme == "gold" else "#0D1730")
     mid_glow = "#f59e0b26" if theme == "gold" else ("#6366f12b" if theme == "ucl" else "#e62e4526")
     aura_bg = (
         f"radial-gradient(circle at 86% 28%,{p1['color']}3d,transparent 48%),"

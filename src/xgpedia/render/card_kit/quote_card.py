@@ -279,9 +279,7 @@ def render_quote_html(
 
     photo = str(item.get("photoSrc") or "").strip()
     photo2 = str(item.get("photoSrc2") or "").strip()
-    pz = int(item.get("photoZoom") or 108)
     py = int(item.get("photoY") or 18)
-    vig = int(item.get("vignette") or 64) / 100.0
 
     quote_raw = str(item.get("quote") or "")
     q_len = len(re.sub(r"\*", "", quote_raw))
@@ -454,7 +452,6 @@ def render_quote_html(
         q2_html = _fmt_quote_html(q2_raw, hl, col2)
         q2_dir_prefix = _quote_dir_attr(q2_raw)
         d_fs = max(29, round(base_fs * 0.80)) if is16 else (max(28, round(base_fs * 0.78)) if is9 else max(24, round(base_fs * 0.66)))
-        ph_h = "44%" if is16 else ("41%" if is9 else "39%")
 
         def _duel_card(idx: int, qh: str, qdp: str, sp: str, rl: str, cd: str, c: str, rb: str, ph: str) -> str:
             is_r = idx == 1
@@ -523,21 +520,12 @@ def render_quote_html(
         )
 
 
-    rx1, rx2, by1, by2 = w - 24, w - 44, h - 24, h - 44
 
-    comp_txt = esc(item.get("competition") or "فوتبال جهان")
-    date_txt = fa(esc(item.get("date") or "نقل‌قول زنده"))
     _raw_tk = str(item.get("ticker") or "").strip()
     _tk_en = sum(1 for c in _raw_tk if "a" <= c.lower() <= "z")
     _tk_fa = sum(1 for c in _raw_tk if "\u0600" <= c <= "\u06ff")
     _comp_fb = item.get("competition") or "فوتبال جهان"
     ticker_txt = esc(f"{_comp_fb} • نقل‌قول روز" if (not _raw_tk or _tk_en > _tk_fa) else _raw_tk)
-    src_txt = esc(item.get("source") or "XGPedia")
-    hdr_sub = (
-        ""
-        if header_mode == "compact"
-        else f'<div class="hdr-meta"><span>{date_txt}</span><span class="sep">•</span><span class="hdr-match">{match_txt}</span></div>'
-    )
 
     grid_svg = (
         f'<g id="fgrid"><rect width="100%" height="100%" fill="url(#xgl-tg)"/>'

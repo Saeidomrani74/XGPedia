@@ -540,7 +540,6 @@ def render_players_rating_html(
     """تولید HTML کامل و ۱۰۰٪ آفلاین کارت ماژولار نمرات بازیکنان (D51)."""
     w, h = RATINGS_FORMATS.get(fmt, RATINGS_FORMATS["4:5"])
     is_wide = fmt == "16:9"
-    is_story = fmt == "9:16"
     sl_meta = next((s for s in RATINGS_SLIDES if s[0] == slide), RATINGS_SLIDES[0])
     pm = pitch_mode or sl_meta[2]
 
@@ -587,9 +586,6 @@ def render_players_rating_html(
     aw_team = item.get("away") or {}
     hc = str(hm_team.get("color") or "#EF0107")
     ac = str(aw_team.get("color") or "#38BDF8")
-    pad_top = "139px" if is_story else ("22px" if is_wide else "24px")
-    pad_bot = "171px" if is_story else ("16px" if is_wide else "20px")
-    crh_d = f"M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.icons import icon_svg
     from src.xgpedia.render.card_kit.unified_shell import (

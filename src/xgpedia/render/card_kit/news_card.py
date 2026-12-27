@@ -325,7 +325,6 @@ def render_news_html(
 
     show_seal = "seal" in enabled
     show_ticker = "ticker" in enabled
-    show_pitch = "pitch" in enabled
     hl_box = "hl_box" in enabled
 
     eff_mood = mood if mood in dict(NEWS_MOODS) else str(item.get("mood") or "cinema")
@@ -548,22 +547,6 @@ def render_news_html(
     )
 
     # مختصات دقیق چهارگوشهٔ قرمز هم‌تراز با Post-Match (base_shell.py: 24px تا 44px)
-    rx, cy, py_box = w - 147, int(h * 0.36), int(h * 0.15)
-    crh_d = (
-        f"M24 44V24H44M{w - 24} 44V24H{w - 44}"
-        f"M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
-    )
-    pitch_lines = (
-        f'<g stroke="#F8FAFC" stroke-opacity=".08" stroke-width="1.5">'
-        f'<line x1="{w // 2}" y1="12" x2="{w // 2}" y2="{h - 12}" stroke-dasharray="8 8"/>'
-        f'<circle cx="{w // 2}" cy="{cy}" r="155"/></g>'
-        f'<g stroke="#F8FAFC" stroke-opacity=".06" stroke-width="1.5">'
-        f'<rect x="12" y="{py_box}" width="135" height="360"/><rect x="{rx}" y="{py_box}" width="135" height="360"/></g>'
-        f'<circle cx="{w // 2}" cy="{cy}" r="255" fill="url(#rf)"/>'
-        f'<circle cx="{w // 2}" cy="{cy}" r="225" stroke="{pal["color"]}" stroke-opacity=".22" stroke-width="1.4" stroke-dasharray="5 7"/>'
-        f'<circle cx="{w // 2}" cy="{cy}" r="315" stroke="#F8FAFC" stroke-opacity=".06"/>'
-        if show_pitch else ""
-    )
 
     if layout == "dossier" and tr_data:
         amb = (
@@ -579,7 +562,6 @@ def render_news_html(
         )
 
     footer_tag = esc(str(item.get("footerTag") or "XGPEDIA | BREAKING DESK").upper())
-    source_txt = esc(str(item.get("source") or "XGPedia Desk"))
 
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.unified_shell import (
@@ -590,7 +572,6 @@ def render_news_html(
     )
 
     sides = shell_stage_sides_px(fmt)
-    comp_pill = f'<div class="nw-comp-pill">{esc(fa(item.get("comp", "")))}</div>' if item.get("comp") else ""
     time_pill = f'<div class="nw-time-pill">{esc(fa(item.get("time", "")))}</div>' if item.get("time") else ""
     header_html = build_unified_header(
         league_title=str(pal["badge"]),
@@ -625,28 +606,13 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
 .nw-gap-8{{gap:8px}}.nw-gap-10{{gap:10px}}.nw-gap-12{{gap:12px}}.nw-gap-14{{gap:14px}}.nw-gap-16{{gap:16px}}.nw-gap-20{{gap:20px}}
 .nw-grid-1{{display:grid;grid-template-columns:1fr}}.nw-grid-2{{display:grid;grid-template-columns:1fr 1fr}}.nw-grid-3{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 
-.nw-canvas{{
-  position:relative;width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;
-  display:flex;flex-direction:column;justify-content:space-between;
-  padding:{pad_top}px 0 {pad_bot}px;
-}}
-.nw-ambient{{position:absolute;inset:0;pointer-events:none;z-index:0;background:{amb}}}
-.nw-frame-svg{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}}
-.nw-scanlines{{position:absolute;inset:0;pointer-events:none;z-index:10;background:repeating-linear-gradient(to bottom,#ffffff04 0 1px,#0000 1px 4px)}}
 
 /* Header: هم‌تراز با Post-Match + 4px فاصله عمودی بالا، قفل‌شده در یک ردیف تمیز */
 .nw-header{{position:relative;z-index:20;padding:12px 36px 8px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0}}
-.nw-hdr-pills{{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;min-width:0;overflow:hidden}}
-.nw-mode-pill{{padding:5px 18px;border-radius:999px;font-size:20px;font-weight:900;display:inline-flex;align-items:center;gap:9px;
-  color:#FFFFFF;background:var(--ac);box-shadow:0 8px 26px -4px var(--ac-glow);flex-shrink:0;white-space:nowrap}}
-.nw-pulse-dot{{width:11px;height:11px;border-radius:999px;background:#FFFFFF;box-shadow:0 0 0 4px var(--ac-soft),0 0 14px var(--ac);flex-shrink:0}}
 .nw-comp-pill{{padding:5px 15px;border-radius:999px;font-size:18.5px;font-weight:800;color:#F1F5F9;
   background:rgba(15,26,54,.86);border:1px solid rgba(255,255,255,.22);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .nw-time-pill{{padding:5px 14px;border-radius:999px;font-size:17.5px;font-weight:700;color:#E2E8F0;
   background:rgba(7,13,29,.78);border:1px solid rgba(255,255,255,.16);white-space:nowrap;flex-shrink:0}}
-.nw-brand{{display:flex;align-items:center;flex-shrink:0}}
-.nw-brand-img{{height:48px;width:auto;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}}
-.nw-brand-txt{{font-size:32px;font-weight:800;line-height:1}}
 
 /* Stage, Ticker & Footer */
 .nw-stage{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;min-height:0;overflow:hidden}}
@@ -654,13 +620,6 @@ html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0D1730;color:#F8
   background:linear-gradient(90deg,var(--ac-soft),rgba(13,23,48,.92) 30%,rgba(13,23,48,.92) 70%,var(--ac-soft));
   border-top:1px solid var(--ac-bd);border-bottom:1px solid var(--ac-bd)}}
 .nw-ticker-txt{{font-size:15.5px;font-weight:800;letter-spacing:.14em;white-space:nowrap}}
-.nw-footer{{position:relative;z-index:20;padding:10px 44px 10px;flex-shrink:0}}
-.nw-footer-line{{border-top:1px solid rgba(255,255,255,.15);margin-bottom:8px}}
-.nw-foot-dot{{width:11px;height:11px;border-radius:999px;background:var(--ac);box-shadow:0 0 12px var(--ac);flex-shrink:0}}
-.nw-foot-tag{{font-size:16.5px;font-weight:800;letter-spacing:.12em;color:#E2E8F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.nw-foot-handle{{font-size:19px;font-weight:800;color:#FFFFFF}}
-.nw-foot-src{{font-size:16px;font-weight:600;color:#CBD5E1}}
-.nw-sep{{color:#64748B}}
 
 /* Surfaces & Highlights */
 .xm,.xe{{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 16px 38px -12px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.10)}}

@@ -327,7 +327,6 @@ def render_value_radar_html(
     """تولید HTML ۱۰۰٪ آفلاین کارت ۵اسلایدی رادار ارزش بازار و شکار نقل‌وانتقالات."""
     w, h = VALUE_RADAR_FORMATS.get(fmt, VALUE_RADAR_FORMATS["4:5"])
     is16 = fmt == "16:9"
-    is9 = fmt == "9:16"
     accent, accent2 = _THEMES.get(theme, _THEMES["classic"])
     r1, g1, b1 = _hex_to_rgb(accent)
     r2, g2, b2 = _hex_to_rgb(accent2)
@@ -337,7 +336,6 @@ def render_value_radar_html(
     mod_map = {m["id"]: bool(m.get("enabled", True)) for m in modules if isinstance(m, dict) and m.get("id")}
     show_kpis = mod_map.get("kpis", True)
     show_verdict = mod_map.get("verdict", True)
-    show_grid = mod_map.get("grid", True)
 
     players = [p for p in (item.get("players") or []) if isinstance(p, dict)]
     ranked = sorted(players, key=lambda x: float(x.get("ev_score") or 0), reverse=True)
@@ -353,9 +351,6 @@ def render_value_radar_html(
     src = esc(str(item.get("source") or "FPL / XGPedia"))
     verdict = esc(str(item.get("editorial_verdict") or ""))
 
-    pad_top = 139 if is9 else (24 if is16 else 22)
-    pad_bot = 171 if is9 else (20 if is16 else 16)
-    pad_x = 46 if is16 else 38
 
     slide_title = dict((s[0], s[1]) for s in VALUE_RADAR_SLIDES).get(slide, "رادار ارزش بازار")
 
@@ -496,10 +491,6 @@ def render_value_radar_html(
         if (show_verdict and verdict) else ""
     )
 
-    grid_css = (
-        "background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px;"
-        if show_grid else ""
-    )
 
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.unified_shell import (

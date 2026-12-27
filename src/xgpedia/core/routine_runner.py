@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import importlib
 from datetime import datetime, timedelta, timezone
 import hashlib
 import html
@@ -45,6 +46,7 @@ from src.xgpedia.core.routine_state import (  # noqa: F401
     renew_routine_lease,
     set_engine_enabled,
 )
+from src.xgpedia.core.match_tier import _mget
 
 log = logging.getLogger(__name__)
 
@@ -99,12 +101,6 @@ _NON_FIXTURE_REFS = frozenset(
 
 class RoutineDeferred(RuntimeError):
     """وقتی اسلات پس‌ازبازی به دلیل تمام‌نشدن رسمی بازی به تیک بعدی موکول می‌شود (بدون ثبت شکست)."""
-
-
-def _mget(match: Any, key: str, default: Any = None) -> Any:
-    if isinstance(match, dict):
-        return match.get(key, default)
-    return getattr(match, key, default)
 
 
 def _parse_kickoff_tehran(match: Any, *, ref_dt: datetime | None = None) -> datetime | None:
@@ -748,6 +744,22 @@ def _check_fixture_finished_if_present(fixture_id: str, db_path: Path | None = N
         return None
 
 
+# کارت‌های فید: ماژول ارائه‌دهنده، فهرست‌ساز، آرگومان‌ها، سازنده، کلیدهای برچسب، پیام خالی
+_LIVE = {"include_live": True}
+_FEED_CARDS: dict[str, tuple[str, str, dict[str, Any], str, tuple[str, ...], str]] = {
+    "on_this_day": ("on_this_day_free", "list_on_this_day_events", _LIVE,
+                    "generate_on_this_day_post_async", ("title",), "رویداد تاریخی برای امروز یافت نشد."),
+    "news": ("breaking_news_free", "list_breaking_news_items", _LIVE,
+             "generate_news_post_async", ("title", "headline"), "خبر تازه‌ای در فید یافت نشد."),
+    "birthday": ("birthday_free", "list_birthday_items", _LIVE,
+                 "generate_birthday_post_async", ("name", "player"), "تولد شاخصی برای امروز یافت نشد."),
+    "transfer_radar": ("transfer_radar_free", "list_transfer_items", _LIVE,
+                       "generate_transfer_post_async", ("player", "title"), "آیتم نقل‌وانتقالاتی یافت نشد."),
+    "this_or_that": ("this_or_that_free", "list_this_or_that_suggestions", {},
+                     "generate_this_or_that_post_async", ("question", "title"), "سوژهٔ این یا آن یافت نشد."),
+}
+
+
 async def _build_routine_post_inner(
     r: dict[str, Any],
     *,
@@ -810,70 +822,19 @@ async def _build_routine_post_inner(
     is_smoke = target_ref in ("smoke_test", "smoke_dry_run")
 
     # ۲) پنج کارت استودیویی هسته (با ضدتکرار content_used)
-    if card_type == "on_this_day":
-        from src.xgpedia.providers.on_this_day_free import list_on_this_day_events
-
+    if card_type in _FEED_CARDS:
+        module, lister, kwargs, generator, label_keys, empty_msg = _FEED_CARDS[card_type]
+        list_items = getattr(importlib.import_module(f"src.xgpedia.providers.{module}"), lister)
         item, fp = _pick_best_item(
-            await asyncio.to_thread(list_on_this_day_events, include_live=True),
+            await asyncio.to_thread(list_items, **kwargs),
             card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
         )
         if not item:
-            raise RuntimeError("رویداد تاریخی برای امروز یافت نشد.")
-        res_it = await tw.generate_on_this_day_post_async(item, fmt=fmt, progress_cb=progress_cb)
+            raise RuntimeError(empty_msg)
+        res_it = await getattr(tw, generator)(item, fmt=fmt, progress_cb=progress_cb)
         if not is_smoke and getattr(res_it, "ok", False):
-            record_content_used(fp, card_type, label_fa=str(item.get("title") or ""), db_path=db_path)
-        return res_it
-    if card_type == "news":
-        from src.xgpedia.providers.breaking_news_free import list_breaking_news_items
-
-        item, fp = _pick_best_item(
-            await asyncio.to_thread(list_breaking_news_items, include_live=True),
-            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
-        )
-        if not item:
-            raise RuntimeError("خبر تازه‌ای در فید یافت نشد.")
-        res_it = await tw.generate_news_post_async(item, fmt=fmt, progress_cb=progress_cb)
-        if not is_smoke and getattr(res_it, "ok", False):
-            record_content_used(fp, card_type, label_fa=str(item.get("title") or item.get("headline") or ""), db_path=db_path)
-        return res_it
-    if card_type == "birthday":
-        from src.xgpedia.providers.birthday_free import list_birthday_items
-
-        item, fp = _pick_best_item(
-            await asyncio.to_thread(list_birthday_items, include_live=True),
-            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
-        )
-        if not item:
-            raise RuntimeError("تولد شاخصی برای امروز یافت نشد.")
-        res_it = await tw.generate_birthday_post_async(item, fmt=fmt, progress_cb=progress_cb)
-        if not is_smoke and getattr(res_it, "ok", False):
-            record_content_used(fp, card_type, label_fa=str(item.get("name") or item.get("player") or ""), db_path=db_path)
-        return res_it
-    if card_type == "transfer_radar":
-        from src.xgpedia.providers.transfer_radar_free import list_transfer_items
-
-        item, fp = _pick_best_item(
-            await asyncio.to_thread(list_transfer_items, include_live=True),
-            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
-        )
-        if not item:
-            raise RuntimeError("آیتم نقل‌وانتقالاتی یافت نشد.")
-        res_it = await tw.generate_transfer_post_async(item, fmt=fmt, progress_cb=progress_cb)
-        if not is_smoke and getattr(res_it, "ok", False):
-            record_content_used(fp, card_type, label_fa=str(item.get("player") or item.get("title") or ""), db_path=db_path)
-        return res_it
-    if card_type == "this_or_that":
-        from src.xgpedia.providers.this_or_that_free import list_this_or_that_suggestions
-
-        item, fp = _pick_best_item(
-            await asyncio.to_thread(list_this_or_that_suggestions),
-            card_type=card_type, target_ref=target_ref, item_index=item_index, db_path=db_path, skip_used=not is_smoke,
-        )
-        if not item:
-            raise RuntimeError("سوژهٔ این یا آن یافت نشد.")
-        res_it = await tw.generate_this_or_that_post_async(item, fmt=fmt, progress_cb=progress_cb)
-        if not is_smoke and getattr(res_it, "ok", False):
-            record_content_used(fp, card_type, label_fa=str(item.get("question") or item.get("title") or ""), db_path=db_path)
+            label = next((item.get(k) for k in label_keys if item.get(k)), "")
+            record_content_used(fp, card_type, label_fa=str(label), db_path=db_path)
         return res_it
 
     # ۲.۵) پوستر ویژهٔ اختصاصی: برای d_matchday_poster و w_euro_midweek_pack ابتدا از مهم‌ترین بازی Tier 1 امروز + پخش صداوسیما ساخته می‌شود

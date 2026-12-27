@@ -208,7 +208,6 @@ def render_number_of_day_html(
     body_txt = esc(item.get("body") or "")
     sub_txt = esc(item.get("subject") or "فوتبال")
     sub_en = esc(str(item.get("subjectEn") or item.get("subjectCode") or "XGPEDIA").upper())
-    sub_code = esc(str(item.get("subjectCode") or "XGP").upper())
     bench_lbl = esc(item.get("benchLabel") or "رکورد قبلی")
     delta_txt = esc("" if _raw_delta in _banned_phrases else (_raw_delta or ("" if _raw_pin in _banned_phrases else _raw_pin)))
     _raw_rib = str(item.get("ribbonText") or "").strip()
@@ -477,14 +476,10 @@ def render_number_of_day_html(
 
     pad_top = 139 if is9 else (24 if is16 else 22)
     pad_bot = 171 if is9 else (24 if is16 else 26)
-    rx1, rx2, by1, by2 = w - 24, w - 44, h - 24, h - 44
-    cat_txt = esc(item.get("category") or "عدد روز فوتبال")
     date_txt = fa(esc(item.get("date") or "فصل جاری"))
-    src_txt = esc(item.get("source") or "XGPedia")
     mode_fa_map = {"gazette": "تحلیل سوئیسی", "cathedral": "یادمان آماری", "shatter": "رکوردشکنی", "chromatic": "گلیچ آماری", "foil": "نسخه کلکسیونی"}
     _mfa = mode_fa_map.get(mode, "آمار ویژه")
     ticker_txt = f"عدد روز XGPedia • {_mfa} • شماره {fa(issue_txt)}"
-    hdr_sub = "" if header_mode == "compact" else f'<div class="hdr-sub"><span style="color:#fff">{sub_txt}</span><span style="color:#64748B">•</span><span>{date_txt}</span></div>'
 
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.unified_shell import (

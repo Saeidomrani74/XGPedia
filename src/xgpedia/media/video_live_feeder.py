@@ -252,9 +252,9 @@ def fetch_live_payload_for_template(template_id: str) -> dict[str, Any] | None:
             return build_live_payload_from_transfers(list_transfer_items(include_live=True) or [])
 
         if template_id in ("top5_countdown_beat", "player_spotlight_epic", "player_vs_player_beat"):
-            from src.xgpedia.providers.top_scorers_free import fetch_live_top_scorers
+            from src.xgpedia.providers.top_scorers_free import fetch_live_top_scorers_items
 
-            pkgs = fetch_live_top_scorers() or []
+            pkgs = fetch_live_top_scorers_items() or []
             for pkg in pkgs:
                 if isinstance(pkg, dict) and pkg.get("players"):
                     res = build_live_payload_from_scorers(
@@ -281,9 +281,9 @@ def fetch_live_payload_for_template(template_id: str) -> dict[str, Any] | None:
             return build_live_payload_from_finished_match(rec, opta_lookup=opta)
 
         if template_id == "kinetic_quote_debate":
-            from src.xgpedia.providers.quote_free import list_quote_items
+            from src.xgpedia.providers.quote_free import fetch_live_quote_items
 
-            items = [q for q in (list_quote_items(include_live=True) or []) if isinstance(q, dict) and not q.get("is_preset")]
+            items = [q for q in (fetch_live_quote_items() or []) if isinstance(q, dict) and not q.get("is_preset")]
             if items:
                 q0 = items[0]
                 return {
@@ -311,9 +311,9 @@ def fetch_live_payload_for_template(template_id: str) -> dict[str, Any] | None:
             return None
 
         if template_id == "lineup_squad_reveal":
-            from src.xgpedia.providers.lineup_injuries_free import list_lineup_items
+            from src.xgpedia.providers.lineup_injuries_free import fetch_live_lineup_injuries_items
 
-            litems = [x for x in (list_lineup_items(include_live=True) or []) if isinstance(x, dict) and not x.get("is_preset")]
+            litems = [x for x in (fetch_live_lineup_injuries_items() or []) if isinstance(x, dict) and not x.get("is_preset")]
             if litems:
                 h = (litems[0].get("home") or {})
                 pls = h.get("xi") or h.get("players") or []

@@ -22,6 +22,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.providers.injury_free import _clean_fa_text
+from src.xgpedia.providers.shared import read_json_list
 
 PRESETS_PATH = ROOT / "config" / "players_rating_presets.json"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -83,12 +85,6 @@ _CLUB_COLORS: dict[str, tuple[str, str, str, str]] = {
 
 _LIVE_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
 _CACHE_TTL_SEC = 180.0
-
-
-def _clean_fa_text(text: str) -> str:
-    s = _CYRILLIC_CJK_RE.sub("", str(text or ""))
-    s = s.replace("*", "").replace("`", "")
-    return re.sub(r"\s+", " ", s).strip()
 
 
 def _http_get_json(url: str, timeout: float = 8.0) -> Any:
@@ -191,13 +187,7 @@ def is_finished_within_24h(kickoff_iso: str, *, now_utc: datetime | None = None)
 
 
 def load_players_rating_presets() -> list[dict[str, Any]]:
-    if not PRESETS_PATH.exists():
-        return []
-    try:
-        data = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:
-        return []
+    return read_json_list(PRESETS_PATH)
 
 
 def parse_espn_scoreboard_finished_24h(

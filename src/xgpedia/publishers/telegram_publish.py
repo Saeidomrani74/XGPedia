@@ -503,7 +503,6 @@ def build_caption(post: dict) -> str:
         title_block = f"<b>{title}</b>"
 
     from src.xgpedia.editorial.football_encyclopedia import normalize_football_persian
-    title = html.escape(normalize_football_persian(title_raw))
     if raw_cap:
         raw_cap = normalize_football_persian(_strip_inline_source_lines(raw_cap))
     src_html = _format_source_html(draft.get("source_note") or "", facts)

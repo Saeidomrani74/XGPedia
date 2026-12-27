@@ -27,8 +27,9 @@ from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT
-from src.xgpedia.providers.breaking_news_free import _looks_mostly_english, upgrade_news_image_url
+from src.xgpedia.providers.breaking_news_free import _looks_mostly_english
 from src.xgpedia.providers.pl_badges_free import lookup_pl_club, resolve_distinct_team_colors
+from src.xgpedia.providers.shared import transliterate_or_keep as _fa_name
 
 log = logging.getLogger(__name__)
 
@@ -111,14 +112,6 @@ def _norm_score(val: float, max_v: float, floor: int = 48, ceil: int = 99) -> in
         return 70
     r = max(0.0, min(1.0, val / max_v))
     return int(round(floor + r * (ceil - floor)))
-
-
-def _fa_name(en_name: str) -> str:
-    try:
-        from src.xgpedia.providers.injury_free import transliterate_player_name_fa
-        return transliterate_player_name_fa(en_name)
-    except Exception:
-        return en_name
 
 
 def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
@@ -555,7 +548,6 @@ def extract_news_debate_candidate(
         return None
 
     hid = hashlib.sha1(f"{source_name}|{t}".encode("utf-8", errors="ignore"), usedforsecurity=False).hexdigest()[:10]
-    img_hd = upgrade_news_image_url(image_url)
 
     if len(matched_clubs) == 2:
         (n1, cd1, c1), (n2, cd2, c2) = matched_clubs[0], matched_clubs[1]
@@ -578,14 +570,6 @@ def extract_news_debate_candidate(
             "statLabel": "", "statVal": "",
             "blindspot": f"چالش مهار پرس از بالای {n1} در نیمه اول مسابقه",
         }
-        radar_labels = ["انسجام تیمی", "کیفیت فردی", "فاز هجومی", "ساختار دفاعی", "فرم اخیر", "فشار روانی"]
-        radar_a, radar_b = [88, 86, 89, 85, 87, 84], [84, 88, 86, 82, 85, 87]
-        metrics = [
-            {"label": "کنترل میانه میدان", "a": 88, "b": 82},
-            {"label": "تهدید در انتقال سریع", "a": 84, "b": 89},
-            {"label": "ثبات دفاعی", "a": 86, "b": 81},
-            {"label": "آمادگی روحی", "a": 85, "b": 87},
-        ]
         verdict = f"گزارش زنده {source_name} تقابل {n1} و {n2} را به یکی از داغ‌ترین بحث‌های روز فوتبال اروپا تبدیل کرده است."
     elif is_var:
         club_lbl = matched_clubs[0][0] if matched_clubs else default_comp
@@ -607,14 +591,6 @@ def extract_news_debate_candidate(
             "statLabel": "موج انتقادات", "statVal": "بالا",
             "blindspot": "نبود راهکار جایگزین بدون خطا برای صحنه‌های سریع محوطه",
         }
-        radar_labels = ["انطباق قانون", "عدالت ورزشی", "حفظ ریتم", "شفافیت", "اجماع کارشناسی", "تأثیر بر نتیجه"]
-        radar_a, radar_b = [89, 78, 56, 82, 70, 92], [65, 86, 91, 74, 80, 90]
-        metrics = [
-            {"label": "انطباق با متن قانون", "a": 88, "b": 64},
-            {"label": "حفظ ریتم مسابقه", "a": 54, "b": 90},
-            {"label": "پذیرش میان هواداران", "a": 58, "b": 84},
-            {"label": "تأثیر مستقیم بر جدول", "a": 91, "b": 89},
-        ]
         verdict = f"بحث داغ داوری که در {source_name} بازتاب گسترده‌ای داشته، دوباره استانداردهای VAR را زیر ذره‌بین برده است."
     else:
         club_lbl = matched_clubs[0][0] if matched_clubs else default_comp
@@ -637,14 +613,6 @@ def extract_news_debate_candidate(
             "statLabel": "فشار رسانه‌ای", "statVal": "بحرانی",
             "blindspot": "ریسک نبود گزینه جایگزین آماده و هزینه‌های سنگین تغییر میانه فصل",
         }
-        radar_labels = ["ثبات ساختاری", "نتیجه‌گیری فوری", "حمایت رختکن", "ریسک مالی", "فشار هواداران", "آینده‌نگری"]
-        radar_a, radar_b = [90, 62, 82, 85, 58, 92], [58, 86, 68, 60, 90, 65]
-        metrics = [
-            {"label": "شانس موفقیت کوتاه‌مدت", "a": 62, "b": 85},
-            {"label": "ثبات و آینده‌نگری", "a": 90, "b": 58},
-            {"label": "همراهی افکار عمومی", "a": 56, "b": 84},
-            {"label": "منطق اقتصادی باشگاه", "a": 86, "b": 60},
-        ]
         verdict = f"پرونده داغ {club_lbl} به نقل از {source_name} دو نگاه کاملاً متضاد را میان هواداران و کارشناسان شکل داده است."
 
     return {

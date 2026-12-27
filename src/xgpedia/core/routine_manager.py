@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
 import re
 import sqlite3
@@ -17,6 +16,7 @@ import threading
 from typing import Any
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.core.sqlite_util import active_db_path as _active_db_path
 
 _LOCK = threading.Lock()
 _INITIALIZED_DBS: set[tuple[str, int, int, int]] = set()
@@ -97,15 +97,6 @@ CREATE TABLE IF NOT EXISTS routine_settings (
     updated_at TEXT NOT NULL DEFAULT ''
 );
 """
-
-
-def _active_db_path(db_path: Path | None = None) -> Path:
-    if db_path is not None:
-        return Path(db_path)
-    env_p = str(os.environ.get("DATABASE_PATH") or "").strip()
-    if env_p:
-        return Path(env_p)
-    return ROOT / "data" / "dev.sqlite"
 
 
 def _now_iso() -> str:

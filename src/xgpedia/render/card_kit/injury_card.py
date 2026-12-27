@@ -253,7 +253,6 @@ def render_injury_html(
     """تولید HTML کامل و ۱۰۰٪ آفلاین کارت ماژولار آزمایشگاه مصدومیت (D53)."""
     w, h = INJURY_FORMATS.get(fmt, INJURY_FORMATS["4:5"])
     is_wide = fmt == "16:9"
-    is_story = fmt == "9:16"
     sl_meta = next((s for s in INJURY_SLIDES if s[0] == slide), INJURY_SLIDES[0])
     eff_hm = header_mode or sl_meta[2]
 
@@ -414,9 +413,6 @@ def render_injury_html(
             )
 
     hero_html = _render_hero(item, sev, eff_hm, is_wide)
-    pad_top = "139px" if is_story else ("22px" if is_wide else "24px")
-    pad_bot = "171px" if is_story else ("16px" if is_wide else "20px")
-    crh_d = f"M24 44V24H44M{w - 24} 44V24H{w - 44}M24 {h - 44}V{h - 24}H44M{w - 24} {h - 44}V{h - 24}H{w - 44}"
 
     from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.unified_shell import (

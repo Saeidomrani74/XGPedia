@@ -24,6 +24,7 @@ from src.xgpedia.providers.players_rating_free import (
     _resolve_club_meta,
 )
 from src.xgpedia.config import football_data_token
+from src.xgpedia.providers.shared import read_json_list
 
 PRESETS_PATH = ROOT / "config" / "h2h_teams_presets.json"
 USER_AGENT = "XGPediaBot/0.32 (+https://t.me/XGPedia)"
@@ -47,13 +48,7 @@ def _http_get_json(url: str, *, headers: dict[str, str] | None = None, timeout: 
 
 
 def load_h2h_teams_presets() -> list[dict[str, Any]]:
-    if not PRESETS_PATH.exists():
-        return []
-    try:
-        data = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:
-        return []
+    return read_json_list(PRESETS_PATH)
 
 
 def _parse_espn_scoreboard_fixtures(
@@ -204,7 +199,6 @@ def hydrate_h2h_teams_item(item: dict[str, Any]) -> dict[str, Any]:
         return item
 
     h_id = str((item.get("home") or {}).get("id") or "")
-    a_id = str((item.get("away") or {}).get("id") or "")
     h_name = str((item.get("home") or {}).get("name") or "")
     a_name = str((item.get("away") or {}).get("name") or "")
 

@@ -27,6 +27,9 @@ from datetime import datetime, timezone
 from typing import Any
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.providers.injury_free import _clean_fa_text
+from src.xgpedia.providers.injury_free import _http_get_bytes
+from src.xgpedia.providers.shared import read_json_list
 
 PRESETS_PATH = ROOT / "config" / "player_profile_presets.json"
 USER_AGENT = "XGPediaBot/0.31 (+https://t.me/XGPedia)"
@@ -78,18 +81,6 @@ _LIVE_CACHE: dict[str, Any] = {"ts": 0.0, "items": [], "bootstrap": None}
 _CACHE_TTL_SEC = 900.0
 
 
-def _clean_fa_text(text: str) -> str:
-    s = _CYRILLIC_CJK_RE.sub("", str(text or ""))
-    s = s.replace("*", "").replace("`", "")
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def _http_get_bytes(url: str, timeout: float = 8.0) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
-
-
 def _http_get_json(url: str, timeout: float = 8.0) -> Any:
     return json.loads(_http_get_bytes(url, timeout=timeout).decode("utf-8", errors="replace"))
 
@@ -122,13 +113,7 @@ def _cosine_sim(v1: list[float], v2: list[float]) -> int:
 
 
 def load_player_profile_presets() -> list[dict[str, Any]]:
-    if not PRESETS_PATH.exists():
-        return []
-    try:
-        data = json.loads(PRESETS_PATH.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:
-        return []
+    return read_json_list(PRESETS_PATH)
 
 
 def parse_fpl_top_players(bootstrap: dict[str, Any], *, limit: int = 24) -> list[dict[str, Any]]:

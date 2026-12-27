@@ -84,8 +84,8 @@ def _query_db_matches(
 ) -> list[dict[str, Any]]:
     """جستجوی مسابقات اخیر/پیش‌رو در SQLite همراه با xG واقعی (در صورت ثبت)."""
     if db_path is None:
-        from src.xgpedia.db import DB_PATH as _DEFAULT_DB
-        db_path = _DEFAULT_DB
+        from src.xgpedia.core.sqlite_util import active_db_path
+        db_path = active_db_path()
     if not db_path or not Path(db_path).exists():
         return []
 

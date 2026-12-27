@@ -190,7 +190,6 @@ def parse_fpl_match_post_details(
         xg = float(_raw_xg) if _raw_xg not in (None, "") else None
         xa = float(_raw_xa) if _raw_xa not in (None, "") else None
         xgc = float(_raw_xgc) if _raw_xgc not in (None, "") else None
-        gc = int(st.get("goals_conceded") or 0)
         threat = float(st.get("threat") or 0.0)
         creativity = float(st.get("creativity") or 0.0)
         influence = float(st.get("influence") or 0.0)
@@ -368,7 +367,6 @@ class FPLFreeProvider:
 _FPL_CACHE: dict[str, tuple[float, Any]] = {}
 _FPL_CACHE_TTL = 600.0
 _FPL_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-FPL_FIXTURES_URL = "https://fantasy.premierleague.com/api/fixtures/"
 
 
 def _fpl_get_json_urllib(url: str, *, timeout: float = 9.0) -> Any:
