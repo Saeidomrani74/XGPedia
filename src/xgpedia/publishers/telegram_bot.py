@@ -2362,69 +2362,15 @@ async def _scheduler_loop(bot: Bot, interval_seconds: int = 15) -> None:
 
 
 
-# ─── ثبت و re-export هندلرهای استودیویی (OTD, News, Birthday, Transfer, This-or-That) ───
-from src.xgpedia.publishers.bot_studio_otd_news import (  # noqa: E402, F401
-    _NEWS_ITEM_MAP,
-    _NEWS_LAST_DATA,
-    _NEWS_STATE,
-    _OTD_EVENT_MAP,
-    _OTD_STATE,
-    _format_news_list_message,
-    _format_otd_list_message,
-    _render_news_customizer_view,
-    _render_otd_customizer_view,
-    cmd_news,
-    cmd_onthisday,
-    on_news_back,
-    on_news_customizer_action,
-    on_news_list,
-    on_news_open,
-    on_news_page,
-    on_otd_back,
-    on_otd_customizer_action,
-    on_otd_list,
-    on_otd_open,
-)
-from src.xgpedia.publishers.bot_studio_bday_transfer_tot import (  # noqa: E402, F401
+# ─── ثبت هندلرهای استودیویی (OTD, News, Birthday, Transfer, This-or-That) ───
+# خودِ import هندلرها را روی `router` ثبت می‌کند؛ ترتیب این دو خط را عوض نکنید.
+from src.xgpedia.publishers.bot_studio_otd_news import _format_otd_list_message  # noqa: E402
+from src.xgpedia.publishers.bot_studio_bday_transfer_tot import (  # noqa: E402
     _AWAITING_BIRTHDAY_SEARCH,
     _AWAITING_TEMPLATE_NAME,
     _BDAY_ITEM_MAP,
-    _BDAY_LAST_DATA,
-    _BDAY_STATE,
-    _TOT_ITEM_MAP,
-    _TOT_LAST_LIST,
-    _TOT_STATE,
-    _TR_ITEM_MAP,
-    _TR_LAST_DATA,
     _TR_STATE,
-    _build_transfer_schematic,
-    _format_birthday_list_message,
-    _format_tot_list_message,
-    _format_transfer_list_message,
-    _render_birthday_customizer_view,
-    _render_tot_customizer_view,
     _render_transfer_customizer_view,
-    cmd_birthday,
-    cmd_thisorthat,
-    cmd_transfers,
-    on_bday_back,
-    on_bday_customizer_action,
-    on_bday_list_page,
-    on_bday_open,
-    on_bday_presets,
-    on_bday_refresh,
-    on_bday_search,
-    on_tot_ai_new,
-    on_tot_back,
-    on_tot_customizer_action,
-    on_tot_list_page,
-    on_tot_open,
-    on_tr_back,
-    on_tr_customizer_action,
-    on_tr_list_page,
-    on_tr_open,
-    on_tr_presets,
-    on_tr_refresh,
 )
 
 @router.message(Command("health"))

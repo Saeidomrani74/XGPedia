@@ -9,11 +9,6 @@ from aiogram.types import CallbackQuery
 log = logging.getLogger("xgpedia.modular_bot")
 
 
-def _specs():
-    from src.xgpedia.publishers.modular_cards_bot import CARD_SPECS
-    return CARD_SPECS
-
-
 async def _safe_answer(cb: CallbackQuery, text: str = "", show_alert: bool = False) -> None:
     try:
         await cb.answer(text, show_alert=show_alert)
