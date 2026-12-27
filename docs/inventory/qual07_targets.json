@@ -1,0 +1,163 @@
+{
+ "QUAL-04": {
+  "src/xgpedia/providers/espn_free.py": [
+   "ESPN_EPL_SCOREBOARD",
+   "ESPN_EPL_SUMMARY"
+  ],
+  "src/xgpedia/providers/football_data_couk.py": [
+   "CSV_STAT_COLUMNS"
+  ],
+  "src/xgpedia/providers/goal_api.py": [
+   "fetch_goal_api_fixtures_by_date"
+  ],
+  "src/xgpedia/providers/iran_pgpl.py": [
+   "ESPN_PGPL_BASE"
+  ],
+  "src/xgpedia/providers/live_ticker_free.py": [
+   "fetch_live_ticker_bundle"
+  ],
+  "src/xgpedia/providers/player_photos_offline.py": [
+   "player_photos_coverage_stats"
+  ]
+ },
+ "QUAL-05": {
+  "src/xgpedia/render/card_kit/players_rating_card.py": [
+   "_brand_logo_html"
+  ],
+  "src/xgpedia/render/card_kit/news_card.py": [
+   "_brand_logo_html"
+  ],
+  "src/xgpedia/render/card_kit/transfer_radar_card.py": [
+   "_brand_logo_html"
+  ],
+  "src/xgpedia/render/card_kit/injury_card.py": [
+   "_brand_logo_html",
+   "INJURY_DEFAULT_HEADER"
+  ],
+  "src/xgpedia/render/card_kit/standings_card.py": [
+   "_brand_logo_html",
+   "STANDINGS_DEFAULT_HEADER"
+  ],
+  "src/xgpedia/render/card_kit/player_card.py": [
+   "_brand_logo_html",
+   "PLAYER_DEFAULT_HEADER"
+  ],
+  "src/xgpedia/render/card_kit/lineup_injuries_card.py": [
+   "_brand_logo_img"
+  ],
+  "src/xgpedia/render/card_kit/number_of_day_card.py": [
+   "_brand_logo_img"
+  ],
+  "src/xgpedia/render/card_kit/quote_card.py": [
+   "_brand_logo_img"
+  ],
+  "src/xgpedia/render/card_kit/value_radar_card.py": [
+   "_brand_logo_img"
+  ],
+  "src/xgpedia/render/card_kit/debate_card.py": [
+   "_brand_logo_img"
+  ],
+  "src/xgpedia/render/card_kit/matchday_results_card.py": [
+   "_brand_logo_img",
+   "_mirror_corners_html"
+  ],
+  "src/xgpedia/render/card_kit/h2h_players_card.py": [
+   "_brand_logo_img",
+   "_mirror_corners_html"
+  ],
+  "src/xgpedia/render/card_kit/on_this_day_art.py": [
+   "_brand_header_logo"
+  ],
+  "src/xgpedia/render/card_kit/on_this_day_card.py": [
+   "OTD_DEFAULT_SLIDE"
+  ],
+  "src/xgpedia/render/card_kit/unified_shell.py": [
+   "format_dimensions",
+   "normalize_shell_meta"
+  ],
+  "src/xgpedia/render/cards.py": [
+   "TEMPLATES_DIR"
+  ],
+  "src/xgpedia/render/studio_engine.py": [
+   "DEFAULT_PRE_MATCH_HEADER_MODE",
+   "DEFAULT_PRE_MATCH_BROADCAST_FALLBACK"
+  ]
+ },
+ "QUAL-08": {
+  "src/xgpedia/core/routine_runner.py": [
+   "_COMPETITION_PRIORITY",
+   "_sort_matches_by_priority",
+   "_safe_load_today_matches"
+  ],
+  "src/xgpedia/providers/injury_free.py": [
+   "_PHONETIC_DIGRAPHS",
+   "_PHONETIC_CHARS",
+   "_GLOSSARY_PLAYERS_CACHE",
+   "_get_glossary_player_index"
+  ],
+  "src/xgpedia/render/cards.py": [
+   "_font_faces",
+   "_crosshairs"
+  ]
+ },
+ "QUAL-07": {
+  "src/xgpedia/publishers/telegram_bot.py": [
+   "_NEWS_ITEM_MAP",
+   "_NEWS_LAST_DATA",
+   "_NEWS_STATE",
+   "_OTD_EVENT_MAP",
+   "_OTD_STATE",
+   "_format_news_list_message",
+   "_render_news_customizer_view",
+   "_render_otd_customizer_view",
+   "cmd_news",
+   "cmd_onthisday",
+   "on_news_back",
+   "on_news_customizer_action",
+   "on_news_list",
+   "on_news_open",
+   "on_news_page",
+   "on_otd_back",
+   "on_otd_customizer_action",
+   "on_otd_list",
+   "on_otd_open",
+   "_BDAY_LAST_DATA",
+   "_BDAY_STATE",
+   "_TOT_ITEM_MAP",
+   "_TOT_LAST_LIST",
+   "_TOT_STATE",
+   "_TR_ITEM_MAP",
+   "_TR_LAST_DATA",
+   "_build_transfer_schematic",
+   "_format_birthday_list_message",
+   "_format_tot_list_message",
+   "_format_transfer_list_message",
+   "_render_birthday_customizer_view",
+   "_render_tot_customizer_view",
+   "cmd_birthday",
+   "cmd_thisorthat",
+   "cmd_transfers",
+   "on_bday_back",
+   "on_bday_customizer_action",
+   "on_bday_list_page",
+   "on_bday_open",
+   "on_bday_presets",
+   "on_bday_refresh",
+   "on_bday_search",
+   "on_tot_ai_new",
+   "on_tot_back",
+   "on_tot_customizer_action",
+   "on_tot_list_page",
+   "on_tot_open",
+   "on_tr_back",
+   "on_tr_customizer_action",
+   "on_tr_list_page",
+   "on_tr_open",
+   "on_tr_presets",
+   "on_tr_refresh"
+  ],
+  "src/xgpedia/publishers/modular_cards_helpers.py": [
+   "_specs"
+  ]
+ }
+}
