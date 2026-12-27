@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import json
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
+from datetime import datetime, timezone  # noqa: F401
 from pathlib import Path
 from typing import Any
 
-from src.xgpedia.config import ROOT
-from src.xgpedia.db import db, init_db
+from src.xgpedia.config import ROOT  # noqa: F401
+from src.xgpedia.db import db, init_db  # noqa: F401
 
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
 
+from src.xgpedia.workflows.post_persistence import insert_draft_post, render_post_files
 from src.xgpedia.workflows.result_types import PostGenerationResult, _diagnose_exception
 
 
@@ -37,7 +38,6 @@ async def generate_on_this_day_post_async(
         build_on_this_day_caption,
         render_on_this_day_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
     from src.xgpedia.render.studio_engine import FORMATS
 
     init_db()
@@ -52,40 +52,18 @@ async def generate_on_this_day_post_async(
     try:
         caption_text = build_on_this_day_caption(event, slide=slide)
         title = f"در چنین روزی | {event.get('title') or ev_id} ({event.get('year') or ''})"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'on_this_day' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'on_this_day', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key,
-                    platform,
-                    ver,
-                    title,
-                    caption_text,
-                    json.dumps(
-                        {
-                            "title": title,
-                            "slide": slide,
-                            "theme": theme,
-                            "fmt": fmt,
-                            "bg_mode": bg_mode,
-                            "enabled_modules": enabled_modules,
-                        },
-                        ensure_ascii=False,
-                    ),
-                    json.dumps(event, ensure_ascii=False),
-                    now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="on_this_day", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "slide": slide,
+                "theme": theme,
+                "fmt": fmt,
+                "bg_mode": bg_mode,
+                "enabled_modules": enabled_modules,
+            },
+            fact=event,
+        )
     except Exception as e:
         title_err, detail = _diagnose_exception("editorial", e)
         return PostGenerationResult(
@@ -97,46 +75,10 @@ async def generate_on_this_day_post_async(
         await progress_cb(f"⏳ (۲/۳) در حال رندر پوستر «در چنین روزی» ({fmt})...")
 
     try:
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = FORMATS.get(fmt, FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_on_this_day_{slide}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_on_this_day_html(
-            event,
-            slide=slide,
-            theme=theme,
-            fmt=fmt,
-            bg_mode=bg_mode,
-            enabled_modules=enabled_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(
-            render_png_async(str(html_path), str(img_path), w, hgt, img_fmt),
-            timeout=45.0,
-        )
-
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-
-        with db() as conn:
-            conn.execute(
-                "UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?",
-                (post_id,),
-            )
-
-        return PostGenerationResult(
-            ok=True,
-            fixture_id=fixture_key,
-            post_id=post_id,
-            content_version=ver,
-            title=title,
-            image_path=img_path,
-            html_path=html_path,
-            caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"on_this_day_{slide}", formats=FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_on_this_day_html(event, slide=slide, theme=theme, fmt=fmt, bg_mode=bg_mode, enabled_modules=enabled_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -168,7 +110,6 @@ async def generate_news_post_async(
         build_news_caption,
         render_news_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     item_id = str(item.get("id") or "news_custom")
@@ -206,42 +147,20 @@ async def generate_news_post_async(
         m_fa = NEWS_MODES.get(eff_mode, NEWS_MODES["breaking"])["fa"]
         clean_hl = str(item.get("headline") or item.get("title") or item_id).replace("*", "")
         title = f"{m_fa} | {clean_hl[:90]}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'breaking_news' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'breaking_news', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key,
-                    platform,
-                    ver,
-                    title,
-                    caption_text,
-                    json.dumps(
-                        {
-                            "title": title,
-                            "layout": layout,
-                            "mode": eff_mode,
-                            "fmt": fmt,
-                            "mood": mood,
-                            "photo_id": photo_id,
-                            "tint_mode": tint_mode,
-                            "enabled_modules": enabled_modules,
-                        },
-                        ensure_ascii=False,
-                    ),
-                    json.dumps(item, ensure_ascii=False),
-                    now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="breaking_news", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "layout": layout,
+                "mode": eff_mode,
+                "fmt": fmt,
+                "mood": mood,
+                "photo_id": photo_id,
+                "tint_mode": tint_mode,
+                "enabled_modules": enabled_modules,
+            },
+            fact=item,
+        )
     except Exception as e:
         title_err, detail = _diagnose_exception("editorial", e)
         return PostGenerationResult(
@@ -253,48 +172,10 @@ async def generate_news_post_async(
         await progress_cb(f"⏳ (۲/۳) در حال رندر پوستر خبری ({fmt})...")
 
     try:
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = NEWS_FORMATS.get(fmt, NEWS_FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_news_{layout}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_news_html(
-            item,
-            layout=layout,
-            mode=eff_mode,
-            fmt=fmt,
-            mood=mood,
-            photo_id=photo_id,
-            tint_mode=tint_mode,
-            enabled_modules=enabled_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(
-            render_png_async(str(html_path), str(img_path), w, hgt, img_fmt),
-            timeout=45.0,
-        )
-
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-
-        with db() as conn:
-            conn.execute(
-                "UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?",
-                (post_id,),
-            )
-
-        return PostGenerationResult(
-            ok=True,
-            fixture_id=fixture_key,
-            post_id=post_id,
-            content_version=ver,
-            title=title,
-            image_path=img_path,
-            html_path=html_path,
-            caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"news_{layout}", formats=NEWS_FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_news_html(item, layout=layout, mode=eff_mode, fmt=fmt, mood=mood, photo_id=photo_id, tint_mode=tint_mode, enabled_modules=enabled_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -325,7 +206,6 @@ async def generate_birthday_post_async(
         build_birthday_caption,
         render_birthday_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     eff_mode = mode if mode in ("poster", "dossier", "minimal") else BIRTHDAY_DEFAULT_MODE
@@ -350,40 +230,17 @@ async def generate_birthday_post_async(
         nm = str(enriched.get("nameFa") or enriched.get("nameEn") or item_id)
         ag = enriched.get("age")
         title = f"تولدت مبارک {nm} ({ag} سالگی)" if ag else f"تولدت مبارک {nm}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'birthday' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'birthday', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key,
-                    platform,
-                    ver,
-                    title,
-                    caption_text,
-                    json.dumps(
-                        {
-                            "title": title,
-                            "mode": eff_mode,
-                            "fmt": fmt,
-                            "rim_light": rim_light,
-                            "enabled_modules": enabled_modules,
-                        },
-                        ensure_ascii=False,
-                    ),
-                    json.dumps(enriched, ensure_ascii=False),
-                    now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="birthday", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "mode": eff_mode,
+                "fmt": fmt,
+                "rim_light": rim_light,
+                "enabled_modules": enabled_modules,
+            },
+            fact=enriched,
+        )
     except Exception as e:
         title_err, detail = _diagnose_exception("editorial", e)
         return PostGenerationResult(
@@ -395,45 +252,10 @@ async def generate_birthday_post_async(
         await progress_cb(f"⏳ (۲/۳) در حال رندر پوستر تولد ({eff_mode} | {fmt})...")
 
     try:
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = BIRTHDAY_FORMATS.get(fmt, BIRTHDAY_FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_birthday_{eff_mode}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_birthday_html(
-            enriched,
-            mode=eff_mode,
-            fmt=fmt,
-            rim_light=rim_light,
-            enabled_modules=enabled_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(
-            render_png_async(str(html_path), str(img_path), w, hgt, img_fmt),
-            timeout=45.0,
-        )
-
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-
-        with db() as conn:
-            conn.execute(
-                "UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?",
-                (post_id,),
-            )
-
-        return PostGenerationResult(
-            ok=True,
-            fixture_id=fixture_key,
-            post_id=post_id,
-            content_version=ver,
-            title=title,
-            image_path=img_path,
-            html_path=html_path,
-            caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"birthday_{eff_mode}", formats=BIRTHDAY_FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_birthday_html(enriched, mode=eff_mode, fmt=fmt, rim_light=rim_light, enabled_modules=enabled_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -465,7 +287,6 @@ async def generate_transfer_post_async(
         build_transfer_caption,
         render_transfer_radar_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     item_id = str(item.get("id") or "tr_custom")
@@ -489,40 +310,17 @@ async def generate_transfer_post_async(
         pl_name = str((enriched.get("player") or {}).get("name") or item_id)
         to_name = str((enriched.get("to") or {}).get("name") or "")
         title = f"رادار نقل‌وانتقالات | {pl_name} ← {to_name}" if to_name else f"رادار نقل‌وانتقالات | {pl_name}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'transfer_radar' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'transfer_radar', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key,
-                    platform,
-                    ver,
-                    title,
-                    caption_text,
-                    json.dumps(
-                        {
-                            "title": title,
-                            "slide": slide,
-                            "header_mode": header_mode,
-                            "fmt": fmt,
-                            "enabled_modules": enabled_modules,
-                        },
-                        ensure_ascii=False,
-                    ),
-                    json.dumps(enriched, ensure_ascii=False),
-                    now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="transfer_radar", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "slide": slide,
+                "header_mode": header_mode,
+                "fmt": fmt,
+                "enabled_modules": enabled_modules,
+            },
+            fact=enriched,
+        )
     except Exception as e:
         title_err, detail = _diagnose_exception("editorial", e)
         return PostGenerationResult(
@@ -534,46 +332,10 @@ async def generate_transfer_post_async(
         await progress_cb(f"⏳ (۲/۳) در حال رندر کارت ماژولار رادار نقل‌وانتقالات ({slide} | {fmt})...")
 
     try:
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = TRANSFER_FORMATS.get(fmt, TRANSFER_FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_transfer_{slide}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_transfer_radar_html(
-            enriched,
-            slide=slide,
-            header_mode=header_mode,
-            fmt=fmt,
-            enabled_modules=enabled_modules,
-            custom_modules=custom_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(
-            render_png_async(str(html_path), str(img_path), w, hgt, img_fmt),
-            timeout=45.0,
-        )
-
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-
-        with db() as conn:
-            conn.execute(
-                "UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?",
-                (post_id,),
-            )
-
-        return PostGenerationResult(
-            ok=True,
-            fixture_id=fixture_key,
-            post_id=post_id,
-            content_version=ver,
-            title=title,
-            image_path=img_path,
-            html_path=html_path,
-            caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"transfer_{slide}", formats=TRANSFER_FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_transfer_radar_html(enriched, slide=slide, header_mode=header_mode, fmt=fmt, enabled_modules=enabled_modules, custom_modules=custom_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -595,13 +357,11 @@ async def generate_this_or_that_post_async(
     progress_cb: Callable[[str], Awaitable[None]] | None = None,
 ) -> PostGenerationResult:
     """تولید ناهمزمان کارت اسلایدی «این یا اون؟» (This or That Showreel — D49)."""
-    import asyncio
     from src.xgpedia.render.card_kit.this_or_that_card import (
         TOT_FORMATS,
         build_this_or_that_caption,
         render_this_or_that_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     item_id = str(item.get("id") or "tot_custom")
@@ -614,70 +374,22 @@ async def generate_this_or_that_post_async(
         caption_text = build_this_or_that_caption(item)
         lbl = str(item.get("label") or item.get("question") or item_id).lstrip("🔥✨ ").strip()
         title = f"این یا اون؟ | {lbl[:85]}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'this_or_that' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'this_or_that', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key,
-                    platform,
-                    ver,
-                    title,
-                    caption_text,
-                    json.dumps(
-                        {"title": title, "layout": layout, "fmt": fmt, "pick": pick, "enabled_modules": enabled_modules},
-                        ensure_ascii=False,
-                    ),
-                    json.dumps(item, ensure_ascii=False),
-                    now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
-
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = TOT_FORMATS.get(fmt, TOT_FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_tot_{layout}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_this_or_that_html(
-            item,
-            layout=layout,
-            fmt=fmt,
-            pick=pick,
-            enabled_modules=enabled_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(
-            render_png_async(str(html_path), str(img_path), w, hgt, img_fmt),
-            timeout=45.0,
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="this_or_that", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "layout": layout,
+                "fmt": fmt,
+                "pick": pick,
+                "enabled_modules": enabled_modules,
+            },
+            fact=item,
         )
 
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-
-        with db() as conn:
-            conn.execute("UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?", (post_id,))
-
-        return PostGenerationResult(
-            ok=True,
-            fixture_id=fixture_key,
-            post_id=post_id,
-            content_version=ver,
-            title=title,
-            image_path=img_path,
-            html_path=html_path,
-            caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"tot_{layout}", formats=TOT_FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_this_or_that_html(item, layout=layout, fmt=fmt, pick=pick, enabled_modules=enabled_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -712,7 +424,6 @@ async def generate_players_rating_post_async(
         build_players_rating_caption,
         render_players_rating_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     item_id = str(item.get("id") or "pr_custom")
@@ -734,50 +445,26 @@ async def generate_players_rating_post_async(
         h_n = str((enriched.get("home") or {}).get("name") or "")
         a_n = str((enriched.get("away") or {}).get("name") or "")
         title = f"نمرات بازیکنان | {h_n} {enriched.get('homeGoals', 0)}-{enriched.get('awayGoals', 0)} {a_n}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'players_rating' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'players_rating', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key, platform, ver, title, caption_text,
-                    json.dumps({"title": title, "slide": slide, "header_mode": header_mode, "fmt": fmt, "pitch_mode": pitch_mode, "theme": theme}, ensure_ascii=False),
-                    json.dumps(enriched, ensure_ascii=False), now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="players_rating", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "slide": slide,
+                "header_mode": header_mode,
+                "fmt": fmt,
+                "pitch_mode": pitch_mode,
+                "theme": theme,
+            },
+            fact=enriched,
+        )
 
         if progress_cb:
             await progress_cb(f"⏳ (۲/۳) در حال رندر کارت ماژولار نمرات بازیکنان ({slide} | {fmt})...")
 
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = RATINGS_FORMATS.get(fmt, RATINGS_FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_ratings_{slide}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_players_rating_html(
-            enriched, slide=slide, header_mode=header_mode, fmt=fmt, pitch_mode=pitch_mode,
-            theme=theme, kit_mode=kit_mode, fx_mode=fx_mode,
-            enabled_modules=enabled_modules, custom_modules=custom_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(render_png_async(str(html_path), str(img_path), w, hgt, img_fmt), timeout=45.0)
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-        with db() as conn:
-            conn.execute("UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?", (post_id,))
-        return PostGenerationResult(
-            ok=True, fixture_id=fixture_key, post_id=post_id, content_version=ver,
-            title=title, image_path=img_path, html_path=html_path, caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"ratings_{slide}", formats=RATINGS_FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_players_rating_html(enriched, slide=slide, header_mode=header_mode, fmt=fmt, pitch_mode=pitch_mode, theme=theme, kit_mode=kit_mode, fx_mode=fx_mode, enabled_modules=enabled_modules, custom_modules=custom_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -807,7 +494,6 @@ async def generate_standings_post_async(
         build_standings_caption,
         render_standings_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     item_id = str(item.get("id") or "st_custom")
@@ -819,50 +505,26 @@ async def generate_standings_post_async(
         enriched = await asyncio.to_thread(enrich_standings_league, item, fetch_network=False)
         caption_text = build_standings_caption(enriched)
         title = f"جدول رده‌بندی | {enriched.get('name', 'لیگ')}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'standings' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'standings', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key, platform, ver, title, caption_text,
-                    json.dumps({"title": title, "slide": slide, "header_mode": header_mode, "fmt": fmt, "lens": lens, "table_slice": table_slice}, ensure_ascii=False),
-                    json.dumps(enriched, ensure_ascii=False), now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="standings", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "slide": slide,
+                "header_mode": header_mode,
+                "fmt": fmt,
+                "lens": lens,
+                "table_slice": table_slice,
+            },
+            fact=enriched,
+        )
 
         if progress_cb:
             await progress_cb(f"⏳ (۲/۳) در حال رندر کارت ماژولار جدول رده‌بندی ({slide} | {fmt})...")
 
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = STANDINGS_FORMATS.get(fmt, STANDINGS_FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_standings_{slide}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_standings_html(
-            enriched, slide=slide, header_mode=header_mode, fmt=fmt, lens=lens,
-            table_slice=table_slice, spotlight=spotlight,
-            enabled_modules=enabled_modules, custom_modules=custom_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(render_png_async(str(html_path), str(img_path), w, hgt, img_fmt), timeout=45.0)
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-        with db() as conn:
-            conn.execute("UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?", (post_id,))
-        return PostGenerationResult(
-            ok=True, fixture_id=fixture_key, post_id=post_id, content_version=ver,
-            title=title, image_path=img_path, html_path=html_path, caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"standings_{slide}", formats=STANDINGS_FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_standings_html(enriched, slide=slide, header_mode=header_mode, fmt=fmt, lens=lens, table_slice=table_slice, spotlight=spotlight, enabled_modules=enabled_modules, custom_modules=custom_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -891,7 +553,6 @@ async def generate_injury_post_async(
         build_injury_caption,
         render_injury_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     item_id = str(item.get("id") or "inj_custom")
@@ -912,50 +573,25 @@ async def generate_injury_post_async(
         caption_text = build_injury_caption(enriched)
         pl = enriched.get("player") or {}
         title = f"گزارش مصدومیت | {pl.get('name', '')} ({pl.get('club', '')})"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'injury_lab' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'injury_lab', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key, platform, ver, title, caption_text,
-                    json.dumps({"title": title, "slide": slide, "header_mode": header_mode, "fmt": fmt, "severity": severity_override}, ensure_ascii=False),
-                    json.dumps(enriched, ensure_ascii=False), now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="injury_lab", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "slide": slide,
+                "header_mode": header_mode,
+                "fmt": fmt,
+                "severity": severity_override,
+            },
+            fact=enriched,
+        )
 
         if progress_cb:
             await progress_cb(f"⏳ (۲/۳) در حال رندر کارت ماژولار آزمایشگاه مصدومیت ({slide} | {fmt})...")
 
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = INJURY_FORMATS.get(fmt, INJURY_FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_injury_{slide}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_injury_html(
-            enriched, slide=slide, header_mode=header_mode, fmt=fmt,
-            severity_override=severity_override,
-            enabled_modules=enabled_modules, custom_modules=custom_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(render_png_async(str(html_path), str(img_path), w, hgt, img_fmt), timeout=45.0)
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-        with db() as conn:
-            conn.execute("UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?", (post_id,))
-        return PostGenerationResult(
-            ok=True, fixture_id=fixture_key, post_id=post_id, content_version=ver,
-            title=title, image_path=img_path, html_path=html_path, caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"injury_{slide}", formats=INJURY_FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_injury_html(enriched, slide=slide, header_mode=header_mode, fmt=fmt, severity_override=severity_override, enabled_modules=enabled_modules, custom_modules=custom_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -984,7 +620,6 @@ async def generate_player_profile_post_async(
         build_player_caption,
         render_player_html,
     )
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     item_id = str(item.get("id") or "pl_custom")
@@ -1004,49 +639,25 @@ async def generate_player_profile_post_async(
 
         caption_text = build_player_caption(enriched)
         title = f"پروفایل بازیکن | {enriched.get('name', '')} ({enriched.get('club', '')})"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = 'player_profile' AND target_platform = ?",
-                (fixture_key, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, 'player_profile', ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key, platform, ver, title, caption_text,
-                    json.dumps({"title": title, "slide": slide, "header_mode": header_mode, "fmt": fmt, "theme": theme}, ensure_ascii=False),
-                    json.dumps(enriched, ensure_ascii=False), now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type="player_profile", platform=platform, title=title, caption=caption_text,
+            draft={
+                "title": title,
+                "slide": slide,
+                "header_mode": header_mode,
+                "fmt": fmt,
+                "theme": theme,
+            },
+            fact=enriched,
+        )
 
         if progress_cb:
             await progress_cb(f"⏳ (۲/۳) در حال رندر کارت ماژولار پروفایل بازیکن ({slide} | {fmt})...")
 
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = PLAYER_FORMATS.get(fmt, PLAYER_FORMATS["4:5"])
-        stem = f"post_{post_id}_v{ver}_player_{slide}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        html_str = render_player_html(
-            enriched, slide=slide, header_mode=header_mode, fmt=fmt, theme=theme,
-            enabled_modules=enabled_modules, custom_modules=custom_modules,
-        )
-        html_path.write_text(html_str, encoding="utf-8")
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(render_png_async(str(html_path), str(img_path), w, hgt, img_fmt), timeout=45.0)
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-        with db() as conn:
-            conn.execute("UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?", (post_id,))
-        return PostGenerationResult(
-            ok=True, fixture_id=fixture_key, post_id=post_id, content_version=ver,
-            title=title, image_path=img_path, html_path=html_path, caption_path=cap_path,
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"player_{slide}", formats=PLAYER_FORMATS, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=lambda: render_player_html(enriched, slide=slide, header_mode=header_mode, fmt=fmt, theme=theme, enabled_modules=enabled_modules, custom_modules=custom_modules),
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)

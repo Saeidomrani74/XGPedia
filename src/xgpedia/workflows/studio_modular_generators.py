@@ -2,19 +2,20 @@
 from __future__ import annotations
 
 
-import json
+import json  # noqa: F401
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
+from datetime import datetime, timezone  # noqa: F401
 from pathlib import Path
 from typing import Any
 
-from src.xgpedia.config import ROOT
-from src.xgpedia.db import db, init_db
+from src.xgpedia.config import ROOT  # noqa: F401
+from src.xgpedia.db import db, init_db  # noqa: F401
 
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
 
+from src.xgpedia.workflows.post_persistence import insert_draft_post, render_post_files
 from src.xgpedia.workflows.result_types import PostGenerationResult, _diagnose_exception
 
 
@@ -39,7 +40,6 @@ async def _generate_v32_modular_post_async(
     progress_cb: Callable[[str], Awaitable[None]] | None = None,
 ) -> PostGenerationResult:
     import asyncio
-    from src.xgpedia.render.render_png import render as render_png_async
 
     init_db()
     item_id = str(item.get("id") or f"{post_type}_custom")
@@ -49,53 +49,29 @@ async def _generate_v32_modular_post_async(
 
     try:
         enriched = await asyncio.to_thread(hydrate_fn, dict(item)) if hydrate_fn else dict(item)
-        now_iso = datetime.now(timezone.utc).isoformat()
-        with db() as conn:
-            row = conn.execute(
-                "SELECT COALESCE(MAX(content_version), 0) AS mv FROM posts "
-                "WHERE fixture_id = ? AND post_type = ? AND target_platform = ?",
-                (fixture_key, post_type, platform),
-            ).fetchone()
-            ver = int(row["mv"] if row else 0) + 1
-            cur = conn.execute(
-                """INSERT INTO posts
-                   (fixture_id, post_type, target_platform, content_version, status, title, caption, draft_json, fact_json, created_at)
-                   VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?)""",
-                (
-                    fixture_key, post_type, platform, ver, title, caption_text,
-                    json.dumps({"title": title, "slide": slide, "header_mode": header_mode, "fmt": fmt, "theme": theme}, ensure_ascii=False),
-                    json.dumps(enriched, ensure_ascii=False), now_iso,
-                ),
-            )
-            post_id = int(cur.lastrowid)
+        post_id, ver = insert_draft_post(
+            fixture_key=fixture_key, post_type=post_type, platform=platform, title=title, caption=caption_text,
+            draft={"title": title, "slide": slide, "header_mode": header_mode, "fmt": fmt, "theme": theme},
+            fact=enriched,
+        )
 
         if progress_cb:
             await progress_cb(f"⏳ (۲/۳) در حال رندر کارت ماژولار ({slide} | {fmt})...")
 
-        target_out = Path(out_dir or (ROOT / "output"))
-        target_out.mkdir(parents=True, exist_ok=True)
-        w, hgt = formats_map.get(fmt, formats_map["4:5"])
-        stem = f"post_{post_id}_v{ver}_{post_type}_{slide}"
-        html_path = target_out / f"{stem}_{w}x{hgt}.html"
-        kwargs: dict[str, Any] = {"fmt": fmt, "header_mode": header_mode, "modules": custom_modules}
-        if post_type in {"h2h_teams", "top_scorers", "player_fc27", "matchday_results", "h2h_players", "quote", "debate", "number_of_day"}:
-            kwargs["slide"] = slide
-        if extra_kwargs:
-            kwargs.update(extra_kwargs)
-        if theme is not None:
-            kwargs["theme"] = theme
-        html_str = render_fn(enriched, **kwargs)
-        html_path.write_text(html_str, encoding="utf-8")
-        img_fmt = "jpeg" if platform == "instagram" else "png"
-        img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
-        await asyncio.wait_for(render_png_async(str(html_path), str(img_path), w, hgt, img_fmt), timeout=45.0)
-        cap_path = target_out / f"post_{post_id}_v{ver}_caption.txt"
-        cap_path.write_text(caption_text, encoding="utf-8")
-        with db() as conn:
-            conn.execute("UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?", (post_id,))
-        return PostGenerationResult(
-            ok=True, fixture_id=fixture_key, post_id=post_id, content_version=ver,
-            title=title, image_path=img_path, html_path=html_path, caption_path=cap_path,
+        def _render_html() -> str:
+            kwargs: dict[str, Any] = {"fmt": fmt, "header_mode": header_mode, "modules": custom_modules}
+            if post_type in {"h2h_teams", "top_scorers", "player_fc27", "matchday_results", "h2h_players", "quote", "debate", "number_of_day"}:
+                kwargs["slide"] = slide
+            if extra_kwargs:
+                kwargs.update(extra_kwargs)
+            if theme is not None:
+                kwargs["theme"] = theme
+            return render_fn(enriched, **kwargs)
+
+        return await render_post_files(
+            post_id=post_id, version=ver, fixture_key=fixture_key, title=title, caption=caption_text,
+            name=f"{post_type}_{slide}", formats=formats_map, fmt=fmt, platform=platform, out_dir=out_dir,
+            render_html=_render_html,
         )
     except Exception as e:
         title_err, detail = _diagnose_exception("render", e)
@@ -386,12 +362,14 @@ async def generate_special_poster_post_async(
         header_mode: str = "full",
         fmt: str = "4:5",
         theme: str = "classic",
-        custom_modules: list[dict[str, Any]] | None = None,
+        modules: list[dict[str, Any]] | None = None,
     ) -> str:
         return render_special_poster_html(
             data,
             mode=str(data.get("mode") or "derby"),
             fmt=fmt,
+            theme=theme,
+            modules=modules,
         )
 
     ttl = str(item.get("headline") or item.get("title") or "پوستر ویژه XGPedia")

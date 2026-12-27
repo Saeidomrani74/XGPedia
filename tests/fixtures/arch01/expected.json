@@ -1,0 +1,674 @@
+{
+ "generate_birthday_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "c54243258621a3f193b221f698f668a0448502bc4f9d8d685afb2926d5933b2c",
+  "stage": "editorial"
+ },
+ "generate_birthday_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "2f052e32a4acea6d22e740bf8f9f2582c38d856edaf52853afad61e10e99211a",
+  "stage": ""
+ },
+ "generate_birthday_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "9ef7728ff4cf1c4a47c4321e7306e7ecd8bc9ee0e3f37cb94bc71d4698025667",
+  "stage": "render"
+ },
+ "generate_birthday_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "1ea3c7945960109e29d8de0440fef7ed1cbd6786486629b31a6db0f239250ee7",
+  "stage": ""
+ },
+ "generate_debate_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "462b7feed1ccc47bc50002aaed1d044ed1d4e36fc554617c5fc097034a1230c9",
+  "stage": "render"
+ },
+ "generate_debate_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "be519d5eda03491d0e2de500be39e404251249ccff40aefeb33a506f3d4b8246",
+  "stage": ""
+ },
+ "generate_debate_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "5f346c4670448e7b82de9e21b5f1ea7045c7a4c4fc0c552b0a2f3426f21dc6e8",
+  "stage": "render"
+ },
+ "generate_debate_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "34ff668cf273180fc5e5a99536c0058168f92a23a5649e376f4308edb4d189b9",
+  "stage": ""
+ },
+ "generate_form_power_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "fdfabebbd78422a4c3f29d705b1ed3c3bfea4427c47fcd509036f07446e99cc8",
+  "stage": "render"
+ },
+ "generate_form_power_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "6903adaa5fbe0fc8b682af45308d9d9b175f9eb25c4b5840b3e35924a0866c48",
+  "stage": ""
+ },
+ "generate_form_power_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "030ae94657b72ca6169220137cc73472a456dfd0bdac1d9d7b1213fcc8922991",
+  "stage": "render"
+ },
+ "generate_form_power_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "648d4fbb4f2648e3a7fc6269f0cc096560d5ade568b001b7720606bca1d5910b",
+  "stage": ""
+ },
+ "generate_h2h_players_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "e2e499adbafba05f32f14dfd82c0a501226ebbe63ace3adf8ca63bccb84632bb",
+  "stage": "render"
+ },
+ "generate_h2h_players_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "65462ce35b38f4ab069ca748316abcbf2b9c588cc4c68a7824c2803be86a0d7e",
+  "stage": ""
+ },
+ "generate_h2h_players_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "42af87b9be0b2e58c265324761e7212b5182004ee7ca597f9dce4f0eaa793a4b",
+  "stage": "render"
+ },
+ "generate_h2h_players_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "0ae648155d37533a5ec5e0caaff9346e270560bf6ed5ab2dbce234840c078bcf",
+  "stage": ""
+ },
+ "generate_h2h_teams_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "6a3c8004d74d111bfc54221e76c9575eb4825e9b244385c82585ec9d7de57428",
+  "stage": "render"
+ },
+ "generate_h2h_teams_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "2f1b96d1f088babb8f6fc97bfdf95ea7bd552b1ccf458f773a8a2bb76ee4efc6",
+  "stage": ""
+ },
+ "generate_h2h_teams_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "5a0835eded36e3f0eab4563a7563cecdb9fb8d28d864e360c29a28781c05a5a5",
+  "stage": "render"
+ },
+ "generate_h2h_teams_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "160760cfa7565a62fb06dd5b9a550e52c0eb7e053cc918fc847686ba67936738",
+  "stage": ""
+ },
+ "generate_injury_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "4f431071569570b202b34fe9800ed9ab933a92a33446a38312ad08d480e99da0",
+  "stage": "render"
+ },
+ "generate_injury_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "5ef780de791bbedc970c2f5ef7743c393d46717a394cecafffc521ca03ba187a",
+  "stage": ""
+ },
+ "generate_injury_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "b0e78aca96374d3f6b9b7600e494171051a3e07fb81bfd9bccd75af53d940614",
+  "stage": "render"
+ },
+ "generate_injury_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "fa4f4bf5a74d5d068d4ef59b17a61183b19254bfe20ecd05634b06de02fb31c6",
+  "stage": ""
+ },
+ "generate_lineup_injuries_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "379dd83b0b73bb5c14211873fc7ec173e7295d60d946b40a88bdf79cd83d6da0",
+  "stage": "render"
+ },
+ "generate_lineup_injuries_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "92be32cf90948df25ae193363510ecd1a5ea77389cb52c0fcdd3d9d3f31bbadb",
+  "stage": ""
+ },
+ "generate_lineup_injuries_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "4cba97ba1700d2530ce9306f57b0b9188d56d3a84f531671c0f5ae9cb430b3db",
+  "stage": "render"
+ },
+ "generate_lineup_injuries_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "26d7a866836b5e9393862f59dd2e623833212be0980909acfd4aa16963106b48",
+  "stage": ""
+ },
+ "generate_live_ticker_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "bd8f427f0263939c1227c06260bd0e42bd1a6feb2fc14d3242102dd5d6f0fc0a",
+  "stage": "render"
+ },
+ "generate_live_ticker_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "233a04ab0f3681615bf6893a97a01b2829aa3f952e8fb36311d7ca954c44389f",
+  "stage": ""
+ },
+ "generate_live_ticker_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "7b36620233abc05a8710dfde47db1944f8092ea3dd6f6d135ccf84b3e6f957ad",
+  "stage": "render"
+ },
+ "generate_live_ticker_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "656a6d8e36a02583235355e01cabb5643368bd882747737cc9aed5ebe37fe3c0",
+  "stage": ""
+ },
+ "generate_matchday_results_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "2b5a3a82a37107119f3953a9a5f0bc847f57d5d1b91956164ad3a464312ef568",
+  "stage": "render"
+ },
+ "generate_matchday_results_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "69abadce30526cee72701d714efc3fa9922771ba848fa88c5d73c8f8ea919b8f",
+  "stage": ""
+ },
+ "generate_matchday_results_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "9fd5af394c4ea3474c439708875ee80409b03903dd33e3cc886d4f9f22d99c8a",
+  "stage": "render"
+ },
+ "generate_matchday_results_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "0a8f96ecdda33680d4d9c4bb202408ab4ed2ec18d1b4533d055ec4268a94b852",
+  "stage": ""
+ },
+ "generate_matchweek_wrapup_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "f50c4cf24f410a9d8078ab0f8b2253f6e52ab497ace41d07a83e3461283f6802",
+  "stage": "render"
+ },
+ "generate_matchweek_wrapup_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "e44432c871300d0dd0d7cac09bce09bdb6d00007baea2742bed08f232c8c256a",
+  "stage": ""
+ },
+ "generate_matchweek_wrapup_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "2c099ce434ea82bcdd1d7b33ec926357d6f555e839b6a0d7c0325aa705d95855",
+  "stage": "render"
+ },
+ "generate_matchweek_wrapup_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "d3e55f1971ace6d58ebcb5564c93ff74b4df86b36026ec5364c99af28f7ca767",
+  "stage": ""
+ },
+ "generate_news_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "5a267e98f9ce712cd0e1a23ad99c51dfb09e0e8930a4df7b9000441bebcaea03",
+  "stage": "editorial"
+ },
+ "generate_news_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "2e906b31057437990957e98e7454c57e823019b9db4821b1b40d9463fa374ab7",
+  "stage": ""
+ },
+ "generate_news_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "74f257c62c34b8447d05a461bf66b70ded0e0fcc8b7f3b7033097f47460db437",
+  "stage": "render"
+ },
+ "generate_news_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "c2e624c31545fae22d6edc267b7c0bf2aa7fbda314b055626672171a6db7664c",
+  "stage": ""
+ },
+ "generate_number_of_day_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "8de1b413e0e20861f1a07b99a205d262a9ce2f5097e737e7352e9eec4eac54c3",
+  "stage": "render"
+ },
+ "generate_number_of_day_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "671cda48d4edb1ef98681ddd366e06bd54c1ea0b28c8a97b84e7fe9e1df29974",
+  "stage": ""
+ },
+ "generate_number_of_day_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "969472138681883a677a0782d680fba08c4cd69f8371bd2be3fe00e9a5c47793",
+  "stage": "render"
+ },
+ "generate_number_of_day_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "cec42b58f046e3379e4761c168066d42992ae7ccaefadefd053a49436719a918",
+  "stage": ""
+ },
+ "generate_on_this_day_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "114ea1dd05f55e6e23ff6a3fdb71b8106b1b2d65b62a1b57e5f56e6e5bcf4ead",
+  "stage": "editorial"
+ },
+ "generate_on_this_day_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "e785e3600360fd7ba2e9e64c10373fecb85d826a170e8ef7f1cc1aa03756022d",
+  "stage": ""
+ },
+ "generate_on_this_day_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "915bdcfeaed2f2b7bd87137d356e362f920c25ea3db48a657116e6801ed7d49a",
+  "stage": "render"
+ },
+ "generate_on_this_day_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "4b91a0b59efbdc388a199d47cd084b5e1ddee58605c6a71f7f6d70e71f494501",
+  "stage": ""
+ },
+ "generate_player_fc27_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "da73f037436eb633872845fc2e18ca5a64f0d8ed66e4f0edc1e6e02baa6d659f",
+  "stage": "render"
+ },
+ "generate_player_fc27_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "f542302087cf57cfc481b1deb360628ace74fc753829c397fe3db3f5ce35ef31",
+  "stage": ""
+ },
+ "generate_player_fc27_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "2b57e27210bb08052a2716b946074a7de8767987d6b76ffb1c4cf95efe158205",
+  "stage": "render"
+ },
+ "generate_player_fc27_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "f4e3b6aab0a24072edb396e4ad667ac842717683b7c4f531944f8d446da0f59f",
+  "stage": ""
+ },
+ "generate_player_profile_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "a0c8376abd3a339619cae245a03b4efa03015036281d83a84a298301d3d2d078",
+  "stage": "render"
+ },
+ "generate_player_profile_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "e4c8cbd3463e17e3c32419fe78eebc767907e56b9edf3c419cc5ad6a1f52eec1",
+  "stage": ""
+ },
+ "generate_player_profile_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "52190aaa10a212f2a804a14e04c808f67d69b7f3eb16a364298c9e87f0b2ff01",
+  "stage": "render"
+ },
+ "generate_player_profile_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "20e139a2db2a45af034da2a34935597e4e07db42a5ed184f498a6e2b01263341",
+  "stage": ""
+ },
+ "generate_players_rating_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "36a5042433ad76f8b50e91766a6d4bcf6e60a7f833a05b025e4ce34071ac4d09",
+  "stage": "render"
+ },
+ "generate_players_rating_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "15fc176f2738caac0a941be235923194fc9e2baf1e3431cfc87872b8a4f19cc0",
+  "stage": ""
+ },
+ "generate_players_rating_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "eafb0ac56d5ff9390888849cab7d9d7cbb187c04e317b1cf59c8d70d775571d2",
+  "stage": "render"
+ },
+ "generate_players_rating_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "54a25cd0facc0f25356f6f58e823da1b5b3f9f384d8cd44972c807afbec7c96f",
+  "stage": ""
+ },
+ "generate_quote_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "80feb0de7adfc22c64a41d8eb17c163189ecff8fd0cf6a74fd538179836f00a3",
+  "stage": "render"
+ },
+ "generate_quote_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "7d70044fc8292801406edc91852b23129f040825749f5f7b505beeb42e3b8bb0",
+  "stage": ""
+ },
+ "generate_quote_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "0cb44ab9632d790d22851216112f0c5506f4b2270792f8f110c86eefeca1b754",
+  "stage": "render"
+ },
+ "generate_quote_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "f5c0f290be062e3d8859e73450cf1f218c349771c2b2b13d74efaf563bde8f97",
+  "stage": ""
+ },
+ "generate_shotmap_xg_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "8df8959d52a204322bc6641c9f11b06b66957412f647c3c9c424a3774ab7d866",
+  "stage": "render"
+ },
+ "generate_shotmap_xg_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "55c0bd1834957f38a5d5b81ed2b14cbb263f394414f3fd917e70b1156f6b74a9",
+  "stage": ""
+ },
+ "generate_shotmap_xg_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "94920a7009476d7a58ec6b62bf6c46581227a05ca2be591d9f2e51073d20c250",
+  "stage": "render"
+ },
+ "generate_shotmap_xg_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "5de2565d46eaec10423ff3d66476a5d6b96055e359ac5f1937d67fa115280dcf",
+  "stage": ""
+ },
+ "generate_special_poster_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "2c714a1939ae3f1f83952c6a7dd74fcc2e31c54734d55ab133e9d5c728b4fb60",
+  "stage": "render"
+ },
+ "generate_special_poster_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "3ccbdf904cd6fdd58c8cc1f136d519b520c397e45677c0bf2c1a1750cabb1a60",
+  "stage": ""
+ },
+ "generate_special_poster_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "7cb6797f0a8a5698f50eaa46b32732609624be6d206a953de22d6b5cc118ecc9",
+  "stage": "render"
+ },
+ "generate_special_poster_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "b6610d875185e69cf24305f7846892d35f7a48f03dec879b5bdc5490fb31eee4",
+  "stage": ""
+ },
+ "generate_standings_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "827c00b12c2c9d7fa93bd67386bd8413b6dc9d47d542a17ca7c9ed4c274f23e1",
+  "stage": "render"
+ },
+ "generate_standings_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "e6c0f4df7bfdc34a22904f8612275c0cf34efc2e9054dcabe504e3d01b8d3379",
+  "stage": ""
+ },
+ "generate_standings_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "405c9137e04ab12ec1112d5f1eafd5cf0bcee341e10bff49a06e5a330de4b10b",
+  "stage": "render"
+ },
+ "generate_standings_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "20648a14c22d8cacb87e567a84e72c372086a91dfef1b61da08baf4a7816fc5c",
+  "stage": ""
+ },
+ "generate_this_or_that_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "2ec757cb6d923a35a4519e3e6317455455bd64fbf58f147e6398744a05f2e1e1",
+  "stage": "render"
+ },
+ "generate_this_or_that_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "c2b0278ea05154d4a5d5e974daf0c7fa16a36d9301e4a1bdd110384696756936",
+  "stage": ""
+ },
+ "generate_this_or_that_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "3d9a77bd6f8fd46a8b185001cfdd3d9e1d8a1cb9aff04b24ecafb70e97ab84a1",
+  "stage": "render"
+ },
+ "generate_this_or_that_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "8c54512b2b41de79ece21085fe8a388c06af860034b7b1ce5f55f29e87672caa",
+  "stage": ""
+ },
+ "generate_top_scorers_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "2a9a5b0d73a1e43dda8ce085a33c692c5a8a23a3e8df94dfb4cd225bf77b832d",
+  "stage": "render"
+ },
+ "generate_top_scorers_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "e7ff48c1ad7f6b3f92d5d70a2e5974e3ac86cf210563c1d817aca7f25e3ccd0b",
+  "stage": ""
+ },
+ "generate_top_scorers_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "830179da0e5f5d15c5c8ba4ef74daa0b04c434acc430a8ef0b478be4cf4a971f",
+  "stage": "render"
+ },
+ "generate_top_scorers_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "777a7a17c7c36bc2a7c4125baf499f50962fead11425f3c3639b19935166d2f0",
+  "stage": ""
+ },
+ "generate_transfer_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "1a4c23590de33c402060c067e9dbe394479747f26565df16c3886499593e0d32",
+  "stage": "editorial"
+ },
+ "generate_transfer_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "968b2bfdfd419557cfa0f726e333a9a95d80079bb9a90544228e4d58daf8ee50",
+  "stage": ""
+ },
+ "generate_transfer_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "5ffefbb0c6a49f4977ee06c5a582ed5a1bc1335ada38fb5a15b4ed0394c8db69",
+  "stage": "render"
+ },
+ "generate_transfer_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "91d54f8d2b0adfadc478764f5139531ecb9e4a8cb4b6fd5808437e227311c89b",
+  "stage": ""
+ },
+ "generate_value_radar_post_async:insert_fail": {
+  "files": 0,
+  "ok": false,
+  "rows": 0,
+  "sha256": "693f490aced48cdefab9284ff1029f66a31b6f2af00928d5a3dd62aef4cd4e60",
+  "stage": "render"
+ },
+ "generate_value_radar_post_async:instagram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "5d30b692cac4091823aafb2b6762bd907c0b60d1eafcfd908cc359e1d149e31e",
+  "stage": ""
+ },
+ "generate_value_radar_post_async:render_fail": {
+  "files": 2,
+  "ok": false,
+  "rows": 2,
+  "sha256": "02c02060289309d094061fdfd8dde2ff4305dca05b7ac01510ab62e7b0901cc8",
+  "stage": "render"
+ },
+ "generate_value_radar_post_async:telegram": {
+  "files": 6,
+  "ok": true,
+  "rows": 2,
+  "sha256": "340bf09dc2d31f787cbbe4bc8c6e81005c2a272027fda8948f91678da3ddaeb7",
+  "stage": ""
+ }
+}
