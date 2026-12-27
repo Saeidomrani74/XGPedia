@@ -16,7 +16,6 @@ from typing import Any
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 NEWS_DEFAULT_LAYOUT = "cinematic"
 
@@ -288,13 +287,6 @@ def _render_dock(item: dict[str, Any], enabled: set[str], pal: dict[str, str], i
         return f'<div class="xe nw-bul-card">{rows}</div>'
 
     return ""
-
-
-def _brand_logo_html() -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return f'<div class="nw-brand" dir="ltr"><img src="{uri}" alt="XGPedia" class="nw-brand-img"></div>'
-    return '<div class="nw-brand" dir="ltr"><div class="fd nw-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
 @with_sample_badge

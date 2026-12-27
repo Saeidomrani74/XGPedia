@@ -26,7 +26,6 @@ from src.xgpedia.render.card_kit.helpers import (
     fa,
     luminance,
 )
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 QUOTE_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -76,21 +75,6 @@ def get_quote_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list
         else:
             mods.append({"id": mid, "title_fa": title_fa, "enabled": def_on, "span": "full", "can_half": False})
     return mods, missing
-
-
-def _brand_logo_img(height: int = 44) -> str:
-    uri = _brand_logo_data_uri()
-    if uri:
-        return f'<img src="{uri}" alt="XGPedia" style="height:{height}px;width:auto;display:block;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,.45))"/>'
-    return (
-        '<div style="display:flex;align-items:center;gap:10px" dir="ltr">'
-        '<svg width="46" height="46" viewBox="0 0 48 48" fill="none">'
-        '<path d="M24 2.5L42 10.2V23.4C42 34.6 34.3 43 24 45.6C13.7 43 6 34.6 6 23.4V10.2Z" fill="#152347" stroke="#E62E45" stroke-width="2.6"/>'
-        '<path d="M16.5 16.5L31.5 31.5M31.5 16.5L16.5 31.5" stroke="#E62E45" stroke-width="3.2" stroke-linecap="round"/>'
-        '</svg>'
-        '<div style="font-weight:800;font-size:30px;letter-spacing:-.02em"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div>'
-        '</div>'
-    )
 
 
 def _rgb_str(hex_color: str) -> str:

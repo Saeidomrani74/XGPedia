@@ -19,11 +19,8 @@ from src.xgpedia.config import current_season_label
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, esc, fa, luminance
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 INJURY_DEFAULT_SLIDE = "slide1"
-INJURY_DEFAULT_HEADER = "full"
-
 INJURY_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
     "9:16": (1080, 1920),
@@ -100,13 +97,6 @@ def get_injury_modules(
     if mods and not any(m["enabled"] for m in mods):
         mods[0]["enabled"] = True
     return mods, missing
-
-
-def _brand_logo_html() -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return f'<div class="in-brand" dir="ltr"><img src="{uri}" alt="XGPedia" class="in-brand-img"></div>'
-    return '<div class="in-brand" dir="ltr"><div class="fd in-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
 def _crest_svg(pl: dict[str, Any], size: int) -> str:

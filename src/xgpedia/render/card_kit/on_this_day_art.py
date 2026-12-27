@@ -2,7 +2,6 @@
 from __future__ import annotations
 from typing import Any
 from src.xgpedia.render.card_kit.helpers import ensure_dark_bg_contrast, esc, fa
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 
 def _build_pulse_svg(ev: dict[str, Any], hc: str, ac: str, accent: str, width: int = 880, height: int = 104) -> str:
@@ -182,21 +181,6 @@ def _build_pitch_svg(ev: dict[str, Any], canvas_bg: str, max_h: int = 560) -> st
         f'<path d="M732 236A73 73 0 0 0 732 352"/>'
         f'<rect x="864" y="265" width="18" height="58" rx="3" fill="{r_col}" fill-opacity=".30" stroke="{r_col}" stroke-width="2.6"/>'
         f'</g>{passes_svg}{run_path}{shot_svg}{def_svg}{"".join(node_parts)}</svg>'
-    )
-
-
-def _brand_header_logo(accent: str) -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return (
-            f'<div class="otd-brand" dir="ltr">'
-            f'<img src="{uri}" alt="XGPedia" class="otd-brand-img">'
-            f'</div>'
-        )
-    return (
-        f'<div class="otd-brand" dir="ltr">'
-        f'<div class="fd otd-brand-txt"><span style="color:{accent}">XG</span><span style="color:#F8FAFC">Pedia</span></div>'
-        f'</div>'
     )
 
 

@@ -17,11 +17,8 @@ from src.xgpedia.config import current_season_label
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import contrast_ink, esc, f1, f2, fa, is_sample_preset, with_sample_badge, luminance
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 STANDINGS_DEFAULT_SLIDE = "slide1"
-STANDINGS_DEFAULT_HEADER = "hero"
-
 STANDINGS_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
     "9:16": (1080, 1920),
@@ -93,13 +90,6 @@ def get_standings_modules(
     if mods and not any(m["enabled"] for m in mods):
         mods[0]["enabled"] = True
     return mods, missing
-
-
-def _brand_logo_html() -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return f'<div class="st-brand" dir="ltr"><img src="{uri}" alt="XGPedia" class="st-brand-img"></div>'
-    return '<div class="st-brand" dir="ltr"><div class="fd st-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
 def _crest_svg(t: dict[str, Any], sz: int, uid: str) -> str:

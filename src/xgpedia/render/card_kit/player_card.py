@@ -23,11 +23,8 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, esc, f1, f2, fa, luminance, smooth_spline
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 PLAYER_DEFAULT_SLIDE = "slide1"
-PLAYER_DEFAULT_HEADER = "full"
-
 PLAYER_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
     "9:16": (1080, 1920),
@@ -128,13 +125,6 @@ def get_player_modules(
         for m in mods[:2]:
             m["enabled"] = True
     return mods, missing
-
-
-def _brand_logo_html() -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return f'<div class="pl-brand" dir="ltr"><img src="{uri}" alt="XGPedia" class="pl-brand-img"></div>'
-    return '<div class="pl-brand" dir="ltr"><div class="fd pl-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
 def _crest_svg(p: dict[str, Any], sz: int) -> str:

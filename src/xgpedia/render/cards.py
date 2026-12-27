@@ -34,7 +34,6 @@ from src.xgpedia.config import (
 )
 from src.xgpedia.render.studio_engine import FORMATS, PRE_MATCH_CAPTION_ONLY, build_card_caption, render_from_studio_template, select_studio_modules
 
-TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 FONTS_DIR = ROOT / "brand" / "fonts"
 BRAND_LOGO_DIR = ROOT / "brand" / "logo" / "svg"
 FONT_FILES = (
@@ -326,29 +325,6 @@ def _palette() -> dict:
 def _ensure_palette_cached(b: dict) -> None:
     global _PALETTE_CACHE
     _PALETTE_CACHE = b["matchday_palette"]
-
-
-def _font_faces() -> list[dict]:
-    faces = []
-    for name, family, weight in FONT_FILES:
-        p = FONTS_DIR / name
-        if not p.exists():
-            raise FileNotFoundError(
-                f"brand/fonts/{name} not found - fonts must sit in brand/fonts/"
-            )
-        b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-        faces.append({"family": family, "weight": weight, "data": f"data:font/woff2;base64,{b64}"})
-    return faces
-
-
-def _crosshairs(w: int, h: int, inset: int) -> str:
-    c1, c2 = inset + 12, inset + 32
-    rx1, rx2 = w - c1, w - c2
-    by1, by2 = h - c1, h - c2
-    return (
-        f"M{c1} {c2}V{c1}H{c2}M{rx1} {c2}V{c1}H{rx2}"
-        f"M{c1} {by2}V{by1}H{c2}M{rx1} {by2}V{by1}H{rx2}"
-    )
 
 
 def _trend_context(

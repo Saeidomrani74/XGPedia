@@ -18,7 +18,6 @@ from src.xgpedia.render.card_kit.helpers import (
     esc,
     fa,
 )
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 LINEUP_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -58,13 +57,6 @@ def get_lineup_injuries_modules(item: dict[str, Any], slide: str = "slide1") -> 
         else:
             mods.append({"id": mid, "title_fa": title_fa, "enabled": def_on, "span": "full", "can_half": False})
     return mods, missing
-
-
-def _brand_logo_img(height: int = 44) -> str:
-    uri = _brand_logo_data_uri()
-    if uri:
-        return f'<img src="{uri}" alt="XGPedia" style="height:{height}px;width:auto;display:block;object-fit:contain"/>'
-    return '<div style="font-weight:900;font-size:30px" dir="ltr"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div>'
 
 
 def _club_crest(code: str, club_name: str, color: str, size: int = 56) -> str:

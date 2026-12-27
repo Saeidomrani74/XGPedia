@@ -22,8 +22,6 @@ from src.xgpedia.render.card_kit.unified_shell import (
     render_shell_document,
 )
 
-OTD_DEFAULT_SLIDE = "cover"
-
 OTD_SLIDES: list[tuple[str, str, str]] = [
     ("cover", "پوستر ۱: کاور سینمایی مجله‌ای", "COVER"),
     ("tactical", "پوستر ۲: تله‌متری و بازسازی تاکتیکی", "TACTICAL"),
@@ -198,7 +196,6 @@ def _resolve_team_colors(ev: dict[str, Any], canvas_bg: str, accent: str) -> tup
 
 
 from src.xgpedia.render.card_kit.on_this_day_art import (  # noqa: E402, F401
-    _brand_header_logo,
     _build_event_title_art,
     _build_pitch_svg,
     _build_pulse_svg,

@@ -297,57 +297,6 @@ _MONTH_FA_MAP = {
     "sep": "سپتامبر", "oct": "اکتبر", "nov": "نوامبر", "dec": "دسامبر",
 }
 
-_PHONETIC_DIGRAPHS = [
-    ("sch", "ش"), ("sh", "ش"), ("ch", "چ"), ("th", "ت"), ("ph", "ف"),
-    ("gh", "گ"), ("ck", "ک"), ("qu", "کو"), ("oo", "و"), ("ee", "ی"),
-    ("ea", "ی"), ("ou", "و"), ("ai", "ای"), ("ey", "ی"), ("ie", "ی"),
-    ("ll", "ل"), ("ss", "س"), ("tt", "ت"), ("rr", "ر"), ("nn", "ن"),
-    ("mm", "م"), ("dd", "د"), ("bb", "ب"), ("pp", "پ"), ("ff", "ف"),
-    ("gg", "گ"), ("cc", "ک"), ("zz", "ز"),
-]
-_PHONETIC_CHARS = {
-    "a": "ا", "b": "ب", "c": "ک", "d": "د", "e": "ه", "f": "ف", "g": "گ",
-    "h": "ه", "i": "ی", "j": "ج", "k": "ک", "l": "ل", "m": "م", "n": "ن",
-    "o": "و", "p": "پ", "q": "ک", "r": "ر", "s": "س", "t": "ت", "u": "و",
-    "v": "و", "w": "و", "x": "کس", "y": "ی", "z": "ز",
-}
-
-
-_GLOSSARY_PLAYERS_CACHE: dict[str, str] | None = None
-
-
-def _get_glossary_player_index() -> dict[str, str]:
-    global _GLOSSARY_PLAYERS_CACHE
-    if _GLOSSARY_PLAYERS_CACHE is not None:
-        return _GLOSSARY_PLAYERS_CACHE
-    import unicodedata
-    idx: dict[str, str] = {}
-    try:
-        from src.xgpedia.config import load_glossary
-        for p in (load_glossary().get("players") or []):
-            en = str(p.get("name_en") or "").strip().lower()
-            fa_n = str(p.get("name_fa") or "").strip()
-            if not en or not fa_n:
-                continue
-            norm_en = "".join(c for c in unicodedata.normalize("NFKD", en) if not unicodedata.combining(c))
-            idx[norm_en] = fa_n
-            words = norm_en.split()
-            if len(words) >= 2:
-                # فرم اول+آخر (مثلاً Bruno Borges Fernandes -> bruno fernandes)
-                short_full = f"{words[0]} {words[-1]}"
-                idx.setdefault(short_full, fa_n)
-                # فرم مخفف حرف اول (مثلاً b.fernandes و b. fernandes)
-                init_key = f"{words[0][0]}.{words[-1]}"
-                if init_key in idx and idx[init_key] != fa_n:
-                    idx[init_key] = ""  # مبهم — تداخل هویت
-                else:
-                    idx[init_key] = fa_n
-    except Exception as _em_exc:
-        from src.xgpedia.core.error_metrics import record_error as _rec_err
-        _rec_err("provider.injury", _em_exc)
-    _GLOSSARY_PLAYERS_CACHE = {k: v for k, v in idx.items() if v}
-    return _GLOSSARY_PLAYERS_CACHE
-
 
 def transliterate_player_name_fa(name: str) -> str:
     """ترجمه یا آوانگاری تمیز نام بازیکن فوتبال از انگلیسی به فارسی از طریق سرویس واحد هویت نام‌ها (v0.77.0)."""

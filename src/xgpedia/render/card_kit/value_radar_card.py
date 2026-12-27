@@ -18,7 +18,6 @@ from src.xgpedia.render.card_kit.helpers import (
     esc,
     fa,
 )
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 VALUE_RADAR_FORMATS: dict[str, tuple[int, int]] = {
     "4:5": (1080, 1350),
@@ -71,13 +70,6 @@ def _f2(v: Any) -> str:
 
 def _fs1(v: Any) -> str:
     return fa(f"{float(v or 0):+.1f}")
-
-
-def _brand_logo_img(height: int = 44) -> str:
-    uri = _brand_logo_data_uri()
-    if uri:
-        return f'<img src="{uri}" alt="XGPedia" style="height:{height}px;width:auto;display:block;object-fit:contain"/>'
-    return '<div style="font-weight:900;font-size:30px" dir="ltr"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div>'
 
 
 def _club_crest(code: str, club_name: str, color: str, size: int = 44) -> str:

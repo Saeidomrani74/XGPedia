@@ -16,7 +16,6 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, ensure_dark_bg_contrast, esc, f1, f2, fa, luminance
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 RATINGS_DEFAULT_SLIDE = "slide1"
 RATINGS_DEFAULT_HEADER = "full"
@@ -95,13 +94,6 @@ def get_players_rating_modules(
     if mods and not any(m["enabled"] for m in mods):
         mods[0]["enabled"] = True
     return mods, missing
-
-
-def _brand_logo_html() -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return f'<div class="pr-brand" dir="ltr"><img src="{uri}" alt="XGPedia" class="pr-brand-img"></div>'
-    return '<div class="pr-brand" dir="ltr"><div class="fd pr-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
 def _crest_svg(team: dict[str, Any], uid: str, size: int) -> str:

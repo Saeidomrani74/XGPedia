@@ -22,20 +22,6 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, esc
-from src.xgpedia.render.cards import _brand_logo_data_uri
-
-def _mirror_corners_html(w: int, h: int) -> str:
-    return (
-        f'<svg class="xg-mirror" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:20" viewBox="0 0 {w} {h}" fill="none">'
-        f'<path d="M24 44V24H44M{w-24} 44V24H{w-44}M24 {h-44}V{h-24}H44M{w-24} {h-44}V{h-24}H{w-44}" stroke="#E62E45" stroke-opacity=".78" stroke-width="2.4" stroke-linecap="square"/></svg>'
-    )
-
-
-def _brand_logo_img(height: int = 44) -> str:
-    uri = _brand_logo_data_uri()
-    if uri:
-        return f'<img src="{uri}" style="height:{height}px;width:auto;display:block;flex-shrink:0" alt="XGPedia"/>'
-    return '<span class="fd" style="font-weight:800;font-size:28px"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></span>'
 
 
 H2H_PLAYERS_FORMATS: dict[str, tuple[int, int]] = {

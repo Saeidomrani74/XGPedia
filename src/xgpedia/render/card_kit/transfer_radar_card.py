@@ -12,7 +12,6 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
-from src.xgpedia.render.cards import _brand_logo_data_uri
 
 TRANSFER_DEFAULT_SLIDE = "slide1"
 TRANSFER_DEFAULT_HEADER = "full"
@@ -135,13 +134,6 @@ def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLI
         for m in mods[:2]:
             m["enabled"] = True
     return mods, missing
-
-
-def _brand_logo_html() -> str:
-    uri = _brand_logo_data_uri(mono=False)
-    if uri:
-        return f'<div class="tr-brand" dir="ltr"><img src="{uri}" alt="XGPedia" class="tr-brand-img"></div>'
-    return '<div class="tr-brand" dir="ltr"><div class="fd tr-brand-txt"><span style="color:#E62E45">XG</span><span style="color:#F8FAFC">Pedia</span></div></div>'
 
 
 def _resolve_real_club_crest_uri(club: dict[str, Any], size: int) -> str:

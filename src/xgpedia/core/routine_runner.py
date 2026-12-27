@@ -48,17 +48,6 @@ from src.xgpedia.core.routine_state import (  # noqa: F401
 
 log = logging.getLogger(__name__)
 
-_COMPETITION_PRIORITY: dict[str, int] = {
-    "CL": 0,
-    "EL": 1,
-    "PL": 2,
-    "PD": 3,
-    "SA": 4,
-    "BL1": 5,
-    "FL1": 6,
-    "PGPL": 7,
-}
-
 _WEEKDAY_MAP: dict[str, int] = {
     "MON": 0,
     "TUE": 1,
@@ -159,17 +148,6 @@ def _repeat_matches_day(repeat_rule: str, dt: datetime, *, has_matches: bool) ->
         return True
     log.warning("unknown repeat_rule=%r ignored (fail-closed)", repeat_rule)
     return False
-
-
-def _sort_matches_by_priority(matches: list[Any], ref_dt: datetime) -> list[Any]:
-    def _key(m: Any) -> tuple[int, datetime, str]:
-        comp = str(_mget(m, "competition") or "").strip().upper()
-        prio = _COMPETITION_PRIORITY.get(comp, 50)
-        ko = _parse_kickoff_tehran(m, ref_dt=ref_dt) or ref_dt
-        mid = str(_mget(m, "fixture_id") or _mget(m, "id") or "")
-        return (prio, ko, mid)
-
-    return sorted(matches, key=_key)
 
 
 def _resolve_target_times_for_routine(
@@ -319,10 +297,6 @@ def _load_plan_matches(now_dt: datetime, *, db_path: Path | None = None) -> list
     except Exception as exc:
         log.warning("failed to load today matches for routine plan: %s", redact_secrets(str(exc)))
         return []
-
-
-def _safe_load_today_matches() -> list[dict[str, Any]]:
-    return _load_plan_matches(now_tehran())
 
 
 def _default_grace_minutes() -> int:

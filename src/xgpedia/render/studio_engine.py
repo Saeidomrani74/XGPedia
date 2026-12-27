@@ -91,7 +91,6 @@ DEFAULT_PRE_MATCH_TEMPLATE: list[tuple[str, str]] = [
     ("trend10", "half"),
     ("signals", "full"),
 ]
-DEFAULT_PRE_MATCH_HEADER_MODE: str = "full"
 # قالب پیش‌فرض رسمی و قفل‌شدهٔ کارت پس‌ازبازی (D44) برای خودکارسازی و کاستومایزر
 DEFAULT_POST_MATCH_TEMPLATE: list[tuple[str, str]] = [
     ("momentum", "half"),
@@ -99,7 +98,6 @@ DEFAULT_POST_MATCH_TEMPLATE: list[tuple[str, str]] = [
     ("toprated", "half"),
     ("efficiency", "half"),
 ]
-DEFAULT_PRE_MATCH_BROADCAST_FALLBACK: str = "پخش آنلاین"
 
 
 def _fix_orphan_halves(modules: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -6,7 +6,6 @@ Safe Zoneها، لوگو (`46px`)، هدر ۲ خطی، فوتر با خط گرا
 """
 from __future__ import annotations
 
-from typing import Any
 
 from src.xgpedia.render.card_kit.design_tokens import (
     BRAND_LOGO_HEIGHT_PX,
@@ -336,14 +335,3 @@ def render_shell_document(
 def shell_stage_sides_px(fmt: str) -> int:
     """بازگرداندن پدینگ افقی استاندارد محتوا (38px) برای هم‌ترازی کامل با هدر و فوتر."""
     return get_stage_padding(fmt).sides
-
-
-def format_dimensions(fmt: str) -> tuple[int, int]:
-    """ابعاد `(width, height)` فرمت درخواستی."""
-    return FORMATS.get(fmt, FORMATS["4:5"])
-
-
-def normalize_shell_meta(meta: dict[str, Any] | None) -> dict[str, str]:
-    """نرمال‌سازی امن متادیتای اختیاری کارت."""
-    src = meta or {}
-    return {k: str(v).strip() for k, v in src.items() if v is not None}
