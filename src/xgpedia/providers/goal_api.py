@@ -185,12 +185,3 @@ def fetch_goal_api_top_scorers(
             "mins": mins,
         })
     return out
-
-
-def fetch_goal_api_fixtures_by_date(date_iso: str, *, api_key: str | None = None) -> list[dict[str, Any]]:
-    """دریافت مسابقات یک تاریخ (`YYYY-MM-DD`) از `GET /v1/fixtures/date/:date`."""
-    d = str(date_iso or "")[:10]
-    if len(d) != 10:
-        return []
-    raw = _goal_api_get(f"/fixtures/date/{d}", api_key=api_key, timeout=10.0)
-    return raw if isinstance(raw, list) else []

@@ -122,33 +122,5 @@ def player_photo_data_uri(name_or_id: str) -> str | None:
     return f"data:{mime};base64,{b64}"
 
 
-def player_photos_coverage_stats() -> dict[str, Any]:
-    """گزارش پوشش عکس‌های آفلاین بازیکنان به تفکیک مرحله ۱ (کلیدی) و مرحله ۲ (کل لیگ‌ها)."""
-    _, entries = _load_registry_index()
-    s1_tot = s1_ok = s2_tot = s2_ok = 0
-    for e in entries:
-        st = int(e.get("stage") or 1)
-        has_file = resolve_player_photo_path(str(e.get("id") or e.get("name_en") or "")) is not None
-        if st == 1:
-            s1_tot += 1
-            if has_file:
-                s1_ok += 1
-        else:
-            s2_tot += 1
-            if has_file:
-                s2_ok += 1
-    tot = s1_tot + s2_tot
-    ok = s1_ok + s2_ok
-    return {
-        "stage1_total": s1_tot,
-        "stage1_downloaded": s1_ok,
-        "stage1_pct": round((s1_ok / s1_tot) * 100.0, 1) if s1_tot else 0.0,
-        "stage2_total": s2_tot,
-        "stage2_downloaded": s2_ok,
-        "total": tot,
-        "downloaded": ok,
-    }
-
-
 # Alias سازگار برای کارت‌هایی که با نام get_player_photo_data_uri ایمپورت می‌کنند
 get_player_photo_data_uri = player_photo_data_uri

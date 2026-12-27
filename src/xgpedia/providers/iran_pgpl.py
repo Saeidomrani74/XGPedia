@@ -26,7 +26,6 @@ from src.xgpedia.providers.irib_conductor import (
 )
 
 IRAN_TEAMS_PATH = ROOT / "config" / "iran_teams.json"
-ESPN_PGPL_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/irn.1"
 ESPN_PGPL_STANDINGS_URL = "https://site.api.espn.com/apis/v2/sports/soccer/irn.1/standings"
 PROXY_XG_LABEL_FA = "Proxy xG (برآورد بومی — غیراپتا)"
 

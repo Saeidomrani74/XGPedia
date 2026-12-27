@@ -364,12 +364,6 @@ def fetch_live_ticker_items(*, force_refresh: bool = False, timeout: float = 8.0
     return out
 
 
-def fetch_live_ticker_bundle(*, include_live: bool = True, force_refresh: bool = False) -> dict[str, list[dict[str, Any]]]:
-    live = fetch_live_ticker_items(force_refresh=force_refresh) if include_live else []
-    presets = load_live_ticker_presets()
-    return {"live": live, "presets": presets}
-
-
 def hydrate_live_ticker_item(item: dict[str, Any], *, fetch_network: bool = False) -> dict[str, Any]:
     out = dict(item or {})
     if out.get("is_preset") or str(out.get("id") or "").startswith("preset_"):

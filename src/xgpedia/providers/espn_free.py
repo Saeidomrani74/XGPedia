@@ -18,9 +18,6 @@ PROVIDER = "espn-public"
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from src.xgpedia.core.leagues import EUROPEAN_LEAGUES, LeagueSpec, league_by_espn_slug
 
-ESPN_EPL_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
-ESPN_EPL_SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary"
-
 
 def espn_scoreboard_url(slug: str = "eng.1") -> str:
     return f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard"

@@ -58,22 +58,6 @@ SEASON_CSV = {
     2026: "2627",  # فصل ۲۰۲۶–۲۰۲۷ (جاری)
 }
 
-# ستون‌های آماری که خط تولید مصرف می‌کند — هر ستونِ خالی → None (هرگز 0).
-CSV_STAT_COLUMNS = {
-    "HS": "total_shots",
-    "AS": "total_shots_away",          # در ذخیرهٔ per-team ترجمه می‌شود
-    "HST": "shots_on_target",
-    "AST": "shots_on_target_away",
-    "HC": "corner_kicks",
-    "AC": "corner_kicks_away",
-    "HF": "fouls",
-    "AF": "fouls_away",
-    "HY": "yellow_cards",
-    "AY": "yellow_cards_away",
-    "HR": "red_cards",
-    "AR": "red_cards_away",
-}
-
 
 @dataclass
 class CsvMatchRow:
