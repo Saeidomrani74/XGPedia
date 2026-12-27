@@ -49,7 +49,7 @@ def _isolate_writable_paths():
     if _SCRATCH_DIR is None:
         yield
         return
-    from src.xgpedia.core import capability_telemetry, routine_manager, routine_runner
+    from src.xgpedia.core import capability_telemetry, routine_manager, routine_runner, routine_state
     from src.xgpedia.editorial import football_encyclopedia
     from src.xgpedia.providers import (
         dynamic_crests,
@@ -86,7 +86,7 @@ def _isolate_writable_paths():
 
     # وقتی یک تست محیط را پاک می‌کند (patch.dict(..., clear=True))، مسیر پیش‌فرض DB واقعی
     # پروژه نباید به‌کار بیفتد؛ در آن حالت DB آزمایشی جلسه برگردانده می‌شود
-    for module in (capability_telemetry, routine_manager, routine_runner):
+    for module in (capability_telemetry, routine_manager, routine_runner, routine_state):
         original = module._active_db_path
 
         def guarded(db_path=None, *, _original=original):
