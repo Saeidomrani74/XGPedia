@@ -730,6 +730,278 @@ def cmd_diagnose_modules(_args: argparse.Namespace) -> None:
             print(f"  {r['match_date']} | {r['home_team']} vs {r['away_team']} | {r['home_odds']}/{r['draw_odds']}/{r['away_odds']} ({r['provider']})")
 
 
+def cmd_init(_args: argparse.Namespace) -> None:
+    init_db()
+    print("OK - database created (data/dev.sqlite)")
+
+
+def cmd_test_xg(args: argparse.Namespace) -> None:
+    from src.xgpedia.providers.xg_engine import fetch_real_match_xg
+    diag: list[str] = []
+    res = fetch_real_match_xg(args.home, args.away, args.date, timeout=20.0, diag=diag)
+    for line in diag:
+        print("  •", line)
+    if not res:
+        print(f"❌ xG واقعی برای {args.home} vs {args.away} ({args.date}) پیدا نشد.")
+    else:
+        print(f"✅ منبع: {res.get('provider')} | {args.home} {res.get('home_xg')} - {res.get('away_xg')} {args.away}")
+        if res.get("home_big_chances") is not None:
+            print(f"   Big Chances: {res.get('home_big_chances')} - {res.get('away_big_chances')}")
+        if res.get("home_shots"):
+            print(f"   ShotMap: {len(res['home_shots'])} home shots, {len(res.get('away_shots') or [])} away shots | InsideBox: {res.get('home_inside_box')}-{res.get('away_inside_box')}")
+        if res.get("momentum"):
+            print(f"   Momentum: {len(res['momentum'])} buckets (5-min)")
+        if res.get("top_players"):
+            print(f"   Top Rated ({len(res['top_players'])}): " + ", ".join(f"{p['name']} ({p['rating']})" for p in res["top_players"][:3]))
+        if res.get("motm"):
+            print(f"   MOTM: {res['motm']['name']} ({res['motm']['rating']})")
+        if res.get("home_gk") or res.get("away_gk"):
+            print(f"   GKs: {(res.get('home_gk') or {}).get('name', '-')} vs {(res.get('away_gk') or {}).get('name', '-')}")
+
+
+def cmd_visual_qa(args: argparse.Namespace) -> int | None:
+    from src.xgpedia.render.visual_qa import run_visual_smoke_suite
+    out_p = Path(args.out) if args.out else None
+    results = run_visual_smoke_suite(out_p, include_instagram_jpeg=True)
+    failed = 0
+    for r in results:
+        tag = OK if r.ok else FAIL
+        print(
+            f"  [{tag}] {r.card_name:18s} {r.fmt.upper():4s} "
+            f"{r.actual_width}x{r.actual_height} ({r.file_bytes // 1024} KB) | "
+            f"imgs={r.total_images} broken={len(r.broken_images)} clipped={len(r.clipped_texts)}"
+        )
+        for iss in r.issues:
+            print(f"       ! {iss}")
+        if not r.ok:
+            failed += 1
+    print(f"Visual QA summary: {len(results) - failed}/{len(results)} passed")
+    return 1 if failed else 0
+
+
+def cmd_correct_post(args: argparse.Namespace) -> None:
+    from src.xgpedia.core.corrections import record_post_correction
+    out_cp = record_post_correction(
+        args.post_id, args.reason, admin_id=args.admin_id, old_value=args.old, new_value=args.new
+    )
+    print(f"OK - correction recorded for post #{out_cp['post_id']} at {out_cp['recorded_at']}")
+    print(out_cp["notice_fa"])
+
+
+def cmd_reconcile_publishes(args: argparse.Namespace) -> None:
+    from src.xgpedia.publishers.telegram_publish import find_stale_publish_claims, reconcile_post_publish
+    if args.post_id is not None and args.action:
+        res_rc = reconcile_post_publish(
+            args.post_id,
+            action=args.action,
+            telegram_message_id=args.message_id,
+            admin_user_id=args.admin_id,
+        )
+        print(f"OK - post #{res_rc['post_id']} reconciled ({res_rc['action']}) -> status={res_rc['status']}")
+    else:
+        claims = find_stale_publish_claims(include_active=True)
+        if not claims:
+            print("OK - no pending publish_claims found.")
+        else:
+            for c in claims:
+                flag = "STALE" if c["is_stale"] else "ACTIVE"
+                print(f"[{flag}] post #{c['post_id']} ({c['post_status']}) age={c['age_sec']}s logged_mid={c['logged_message_id'] or '-'}")
+
+
+def cmd_gate3_check(_args: argparse.Namespace) -> None:
+    from src.xgpedia.core.alerting import format_gate3_report_ascii
+    print(format_gate3_report_ascii())
+
+
+def cmd_gallery(args: argparse.Namespace) -> None:
+    import time as _time
+    from src.xgpedia.publishers.gallery_server import start_gallery_server
+
+    h = start_gallery_server(port=args.port, singleton=False)
+    print(f"XGPedia Design Gallery ready at: {h.local_url}")
+    print(f"For Telegram Mini App HTTPS tunnel: cloudflared tunnel --url http://127.0.0.1:{h.port}")
+    print("Press Ctrl+C to stop...")
+    try:
+        while True:
+            _time.sleep(1.0)
+    except KeyboardInterrupt:
+        h.stop()
+        print("Gallery server stopped.")
+
+
+def cmd_routines(args: argparse.Namespace) -> int | None:
+    import re as _re_rt
+    from src.xgpedia.core.routine_manager import (
+        apply_routine_profile,
+        format_routines_summary,
+        set_calendar_mode,
+    )
+    from src.xgpedia.core.routine_runner import (
+        evaluate_due_routines,
+        execute_routine_slot,
+        format_today_plan_text,
+        set_engine_enabled,
+    )
+
+    if getattr(args, "profile", None):
+        p_res = apply_routine_profile(args.profile)
+        print(f"OK - routine profile switched to: {p_res['profile']} ({p_res['count']} routines)")
+    if args.week_pattern or args.month_mode:
+        set_calendar_mode(week_pattern=args.week_pattern, month_mode=args.month_mode)
+    if args.engine:
+        on_flag = args.engine == "on"
+        set_engine_enabled(on_flag)
+        print(f"OK - routine engine set to: {'ON' if on_flag else 'OFF'}")
+    from src.xgpedia.core.endpoint_telemetry_hook import install_endpoint_telemetry_hook
+    from src.xgpedia.core.redact import install_logging_redaction
+
+    install_logging_redaction()
+    install_endpoint_telemetry_hook()
+    if getattr(args, "digest", False):
+        from src.xgpedia.core.daily_ops_digest import build_daily_ops_digest, format_daily_ops_digest_html
+
+        dig_clean = _re_rt.sub(r"<[^>]+>", "", format_daily_ops_digest_html(build_daily_ops_digest()))
+        print(dig_clean)
+    elif getattr(args, "events_check", False):
+        from src.xgpedia.core.event_triggers import evaluate_event_triggers
+
+        evs = evaluate_event_triggers()
+        print(f"OK - detected {len(evs)} eligible EVENT:* trigger(s):")
+        for ev in evs:
+            print(f"  • [{ev['event_type']}] {ev['routine_id']} ({ev['card_type']}) -> {ev['target_label']}")
+    elif getattr(args, "smoke_test", False) or getattr(args, "smoke_dry_run", False):
+        import asyncio as _asyncio
+        from src.xgpedia.core.capability_telemetry import export_capability_report_json
+        from src.xgpedia.core.routine_smoke_suite import (
+            export_smoke_report_json,
+            format_smoke_report_text,
+            run_routine_smoke_suite,
+        )
+
+        is_dry = bool(getattr(args, "smoke_dry_run", False))
+        cards_arg = getattr(args, "cards", None)
+        card_list = [c.strip() for c in str(cards_arg).split(",") if c.strip()] if cards_arg else None
+        icons_sm = {"live_ok": "✅", "dry_ok": "✅", "fallback": "🟡", "failed": "❌"}
+
+        def _on_card(idx: int, total: int, item: dict) -> None:
+            ic = icons_sm.get(item["status"], "•")
+            sec_i = item["elapsed_ms"] / 1000.0
+            err_s = f" — {item['error'][:80]}" if item.get("error") else ""
+            print(
+                f"[{idx:02d}/{total:02d}] {ic} {item['card_type']} ({item['routine_id']}) "
+                f"[{item['status']} · {sec_i:.1f}s]{err_s}",
+                flush=True,
+            )
+
+        rep_sm = _asyncio.run(
+            run_routine_smoke_suite(
+                cards=card_list,
+                dry_run=is_dry,
+                sync_first=bool(getattr(args, "sync_first", False)),
+                per_card_timeout_s=float(getattr(args, "timeout", 180.0)),
+                on_card_done=_on_card,
+            )
+        )
+        print("")
+        print(format_smoke_report_text(rep_sm))
+        out_sm = export_smoke_report_json(rep_sm)
+        out_cap = export_capability_report_json()
+        print(f"\nSaved smoke report -> {out_sm}")
+        print(f"Updated capability report -> {out_cap}")
+        return 0 if rep_sm["ok"] else 1
+    elif args.run_now:
+        out_rn = execute_routine_slot(
+            args.run_now,
+            target_ref="cli_manual",
+            target_label="پیش‌نمایش متادیتای CLI",
+            dry_run=True,
+            record_run=False,
+        )
+        print(f"OK (dry-run, no PNG/publish, no run_key consumed) - {out_rn['routine_id']}: {out_rn['summary_fa']}")
+    elif args.tick:
+        due_now = evaluate_due_routines()
+        print(f"OK (dry-run, no run_key consumed) - {len(due_now)} due routine(s) right now:")
+        for d_item in due_now:
+            print(f"  • {d_item['target_time']} | {d_item['routine_id']} ({d_item['card_type']} · {d_item['target_label']})")
+        if due_now:
+            print("Note: live PNG generation & Telegram delivery run inside `python run.py bot`.")
+    elif args.plan_today:
+        clean = _re_rt.sub(r"<[^>]+>", "", format_today_plan_text())
+        print(clean)
+    else:
+        print(format_routines_summary(horizon=args.horizon))
+
+
+def cmd_capability_report(args: argparse.Namespace) -> None:
+    from src.xgpedia.core.capability_telemetry import (
+        build_capability_report,
+        export_capability_report_json,
+        format_capability_report_text,
+    )
+
+    rep = build_capability_report()
+    print(format_capability_report_text(rep, detail=bool(getattr(args, 'detail', False))))
+    out_p = export_capability_report_json()
+    print(f"\nSaved JSON report -> {out_p}")
+
+
+def cmd_restore_drill(_args: argparse.Namespace) -> int | None:
+    from src.xgpedia.db import run_restore_drill
+    rep = run_restore_drill()
+    status_tag = "OK" if rep["ok"] else "FAIL"
+    print(f"{status_tag} - restore-drill integrity={rep['integrity_check']} schema=v{rep['schema_version']} backup={rep['backup_bytes']:,} B")
+    print(f"  backup_path: {rep['backup_path']}")
+    print(f"  tables: {len(rep['table_counts'])} (posts={rep['table_counts'].get('posts', 0)}, publishing_logs={rep['table_counts'].get('publishing_logs', 0)}, reel_outbox={rep['table_counts'].get('reel_outbox', 0)})")
+    return 0 if rep["ok"] else 1
+
+
+def cmd_send_alerts(args: argparse.Namespace) -> None:
+    import asyncio as _asyncio
+    from src.xgpedia.core.alerting import send_alert_digest_telegram
+    out_al = _asyncio.run(send_alert_digest_telegram(dry_run=bool(args.dry_run)))
+    if out_al.get("dry_run"):
+        print(f"[DRY-RUN] target={out_al['chat_id']}")
+        print(out_al["text"])
+    else:
+        print(f"OK - alert sent to {out_al['chat_id']} (attempts={out_al['attempts']})")
+
+
+def cmd_data_chains(args: argparse.Namespace) -> None:
+    from src.xgpedia.core.source_chain import format_chains_report_fa
+    print(format_chains_report_fa(args.card))
+
+
+def cmd_reset_beta_counter(_args: argparse.Namespace) -> None:
+    from src.xgpedia.core.metrics_learner import reset_beta_counter
+    n = reset_beta_counter()
+    print(f"OK - beta-100 counter reset to 0/100 ({n} row(s) cleared from post_metrics)")
+
+
+def cmd_data_quality_check(_args: argparse.Namespace) -> None:
+    from src.xgpedia.core.data_quality_guard import find_finished_matches_missing_xg, format_data_quality_alert_fa
+    miss = find_finished_matches_missing_xg()
+    print(format_data_quality_alert_fa(miss).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
+
+
+def cmd_sync_promoted_clubs(_args: argparse.Namespace) -> None:
+    from src.xgpedia.core.promoted_clubs_sync import find_missing_clubs_in_standings, format_promoted_clubs_report_fa
+    from src.xgpedia.providers.standings_free import fetch_live_standings
+    items = fetch_live_standings() or []
+    miss = find_missing_clubs_in_standings(items)
+    print(format_promoted_clubs_report_fa(miss).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
+
+
+def cmd_sync_uefa_xg(args: argparse.Namespace) -> None:
+    from src.xgpedia.core.uefa_coverage import backfill_missing_uefa_xg, format_uefa_xg_backfill_report_fa
+    rep = backfill_missing_uefa_xg(
+        lookback_days=int(args.days),
+        limit=int(args.limit),
+        allow_playwright=bool(args.playwright),
+        progress_cb=lambda msg: print(msg, flush=True),
+    )
+    print(format_uefa_xg_backfill_report_fa(rep).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
+
+
 def main(argv: list[str] | None = None) -> int:
     try:
         from src.xgpedia.core.redact import install_logging_redaction
@@ -909,300 +1181,55 @@ def main(argv: list[str] | None = None) -> int:
     p_uefa.add_argument("--playwright", action="store_true", help="Allow FotMob Playwright interception if HTTP fails")
 
 
+    handlers = {
+        "init": cmd_init,
+        "sync-results": cmd_sync_results,
+        "fixtures": cmd_fixtures,
+        "facts": cmd_facts,
+        "status": cmd_status,
+        "list-fixtures": cmd_list_fixtures,
+        "test-provider": cmd_test_provider,
+        "draft": cmd_draft,
+        "list-posts": cmd_list_posts,
+        "show-post": cmd_show_post,
+        "export-post": cmd_export_post,
+        "render-post": cmd_render_post,
+        "publish": cmd_publish,
+        "check-telegram": cmd_check_telegram,
+        "test-xg": cmd_test_xg,
+        "visual-qa": cmd_visual_qa,
+        "correct-post": cmd_correct_post,
+        "reconcile-publishes": cmd_reconcile_publishes,
+        "gate3-check": cmd_gate3_check,
+        "gallery": cmd_gallery,
+        "routines": cmd_routines,
+        "capability-report": cmd_capability_report,
+        "restore-drill": cmd_restore_drill,
+        "send-alerts": cmd_send_alerts,
+        "data-chains": cmd_data_chains,
+        "test-platforms": cmd_test_platforms,
+        "x-auth": cmd_x_auth,
+        "ig-auth": cmd_ig_auth,
+        "weekly-report": cmd_weekly_report,
+        "daily": cmd_daily,
+        "today": cmd_today,
+        "bot": cmd_bot,
+        "llm-status": cmd_llm_status,
+        "diagnose-modules": cmd_diagnose_modules,
+        "gen-image": cmd_gen_image,
+        "gen-video": cmd_gen_video,
+        "video-studio": cmd_video_studio,
+        "reset-beta-counter": cmd_reset_beta_counter,
+        "data-quality-check": cmd_data_quality_check,
+        "sync-promoted-clubs": cmd_sync_promoted_clubs,
+        "sync-uefa-xg": cmd_sync_uefa_xg,
+    }
+    for name, handler in handlers.items():
+        sub.choices[name].set_defaults(func=handler)
+
     args = parser.parse_args(argv)
-    if args.cmd == "init":
-        init_db()
-        print("OK - database created (data/dev.sqlite)")
-    elif args.cmd == "sync-results":
-        cmd_sync_results(args)
-    elif args.cmd == "fixtures":
-        cmd_fixtures(args)
-    elif args.cmd == "facts":
-        cmd_facts(args)
-    elif args.cmd == "status":
-        cmd_status(args)
-    elif args.cmd == "list-fixtures":
-        cmd_list_fixtures(args)
-    elif args.cmd == "test-provider":
-        cmd_test_provider(args)
-    elif args.cmd == "draft":
-        cmd_draft(args)
-    elif args.cmd == "list-posts":
-        cmd_list_posts(args)
-    elif args.cmd == "show-post":
-        cmd_show_post(args)
-    elif args.cmd == "export-post":
-        cmd_export_post(args)
-    elif args.cmd == "render-post":
-        cmd_render_post(args)
-    elif args.cmd == "publish":
-        cmd_publish(args)
-    elif args.cmd == "check-telegram":
-        cmd_check_telegram(args)
-    elif args.cmd == "test-xg":
-        from src.xgpedia.providers.xg_engine import fetch_real_match_xg
-        diag: list[str] = []
-        res = fetch_real_match_xg(args.home, args.away, args.date, timeout=20.0, diag=diag)
-        for line in diag:
-            print("  •", line)
-        if not res:
-            print(f"❌ xG واقعی برای {args.home} vs {args.away} ({args.date}) پیدا نشد.")
-        else:
-            print(f"✅ منبع: {res.get('provider')} | {args.home} {res.get('home_xg')} - {res.get('away_xg')} {args.away}")
-            if res.get("home_big_chances") is not None:
-                print(f"   Big Chances: {res.get('home_big_chances')} - {res.get('away_big_chances')}")
-            if res.get("home_shots"):
-                print(f"   ShotMap: {len(res['home_shots'])} home shots, {len(res.get('away_shots') or [])} away shots | InsideBox: {res.get('home_inside_box')}-{res.get('away_inside_box')}")
-            if res.get("momentum"):
-                print(f"   Momentum: {len(res['momentum'])} buckets (5-min)")
-            if res.get("top_players"):
-                print(f"   Top Rated ({len(res['top_players'])}): " + ", ".join(f"{p['name']} ({p['rating']})" for p in res["top_players"][:3]))
-            if res.get("motm"):
-                print(f"   MOTM: {res['motm']['name']} ({res['motm']['rating']})")
-            if res.get("home_gk") or res.get("away_gk"):
-                print(f"   GKs: {(res.get('home_gk') or {}).get('name', '-')} vs {(res.get('away_gk') or {}).get('name', '-')}")
-    elif args.cmd == "visual-qa":
-        from src.xgpedia.render.visual_qa import run_visual_smoke_suite
-        out_p = Path(args.out) if args.out else None
-        results = run_visual_smoke_suite(out_p, include_instagram_jpeg=True)
-        failed = 0
-        for r in results:
-            tag = OK if r.ok else FAIL
-            print(
-                f"  [{tag}] {r.card_name:18s} {r.fmt.upper():4s} "
-                f"{r.actual_width}x{r.actual_height} ({r.file_bytes // 1024} KB) | "
-                f"imgs={r.total_images} broken={len(r.broken_images)} clipped={len(r.clipped_texts)}"
-            )
-            for iss in r.issues:
-                print(f"       ! {iss}")
-            if not r.ok:
-                failed += 1
-        print(f"Visual QA summary: {len(results) - failed}/{len(results)} passed")
-        return 1 if failed else 0
-    elif args.cmd == "correct-post":
-        from src.xgpedia.core.corrections import record_post_correction
-        out_cp = record_post_correction(
-            args.post_id, args.reason, admin_id=args.admin_id, old_value=args.old, new_value=args.new
-        )
-        print(f"OK - correction recorded for post #{out_cp['post_id']} at {out_cp['recorded_at']}")
-        print(out_cp["notice_fa"])
-    elif args.cmd == "reconcile-publishes":
-        from src.xgpedia.publishers.telegram_publish import find_stale_publish_claims, reconcile_post_publish
-        if args.post_id is not None and args.action:
-            res_rc = reconcile_post_publish(
-                args.post_id,
-                action=args.action,
-                telegram_message_id=args.message_id,
-                admin_user_id=args.admin_id,
-            )
-            print(f"OK - post #{res_rc['post_id']} reconciled ({res_rc['action']}) -> status={res_rc['status']}")
-        else:
-            claims = find_stale_publish_claims(include_active=True)
-            if not claims:
-                print("OK - no pending publish_claims found.")
-            else:
-                for c in claims:
-                    flag = "STALE" if c["is_stale"] else "ACTIVE"
-                    print(f"[{flag}] post #{c['post_id']} ({c['post_status']}) age={c['age_sec']}s logged_mid={c['logged_message_id'] or '-'}")
-    elif args.cmd == "gate3-check":
-        from src.xgpedia.core.alerting import format_gate3_report_ascii
-        print(format_gate3_report_ascii())
-    elif args.cmd == "gallery":
-        import time as _time
-        from src.xgpedia.publishers.gallery_server import start_gallery_server
-
-        h = start_gallery_server(port=args.port, singleton=False)
-        print(f"XGPedia Design Gallery ready at: {h.local_url}")
-        print(f"For Telegram Mini App HTTPS tunnel: cloudflared tunnel --url http://127.0.0.1:{h.port}")
-        print("Press Ctrl+C to stop...")
-        try:
-            while True:
-                _time.sleep(1.0)
-        except KeyboardInterrupt:
-            h.stop()
-            print("Gallery server stopped.")
-    elif args.cmd == "routines":
-        import re as _re_rt
-        from src.xgpedia.core.routine_manager import (
-            apply_routine_profile,
-            format_routines_summary,
-            set_calendar_mode,
-        )
-        from src.xgpedia.core.routine_runner import (
-            evaluate_due_routines,
-            execute_routine_slot,
-            format_today_plan_text,
-            set_engine_enabled,
-        )
-
-        if getattr(args, "profile", None):
-            p_res = apply_routine_profile(args.profile)
-            print(f"OK - routine profile switched to: {p_res['profile']} ({p_res['count']} routines)")
-        if args.week_pattern or args.month_mode:
-            set_calendar_mode(week_pattern=args.week_pattern, month_mode=args.month_mode)
-        if args.engine:
-            on_flag = args.engine == "on"
-            set_engine_enabled(on_flag)
-            print(f"OK - routine engine set to: {'ON' if on_flag else 'OFF'}")
-        from src.xgpedia.core.endpoint_telemetry_hook import install_endpoint_telemetry_hook
-        from src.xgpedia.core.redact import install_logging_redaction
-
-        install_logging_redaction()
-        install_endpoint_telemetry_hook()
-        if getattr(args, "digest", False):
-            from src.xgpedia.core.daily_ops_digest import build_daily_ops_digest, format_daily_ops_digest_html
-
-            dig_clean = _re_rt.sub(r"<[^>]+>", "", format_daily_ops_digest_html(build_daily_ops_digest()))
-            print(dig_clean)
-        elif getattr(args, "events_check", False):
-            from src.xgpedia.core.event_triggers import evaluate_event_triggers
-
-            evs = evaluate_event_triggers()
-            print(f"OK - detected {len(evs)} eligible EVENT:* trigger(s):")
-            for ev in evs:
-                print(f"  • [{ev['event_type']}] {ev['routine_id']} ({ev['card_type']}) -> {ev['target_label']}")
-        elif getattr(args, "smoke_test", False) or getattr(args, "smoke_dry_run", False):
-            import asyncio as _asyncio
-            from src.xgpedia.core.capability_telemetry import export_capability_report_json
-            from src.xgpedia.core.routine_smoke_suite import (
-                export_smoke_report_json,
-                format_smoke_report_text,
-                run_routine_smoke_suite,
-            )
-
-            is_dry = bool(getattr(args, "smoke_dry_run", False))
-            cards_arg = getattr(args, "cards", None)
-            card_list = [c.strip() for c in str(cards_arg).split(",") if c.strip()] if cards_arg else None
-            icons_sm = {"live_ok": "✅", "dry_ok": "✅", "fallback": "🟡", "failed": "❌"}
-
-            def _on_card(idx: int, total: int, item: dict) -> None:
-                ic = icons_sm.get(item["status"], "•")
-                sec_i = item["elapsed_ms"] / 1000.0
-                err_s = f" — {item['error'][:80]}" if item.get("error") else ""
-                print(
-                    f"[{idx:02d}/{total:02d}] {ic} {item['card_type']} ({item['routine_id']}) "
-                    f"[{item['status']} · {sec_i:.1f}s]{err_s}",
-                    flush=True,
-                )
-
-            rep_sm = _asyncio.run(
-                run_routine_smoke_suite(
-                    cards=card_list,
-                    dry_run=is_dry,
-                    sync_first=bool(getattr(args, "sync_first", False)),
-                    per_card_timeout_s=float(getattr(args, "timeout", 180.0)),
-                    on_card_done=_on_card,
-                )
-            )
-            print("")
-            print(format_smoke_report_text(rep_sm))
-            out_sm = export_smoke_report_json(rep_sm)
-            out_cap = export_capability_report_json()
-            print(f"\nSaved smoke report -> {out_sm}")
-            print(f"Updated capability report -> {out_cap}")
-            return 0 if rep_sm["ok"] else 1
-        elif args.run_now:
-            out_rn = execute_routine_slot(
-                args.run_now,
-                target_ref="cli_manual",
-                target_label="پیش‌نمایش متادیتای CLI",
-                dry_run=True,
-                record_run=False,
-            )
-            print(f"OK (dry-run, no PNG/publish, no run_key consumed) - {out_rn['routine_id']}: {out_rn['summary_fa']}")
-        elif args.tick:
-            due_now = evaluate_due_routines()
-            print(f"OK (dry-run, no run_key consumed) - {len(due_now)} due routine(s) right now:")
-            for d_item in due_now:
-                print(f"  • {d_item['target_time']} | {d_item['routine_id']} ({d_item['card_type']} · {d_item['target_label']})")
-            if due_now:
-                print("Note: live PNG generation & Telegram delivery run inside `python run.py bot`.")
-        elif args.plan_today:
-            clean = _re_rt.sub(r"<[^>]+>", "", format_today_plan_text())
-            print(clean)
-        else:
-            print(format_routines_summary(horizon=args.horizon))
-    elif args.cmd == "capability-report":
-        from src.xgpedia.core.capability_telemetry import (
-            build_capability_report,
-            export_capability_report_json,
-            format_capability_report_text,
-        )
-
-        rep = build_capability_report()
-        print(format_capability_report_text(rep, detail=bool(getattr(args, 'detail', False))))
-        out_p = export_capability_report_json()
-        print(f"\nSaved JSON report -> {out_p}")
-    elif args.cmd == "restore-drill":
-        from src.xgpedia.db import run_restore_drill
-        rep = run_restore_drill()
-        status_tag = "OK" if rep["ok"] else "FAIL"
-        print(f"{status_tag} - restore-drill integrity={rep['integrity_check']} schema=v{rep['schema_version']} backup={rep['backup_bytes']:,} B")
-        print(f"  backup_path: {rep['backup_path']}")
-        print(f"  tables: {len(rep['table_counts'])} (posts={rep['table_counts'].get('posts', 0)}, publishing_logs={rep['table_counts'].get('publishing_logs', 0)}, reel_outbox={rep['table_counts'].get('reel_outbox', 0)})")
-        return 0 if rep["ok"] else 1
-    elif args.cmd == "send-alerts":
-        import asyncio as _asyncio
-        from src.xgpedia.core.alerting import send_alert_digest_telegram
-        out_al = _asyncio.run(send_alert_digest_telegram(dry_run=bool(args.dry_run)))
-        if out_al.get("dry_run"):
-            print(f"[DRY-RUN] target={out_al['chat_id']}")
-            print(out_al["text"])
-        else:
-            print(f"OK - alert sent to {out_al['chat_id']} (attempts={out_al['attempts']})")
-    elif args.cmd == "data-chains":
-        from src.xgpedia.core.source_chain import format_chains_report_fa
-        print(format_chains_report_fa(args.card))
-    elif args.cmd == "test-platforms":
-        cmd_test_platforms(args)
-    elif args.cmd == "x-auth":
-        cmd_x_auth(args)
-    elif args.cmd == "ig-auth":
-        cmd_ig_auth(args)
-    elif args.cmd == "weekly-report":
-        cmd_weekly_report(args)
-    elif args.cmd == "daily":
-        cmd_daily(args)
-    elif args.cmd == "today":
-        cmd_today(args)
-    elif args.cmd == "bot":
-        cmd_bot(args)
-    elif args.cmd == "llm-status":
-        cmd_llm_status(args)
-    elif args.cmd == "diagnose-modules":
-        cmd_diagnose_modules(args)
-    elif args.cmd == "gen-image":
-        cmd_gen_image(args)
-    elif args.cmd == "gen-video":
-        cmd_gen_video(args)
-    elif args.cmd == "video-studio":
-        cmd_video_studio(args)
-    elif args.cmd == "reset-beta-counter":
-        from src.xgpedia.core.metrics_learner import reset_beta_counter
-        n = reset_beta_counter()
-        print(f"OK - beta-100 counter reset to 0/100 ({n} row(s) cleared from post_metrics)")
-    elif args.cmd == "data-quality-check":
-        from src.xgpedia.core.data_quality_guard import find_finished_matches_missing_xg, format_data_quality_alert_fa
-        miss = find_finished_matches_missing_xg()
-        print(format_data_quality_alert_fa(miss).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
-    elif args.cmd == "sync-promoted-clubs":
-        from src.xgpedia.core.promoted_clubs_sync import find_missing_clubs_in_standings, format_promoted_clubs_report_fa
-        from src.xgpedia.providers.standings_free import fetch_live_standings
-        items = fetch_live_standings() or []
-        miss = find_missing_clubs_in_standings(items)
-        print(format_promoted_clubs_report_fa(miss).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
-    elif args.cmd == "sync-uefa-xg":
-        from src.xgpedia.core.uefa_coverage import backfill_missing_uefa_xg, format_uefa_xg_backfill_report_fa
-        rep = backfill_missing_uefa_xg(
-            lookback_days=int(args.days),
-            limit=int(args.limit),
-            allow_playwright=bool(args.playwright),
-            progress_cb=lambda msg: print(msg, flush=True),
-        )
-        print(format_uefa_xg_backfill_report_fa(rep).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
-    else:
-        parser.error("unknown command")
-    return 0
+    result = args.func(args)
+    return result if isinstance(result, int) else 0
 
 
 if __name__ == "__main__":
