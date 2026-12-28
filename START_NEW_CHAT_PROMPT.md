@@ -1,4 +1,4 @@
-# ادامهٔ XGPedia v0.99.23 — فاز ۷، شروع از بخش ۲
+# ادامهٔ XGPedia v0.99.23 — فاز ۷، شروع از بخش ۳
 
 حافظه‌ای از قبل نداری؛ منبع حقیقت فایل‌های پیوست است.
 
@@ -9,12 +9,13 @@
 4. فارسی و مختصر.
 
 ## پیوست‌ها
-XGPedia_v0.99.23_phase7_part1_handoff.zip، طرح جامع (docx)، XGPedia_v0.99.23_refactor_iteration147.zip (مرجع پورت).
+XGPedia_v0.99.23_phase7_part2_handoff.zip، طرح جامع (docx)، XGPedia_v0.99.23_refactor_iteration147.zip (مرجع پورت).
 
 ## وضعیت
-- فازهای ۱ تا ۶ کامل، G1–G6 بسته. اجرای ویندوز فاز ۶ و بخش ۱ نرسیده؛ سبز فرض شود.
-- **فاز ۷ بخش ۱ تمام (D156–D160)**. سندباکس 1363 passed، 25 skipped؛ انتظار ویندوز 1388 passed.
-- **بعدی: بخش ۲ (TEST-02 الف)** — جدول بخش‌ها در docs/PHASE7_PLAN_FA.md.
+- فازهای ۱ تا ۶ کامل، G1–G6 بسته.
+- فاز ۷ بخش ۱ (D156–D160): روی ویندوز مالک سبز و کامیت شد.
+- **فاز ۷ بخش ۲ تمام (D161–D163)**. سندباکس 1439 passed، 25 skipped؛ انتظار ویندوز 1464 passed. اگر نتیجه نرسید، سبز فرض شود.
+- **بعدی: بخش ۳ (TEST-02 ب)**: قرارداد providerها + پین HTML شانزده کارت مرجع. اول بسنج tools/behavior_snapshot.py و tests/fixtures/arch01/arch04 چه چیزی را از پیش پوشش می‌دهند؛ تست تکراری ننویس.
 
 ## گام اول
 باز کن، MANIFEST را بسنج، git init + کامیت پایه؛ docs/decisions.md (D92 به بعد)، docs/ARCHITECTURE_LAYERS_FA.md، PROJECT_BIBLE_AND_ROADMAP.md، docs/PHASE7_PLAN_FA.md و کارت TEST-02 طرح جامع را بخوان.

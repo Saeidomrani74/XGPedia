@@ -5,7 +5,7 @@
 | بخش | تسک | محتوا | وضعیت |
 |-----|-----|-------|-------|
 | 1 | TEST-06، TEST-05، COMP-01/02 | ایزوله‌سازی درخت، ساعت ثابت، پایان خط، کف پایتون و ماتریس CI | ✅ |
-| 2 | TEST-02 (الف) | characterization مولدها: کپشن خالی در موفقیت، ردیف draft پس از خطای رندر، افزایش post_id؛ دو تست ضعیف Review 4 (WAV و wrapper لیگ) | ⬜ |
+| 2 | TEST-02 (الف) | characterization مولدها: کپشن خالی در موفقیت، ردیف draft پس از خطای رندر، افزایش post_id؛ دو تست ضعیف Review 4 (WAV و wrapper لیگ) | ✅ |
 | 3 | TEST-02 (ب) | قرارداد providerها و پین HTML شانزده کارت مرجع (پس از سنجیدن پوشش موجود tools/behavior_snapshot.py) | ⬜ |
 | 4 | TEST-04 (الف) | گزارش coverage یک‌پیکربندی؛ studio_core_generators و h2h_teams_free | ⬜ |
 | 5 | TEST-04 (ب) | xg_engine_playwright و players_rating_free؛ سنجش دوباره | ⬜ |
