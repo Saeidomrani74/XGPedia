@@ -1,7 +1,7 @@
 {
  "config -> core": 1,
  "core -> editorial": 1,
- "core -> providers": 12,
+ "core -> providers": 8,
  "core -> publishers": 1,
  "core -> render": 4,
  "core -> today_workflow": 4,
