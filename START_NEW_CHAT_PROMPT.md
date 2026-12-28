@@ -1,4 +1,4 @@
-# ادامهٔ XGPedia v0.99.23 — فاز ۷، شروع از بخش ۳
+# ادامهٔ XGPedia v0.99.23 — بستن G7 و سپس فاز ۸
 
 حافظه‌ای از قبل نداری؛ منبع حقیقت فایل‌های پیوست است.
 
@@ -9,22 +9,24 @@
 4. فارسی و مختصر.
 
 ## پیوست‌ها
-XGPedia_v0.99.23_phase7_part2_handoff.zip، طرح جامع (docx)، XGPedia_v0.99.23_refactor_iteration147.zip (مرجع پورت).
+XGPedia_v0.99.23_handoff.zip (پایان فاز ۷)، طرح جامع (docx)، XGPedia_v0.99.23_refactor_iteration147.zip (مرجع پورت).
 
 ## وضعیت
 - فازهای ۱ تا ۶ کامل، G1–G6 بسته.
-- فاز ۷ بخش ۱ (D156–D160): روی ویندوز مالک سبز و کامیت شد.
-- **فاز ۷ بخش ۲ تمام (D161–D163)**. سندباکس 1439 passed، 25 skipped؛ انتظار ویندوز 1464 passed. اگر نتیجه نرسید، سبز فرض شود.
-- **بعدی: بخش ۳ (TEST-02 ب)**: قرارداد providerها + پین HTML شانزده کارت مرجع. اول بسنج tools/behavior_snapshot.py و tests/fixtures/arch01/arch04 چه چیزی را از پیش پوشش می‌دهند؛ تست تکراری ننویس.
+- فاز ۷ هر ۶ بخش تحویل شد (D156–D175). **G7 هنوز باز است.**
+- بخش ۶: گیت پیکسلی `tools/pixel_gate.py`؛ docs/inventory/TEST-01_FA.md. کل تست‌ها در سندباکس اجرا نشد (شبکه نبود).
+- انتظار ویندوز: پیش از `--write` برابر 1573 passed و 26 skipped؛ پس از آن 1599 passed.
 
 ## گام اول
-باز کن، MANIFEST را بسنج، git init + کامیت پایه؛ docs/decisions.md (D92 به بعد)، docs/ARCHITECTURE_LAYERS_FA.md، PROJECT_BIBLE_AND_ROADMAP.md، docs/PHASE7_PLAN_FA.md و کارت TEST-02 طرح جامع را بخوان.
+باز کن، MANIFEST را بسنج، git init + کامیت پایه؛ docs/decisions.md (D156 به بعد)، docs/inventory/TEST-01_FA.md و بخش Phase 8 طرح جامع را بخوان.
+
+سپس خروجی مالک را بخواه یا بررسی کن: (۱) pytest کامل روی ویندوز، (۲) `python tools/pixel_gate.py --write` و بعد `python tools/pixel_gate.py`، (۳) نتیجهٔ GitHub Actions. اگر سبز بود G7 را ببند و فاز ۸ (مستندات و اعتبارسنجی نهایی) را بخش‌بندی کن؛ اگر قرمز بود اول رفعش کن.
 
 ## روش کار
 هر تسک: تست، اصلاح، یک کامیت، ثبت تصمیم. تست characterization باید روی کد دست‌نخورده سبز باشد و با شکستن عمدی رفتار، قرمز شود. امضای عمومی، اسکیما و خروجی پیش‌فرض کارت‌ها بی‌دلیل تغییر نکند. تست قدیمی فقط اگر رفتار خراب را انتظار دارد عوض شود و اعلام شود.
 
 ## محیط سندباکس
-venv پایتون 3.12 از requirements.lock. Playwright بیلد 1260 می‌خواهد: پوشه‌ای با symlink از /opt/pw-browsers (chromium-1243→1260، headless_shell همین‌طور، ffmpeg-1011→1013) و PLAYWRIGHT_BROWSERS_PATH. اجرای کامل حدود ۶۵ ثانیه؛ با -p no:cacheprovider.
+venv پایتون 3.12 از requirements.lock. Playwright بیلد 1260 می‌خواهد: پوشه‌ای با symlink از /opt/pw-browsers (chromium-1243→1260، headless_shell همین‌طور، ffmpeg-1011→1013) و PLAYWRIGHT_BROWSERS_PATH. اجرای کامل حدود ۶۵ ثانیه؛ با -p no:cacheprovider. اگر pip شبکه نداشت، صریح بگو کل تست‌ها اجرا نشده.
 
 ## محیط مالک
 ویندوز، PowerShell 5.1 («;» نه «&&»)، Python 3.14 در .venv. دستورها: python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
@@ -33,5 +35,5 @@ venv پایتون 3.12 از requirements.lock. Playwright بیلد 1260 می‌�
 فقط فوتبال؛ null ≠ 0 و هرگز عدد ساختگی؛ رندر ۱۰۰٪ آفلاین؛ صفر import requests؛ استودیو جام جهانی ۲۰۲۶ حذف شده؛ نام‌ها طبق قانون دایرةالمعارف فارسی.
 
 ## باز و معوق
-SEC-05، SEC-06 (docs/inventory/SEC-01_FA.md)، REL-10 (P3)؛ لوگوی باشگاه در دو کارت (D117)؛ except-passها (D116)؛ DEBT-07 فقط فهرست. DATA-07: رنگ/ورزشگاه/شناسهٔ ۱۶ باشگاه راستی‌آزمایی نشده. قرنطینهٔ انتشار خاموش است و omnichannel را پوشش نمی‌دهد. job ویندوز CI اجرا نشده.
-**خارج از دامنه (اصلاح نشده):** null≠0 در رادار کارت مناظره (80)، پارسر ESPN و parse_football_data_standings (0)، رادار انتقال (80، 4-3-3، 9) و دوئل AI (94)؛ خطای رندر کارت ماژولار post_id برنمی‌گرداند (مرتبط با TEST-02)؛ تقسیم هندلرهای ربات (D78).
+SEC-05، SEC-06 (docs/inventory/SEC-01_FA.md)، REL-10 (P3)؛ لوگوی باشگاه در دو کارت (D117)؛ except-passها (D116)؛ DEBT-07 فقط فهرست. DATA-07: رنگ/ورزشگاه/شناسهٔ ۱۶ باشگاه راستی‌آزمایی نشده. قرنطینهٔ انتشار خاموش است و omnichannel را پوشش نمی‌دهد.
+**خارج از دامنه (اصلاح نشده):** عددهای ساختگی/0 در players_rating و پشتیبان مردهٔ «متن لینک» FotMob (D171)؛ null≠0 در رادار کارت مناظره (80)، پارسر ESPN و parse_football_data_standings (0)، رادار انتقال (80، 4-3-3، 9) و دوئل AI (94)؛ خطای رندر کارت ماژولار post_id برنمی‌گرداند (مرتبط با TEST-02)؛ تقسیم هندلرهای ربات (D78).

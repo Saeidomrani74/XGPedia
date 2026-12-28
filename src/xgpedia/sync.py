@@ -981,6 +981,24 @@ def data_freshness() -> dict:
         "total_xg_rows": total_xg,
     }
 
+def prefetch_fixture_crests(*, budget_s: float = 45.0) -> int:
+    """نشان تیم‌های fixtures (دورترین تاریخ آینده اول) را کش می‌کند؛ رندر دانلود نمی‌کند (D169).
+
+    شکست هرگز sync را نمی‌شکند.
+    """
+    try:
+        from src.xgpedia.providers.dynamic_crests import prefetch_crests
+
+        with db() as conn:
+            rows = conn.execute("SELECT home_team, away_team FROM fixtures ORDER BY kickoff_utc DESC").fetchall()
+        return prefetch_crests([team for row in rows for team in row], budget_s=budget_s)
+    except Exception as exc:
+        from src.xgpedia.core.error_metrics import record_error
+
+        record_error("sync.crests", exc)
+        return 0
+
+
 # ─── Re-exports از sync_enrichments برای سازگاری ۱۰۰٪ با تمام callerها و تست‌ها ───
 from src.xgpedia.sync_enrichments import (  # noqa: E402, F401
     _fixture_broadcast,

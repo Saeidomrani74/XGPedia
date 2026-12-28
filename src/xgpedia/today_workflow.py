@@ -470,6 +470,13 @@ def sync_today_matches(
             report.sync_fixtures_detail = f"{title}: {detail}"
             report.errors.append(f"[بازی‌های امروز] {title} — {detail}")
 
+    # نشان تیم‌ها پس از sync واقعی کش می‌شود (D169)؛ با توابع تزریقی (تست) اجرا نمی‌شود
+    step_names = {getattr(fn, "__name__", "") for fn in (sync_results_fn, sync_fixtures_fn)}
+    if step_names & {"_default_sync_results", "_default_sync_fixtures"}:
+        from src.xgpedia.sync import prefetch_fixture_crests
+
+        prefetch_fixture_crests()
+
     if sync_odds_fn is None:
         def _default_sync_odds() -> str:
             from src.xgpedia.providers.football_data_couk import FootballDataCoUk

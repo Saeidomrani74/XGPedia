@@ -69,7 +69,7 @@ def _date_arg(s: str) -> str:
 def cmd_sync_results(args: argparse.Namespace) -> None:
     """دانلود CSV football-data.co.uk فصل داده‌شده → fixtures + statistics در DB."""
     from src.xgpedia.providers.football_data_couk import FootballDataCoUk
-    from src.xgpedia.sync import sync_csv_results
+    from src.xgpedia.sync import prefetch_fixture_crests, sync_csv_results
 
     api = FootballDataCoUk()
     try:
@@ -78,6 +78,7 @@ def cmd_sync_results(args: argparse.Namespace) -> None:
             print("No finished rows found - the CSV may contain only upcoming fixtures")
             return
         summary = sync_csv_results(rows, payload_hash, season_start=args.season)
+        prefetch_fixture_crests()
         xg_rows = sum(1 for r in rows if r.home_xg is not None)
         print(f"Season {season_label(args.season)}: {len(rows)} finished matches")
         print(f"  xG available for {xg_rows}/{len(rows)} matches")
@@ -91,7 +92,7 @@ def cmd_sync_results(args: argparse.Namespace) -> None:
 def cmd_fixtures(args: argparse.Namespace) -> None:
     """Workflow A — بازی‌های پیش‌رو از football-data.org."""
     from src.xgpedia.providers.football_data_org import FootballDataOrg
-    from src.xgpedia.sync import sync_upcoming_fixtures
+    from src.xgpedia.sync import prefetch_fixture_crests, sync_upcoming_fixtures
 
     try:
         api = FootballDataOrg()
@@ -101,6 +102,7 @@ def cmd_fixtures(args: argparse.Namespace) -> None:
     try:
         raw = api.upcoming_fixtures(days=args.days)
         summary = sync_upcoming_fixtures(raw)
+        prefetch_fixture_crests()
         for m in raw.payload.get("matches", []):
             print(
                 f"  {m['utcDate'][:16].replace('T', ' ')} UTC - "

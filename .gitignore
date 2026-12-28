@@ -32,6 +32,9 @@ logs/
 .ruff_cache/
 .mypy_cache/
 .coverage
+pins_dump/
+# مرجع گیت پیکسلی: مخصوص هر سیستم و حدود ۲۰ مگابایت (TEST-01)
+tests/fixtures/phase7/pixel/
 htmlcov/
 xgpedia.egg-info/
 .idea/

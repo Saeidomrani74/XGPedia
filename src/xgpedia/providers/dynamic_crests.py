@@ -11,10 +11,13 @@ import base64
 import json
 import re
 import threading
+import time
 import urllib.request
+from collections.abc import Iterable
 from typing import Any
 
-from src.xgpedia.config import ROOT, canonical_team_name
+from src.xgpedia.config import ROOT, canonical_team_name, is_placeholder_crest_svg, team_crest_path
+from src.xgpedia.core.error_metrics import record_error
 from src.xgpedia.providers.shared import fetch_recently_failed, mark_fetch_failed
 from src.xgpedia.core.atomic_io import is_complete_image, write_bytes_atomic, write_text_atomic
 
@@ -178,3 +181,32 @@ def fetch_and_cache_crest_data_uri(
     except Exception:
         mark_fetch_failed(f"dyn_{slug}")
         return None
+
+
+def prefetch_crest(team_name: str) -> bool:
+    """دانلود و کش نشان یک باشگاه در مرحلهٔ دریافت داده؛ رندر فقط از کش می‌خواند (D169).
+
+    همان زنجیرهٔ `render.cards._crest_data_uri` با شبکه. True یعنی نشانی برای رندر موجود است.
+    """
+    if not (team_name or "").strip():
+        return False
+    path = team_crest_path(team_name)
+    if path is not None and path.exists() and not is_placeholder_crest_svg(path):
+        return True
+    from src.xgpedia.providers.pl_badges_free import get_pl_badge_data_uri
+
+    return bool(get_pl_badge_data_uri(team_name) or fetch_and_cache_crest_data_uri(team_name))
+
+
+def prefetch_crests(team_names: Iterable[str], *, budget_s: float = 45.0) -> int:
+    """`prefetch_crest` برای نام‌ها به ترتیب ورودی، تا سقف زمان؛ باقی‌مانده در sync بعدی."""
+    deadline = time.monotonic() + budget_s
+    found = 0
+    for name in dict.fromkeys(n for n in team_names if n):
+        if time.monotonic() >= deadline:
+            break
+        try:
+            found += prefetch_crest(name)
+        except Exception as exc:
+            record_error("provider.crests", exc)
+    return found

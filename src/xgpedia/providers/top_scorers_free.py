@@ -466,6 +466,7 @@ def _build_league_scorer_entry(
     understat_map: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     from src.xgpedia.config import canonical_team_name, team_identity, team_name_fa, translate_player_fa
+    from src.xgpedia.providers.dynamic_crests import prefetch_crest
     from src.xgpedia.render.cards import _crest_data_uri
 
     club_en = canonical_team_name(raw_team) if raw_team else ""
@@ -479,6 +480,8 @@ def _build_league_scorer_entry(
         c_fa, c_code, col, sec = _PROMOTED_CLUB_FA[(raw_team or "").strip().lower()]
     else:
         c_fa, c_code, col, sec = _resolve_club_meta(raw_team or "Club", tla, "")
+    if club_en:
+        prefetch_crest(club_en)  # مرحلهٔ دریافت داده؛ رندر دانلود نمی‌کند (D169)
     logo_uri = _crest_data_uri(club_en) if club_en else None
 
     name_fa = translate_player_fa(raw_name) or raw_name

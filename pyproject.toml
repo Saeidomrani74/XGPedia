@@ -56,6 +56,15 @@ testpaths = ["tests"]
 # تست گیرکرده بعد از ۱۲۰ ثانیه traceback همهٔ threadها را چاپ می‌کند
 faulthandler_timeout = 120
 
+# گزارش پوشش (TEST-04): python -m pytest tests/ -q --cov --cov-report=term-missing
+[tool.coverage.run]
+source = ["src/xgpedia"]
+
+[tool.coverage.report]
+precision = 1
+skip_covered = true
+sort = "Cover"
+
 [tool.ruff.lint]
 # مطابق دروازهٔ CI (pr_ci.yml) — خروجی محلی با CI یکسان و مستقل از تغییر پیش‌فرض‌های نسخه‌های ruff
 select = ["E9", "F401", "F601", "F63", "F7", "F811", "F82", "F821", "B023"]

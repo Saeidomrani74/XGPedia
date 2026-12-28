@@ -23,7 +23,7 @@ SKIP_DIRS: frozenset[str] = frozenset({
     ".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".pytest_tmp_run",
     ".ruff_cache", ".mypy_cache", ".idea", ".vscode", ".zcode", "dist", "build",
     "htmlcov", "design_masters", "data", "output", "logs", "backups", "tmp",
-    "assets", "player_photos", "crests", "backgrounds", "fonts", "node_modules",
+    "assets", "pins_dump", "player_photos", "crests", "backgrounds", "fonts", "node_modules",
 })
 
 SKIP_EXTS: frozenset[str] = frozenset({
@@ -33,7 +33,7 @@ SKIP_EXTS: frozenset[str] = frozenset({
 })
 
 SKIP_FILES: frozenset[str] = frozenset({
-    ".env", ".env.local", ".env.prod", ".env.production",
+    ".coverage", ".env", ".env.local", ".env.prod", ".env.production",
     "XGPedia_handoff.zip", "ig_session.json", "x_tokens.json",
     "cookies.json", "session.json", "NEW_CHAT_PROMPT.txt",
     "CHANGELOG_v0.84_to_v0.95.2_FA.md",
@@ -58,6 +58,9 @@ def collect_files(base: Path, out_name: str) -> list[tuple[Path, str]]:
         rel = p.relative_to(base)
         rel_posix = rel.as_posix()
         if rel_posix in SKIP_REL or p.name in SKIP_FILES or p.name == out_name:
+            continue
+        # تصاویر مرجع گیت پیکسلی مخصوص همین سیستم‌اند (TEST-01)
+        if rel_posix.startswith("tests/fixtures/phase7/pixel/"):
             continue
         if p.name.startswith(".env.") and p.name != ".env.example":
             continue

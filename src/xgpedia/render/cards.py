@@ -29,6 +29,7 @@ from src.xgpedia.config import (
     ROOT,
     load_brand,
     card_short_team_name_fa,
+    is_placeholder_crest_svg,
     team_crest_path,
     team_identity,
 )
@@ -241,28 +242,29 @@ def _crest_data_uri(name_en: str) -> str | None:
     """data URI لوگوی رسمی و واقعی تیم برای همهٔ ۱۰۷ باشگاه ۶ لیگ اروپا.
 
     اولویت ۱: فایل لوگوی واقعی محلی در `brand/crests/` (SVG رسمی >= 2.5KB یا PNG).
-    اولویت ۲: دریافت و کش محلی لوگوی رسمی PNG از ESPN (`pl_badges_free` / `ucl_badges_free`).
-    اولویت ۳ (آفلاین): سپر SVG محلی برای جلوگیری از شکست رندر.
+    اولویت ۲: لوگوی رسمی کش‌شده (`pl_badges_free` / `ucl_badges_free` / `dynamic_crests`).
+    اولویت ۳: سپر SVG محلی برای جلوگیری از شکست رندر.
+
+    هیچ دانلودی انجام نمی‌شود (D169)؛ کش را `dynamic_crests.prefetch_crests` در sync پر می‌کند.
     """
     path = team_crest_path(name_en)
     if path is not None and path.exists():
-        is_placeholder_svg = path.suffix.lower() == ".svg" and path.stat().st_size < 2500
-        if not is_placeholder_svg:
+        if not is_placeholder_crest_svg(path):
             mime = "image/svg+xml" if path.suffix.lower() == ".svg" else "image/png"
             b64 = base64.b64encode(path.read_bytes()).decode("ascii")
             return f"data:{mime};base64,{b64}"
 
-    # دریافت و کش لوگوی رسمی ۵۰۰×۵۰۰ باشگاه از ESPN (تمام ۶ لیگ اروپایی + کشف پویای چمپیونزلیگ)
+    # لوگوی رسمی کش‌شده (تمام ۶ لیگ اروپایی + کشف پویای چمپیونزلیگ)
     try:
         from src.xgpedia.providers.pl_badges_free import get_pl_badge_data_uri
-        live_uri = get_pl_badge_data_uri(name_en)
+        live_uri = get_pl_badge_data_uri(name_en, fetch_network=False)
         if live_uri and live_uri.startswith("data:image/"):
             return live_uri
     except Exception:
         pass
     try:
         from src.xgpedia.providers.dynamic_crests import fetch_and_cache_crest_data_uri
-        dyn_uri = fetch_and_cache_crest_data_uri(name_en)
+        dyn_uri = fetch_and_cache_crest_data_uri(name_en, fetch_network=False)
         if dyn_uri and dyn_uri.startswith("data:image/"):
             return dyn_uri
     except Exception:

@@ -171,8 +171,8 @@ def get_pl_badge_data_uri(
 
     # ۲) بررسی لوگوی محلی برداری واقعی در `brand/crests/{TLA}.svg` (۱۰۰٪ آفلاین و سریع)
     local_svg = _load_local_crest_svg_uri(tla)
+    # fallback محلی در حافظه نمی‌ماند تا PNG دانلودشده در sync بدون ری‌استارت دیده شود (D169)
     if local_svg and not fetch_network:
-        _MEM_CACHE[cache_key] = local_svg
         return local_svg
 
     # ۳) دانلود آنلاین PNG رسمی لیگ برتر در صورت مجاز بودن شبکه
@@ -198,10 +198,7 @@ def get_pl_badge_data_uri(
         mark_fetch_failed(f"pl_{cache_key}")
 
     # ۴) پشتیبان نهایی: لوگوی برداری محلی واقعی (`brand/crests/{TLA}.svg`)
-    if local_svg:
-        _MEM_CACHE[cache_key] = local_svg
-        return local_svg
-    return None
+    return local_svg
 
 
 def _hex_to_rgb(hex_col: str) -> tuple[int, int, int]:

@@ -262,6 +262,11 @@ def team_identity(name_en: str) -> dict | None:
     return None
 
 
+def is_placeholder_crest_svg(path: Path) -> bool:
+    """SVG محلی زیر ۲٫۵KB سپر جایگزین است، نه لوگوی واقعی."""
+    return path.suffix.lower() == ".svg" and path.stat().st_size < 2500
+
+
 def team_crest_path(name_en: str) -> Path | None:
     """مسیر لوگوی واقعی تیم اگر دانلود شده باشد (svg اول، بعد png)؛ وگرنه None."""
     ident = team_identity(name_en)

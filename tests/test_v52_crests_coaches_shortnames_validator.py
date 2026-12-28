@@ -48,10 +48,10 @@ def test_crest_data_uri_prefers_live_espn_png_over_placeholder_svg(tmp_path) -> 
         patch("src.xgpedia.render.cards.team_crest_path", return_value=tiny_svg),
         patch("src.xgpedia.providers.pl_badges_free.get_pl_badge_data_uri", return_value=fake_png) as mk,
     ):
-        # When local crest is a <2.5KB placeholder SVG -> must fetch official PNG
+        # When local crest is a <2.5KB placeholder SVG -> must use the cached official PNG
         uri = _crest_data_uri("Sporting CP")
         assert uri == fake_png
-        mk.assert_called_once_with("Sporting CP")
+        mk.assert_called_once_with("Sporting CP", fetch_network=False)  # D169: رندر دانلود نمی‌کند
 
     # Arsenal has a real 14KB local SVG -> must NOT call network
     with patch("src.xgpedia.providers.pl_badges_free.get_pl_badge_data_uri") as mk2:

@@ -145,7 +145,12 @@ def default_steps() -> DailySteps:
     from src.xgpedia.normalization.models import MatchFacts
     from src.xgpedia.providers.football_data_couk import FootballDataCoUk
     from src.xgpedia.render.cards import render_preview_card
-    from src.xgpedia.sync import build_match_facts, sync_csv_results, sync_upcoming_fixtures
+    from src.xgpedia.sync import (
+        build_match_facts,
+        prefetch_fixture_crests,
+        sync_csv_results,
+        sync_upcoming_fixtures,
+    )
 
     def sync_results_fn() -> str:
         api = FootballDataCoUk()
@@ -156,6 +161,7 @@ def default_steps() -> DailySteps:
         if not rows:
             return "0 finished rows (CSV may hold only upcoming fixtures)"
         s = sync_csv_results(rows, payload_hash, season_start=CURRENT_SEASON_START)
+        prefetch_fixture_crests()
         return (f"{len(rows)} matches, fixtures +{s['fixtures_new']}/"
                 f"~{s['fixtures_updated']}, stats {s['stats_rows']}")
 
@@ -166,6 +172,7 @@ def default_steps() -> DailySteps:
         try:
             raw = api.upcoming_fixtures(days=7)
             s = sync_upcoming_fixtures(raw)
+            prefetch_fixture_crests()
             return f"{s['total_in_payload']} upcoming, new {s['upcoming_new']}"
         finally:
             api.close()
