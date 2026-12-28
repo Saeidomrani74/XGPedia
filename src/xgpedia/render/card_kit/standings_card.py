@@ -513,7 +513,7 @@ def _render_relegation_module(lg: dict[str, Any], span_cls: str) -> str:
         rows.append(
             f'<div class="srow st-race-row" style="grid-template-columns:42px minmax(0,1.4fr) minmax(0,1.45fr) 114px;border-color:{"rgba(244,63,94,.42)" if ir else "rgba(148,163,184,.22)"}">'
             f'<span class="zbar" style="background:{"#E11D48" if ir else "#64748B"}"></span>'
-            f'<span class="fm tc" style="font-size:20px;font-weight:900;color:{"#FB7185" if ir else "#CBD5E1"}">{fa(t.get("rank", ""))}</span>'
+            f'<span class="fm tc" style="font-size:20px;font-weight:900;color:{"#FB7185" if ir else "#CBD5E1"}">{fa(t.get("rank") if t.get("rank") is not None else (t.get("pos") if t.get("pos") is not None else ""))}</span>'
             f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, 34, f"br{idx}")}<div class="st-minw-0"><div style="font-size:19px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</div>'
             f'<div style="font-size:13px;font-weight:700;color:{"#FECDD3" if ir else "#94A3B8"}">{fa(t.get("pts", 0))} امتیاز · {"در حاشیه امن" if gp >= 0 else f"{fa(abs(gp))} امتیاز تا بقا"}</div></div></div>'
             f'<div class="fcol st-g6"><div class="fbw" style="font-size:13px;font-weight:800"><span style="color:#CBD5E1">احتمال سقوط</span><span style="color:{"#FB7185" if ir else "#E2E8F0"}">{fa(f1(float(t.get("relP") or 0)))}٪</span></div>'

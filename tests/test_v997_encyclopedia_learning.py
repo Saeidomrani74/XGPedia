@@ -38,7 +38,7 @@ class TestEncyclopediaSelfLearning(unittest.TestCase):
                 self.assertIn("بدون خطا", fixed)
                 self.assertIn("ضدحمله", fixed)
                 saved = json.loads(tmp_json.read_text(encoding="utf-8"))
-                self.assertEqual(saved["forbidden_calques"].get("بی-خطا"), "بدون خطا")
+                self.assertNotIn("بی-خطا", saved["forbidden_calques"])  # DATA-04: متن اصلاح می‌شود، فایل نه
             fe.clear_encyclopedia_caches()
 
 

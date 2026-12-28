@@ -184,20 +184,44 @@ def _norm_player(raw: dict[str, Any] | None, fallback_col: str) -> dict[str, Any
     return p
 
 
+def _unavailable_modules(item: dict[str, Any], p1: dict[str, Any], p2: dict[str, Any]) -> set[str]:
+    """ماژولی که دادهٔ واقعی ندارد حذف می‌شود (BUG-04 / D75؛ null ≠ 0)."""
+    unavailable: set[str] = set()
+    if any(p[k] is None for p in (p1, p2) for k in ("goals", "xgTotal", "shots", "bigChanceConv")):
+        unavailable.add("finishing")
+    if not (p1["trend"] and p2["trend"]):
+        unavailable.add("trend")
+    # بدون دادهٔ واقعی، مقدار پیش‌فرض (DNA=۵۰، مناطق ثابت) رسم نمی‌شود
+    raw = (item.get("p1") or {}, item.get("p2") or {})
+    if any(len(p.get("dna") or []) < len(DNA_AXES) for p in raw):
+        unavailable.add("dna")
+    if any(len(p.get("radar") or []) < 8 for p in raw):
+        unavailable.add("radar")
+    if not all(p.get("zones") for p in raw):
+        unavailable.add("pitch")
+    return unavailable
+
+
 def get_h2h_players_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list[dict[str, Any]], list[str]]:
     sl_def = next((s for s in H2H_PLAYERS_SLIDES if s[0] == slide), H2H_PLAYERS_SLIDES[0])
     active = set(sl_def[3])
+    unavailable = _unavailable_modules(
+        item, _norm_player(item.get("p1"), "#E62E45"), _norm_player(item.get("p2"), "#38BDF8")
+    )
     mods: list[dict[str, Any]] = []
+    missing: list[str] = []
     for mid, title, can_half in H2H_PLAYERS_MODULE_DEFS:
+        if mid in active and mid in unavailable:
+            missing.append(f"{title} (دیتای واقعی ندارد)")
         mods.append({
             "id": mid,
             "title_fa": title,
-            "enabled": mid in active,
+            "enabled": mid in active and mid not in unavailable,
             "can_half": can_half,
             "span": "half" if (slide == "slide5" and can_half) else "full",
             "half": slide == "slide5" and can_half,
         })
-    return mods, []
+    return mods, missing
 
 
 def _jersey_svg(p: dict[str, Any], uid: str, sz: int) -> str:
@@ -240,7 +264,8 @@ def _rating_ring(val: float, color: str, size: int = 74) -> str:
     num = max(0.0, min(10.0, float(val))) if val is not None else None
     r = 30.0
     circ = 2.0 * math.pi * r
-    dash = (num / 10.0) * circ
+    dash = (num / 10.0) * circ if num is not None else 0.0
+    shown = _fa(_f1(num)) if num is not None else "—"
     return (
         f'<div class="xgp-badge" style="width:{size}px;height:{size}px;border:1.5px solid {color}55;flex-shrink:0">'
         f'<svg width="{size}" height="{size}" viewBox="0 0 72 72" style="position:absolute;inset:0;transform:rotate(-90deg)">'
@@ -248,7 +273,7 @@ def _rating_ring(val: float, color: str, size: int = 74) -> str:
         f'<circle cx="36" cy="36" r="30" fill="none" stroke="{color}" stroke-width="5.5" stroke-linecap="round" '
         f'stroke-dasharray="{dash:.1f} {circ:.1f}" style="filter:drop-shadow(0 0 6px {color})"/></svg>'
         f'<div class="fcol" style="align-items:center;line-height:1;position:relative;z-index:2">'
-        f'<span style="font-weight:900;color:#fff;font-size:{round(size*0.34)}px">{_fa(_f1(num))}</span>'
+        f'<span style="font-weight:900;color:#fff;font-size:{round(size*0.34)}px">{shown}</span>'
         f'<span class="fm" style="font-weight:800;color:#94A3B8;font-size:{round(size*0.13)}px;margin-top:2px">XGP</span>'
         f'</div></div>'
     )
@@ -350,7 +375,7 @@ def _build_hero(p1: dict[str, Any], p2: dict[str, Any], header_mode: str, is_den
     r_sz = 56 if is_dense else (66 if is_wide else 72)
     name_sz = 25 if is_dense else (32 if is_wide else 36)
     gnum_sz = 102 if is_dense else (140 if is_wide else 168)
-    lead1 = p1["xgp"] >= p2["xgp"]
+    lead1 = (p1["xgp"] or 0.0) >= (p2["xgp"] or 0.0)
 
     def _pcard(p: dict[str, Any], uid: str, is_right: bool, is_lead: bool) -> str:
         if p.get("photoUrl"):
@@ -697,7 +722,11 @@ def _mod_archetype(p1: dict[str, Any], p2: dict[str, Any], item: dict[str, Any],
     c1, c2 = p1["color"], p2["color"]
     v = item.get("verdict") or {}
     v_title = str(v.get("title") or f"دوئل فنی {p1['name']} در برابر {p2['name']}")
-    v_body = str(v.get("body") or f"{p1['name']} با شاخص XGP {_fa(_f1(p1['xgp']))} و {p2['name']} با شاخص {_fa(_f1(p2['xgp']))} دو سبک مکمل و اثرگذار در فصل جاری ارائه داده‌اند.")
+    if p1["xgp"] is not None and p2["xgp"] is not None:
+        auto_body = f"{p1['name']} با شاخص XGP {_fa(_f1(p1['xgp']))} و {p2['name']} با شاخص {_fa(_f1(p2['xgp']))} دو سبک مکمل و اثرگذار در فصل جاری ارائه داده‌اند."
+    else:
+        auto_body = f"مقایسهٔ مستقیم {p1['name']} و {p2['name']} در فصل جاری."
+    v_body = str(v.get("body") or auto_body)
     right = '<span class="fm" style="font-size:14px;font-weight:800;color:#FCD34D;padding:3px 10px;border-radius:8px;background:#fbbf241a;border:1px solid #fbbf244d">EDITORIAL VERDICT</span>'
     return (
         f'<div class="xe {cls}">'
@@ -739,20 +768,7 @@ def render_h2h_players_html(
 
     if modules is None:
         modules, _ = get_h2h_players_modules(item, slide)
-    # BUG-04 — ماژولی که دادهٔ واقعی ندارد حذف می‌شود (null ≠ 0)
-    unavailable: set[str] = set()
-    if any(p[k] is None for p in (p1, p2) for k in ("goals", "xgTotal", "shots", "bigChanceConv")):
-        unavailable.add("finishing")
-    if not (p1["trend"] and p2["trend"]):
-        unavailable.add("trend")
-    # D75 — بدون دادهٔ واقعی، مقدار پیش‌فرض (DNA=۵۰، مناطق ثابت) رسم نمی‌شود
-    raw = (item.get("p1") or {}, item.get("p2") or {})
-    if any(len(p.get("dna") or []) < len(DNA_AXES) for p in raw):
-        unavailable.add("dna")
-    if any(len(p.get("radar") or []) < 8 for p in raw):
-        unavailable.add("radar")
-    if not all(p.get("zones") for p in raw):
-        unavailable.add("pitch")
+    unavailable = _unavailable_modules(item, p1, p2)
     active_mods = [m for m in modules if m.get("enabled") and m.get("id") not in unavailable]
     if not active_mods:
         active_mods = [{"id": "vitals", "span": "full", "enabled": True}]

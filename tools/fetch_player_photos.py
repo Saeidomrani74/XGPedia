@@ -35,6 +35,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:  # اجرای مستقیم «python tools/...»
+    sys.path.insert(0, str(ROOT))
+
+from src.xgpedia.core.atomic_io import write_bytes_atomic, write_text_atomic  # noqa: E402
 GLOSSARY_PATH = ROOT / "config" / "glossary_fa.json"
 REGISTRY_PATH = ROOT / "config" / "player_photos.json"
 OUT_DIR = ROOT / "brand" / "player_photos"
@@ -918,7 +922,7 @@ def fetch_one_player(
     data, ext, source = res
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     target = OUT_DIR / f"{pid}{ext}"
-    target.write_bytes(data)
+    write_bytes_atomic(target, data)
     return pid, f"brand/player_photos/{pid}{ext}", source
 
 
@@ -962,9 +966,11 @@ def _load_registry() -> list[dict[str, Any]]:
 
 
 def _save_registry(players: list[dict[str, Any]]) -> None:
-    REGISTRY_PATH.write_text(
+    write_text_atomic(
+        REGISTRY_PATH,
         json.dumps({"version": "0.86.6", "players": players}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
+                durable=True
     )
 
 

@@ -23,6 +23,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:  # اجرای مستقیم «python tools/...»
+    sys.path.insert(0, str(ROOT))
+
+from src.xgpedia.core.atomic_io import write_bytes_atomic  # noqa: E402
 IDENTITIES = ROOT / "config" / "team_identities.json"
 MAPPING = ROOT / "config" / "team_mapping.json"
 OUT_DIR = ROOT / "brand" / "crests"
@@ -438,7 +442,7 @@ def fetch_team(
             if data and _looks_valid(data, suffix):
                 OUT_DIR.mkdir(parents=True, exist_ok=True)
                 out = OUT_DIR / f"{code}{suffix}"
-                out.write_bytes(data)
+                write_bytes_atomic(out, data)
                 if suffix == ".png" and svg_out.exists() and is_placeholder_crest(svg_out):
                     try:
                         svg_out.unlink()

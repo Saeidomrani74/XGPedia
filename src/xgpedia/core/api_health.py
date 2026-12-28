@@ -14,11 +14,13 @@ import json
 import math
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, Iterator, TypeVar
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.core.redact import redact_secrets
+from src.xgpedia.core.atomic_io import interprocess_lock, write_text_atomic
 
 T = TypeVar("T")
 
@@ -27,15 +29,18 @@ _LOCK = threading.RLock()
 _STATE: dict[str, dict[str, Any]] = {}
 _LOADED_PATH: Path | None = None
 _PERSIST_ENABLED: bool = True
+_UNSAVED: bool = False  # آخرین ذخیره شکست خورده؛ نسخهٔ دیسک کهنه‌تر از حافظه است
+_LOCK_TIMEOUT_S = 2.0
 
 
 def configure_health_store(*, path: Path | None = None, persist: bool = True, clear: bool = False) -> None:
     """تنظیم مسیر فایل ذخیره یا حالت فقط-حافظه (مناسب تست‌های واحد)."""
-    global _LOADED_PATH, _PERSIST_ENABLED
+    global _LOADED_PATH, _PERSIST_ENABLED, _UNSAVED
     with _LOCK:
         _PERSIST_ENABLED = persist
         if clear:
             _STATE.clear()
+            _UNSAVED = False
         if path is not None:
             _LOADED_PATH = path
             if persist and path.exists():
@@ -51,6 +56,24 @@ def _ensure_loaded_locked() -> None:
     _LOADED_PATH = DEFAULT_HEALTH_PATH
     if _LOADED_PATH.exists():
         _load_locked(_LOADED_PATH)
+
+
+@contextmanager
+def _transaction() -> Iterator[None]:
+    """تغییر حالت (REL-08): زیر قفل بین‌فرایندی تازه بخوان، تغییر بده، ذخیره کن.
+
+    اگر قفل در مهلت گرفته نشد ثبت سلامت متوقف نمی‌شود؛ فقط بدون قفل انجام می‌شود.
+    """
+    with _LOCK:
+        _ensure_loaded_locked()
+        if not _PERSIST_ENABLED:
+            yield
+            return
+        target = _LOADED_PATH or DEFAULT_HEALTH_PATH
+        with interprocess_lock(target, timeout=_LOCK_TIMEOUT_S):
+            if not _UNSAVED and target.exists():
+                _load_locked(target)
+            yield
 
 
 def _load_locked(path: Path) -> None:
@@ -77,15 +100,16 @@ def _load_locked(path: Path) -> None:
 
 
 def _save_locked() -> None:
+    global _UNSAVED
     if not _PERSIST_ENABLED:
         return
     target = _LOADED_PATH or DEFAULT_HEALTH_PATH
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_suffix(".tmp")
-        tmp.write_text(json.dumps(_STATE, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(target)
+        write_text_atomic(target, json.dumps(_STATE, ensure_ascii=False, indent=2))
+        _UNSAVED = False
     except Exception as _em_exc:
+        _UNSAVED = True
         from src.xgpedia.core.error_metrics import record_error as _rec_err
         _rec_err('core.api_health', _em_exc)
 
@@ -97,8 +121,7 @@ def record_success(key: str, latency_ms: float = 400.0) -> None:
         return
     now = time.time()
     lat = max(10.0, min(60_000.0, float(latency_ms or 400.0)))
-    with _LOCK:
-        _ensure_loaded_locked()
+    with _transaction():
         rec = _STATE.get(k) or {
             "ok": 0, "fail": 0, "streak_fail": 0,
             "avg_ms": lat, "cooldown_until": 0.0,
@@ -132,8 +155,7 @@ def record_failure(
         return 0.0
     now = time.time()
     err_s = redact_secrets(str(error or ""))[:140]
-    with _LOCK:
-        _ensure_loaded_locked()
+    with _transaction():
         rec = _STATE.get(k) or {
             "ok": 0, "fail": 0, "streak_fail": 0,
             "avg_ms": 2000.0, "cooldown_until": 0.0,
@@ -226,8 +248,7 @@ def rank_items(items: list[T], key_fn: Callable[[T], str], *, skip_cooling: bool
 
 def reset_health(prefix: str | None = None) -> int:
     """پاک‌سازی حافظهٔ سلامت (کل یا یک گروه خاص مثل llm: یا feed:)."""
-    with _LOCK:
-        _ensure_loaded_locked()
+    with _transaction():
         if not prefix:
             n = len(_STATE)
             _STATE.clear()

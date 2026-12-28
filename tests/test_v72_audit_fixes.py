@@ -102,7 +102,7 @@ def test_151_clubs_exact_1to1_symmetry() -> None:
     tm = json.loads((ROOT / "config" / "team_mapping.json").read_text(encoding="utf-8"))["teams"]
     tv = json.loads((ROOT / "config" / "team_venues.json").read_text(encoding="utf-8"))["teams"]
 
-    assert len(ti) == 151
+    assert len(ti) == 167
     assert set(ti.keys()) == set(tm.keys()) == set(tv.keys())
 
     from src.xgpedia.config import canonical_team_name, team_venue

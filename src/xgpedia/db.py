@@ -11,11 +11,19 @@
 from __future__ import annotations
 
 from pathlib import Path
+import hashlib
 import logging
+import os
+import re
 import sqlite3
+import uuid
 from contextlib import contextmanager
 
-from src.xgpedia.config import DATABASE_PATH
+from src.xgpedia.config import DATABASE_PATH, RAW_PAYLOAD_DIR
+from src.xgpedia.core.atomic_io import interprocess_lock
+
+log = logging.getLogger(__name__)
+_LEGACY_BACKUP_TAIL = re.compile(r"(?:manual|restore_drill)_\d{8}T\d{6}Z(?:_[0-9a-f]{12})?")
 
 _BOT_KV_STATE_DDL = """
 CREATE TABLE IF NOT EXISTS bot_kv_state (
@@ -225,6 +233,17 @@ CREATE TABLE IF NOT EXISTS reel_outbox (
 
 CREATE INDEX IF NOT EXISTS idx_reel_outbox_status ON reel_outbox(status, updated_at);
 
+-- DATA-05B / U6: رسید ارسال برای قرنطینهٔ نتیجهٔ مبهم (افزایشی)
+CREATE TABLE IF NOT EXISTS publish_receipts (
+  channel TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  state TEXT NOT NULL, -- sending | sent | failed | unknown
+  message_id TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (channel, item_id)
+);
+
 
 
 CREATE INDEX IF NOT EXISTS idx_posts_status ON posts(status);
@@ -268,12 +287,30 @@ def db(*, immediate: bool = False):
 def init_db() -> None:
     DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
     with db() as conn:
-        conn.executescript(SCHEMA)
-        _migrate(conn)
+        _migrate(conn)  # بکاپ پیش از مهاجرت، سپس اسکیما (DATA-01)
+
+
+def _backup_identity(db_path: Path) -> str:
+    """شناسهٔ پایدار دیتابیس در نام بکاپ، تا چرخش به بکاپ دیتابیس هم‌نام دیگر نرسد (D178)."""
+    canonical = os.path.normcase(str(Path(db_path).resolve()))
+    return hashlib.sha256(os.fsencode(canonical)).hexdigest()[:16]
+
+
+def _is_own_backup(name: str, db_path: Path) -> bool:
+    """فقط نام‌هایی که مالکشان قطعی است نامزد حذف‌اند؛ نام ناشناخته نگه داشته می‌شود."""
+    stem = db_path.stem
+    if not (name.startswith(f"{stem}_") and name.endswith(".sqlite")):
+        return False
+    tail = name[len(stem) + 1:-len(".sqlite")]
+    marked = tail.rsplit("_", 2)
+    if len(marked) == 3 and marked[1] == f"dbid{_backup_identity(db_path)}":
+        return True
+    # بکاپ‌های پیش از نشانه: فقط دلیل و قالب زمان تاریخی
+    return _LEGACY_BACKUP_TAIL.fullmatch(tail) is not None
 
 
 def backup_database(db_path: Path | None = None, *, reason: str = "manual") -> Path | None:
-    """پشتیبان‌گیری امن (WAL-safe) از فایل SQLite پیش از مهاجرت یا به‌صورت دستی (v0.80.0)."""
+    """پشتیبان‌گیری امن (WAL-safe): نسخهٔ موقت، بررسی سلامت، سپس انتشار اتمیک (D173, D176)."""
     src_path = Path(db_path) if db_path is not None else DATABASE_PATH
     if not src_path.exists() or src_path.stat().st_size == 0:
         return None
@@ -283,16 +320,44 @@ def backup_database(db_path: Path | None = None, *, reason: str = "manual") -> P
     backup_dir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     safe_reason = "".join(c if (c.isalnum() or c in "-_") else "_" for c in reason)[:32] or "backup"
-    dst_path = backup_dir / f"{src_path.stem}_{safe_reason}_{ts}.sqlite"
-    src_conn = sqlite3.connect(str(src_path), timeout=30.0)
-    dst_conn = sqlite3.connect(str(dst_path), timeout=30.0)
+    artifact = uuid.uuid4().hex[:12]
+    migration = safe_reason.startswith("pre_v")  # هرگز چرخانده نمی‌شود
+    marker = "" if migration else f"_dbid{_backup_identity(src_path)}"
+    dst_path = backup_dir / f"{src_path.stem}_{safe_reason}_{ts}{marker}_{artifact}.sqlite"
+    tmp_path = backup_dir / f".{artifact}.tmp"
     try:
-        src_conn.backup(dst_conn)
+        src_conn = sqlite3.connect(str(src_path), timeout=30.0)
+        try:
+            dst_conn = sqlite3.connect(str(tmp_path), timeout=30.0)
+            try:
+                src_conn.backup(dst_conn)
+            finally:
+                dst_conn.close()
+        finally:
+            src_conn.close()
+        check_conn = sqlite3.connect(str(tmp_path), timeout=30.0)
+        try:
+            result = check_conn.execute("PRAGMA integrity_check").fetchone()
+        finally:
+            check_conn.close()
+        if result is None or str(result[0]).lower() != "ok":
+            raise sqlite3.DatabaseError(f"backup integrity_check failed: {result and result[0]}")
+        if migration:
+            os.replace(tmp_path, dst_path)
+        else:
+            with interprocess_lock(backup_dir / ".rotation", timeout=30.0) as locked:
+                if not locked:
+                    raise RuntimeError("backup rotation lock unavailable; backup not published")
+                os.replace(tmp_path, dst_path)
+                try:
+                    _prune_locked(src_path, keep_last=14, preserve=dst_path)
+                except OSError as exc:
+                    log.warning("backup published but rotation failed: %s", exc)
     finally:
-        dst_conn.close()
-        src_conn.close()
-    if not safe_reason.startswith("pre_v"):
-        prune_backups(src_path, keep_last=14)
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError as exc:
+            log.warning("temporary backup cleanup failed: %s", exc)
     return dst_path
 
 
@@ -302,22 +367,34 @@ def prune_backups(db_path: Path | None = None, *, keep_last: int = 14) -> int:
     backup_dir = src_path.parent / "backups"
     if not backup_dir.exists():
         return 0
+    with interprocess_lock(backup_dir / ".rotation", timeout=30.0) as locked:
+        if not locked:  # حذف بدون هماهنگی انجام نمی‌شود (D177)
+            log.warning("backup rotation lock unavailable; pruning skipped")
+            return 0
+        return _prune_locked(src_path, keep_last=keep_last)
+
+
+def _prune_locked(src_path: Path, *, keep_last: int, preserve: Path | None = None) -> int:
     stem = src_path.stem
-    cands = [
-        p for p in backup_dir.glob(f"{stem}_*.sqlite")
-        if p.is_file() and f"{stem}_pre_v" not in p.name
-    ]
-    cands.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    cands: list[tuple[int, str, Path]] = []
+    for p in (src_path.parent / "backups").glob(f"{stem}_*.sqlite"):
+        if p == preserve or f"{stem}_pre_v" in p.name or not _is_own_backup(p.name, src_path):
+            continue
+        try:
+            if p.is_file():
+                cands.append((p.stat().st_mtime_ns, p.name, p))
+        except OSError:
+            continue
+    cands.sort(reverse=True)
+    keep = max(1, int(keep_last)) - (1 if preserve else 0)
     removed = 0
-    for old_f in cands[max(1, int(keep_last)):]:
+    for _, _, old_f in cands[keep:]:
         try:
             old_f.unlink()
             removed += 1
         except OSError:
             pass
     return removed
-
-
 
 
 def prune_raw_payloads(
@@ -329,7 +406,7 @@ def prune_raw_payloads(
     """چرخش و پاک‌سازی فایل‌های خام `data/raw` قدیمی‌تر از `max_age_days` روز با حفظ حداقل N فایل اخیر."""
     import time as _time
 
-    target = Path(raw_dir) if raw_dir is not None else (DATABASE_PATH.parent / "raw")
+    target = Path(raw_dir) if raw_dir is not None else RAW_PAYLOAD_DIR
     if not target.exists() or not target.is_dir():
         return 0
     files = [p for p in target.rglob("*") if p.is_file()]
@@ -351,13 +428,23 @@ def prune_raw_payloads(
 def _migrate(conn: sqlite3.Connection) -> None:
     """مهاجرت سبک و idempotent برای DBهای نسخه‌های قبل (با مرجع یگانهٔ SCHEMA و بکاپ خودکار)."""
     cur_ver = get_schema_version(conn)
-    if 0 < cur_ver < SCHEMA_VERSION and DATABASE_PATH.exists():
+    if cur_ver > SCHEMA_VERSION:  # D175 — اجرای کد قدیمی روی اسکیمای تازه‌تر = تنزل ضمنی
+        raise RuntimeError(
+            f"database schema version {cur_ver} is newer than supported {SCHEMA_VERSION}; "
+            "refusing to migrate with an older build"
+        )
+    # user_version=0 با جدول موجود یعنی دیتابیس قدیمیِ بدون شماره، نه دیتابیس تازه
+    has_schema = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' LIMIT 1"
+    ).fetchone() is not None
+    if cur_ver < SCHEMA_VERSION and (cur_ver > 0 or has_schema) and DATABASE_PATH.exists():
+        # D174 — بدون بکاپ منتشرشده هیچ مهاجرتی اجرا نمی‌شود
         try:
-            backup_database(DATABASE_PATH, reason=f"pre_v{SCHEMA_VERSION}_from_v{cur_ver}")
-        except Exception as _bkp_exc:
-            import logging as _lg
-
-            _lg.getLogger(__name__).warning("pre-migration backup failed: %s", _bkp_exc)
+            made = backup_database(DATABASE_PATH, reason=f"pre_v{SCHEMA_VERSION}_from_v{cur_ver}")
+        except Exception as exc:
+            raise RuntimeError("pre-migration backup failed; refusing to migrate") from exc
+        if made is None or not Path(made).is_file():
+            raise RuntimeError("pre-migration backup was not published; refusing to migrate")
     # تضمین وجود تمام جدول‌ها و ایندکس‌ها از روی تعریف یگانهٔ SCHEMA
     conn.executescript(SCHEMA)
 

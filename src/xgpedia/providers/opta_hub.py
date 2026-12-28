@@ -47,106 +47,118 @@ def lookup_db_match_opta(
     try:
         init_db()
         with db() as conn:
-            rows = conn.execute(
-                """
-                SELECT fixture_id, competition, kickoff_utc, home_team, away_team
-                FROM fixtures
-                WHERE status = 'finished'
-                ORDER BY kickoff_utc DESC
-                LIMIT 120
-                """
-            ).fetchall()
-            matched_fx = None
-            swapped = False
-            target_day = None
-            if match_date:
-                try:
-                    from datetime import date as _date
-                    target_day = _date.fromisoformat(str(match_date)[:10])
-                except ValueError:
-                    target_day = None
-            for r in rows:
-                if target_day is not None:
-                    raw_day = str(r["kickoff_utc"] or "")[:10]
-                    try:
-                        from datetime import date as _date
-                        row_day = _date.fromisoformat(raw_day)
-                        if abs((row_day - target_day).days) > 1:
-                            continue
-                    except ValueError:
-                        continue
-                if _teams_match(home_en, r["home_team"]) and _teams_match(away_en, r["away_team"]):
-                    matched_fx, swapped = r, False
-                    break
-                if _teams_match(home_en, r["away_team"]) and _teams_match(away_en, r["home_team"]):
-                    matched_fx, swapped = r, True
-                    break
-            if not matched_fx:
-                return None
-
-            fid = matched_fx["fixture_id"]
-            st_rows = conn.execute(
-                """
-                SELECT team, metric, value, provider FROM fixture_statistics
-                WHERE fixture_id = ? AND provider IN ('fotmob', 'sofascore', 'understat', 'api-football')
-                  AND value IS NOT NULL
-                ORDER BY CASE provider
-                  WHEN 'sofascore' THEN 1
-                  WHEN 'fotmob' THEN 2
-                  WHEN 'understat' THEN 3
-                  ELSE 4
-                END, collected_at DESC
-                """,
-                (fid,),
-            ).fetchall()
-
-            h_stats: dict[str, float] = {}
-            a_stats: dict[str, float] = {}
-            prov_used = ""
-            for sr in st_rows:
-                rt = str(sr["team"] or "")
-                is_h = _teams_match(rt, matched_fx["home_team"])
-                target = a_stats if (is_h and swapped) or ((not is_h) and (not swapped)) else h_stats
-                if sr["metric"] not in target:
-                    target[sr["metric"]] = float(sr["value"])
-                    if not prov_used:
-                        prov_used = str(sr["provider"])
-
-            pm_row = conn.execute(
-                "SELECT details_json, provider FROM fixture_post_match WHERE fixture_id = ?", (fid,)
-            ).fetchone()
-            pm_det: dict[str, Any] = {}
-            if pm_row and pm_row["details_json"]:
-                try:
-                    loaded = json.loads(pm_row["details_json"])
-                    if isinstance(loaded, dict):
-                        pm_det = loaded
-                except Exception:
-                    pass
-
-            if not h_stats and not pm_det:
-                return None
-
-            out: dict[str, Any] = {
-                "fixture_id": fid,
-                "competition": str(matched_fx["competition"] or ""),
-                "provider": prov_used or str(pm_det.get("xg_provider") or ""),
-                "home_xg": h_stats.get("expected_goals"),
-                "away_xg": a_stats.get("expected_goals"),
-                "home_big_chances": int(h_stats["big_chances"]) if "big_chances" in h_stats else None,
-                "away_big_chances": int(a_stats["big_chances"]) if "big_chances" in a_stats else None,
-                "top_players": pm_det.get("top_players"),
-                "motm": pm_det.get("motm"),
-                "momentum": pm_det.get("momentum"),
-                "home_shots": pm_det.get("away_shots") if swapped else pm_det.get("home_shots"),
-                "away_shots": pm_det.get("home_shots") if swapped else pm_det.get("away_shots"),
-                "home_inside_box": pm_det.get("away_inside_box") if swapped else pm_det.get("home_inside_box"),
-                "away_inside_box": pm_det.get("home_inside_box") if swapped else pm_det.get("away_inside_box"),
-            }
-            return out
+            return _match_opta_from(conn, home_en, away_en, match_date)
     except Exception as e:
         log.debug("lookup_db_match_opta error: %s", e)
         return None
+
+
+def _match_opta_from(
+    conn: Any,
+    home_en: str,
+    away_en: str,
+    match_date: str = "",
+) -> dict[str, Any] | None:
+    """بدنهٔ جستجو روی یک اتصال باز (بدون `init_db`)."""
+    if not (home_en and away_en):
+        return None
+    rows = conn.execute(
+        """
+        SELECT fixture_id, competition, kickoff_utc, home_team, away_team
+        FROM fixtures
+        WHERE status = 'finished'
+        ORDER BY kickoff_utc DESC
+        LIMIT 120
+        """
+    ).fetchall()
+    matched_fx = None
+    swapped = False
+    target_day = None
+    if match_date:
+        try:
+            from datetime import date as _date
+            target_day = _date.fromisoformat(str(match_date)[:10])
+        except ValueError:
+            target_day = None
+    for r in rows:
+        if target_day is not None:
+            raw_day = str(r["kickoff_utc"] or "")[:10]
+            try:
+                from datetime import date as _date
+                row_day = _date.fromisoformat(raw_day)
+                if abs((row_day - target_day).days) > 1:
+                    continue
+            except ValueError:
+                continue
+        if _teams_match(home_en, r["home_team"]) and _teams_match(away_en, r["away_team"]):
+            matched_fx, swapped = r, False
+            break
+        if _teams_match(home_en, r["away_team"]) and _teams_match(away_en, r["home_team"]):
+            matched_fx, swapped = r, True
+            break
+    if not matched_fx:
+        return None
+
+    fid = matched_fx["fixture_id"]
+    st_rows = conn.execute(
+        """
+        SELECT team, metric, value, provider FROM fixture_statistics
+        WHERE fixture_id = ? AND provider IN ('fotmob', 'sofascore', 'understat', 'api-football')
+          AND value IS NOT NULL
+        ORDER BY CASE provider
+          WHEN 'sofascore' THEN 1
+          WHEN 'fotmob' THEN 2
+          WHEN 'understat' THEN 3
+          ELSE 4
+        END, collected_at DESC
+        """,
+        (fid,),
+    ).fetchall()
+
+    h_stats: dict[str, float] = {}
+    a_stats: dict[str, float] = {}
+    prov_used = ""
+    for sr in st_rows:
+        rt = str(sr["team"] or "")
+        is_h = _teams_match(rt, matched_fx["home_team"])
+        target = a_stats if (is_h and swapped) or ((not is_h) and (not swapped)) else h_stats
+        if sr["metric"] not in target:
+            target[sr["metric"]] = float(sr["value"])
+            if not prov_used:
+                prov_used = str(sr["provider"])
+
+    pm_row = conn.execute(
+        "SELECT details_json, provider FROM fixture_post_match WHERE fixture_id = ?", (fid,)
+    ).fetchone()
+    pm_det: dict[str, Any] = {}
+    if pm_row and pm_row["details_json"]:
+        try:
+            loaded = json.loads(pm_row["details_json"])
+            if isinstance(loaded, dict):
+                pm_det = loaded
+        except Exception:
+            pass
+
+    if not h_stats and not pm_det:
+        return None
+
+    out: dict[str, Any] = {
+        "fixture_id": fid,
+        "competition": str(matched_fx["competition"] or ""),
+        "provider": prov_used or str(pm_det.get("xg_provider") or ""),
+        "home_xg": h_stats.get("expected_goals"),
+        "away_xg": a_stats.get("expected_goals"),
+        "home_big_chances": int(h_stats["big_chances"]) if "big_chances" in h_stats else None,
+        "away_big_chances": int(a_stats["big_chances"]) if "big_chances" in a_stats else None,
+        "top_players": pm_det.get("top_players"),
+        "motm": pm_det.get("motm"),
+        "momentum": pm_det.get("momentum"),
+        "home_shots": pm_det.get("away_shots") if swapped else pm_det.get("home_shots"),
+        "away_shots": pm_det.get("home_shots") if swapped else pm_det.get("away_shots"),
+        "home_inside_box": pm_det.get("away_inside_box") if swapped else pm_det.get("home_inside_box"),
+        "away_inside_box": pm_det.get("home_inside_box") if swapped else pm_det.get("away_inside_box"),
+    }
+    return out
 
 
 def list_db_shotmap_matches(limit: int = 10) -> list[dict[str, Any]]:
@@ -177,14 +189,15 @@ def list_db_shotmap_matches(limit: int = 10) -> list[dict[str, Any]]:
                 fid = r["fixture_id"]
                 h_en = canonical_team_name(r["home_team"])
                 a_en = canonical_team_name(r["away_team"])
-                opta = lookup_db_match_opta(h_en, a_en)
+                # روی همان اتصال؛ بدون init_db و اتصال تازه برای هر بازی (PERF-15)
+                try:
+                    opta = _match_opta_from(conn, h_en, a_en)
+                except Exception as e:
+                    log.debug("shotmap opta lookup error: %s", e)
+                    opta = None
                 if not opta or opta.get("home_xg") is None or opta.get("away_xg") is None:
                     continue
 
-                conn.execute(
-                    "SELECT value FROM fixture_statistics WHERE fixture_id=? AND metric='goals' ORDER BY collected_at DESC",
-                    (fid,),
-                ).fetchall()
                 # خواندن گل‌های واقعی هر تیم
                 from src.xgpedia.sync import _match_metrics
                 hm = _match_metrics(conn, fid, h_en)

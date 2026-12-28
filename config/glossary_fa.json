@@ -1629,6 +1629,176 @@
         "Ararat Armenia",
         "آرارات ارمنستان"
       ]
+    },
+    {
+      "id": "HSV",
+      "name_en": "Hamburger SV",
+      "name_fa": "هامبورگ",
+      "nickname_fa": "هامبورگ",
+      "aliases": [
+        "هامبورگ",
+        "HSV"
+      ]
+    },
+    {
+      "id": "KOE",
+      "name_en": "FC Koln",
+      "name_fa": "کلن",
+      "nickname_fa": "کلن",
+      "aliases": [
+        "کلن",
+        "1. FC Köln",
+        "1. FC Koeln",
+        "1. FC Koln",
+        "FC Cologne",
+        "Cologne"
+      ]
+    },
+    {
+      "id": "S04",
+      "name_en": "Schalke 04",
+      "name_fa": "شالکه",
+      "nickname_fa": "شالکه",
+      "aliases": [
+        "شالکه",
+        "FC Schalke 04",
+        "Schalke"
+      ]
+    },
+    {
+      "id": "ELV",
+      "name_en": "SV Elversberg",
+      "name_fa": "الورسبرگ",
+      "nickname_fa": "الورسبرگ",
+      "aliases": [
+        "الورسبرگ",
+        "SV 07 Elversberg"
+      ]
+    },
+    {
+      "id": "PAD",
+      "name_en": "SC Paderborn",
+      "name_fa": "پادربورن",
+      "nickname_fa": "پادربورن",
+      "aliases": [
+        "پادربورن",
+        "SC Paderborn 07"
+      ]
+    },
+    {
+      "id": "DEP",
+      "name_en": "Deportivo La Coruna",
+      "name_fa": "دپورتیوو لاکرونیا",
+      "nickname_fa": "دپورتیوو لاکرونیا",
+      "aliases": [
+        "دپورتیوو لاکرونیا",
+        "Deportivo A Coruña",
+        "RC Deportivo de La Coruña",
+        "RC Deportivo"
+      ]
+    },
+    {
+      "id": "ELC",
+      "name_en": "Elche",
+      "name_fa": "الچه",
+      "nickname_fa": "الچه",
+      "aliases": [
+        "الچه",
+        "Elche CF"
+      ]
+    },
+    {
+      "id": "LVT",
+      "name_en": "Levante",
+      "name_fa": "لوانته",
+      "nickname_fa": "لوانته",
+      "aliases": [
+        "لوانته",
+        "Levante UD"
+      ]
+    },
+    {
+      "id": "MCF",
+      "name_en": "Malaga",
+      "name_fa": "مالاگا",
+      "nickname_fa": "مالاگا",
+      "aliases": [
+        "مالاگا",
+        "Málaga CF"
+      ]
+    },
+    {
+      "id": "RAC",
+      "name_en": "Racing Santander",
+      "name_fa": "راسینگ سانتاندر",
+      "nickname_fa": "راسینگ سانتاندر",
+      "aliases": [
+        "راسینگ سانتاندر",
+        "Racing de Santander",
+        "Real Racing Club",
+        "Real Racing Club de Santander"
+      ]
+    },
+    {
+      "id": "FRO",
+      "name_en": "Frosinone",
+      "name_fa": "فروزینونه",
+      "nickname_fa": "فروزینونه",
+      "aliases": [
+        "فروزینونه",
+        "Frosinone Calcio"
+      ]
+    },
+    {
+      "id": "SAS",
+      "name_en": "Sassuolo",
+      "name_fa": "ساسولو",
+      "nickname_fa": "ساسولو",
+      "aliases": [
+        "ساسولو",
+        "US Sassuolo Calcio",
+        "US Sassuolo"
+      ]
+    },
+    {
+      "id": "PFC",
+      "name_en": "Paris FC",
+      "name_fa": "پاریس اف‌سی",
+      "nickname_fa": "پاریس اف‌سی",
+      "aliases": [
+        "پاریس اف‌سی"
+      ]
+    },
+    {
+      "id": "LOR",
+      "name_en": "Lorient",
+      "name_fa": "لوریان",
+      "nickname_fa": "لوریان",
+      "aliases": [
+        "لوریان",
+        "FC Lorient"
+      ]
+    },
+    {
+      "id": "TRO",
+      "name_en": "Troyes",
+      "name_fa": "تروا",
+      "nickname_fa": "تروا",
+      "aliases": [
+        "تروا",
+        "ESTAC Troyes",
+        "ES Troyes AC"
+      ]
+    },
+    {
+      "id": "LMS",
+      "name_en": "Le Mans",
+      "name_fa": "لومان",
+      "nickname_fa": "لومان",
+      "aliases": [
+        "لومان",
+        "Le Mans FC"
+      ]
     }
   ],
   "players": [

@@ -1,0 +1,100 @@
+{
+ "python": "3.12.3",
+ "platform": "Linux",
+ "results": {
+  "perf01.canonical_team_name": {
+   "us_per_op": 0.148
+  },
+  "perf01.canonical_team_name_cold": {
+   "us_per_op": 9.079
+  },
+  "perf01.team_name_fa": {
+   "us_per_op": 62.235
+  },
+  "perf06.ascii_fold": {
+   "us_per_op": 0.091
+  },
+  "perf02.league_by_name": {
+   "us_per_op": 4.864
+  },
+  "perf03.number_of_day_hydrations": {
+   "us_per_op": 29.656,
+   "counts": {
+    "hydrate": 1,
+    "on_event_loop": 0
+   }
+  },
+  "perf04.inline_club_catalog": {
+   "us_per_op": 1223.367
+  },
+  "perf04.lookup_db_match_opta": {
+   "us_per_op": 1677.807
+  },
+  "perf04.fc27_brand_logo": {
+   "us_per_op": 39.266
+  },
+  "perf07.list_db_shotmap_matches": {
+   "us_per_op": 4829.465,
+   "counts": {
+    "items": 10,
+    "goal_value_selects": 0,
+    "schema_scripts": 2
+   }
+  },
+  "perf08.record_card_render_modules": {
+   "us_per_op": 868.065,
+   "counts": {
+    "connections": 1
+   }
+  },
+  "perf09.missing_badge_fetches": {
+   "us_per_op": 0.281,
+   "counts": {
+    "pl_fetches_for_10_renders": 2,
+    "ucl_fetches_for_10_renders": 1
+   }
+  },
+  "perf10.role_bound_entities": {
+   "us_per_op": 12.341
+  },
+  "perf10.normalize_football_persian": {
+   "us_per_op": 46.995
+  },
+  "perf10.localize_caption_numbers": {
+   "us_per_op": 61.297
+  },
+  "perf10.strip_html_for_plain": {
+   "us_per_op": 6.856
+  },
+  "perf10.identity_fold": {
+   "us_per_op": 2.191
+  },
+  "perf10.hydration_get_cached": {
+   "us_per_op": 300.576
+  },
+  "perf11.load_all_presets": {
+   "us_per_op": 162.565,
+   "counts": {
+    "loaders": 23
+   }
+  },
+  "perf12.crest_data_uri": {
+   "us_per_op": 43.088,
+   "counts": {
+    "bytes": 30046
+   }
+  },
+  "perf12.brand_avatar_data_uri": {
+   "us_per_op": 32.806
+  },
+  "perf13.dixon_coles_matrix": {
+   "us_per_op": 40.308
+  },
+  "perf15.init_db": {
+   "us_per_op": 741.002
+  },
+  "ref.render_card_html": {
+   "us_per_op": 1563.798
+  }
+ }
+}

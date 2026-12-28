@@ -20,6 +20,7 @@ from typing import Any
 from src.xgpedia.config import ROOT
 from src.xgpedia.core.redact import redact_secrets
 from src.xgpedia.core.sqlite_util import active_db_path as _active_db_path
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 _LOCK = threading.Lock()
 _INITIALIZED_DBS: set[tuple[str, int, int, int]] = set()
@@ -59,7 +60,10 @@ def _connect(db_path: Path | None = None) -> sqlite3.Connection:
         conn.execute(_SCHEMA_SQL)
         st2 = p.stat() if p.exists() else None
         if st2:
-            _INITIALIZED_DBS.add((str(p.resolve()), st2.st_dev, st2.st_ino, st2.st_ctime_ns))
+            resolved = str(p.resolve())
+            # یک ورودی برای هر فایل: در لینوکس ctime با هر نوشتن عوض می‌شود
+            _INITIALIZED_DBS.difference_update({k for k in _INITIALIZED_DBS if k[0] == resolved})
+            _INITIALIZED_DBS.add((resolved, st2.st_dev, st2.st_ino, st2.st_ctime_ns))
     return conn
 
 
@@ -143,10 +147,10 @@ def record_card_render_modules(
     if not cid:
         return []
     outcome = "fallback" if is_sample else "live_ok"
-    record_capability("module", cid, outcome, db_path=db_path)
     mods = extract_rendered_card_modules(body_html)
-    for m_name in mods:
-        record_capability("card_module", f"{cid}::{m_name}", outcome, db_path=db_path)
+    events = [("module", cid, outcome)]
+    events += [("card_module", f"{cid}::{m_name}", outcome) for m_name in mods]
+    _record_events(events, db_path=db_path)
     return mods
 
 
@@ -226,15 +230,28 @@ def record_capability(
     db_path: Path | None = None,
 ) -> None:
     """ثبت یک رویداد واقعی (`live_ok` | `fallback` | `failed`) در جدول `capability_telemetry`."""
-    k = str(kind or "").strip().lower()
-    nm = str(name or "").strip()
-    oc = str(outcome or "live_ok").strip().lower()
-    if k not in ("module", "card_module", "caption", "endpoint") or not nm:
-        return
-    if oc not in ("live_ok", "fallback", "failed"):
-        oc = "live_ok"
+    _record_events([(kind, name, outcome)], source=source, error=error, db_path=db_path)
 
-    now_iso = datetime.now(timezone.utc).isoformat()
+
+def _record_events(
+    events: list[tuple[str, str, str]],
+    *,
+    source: str = "",
+    error: str = "",
+    db_path: Path | None = None,
+) -> None:
+    """ثبت چند رویداد `(kind, name, outcome)` با یک اتصال و یک commit."""
+    valid: list[tuple[str, str, str]] = []
+    for kind, name, outcome in events:
+        k = str(kind or "").strip().lower()
+        nm = str(name or "").strip()
+        oc = str(outcome or "live_ok").strip().lower()
+        if k not in ("module", "card_module", "caption", "endpoint") or not nm:
+            continue
+        valid.append((k, nm, oc if oc in ("live_ok", "fallback", "failed") else "live_ok"))
+    if not valid:
+        return
+
     safe_err = redact_secrets(str(error or ""))[:240]
     safe_src = str(source or "")[:120]
 
@@ -242,52 +259,58 @@ def record_capability(
         with _LOCK:
             conn = _connect(db_path)
             try:
-                row = conn.execute(
-                    "SELECT live_ok_count, fallback_count, fail_count, last_ok_at, last_fail_at "
-                    "FROM capability_telemetry WHERE kind=? AND name=?",
-                    (k, nm),
-                ).fetchone()
-                ok_c, fb_c, fl_c, last_ok, last_fail = (
-                    (int(row[0]), int(row[1]), int(row[2]), str(row[3]), str(row[4]))
-                    if row
-                    else (0, 0, 0, "", "")
-                )
-                if oc == "live_ok":
-                    ok_c += 1
-                    last_ok = now_iso
-                    status = "live_ok"
-                elif oc == "fallback":
-                    fb_c += 1
-                    status = "live_ok" if ok_c > 0 else "fallback"
-                else:
-                    fl_c += 1
-                    last_fail = now_iso
-                    status = "failed" if ok_c == 0 else "live_ok"
-
-                conn.execute(
-                    """
-                    INSERT INTO capability_telemetry
-                      (kind, name, status, live_ok_count, fallback_count, fail_count,
-                       last_source, last_error, last_ok_at, last_fail_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(kind, name) DO UPDATE SET
-                      status=excluded.status,
-                      live_ok_count=excluded.live_ok_count,
-                      fallback_count=excluded.fallback_count,
-                      fail_count=excluded.fail_count,
-                      last_source=CASE WHEN excluded.last_source != '' THEN excluded.last_source ELSE capability_telemetry.last_source END,
-                      last_error=CASE WHEN excluded.last_error != '' THEN excluded.last_error ELSE capability_telemetry.last_error END,
-                      last_ok_at=excluded.last_ok_at,
-                      last_fail_at=excluded.last_fail_at,
-                      updated_at=excluded.updated_at
-                    """,
-                    (k, nm, status, ok_c, fb_c, fl_c, safe_src, safe_err, last_ok, last_fail, now_iso),
-                )
+                for k, nm, oc in valid:
+                    _upsert_event(conn, k, nm, oc, safe_src, safe_err)
                 conn.commit()
             finally:
                 conn.close()
     except Exception:
         return  # تله‌متری هرگز نباید جریان اصلی رندر یا ربات را متوقف کند
+
+
+def _upsert_event(conn: sqlite3.Connection, k: str, nm: str, oc: str, safe_src: str, safe_err: str) -> None:
+    now_iso = datetime.now(timezone.utc).isoformat()
+    row = conn.execute(
+        "SELECT live_ok_count, fallback_count, fail_count, last_ok_at, last_fail_at "
+        "FROM capability_telemetry WHERE kind=? AND name=?",
+        (k, nm),
+    ).fetchone()
+    ok_c, fb_c, fl_c, last_ok, last_fail = (
+        (int(row[0]), int(row[1]), int(row[2]), str(row[3]), str(row[4]))
+        if row
+        else (0, 0, 0, "", "")
+    )
+    if oc == "live_ok":
+        ok_c += 1
+        last_ok = now_iso
+        status = "live_ok"
+    elif oc == "fallback":
+        fb_c += 1
+        status = "live_ok" if ok_c > 0 else "fallback"
+    else:
+        fl_c += 1
+        last_fail = now_iso
+        status = "failed" if ok_c == 0 else "live_ok"
+
+    conn.execute(
+        """
+        INSERT INTO capability_telemetry
+          (kind, name, status, live_ok_count, fallback_count, fail_count,
+           last_source, last_error, last_ok_at, last_fail_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(kind, name) DO UPDATE SET
+          status=excluded.status,
+          live_ok_count=excluded.live_ok_count,
+          fallback_count=excluded.fallback_count,
+          fail_count=excluded.fail_count,
+          last_source=CASE WHEN excluded.last_source != '' THEN excluded.last_source ELSE capability_telemetry.last_source END,
+          last_error=CASE WHEN excluded.last_error != '' THEN excluded.last_error ELSE capability_telemetry.last_error END,
+          last_ok_at=excluded.last_ok_at,
+          last_fail_at=excluded.last_fail_at,
+          updated_at=excluded.updated_at
+        """,
+        (k, nm, status, ok_c, fb_c, fl_c, safe_src, safe_err, last_ok, last_fail, now_iso),
+    )
 
 
 def load_telemetry_rows(db_path: Path | None = None) -> list[dict[str, Any]]:
@@ -408,5 +431,5 @@ def export_capability_report_json(out_path: Path | None = None, *, db_path: Path
     rep = build_capability_report(db_path=db_path)
     target = Path(out_path) if out_path is not None else (ROOT / "data" / "capability_report.json")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(rep, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_text_atomic(target, json.dumps(rep, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return target

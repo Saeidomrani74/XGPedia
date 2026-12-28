@@ -35,5 +35,8 @@ def connect(path: Path, schema_sql: str, initialized: set[tuple[str, int, int, i
         conn.executescript(schema_sql)
         st2 = path.stat() if path.exists() else None
         if st2:
-            initialized.add((str(path.resolve()), st2.st_dev, st2.st_ino, st2.st_ctime_ns))
+            resolved = str(path.resolve())
+            # یک ورودی برای هر فایل: در لینوکس ctime با هر نوشتن عوض می‌شود
+            initialized.difference_update({k for k in initialized if k[0] == resolved})
+            initialized.add((resolved, st2.st_dev, st2.st_ino, st2.st_ctime_ns))
     return conn

@@ -13,6 +13,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from src.xgpedia.db import db
 from src.xgpedia.sync import data_freshness
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 STOP_RULE_ERRORS = 2
 
@@ -144,5 +145,5 @@ def save_weekly_report(root, days: int = 7, end: date | None = None) -> str:
     out_dir = Path(root) / "docs" / "weekly"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"week-{start_s}_{end_s}.md"
-    path.write_text(weekly_report(days, end), encoding="utf-8")
+    write_text_atomic(path, weekly_report(days, end), encoding="utf-8")
     return str(path)

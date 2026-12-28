@@ -120,7 +120,10 @@ def _connect(db_path: Path | None = None) -> sqlite3.Connection:
         conn.executescript(_SCHEMA_SQL)
         st2 = p.stat() if p.exists() else None
         if st2:
-            _INITIALIZED_DBS.add((str(p.resolve()), st2.st_dev, st2.st_ino, st2.st_ctime_ns))
+            resolved = str(p.resolve())
+            # یک ورودی برای هر فایل: در لینوکس ctime با هر نوشتن عوض می‌شود
+            _INITIALIZED_DBS.difference_update({k for k in _INITIALIZED_DBS if k[0] == resolved})
+            _INITIALIZED_DBS.add((resolved, st2.st_dev, st2.st_ino, st2.st_ctime_ns))
     return conn
 
 

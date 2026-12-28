@@ -47,7 +47,7 @@ def test_unknown_club_auto_transliterates_to_persian() -> None:
 def test_dynamic_crest_register_and_render_resolution(tmp_path) -> None:
     reg_file = tmp_path / "team_logos.json"
     cache_dir = tmp_path / "badge_cache"
-    fake_png = b"\x89PNG\r\n\x1a\n" + b"X" * 300
+    fake_png = b"\x89PNG\r\n\x1a\n" + b"X" * 300 + b"IEND\xaeB`\x82"
 
     with patch.object(dc, "LOGO_REGISTRY_FILE", reg_file), patch.object(dc, "BADGE_CACHE_DIR", cache_dir):
         dc.register_team_logo("Sabah FK", "https://a.espncdn.com/i/teamlogos/soccer/500/20842.png")

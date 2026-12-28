@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 
@@ -158,17 +159,23 @@ def league_by_csv_code(csv_code: str | None) -> LeagueSpec | None:
     return _BY_CSV.get(str(csv_code).strip().upper())
 
 
+# فقط کل‌واژه و aliasهای معنادار، به‌ترتیب طول نزولی تا زیررشته‌های کوتاه برچسب اشتباه نزنند (G1-04).
+# `_NAME_ALIASES` فقط هنگام import پر می‌شود.
+_ALIAS_PATTERNS: tuple[tuple[re.Pattern[str], LeagueSpec], ...] = tuple(
+    (re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)"), spec)
+    for alias, spec in sorted(_NAME_ALIASES.items(), key=lambda kv: len(kv[0]), reverse=True)
+    if len(alias) >= 4
+)
+
+
 def league_by_name(name: str | None) -> LeagueSpec | None:
     if not name:
         return None
-    import re as _re
-
     low = str(name).strip().lower()
     if low in _NAME_ALIASES:
         return _NAME_ALIASES[low]
-    # فقط تطبیق کل‌واژه روی aliasهای معنادار (به‌ترتیب طول نزولی) تا زیررشته‌های کوتاه برچسب اشتباه نزنند (G1-04)
-    for alias, spec in sorted(_NAME_ALIASES.items(), key=lambda kv: len(kv[0]), reverse=True):
-        if len(alias) >= 4 and _re.search(rf"(?<!\w){_re.escape(alias)}(?!\w)", low):
+    for pattern, spec in _ALIAS_PATTERNS:
+        if pattern.search(low):
             return spec
     return None
 

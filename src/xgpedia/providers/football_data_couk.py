@@ -27,6 +27,7 @@ from typing import Any
 import httpx
 
 from src.xgpedia.config import RAW_PAYLOAD_DIR, canonical_team_name, load_team_mapping
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 PROVIDER = "football-data-co-uk"
 BASE = "https://www.football-data.co.uk"
@@ -136,8 +137,10 @@ class FootballDataCoUk:
                 "payload_hash": payload_hash,
                 "http_status": 200,
             }
-            out_file.write_text(
-                json.dumps(meta, ensure_ascii=False) + "\n" + text, encoding="utf-8-sig"
+            write_text_atomic(
+                out_file,
+                json.dumps(meta, ensure_ascii=False) + "\n" + text, encoding="utf-8-sig",
+                durable=True
             )
         return text, out_file
 

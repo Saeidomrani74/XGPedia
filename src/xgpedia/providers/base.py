@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import RAW_PAYLOAD_DIR
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 
 @dataclass
@@ -69,7 +70,8 @@ class RawResponse:
         out_dir.mkdir(parents=True, exist_ok=True)
         out_file = out_dir / f"{self.payload_hash}.json"
         if not out_file.exists():  # idempotent: hash یکسان = بازنویسی نکن
-            out_file.write_text(
+            write_text_atomic(
+                out_file,
                 json.dumps(
                     {
                         "provider": self.provider,
@@ -82,6 +84,7 @@ class RawResponse:
                     indent=1,
                 ),
                 encoding="utf-8",
+                durable=True
             )
         return out_file
 

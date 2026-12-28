@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-15",
-  "note": "نگاشت رسمی ۱۵۱ باشگاه در ۷ لیگ تحت پوشش XGPedia. تعداد 46 باشگاه غیر Big-5 / صعودکرده فاقد fdo_id در پلن رایگان Football-Data.org هستند و داده‌هایشان از ESPN/FPL/Understat تأمین می‌شود.",
+  "updated": "2026-12-28",
+  "note": "نگاشت رسمی ۱۶۷ باشگاه در ۷ لیگ تحت پوشش XGPedia. تعداد 46 باشگاه غیر Big-5 / صعودکرده فاقد fdo_id در پلن رایگان Football-Data.org هستند و داده‌هایشان از ESPN/FPL/Understat تأمین می‌شود.",
   "teams": {
     "Arsenal": {
       "csv_short": "Arsenal",
@@ -1488,6 +1488,144 @@
         "FC Ararat-Armenia",
         "Ararat Armenia",
         "آرارات ارمنستان"
+      ]
+    },
+    "Hamburger SV": {
+      "csv_short": "Hamburg",
+      "name_fa": "هامبورگ",
+      "aliases": [
+        "هامبورگ",
+        "HSV"
+      ]
+    },
+    "FC Koln": {
+      "csv_short": "FC Koln",
+      "name_fa": "کلن",
+      "aliases": [
+        "کلن",
+        "1. FC Köln",
+        "1. FC Koeln",
+        "1. FC Koln",
+        "FC Cologne",
+        "Cologne"
+      ]
+    },
+    "Schalke 04": {
+      "csv_short": "Schalke 04",
+      "name_fa": "شالکه",
+      "aliases": [
+        "شالکه",
+        "FC Schalke 04",
+        "Schalke"
+      ]
+    },
+    "SV Elversberg": {
+      "csv_short": "Elversberg",
+      "name_fa": "الورسبرگ",
+      "aliases": [
+        "الورسبرگ",
+        "SV 07 Elversberg"
+      ]
+    },
+    "SC Paderborn": {
+      "csv_short": "Paderborn",
+      "name_fa": "پادربورن",
+      "aliases": [
+        "پادربورن",
+        "SC Paderborn 07"
+      ]
+    },
+    "Deportivo La Coruna": {
+      "csv_short": "La Coruna",
+      "name_fa": "دپورتیوو لاکرونیا",
+      "aliases": [
+        "دپورتیوو لاکرونیا",
+        "Deportivo A Coruña",
+        "RC Deportivo de La Coruña",
+        "RC Deportivo"
+      ]
+    },
+    "Elche": {
+      "csv_short": "Elche",
+      "name_fa": "الچه",
+      "aliases": [
+        "الچه",
+        "Elche CF"
+      ]
+    },
+    "Levante": {
+      "csv_short": "Levante",
+      "name_fa": "لوانته",
+      "aliases": [
+        "لوانته",
+        "Levante UD"
+      ]
+    },
+    "Malaga": {
+      "csv_short": "Malaga",
+      "name_fa": "مالاگا",
+      "aliases": [
+        "مالاگا",
+        "Málaga CF"
+      ]
+    },
+    "Racing Santander": {
+      "csv_short": "Santander",
+      "name_fa": "راسینگ سانتاندر",
+      "aliases": [
+        "راسینگ سانتاندر",
+        "Racing de Santander",
+        "Real Racing Club",
+        "Real Racing Club de Santander"
+      ]
+    },
+    "Frosinone": {
+      "csv_short": "Frosinone",
+      "name_fa": "فروزینونه",
+      "aliases": [
+        "فروزینونه",
+        "Frosinone Calcio"
+      ]
+    },
+    "Sassuolo": {
+      "csv_short": "Sassuolo",
+      "name_fa": "ساسولو",
+      "aliases": [
+        "ساسولو",
+        "US Sassuolo Calcio",
+        "US Sassuolo"
+      ]
+    },
+    "Paris FC": {
+      "csv_short": "Paris FC",
+      "name_fa": "پاریس اف‌سی",
+      "aliases": [
+        "پاریس اف‌سی"
+      ]
+    },
+    "Lorient": {
+      "csv_short": "Lorient",
+      "name_fa": "لوریان",
+      "aliases": [
+        "لوریان",
+        "FC Lorient"
+      ]
+    },
+    "Troyes": {
+      "csv_short": "Troyes",
+      "name_fa": "تروا",
+      "aliases": [
+        "تروا",
+        "ESTAC Troyes",
+        "ES Troyes AC"
+      ]
+    },
+    "Le Mans": {
+      "csv_short": "Le Mans",
+      "name_fa": "لومان",
+      "aliases": [
+        "لومان",
+        "Le Mans FC"
       ]
     }
   },

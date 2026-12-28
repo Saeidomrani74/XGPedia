@@ -21,6 +21,7 @@ from src.xgpedia.config import ROOT
 from src.xgpedia.providers.pl_badges_free import resolve_distinct_team_colors
 from src.xgpedia.providers.players_rating_free import _resolve_club_meta
 from src.xgpedia.providers.shared import transliterate_or_keep as _fa_player
+from src.xgpedia.core.atomic_io import is_dict_list, read_json_cache, write_text_atomic
 
 log = logging.getLogger(__name__)
 
@@ -130,12 +131,14 @@ def fetch_understat_match_shots(match_id: str, *, timeout: float = 7.0) -> list[
         SHOTMAP_CACHE_DIR.mkdir(parents=True, exist_ok=True)
         cf = SHOTMAP_CACHE_DIR / f"u_{mid}.json"
         if cf.exists() and cf.stat().st_size > 80:
-            return json.loads(cf.read_text(encoding="utf-8"))
+            cached = read_json_cache(cf, valid=is_dict_list)
+            if cached is not None:
+                return cached
         html_txt = _http_get_text(f"https://understat.com/match/{mid}", timeout=timeout)
         raw_shots = _extract_understat_var(html_txt, "shotsData")
         parsed = parse_understat_shots_payload(raw_shots)
         if parsed:
-            cf.write_text(json.dumps(parsed, ensure_ascii=False), encoding="utf-8")
+            write_text_atomic(cf, json.dumps(parsed, ensure_ascii=False), encoding="utf-8")
         return parsed
     except Exception as e:
         log.warning("Understat match shots failed (%s): %s", mid, e)

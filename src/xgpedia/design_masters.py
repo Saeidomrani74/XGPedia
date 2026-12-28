@@ -22,6 +22,7 @@ from src.xgpedia.render.card_kit.design_tokens import (  # noqa: E402
     check_design_system_compliance,
 )
 from src.xgpedia.render.visual_qa import check_offline_html  # noqa: E402
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 
 def _showcase_pre_match_facts() -> dict[str, Any]:
@@ -626,7 +627,7 @@ def export_design_masters(
     if asset_mode == "shared":
         assets_dir = target_dir / "_assets"
         assets_dir.mkdir(parents=True, exist_ok=True)
-        (assets_dir / "fonts.css").write_text(get_cached_font_css(), encoding="utf-8")
+        write_text_atomic(assets_dir / "fonts.css", get_cached_font_css(), encoding="utf-8")
 
     selected_cards = cards if cards is not None else list(MASTER_EXPORTERS.keys())
     selected_formats = formats if formats is not None else ["4:5"]
@@ -662,7 +663,7 @@ def export_design_masters(
                 variants = [{"id": "raw"}]
                 final_html = strip_inline_fonts(raw_html) if asset_mode == "shared" else raw_html
 
-            out_path.write_text(final_html, encoding="utf-8")
+            write_text_atomic(out_path, final_html, encoding="utf-8")
             exported.append(
                 {
                     "card_id": card_id,
@@ -680,7 +681,7 @@ def export_design_masters(
 
     if interactive:
         gallery_html = build_gallery_index_html(exported, asset_mode=asset_mode)
-        (target_dir / "index.html").write_text(gallery_html, encoding="utf-8")
+        write_text_atomic(target_dir / "index.html", gallery_html, encoding="utf-8")
 
     manifest = {
         "design_system_version": DESIGN_SYSTEM_VERSION,
@@ -690,7 +691,8 @@ def export_design_masters(
         "all_compliant": not all_issues,
         "items": exported,
     }
-    (target_dir / "manifest.json").write_text(
+    write_text_atomic(
+        target_dir / "manifest.json",
         json.dumps(manifest, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )

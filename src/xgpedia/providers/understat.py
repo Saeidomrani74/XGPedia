@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 
 from src.xgpedia.config import CURRENT_SEASON_START, RAW_PAYLOAD_DIR, canonical_team_name
+from src.xgpedia.providers.shared import days_apart
 
 PROVIDER = "understat"
 BASE_URL = "https://understat.com"
@@ -347,7 +348,7 @@ def fetch_match_shots_understat(
                 if mh == h_canon and ma == a_canon:
                     if match_date:
                         md = str(m.get("datetime") or "")[:10]
-                        if md and abs(int(md.replace("-", "")) - int(match_date.replace("-", ""))) > 2:
+                        if md and days_apart(md, match_date) > 2:
                             continue
                     match_id = str(m.get("id") or "")
                     break

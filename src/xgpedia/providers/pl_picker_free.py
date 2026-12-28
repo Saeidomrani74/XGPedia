@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from src.xgpedia.providers.players_rating_free import _resolve_club_meta
+from src.xgpedia.core.atomic_io import is_dict_list, read_json_cache, write_text_atomic
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 FPL_BOOTSTRAP_URL = "https://fantasy.premierleague.com/api/bootstrap-static/"
@@ -176,9 +177,10 @@ def _fetch_understat_epl_season_dates(season_yr: int) -> list[dict[str, Any]]:
         if cache_f.exists() and cache_f.stat().st_size > 500:
             age = time.time() - cache_f.stat().st_mtime
             if season_yr < now_yr - 1 or age < 43200:
-                loaded = json.loads(cache_f.read_text(encoding="utf-8"))
-                _UNDERSTAT_MEM_CACHE[season_yr] = (time.time(), loaded)
-                return loaded
+                loaded = read_json_cache(cache_f, valid=is_dict_list)
+                if loaded is not None:
+                    _UNDERSTAT_MEM_CACHE[season_yr] = (time.time(), loaded)
+                    return loaded
         req = urllib.request.Request(
             f"https://understat.com/league/EPL/{season_yr}",
             headers={"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
@@ -190,7 +192,7 @@ def _fetch_understat_epl_season_dates(season_yr: int) -> list[dict[str, Any]]:
             return []
         dates = json.loads(m.group(1).encode("utf-8").decode("unicode_escape"))
         if isinstance(dates, list) and dates:
-            cache_f.write_text(json.dumps(dates, ensure_ascii=False), encoding="utf-8")
+            write_text_atomic(cache_f, json.dumps(dates, ensure_ascii=False), encoding="utf-8")
             _UNDERSTAT_MEM_CACHE[season_yr] = (time.time(), dates)
             return dates
     except Exception:
@@ -253,9 +255,10 @@ def _fetch_fd_couk_e0_season(season_yr: int) -> list[dict[str, Any]]:
         if cache_f.exists() and cache_f.stat().st_size > 400:
             age = time.time() - cache_f.stat().st_mtime
             if season_yr < now_yr - 1 or age < 43200:
-                loaded = json.loads(cache_f.read_text(encoding="utf-8"))
-                _FD_CSV_MEM_CACHE[season_yr] = (time.time(), loaded)
-                return loaded
+                loaded = read_json_cache(cache_f, valid=is_dict_list)
+                if loaded is not None:
+                    _FD_CSV_MEM_CACHE[season_yr] = (time.time(), loaded)
+                    return loaded
         url = f"https://www.football-data.co.uk/mmz4281/{yy}/E0.csv"
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(req, timeout=6.5) as resp:
@@ -278,7 +281,7 @@ def _fetch_fd_couk_e0_season(season_yr: int) -> list[dict[str, Any]]:
                 iso_dt = f"{y_full}-{m_p.zfill(2)}-{d_p.zfill(2)}"
             rows.append({"date": iso_dt, "h": ht, "a": at, "hg": int(hg_s), "ag": int(ag_s)})
         if rows:
-            cache_f.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+            write_text_atomic(cache_f, json.dumps(rows, ensure_ascii=False), encoding="utf-8")
             _FD_CSV_MEM_CACHE[season_yr] = (time.time(), rows)
             return rows
     except Exception:

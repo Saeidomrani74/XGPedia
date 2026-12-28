@@ -13,6 +13,7 @@ from src.xgpedia.config import (
     TELEGRAM_CHANNEL_ID,
 )
 from src.xgpedia.core.error_metrics import get_error_counts
+from src.xgpedia.core.redact import safe_error_text
 from src.xgpedia.config import football_data_token
 
 
@@ -143,10 +144,13 @@ async def send_alert_digest_telegram(
 
         async def _default_send(cid: str | int, body: str) -> dict[str, Any]:
             url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(url, json={"chat_id": cid, "text": body, "parse_mode": "HTML"})
-                resp.raise_for_status()
-                return resp.json()
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    resp = await client.post(url, json={"chat_id": cid, "text": body, "parse_mode": "HTML"})
+                    resp.raise_for_status()
+                    return resp.json()
+            except httpx.HTTPError as exc:  # پیام httpx نشانی کامل (با توکن) را دارد (SEC-03)
+                raise RuntimeError(safe_error_text(exc)) from None
 
         send_fn = _default_send
 

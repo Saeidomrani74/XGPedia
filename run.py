@@ -49,6 +49,7 @@ if sys.platform == "win32":
 from src.xgpedia.config import CURRENT_SEASON_START
 from src.xgpedia.db import init_db
 from src.xgpedia.sync import data_freshness, season_label
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 # anchor مسیر پروژه — دستورات همیشه از ریشهٔ پکیج کار می‌کنند، مستقل از cwd
 ROOT = Path(__file__).resolve().parent
@@ -118,7 +119,7 @@ def cmd_facts(args: argparse.Namespace) -> None:
     text = json.dumps(facts, ensure_ascii=False, indent=2)
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text, encoding="utf-8")
+        write_text_atomic(out, text, encoding="utf-8")
         print(f"OK - saved to {out}")
     # پیش‌نمایش کنسول با ensure_ascii=True تا در هر ترمینالی درست دیده شود
     preview = json.dumps(facts, ensure_ascii=True, indent=2)
@@ -188,7 +189,7 @@ def cmd_test_provider(args: argparse.Namespace) -> None:
         ]
         out = ROOT / "docs" / "provider-test.md"
         out.parent.mkdir(exist_ok=True)
-        out.write_text("\n".join(report), encoding="utf-8")
+        write_text_atomic(out, "\n".join(report), encoding="utf-8")
         print(f"OK - report saved to {out}")
         print(
             f"coverage: xG {fields_ok['xg']}/{n}, shots {fields_ok['shots']}/{n}, "
@@ -346,7 +347,7 @@ def cmd_export_post(args: argparse.Namespace) -> None:
         "draft": draft,
         "facts": facts,
     }
-    out.write_text(_json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_text_atomic(out, _json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"OK - exported to {out}")
     print(f"  draft keys: {', '.join(draft.keys())}")
     print(f"  facts fixture: {facts.get('fixture_id', '?')}")
@@ -1002,6 +1003,34 @@ def cmd_sync_uefa_xg(args: argparse.Namespace) -> None:
     print(format_uefa_xg_backfill_report_fa(rep).replace("<b>", "").replace("</b>", "").replace("<code>", "").replace("</code>", ""))
 
 
+def cmd_publish_quarantine(args: argparse.Namespace) -> int:
+    from src.xgpedia.db import init_db
+    from src.xgpedia.publishers import receipts
+
+    init_db()
+    if not args.resolve:
+        rows = receipts.list_quarantined()
+        for row in rows:
+            print(f"{row['channel']}  id={row['item_id']}  {row['state']}  {row['updated_at']}  {row['detail']}")
+        print(f"quarantined: {len(rows)}")
+        return 0
+    if not (args.channel and args.item_id):
+        print("--resolve needs --channel and --id")
+        return 2
+    if not any((r["channel"], r["item_id"]) == (args.channel, args.item_id) for r in receipts.list_quarantined()):
+        print("no quarantined item with that channel and id")
+        return 1
+    if args.channel == "telegram":
+        from src.xgpedia.publishers.telegram_publish import reconcile_post_publish
+
+        action = "confirm_sent" if args.resolve == "sent" else "release_retry"
+        reconcile_post_publish(int(args.item_id), action=action)
+    else:
+        receipts.resolve(args.channel, args.item_id, sent=args.resolve == "sent")
+    print(f"resolved: {args.channel} {args.item_id} -> {args.resolve}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     try:
         from src.xgpedia.core.redact import install_logging_redaction
@@ -1016,6 +1045,11 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("init", help="create the SQLite database")
+
+    p_quar = sub.add_parser("publish-quarantine", help="list / resolve publishes with an unknown outcome")
+    p_quar.add_argument("--resolve", choices=("sent", "retry"))
+    p_quar.add_argument("--channel", choices=("telegram", "telegram_reel"))
+    p_quar.add_argument("--id", dest="item_id")
 
     p_sync = sub.add_parser("sync-results", help="download results + xG CSV into DB")
     p_sync.add_argument("--season", type=int, default=CURRENT_SEASON_START,
@@ -1223,6 +1257,7 @@ def main(argv: list[str] | None = None) -> int:
         "data-quality-check": cmd_data_quality_check,
         "sync-promoted-clubs": cmd_sync_promoted_clubs,
         "sync-uefa-xg": cmd_sync_uefa_xg,
+        "publish-quarantine": cmd_publish_quarantine,
     }
     for name, handler in handlers.items():
         sub.choices[name].set_defaults(func=handler)

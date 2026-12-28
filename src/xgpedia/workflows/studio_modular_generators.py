@@ -218,13 +218,16 @@ async def generate_number_of_day_post_async(
 ) -> PostGenerationResult:
     from src.xgpedia.providers.number_of_day_free import hydrate_number_of_day_item
     from src.xgpedia.render.card_kit.number_of_day_card import NOD_FORMATS, render_number_of_day_html
-    item = hydrate_number_of_day_item(item)
+    import asyncio
+
+    # یک بار و بیرون از event loop (ترجمهٔ احتمالی مسدودکننده است)
+    item = await asyncio.to_thread(hydrate_number_of_day_item, item)
     num = f"{item.get('number', '')}{item.get('suffix', '')}"
     sub = str(item.get("subject") or "عدد روز")
     title = f"عدد روز | {num} — {sub}"
     cap = f"🔢 عدد روز XGPedia: {num} {item.get('unit', '')}\n📌 {item.get('headline', '')}\n{item.get('body', '')}\n@XGPedia"
     return await _generate_v32_modular_post_async(
-        post_type="number_of_day", item=item, hydrate_fn=hydrate_number_of_day_item, render_fn=render_number_of_day_html,
+        post_type="number_of_day", item=item, hydrate_fn=None, render_fn=render_number_of_day_html,
         formats_map=NOD_FORMATS, title=title, caption_text=cap, slide=slide, header_mode=header_mode,
         fmt=fmt, theme=theme, custom_modules=custom_modules,
         platform=platform, out_dir=out_dir, progress_cb=progress_cb,

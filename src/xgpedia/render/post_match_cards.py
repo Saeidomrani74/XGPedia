@@ -38,6 +38,7 @@ from src.xgpedia.render.cards import (
     season_short,
 )
 from src.xgpedia.render.studio_engine import POST_MATCH_CAPTION_ONLY, build_card_caption, render_from_studio_template, select_studio_modules
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 POST_STATS_ROW_CAP = {"4:5": 4, "9:16": 4, "16:9": 4}
 
@@ -201,18 +202,22 @@ def _valid_motm(raw: Any) -> dict[str, Any] | None:
     ru_rating = ru.get("rating")
     if ru_side not in ("home", "away") or not ru_name or ru_rating is None:
         return None
+    try:
+        number, rating, ru_rating = int(number), float(rating), float(ru_rating)
+    except (TypeError, ValueError):
+        return None
     return {
         "side": side,
         "name": name,
         "pos": pos,
-        "number": int(number),
-        "rating": float(rating),
+        "number": number,
+        "rating": rating,
         "chips": [{"label": str(c.get("label", "")), "val": str(c.get("val", ""))} for c in chips[:3]],
         "runnerUp": {
             "side": ru_side,
             "name": ru_name,
             "stat": ru_stat,
-            "rating": float(ru_rating),
+            "rating": ru_rating,
         },
     }
 
@@ -497,7 +502,8 @@ def render_post_match_card(
     w, hgt = FORMATS.get(fmt, FORMATS["4:5"])
     stem = f"post_{post_id}_v{version}_post_match"
     html_path = out / f"{stem}_{w}x{hgt}.html"
-    html_path.write_text(
+    write_text_atomic(
+        html_path,
         render_post_match_html(
             draft,
             facts,
@@ -517,6 +523,6 @@ def render_post_match_card(
     render_sync(str(html_path), str(img_path), w, hgt, img_fmt)
 
     cap_path = out / f"post_{post_id}_v{version}_caption.txt"
-    cap_path.write_text(build_card_caption(draft, facts, "post_match"), encoding="utf-8")
+    write_text_atomic(cap_path, build_card_caption(draft, facts, "post_match"), encoding="utf-8")
 
     return html_path, img_path, cap_path

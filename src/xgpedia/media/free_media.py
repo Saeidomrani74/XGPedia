@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
+from src.xgpedia.core.atomic_io import write_bytes_atomic
 
 
 ALLOWED_MEDIA_HOSTS: tuple[str, ...] = (
@@ -182,7 +183,7 @@ class FreeImageRouter:
                 img_bytes = self._call_provider(prov, prompt, width, height)
                 if not img_bytes or len(img_bytes) < 2048:
                     raise ValueError("empty or invalid image payload")
-                out.write_bytes(img_bytes)
+                write_bytes_atomic(out, img_bytes)
                 return MediaGenerationResult(ok=True, provider=prov, output_path=out)
             except Exception as e:
                 errors.append(f"{prov}: {type(e).__name__}: {_redact_secrets(str(e))[:120]}")
@@ -326,19 +327,19 @@ class FreeVideoRouter:
             try:
                 if prov == "pollinations_video":
                     data = self._call_pollinations_video(prompt)
-                    out.write_bytes(data)
+                    write_bytes_atomic(out, data)
                     return MediaGenerationResult(ok=True, provider=prov, output_path=out)
                 if prov == "replicate_wan":
                     data = self._call_replicate_wan(prompt)
-                    out.write_bytes(data)
+                    write_bytes_atomic(out, data)
                     return MediaGenerationResult(ok=True, provider=prov, output_path=out)
                 if prov == "huggingface_wan":
                     data = self._call_hf_video("Wan-AI/Wan2.1-T2V-1.3B", prompt)
-                    out.write_bytes(data)
+                    write_bytes_atomic(out, data)
                     return MediaGenerationResult(ok=True, provider=prov, output_path=out)
                 if prov == "huggingface_ltx":
                     data = self._call_hf_video("Lightricks/LTX-Video", prompt)
-                    out.write_bytes(data)
+                    write_bytes_atomic(out, data)
                     return MediaGenerationResult(ok=True, provider=prov, output_path=out)
                 if prov == "local_ffmpeg_motion":
                     tmp_img = out.with_suffix(".frame.png")

@@ -55,7 +55,7 @@ def test_unified_identity_service_team_resolution_and_audit() -> None:
     assert resolve_team_identity.cache_info().hits >= 1
 
     audit = audit_identity_consistency()
-    assert audit["clubs_count"] == 151
+    assert audit["clubs_count"] == 167
     assert audit["clubs_symmetric_1to1"] is True
     assert audit["duplicate_club_codes"] is False
     assert audit["windows_reserved_codes"] == []

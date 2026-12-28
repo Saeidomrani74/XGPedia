@@ -19,6 +19,7 @@ from src.xgpedia.core import capability_telemetry as ct
 from src.xgpedia.core import routine_manager as rm
 from src.xgpedia.core import routine_runner as rr
 from src.xgpedia.core.redact import redact_secrets
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 
 def select_smoke_routines(
@@ -424,5 +425,5 @@ def export_smoke_report_json(
     """ذخیرهٔ گزارش JSON آزمون دود در `data/routine_smoke_report.json`."""
     target = Path(out_path) if out_path is not None else (ROOT / "data" / "routine_smoke_report.json")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_text_atomic(target, json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return target

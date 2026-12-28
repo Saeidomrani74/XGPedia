@@ -437,6 +437,7 @@ def _query_team_goal_rows(conn: sqlite3.Connection, team: str, before_date: str,
         WHERE f.status = 'finished' AND f.kickoff_utc < ?
           AND (f.home_team = ? OR f.away_team = ?)
         GROUP BY f.fixture_id
+        HAVING hg IS NOT NULL AND ag IS NOT NULL
         ORDER BY f.kickoff_utc DESC
         LIMIT ?
         """,
@@ -456,6 +457,7 @@ def _query_team_goal_rows(conn: sqlite3.Connection, team: str, before_date: str,
         WHERE f.status = 'finished' AND f.kickoff_utc < ?
           AND (f.home_team = ? OR f.away_team = ?)
         GROUP BY substr(f.kickoff_utc, 1, 10), f.home_team, f.away_team
+        HAVING hg IS NOT NULL AND ag IS NOT NULL
         ORDER BY f.kickoff_utc DESC
         LIMIT ?
         """,
@@ -494,6 +496,7 @@ def _team_xg_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict 
             JOIN fixtures f ON f.fixture_id = s.fixture_id
             WHERE s.metric = 'expected_goals' AND s.provider = ? AND s.team = ?
               AND f.status = 'finished' AND f.kickoff_utc < ?
+              AND s.value IS NOT NULL
             ORDER BY f.kickoff_utc DESC
             LIMIT 10
             """,
@@ -513,6 +516,7 @@ def _team_metric_avg(conn: sqlite3.Connection, team: str, metric: str, before_da
         JOIN fixtures f ON f.fixture_id = s.fixture_id
         WHERE s.metric = ? AND s.provider = ? AND s.team = ?
           AND f.status = 'finished' AND f.kickoff_utc < ?
+          AND s.value IS NOT NULL
         ORDER BY f.kickoff_utc DESC
         LIMIT 10
         """,
@@ -527,6 +531,7 @@ def _team_metric_avg(conn: sqlite3.Connection, team: str, metric: str, before_da
             JOIN fixtures f ON f.fixture_id = s.fixture_id
             WHERE s.metric = ? AND s.provider IN ({ph}) AND s.team = ?
               AND f.status = 'finished' AND f.kickoff_utc < ?
+              AND s.value IS NOT NULL
             GROUP BY substr(f.kickoff_utc, 1, 10), f.home_team, f.away_team
             ORDER BY f.kickoff_utc DESC
             LIMIT 10
@@ -555,6 +560,7 @@ def _team_xga_avg(conn: sqlite3.Connection, team: str, before_date: str) -> dict
               AND f.status = 'finished' AND f.kickoff_utc < ?
               AND s.team = CASE WHEN f.home_team = ? THEN f.away_team ELSE f.home_team END
               AND (f.home_team = ? OR f.away_team = ?)
+              AND s.value IS NOT NULL
             ORDER BY f.kickoff_utc DESC
             LIMIT 10
             """,
@@ -583,6 +589,7 @@ def _team_xg_series(
             JOIN fixtures f ON f.fixture_id = s.fixture_id
             WHERE s.metric = 'expected_goals' AND s.provider = ? AND s.team = ?
               AND f.status = 'finished' AND f.season = ? AND f.kickoff_utc < ?
+              AND s.value IS NOT NULL
             ORDER BY f.kickoff_utc DESC
             LIMIT ?
             """,
@@ -596,6 +603,7 @@ def _team_xg_series(
             JOIN fixtures f ON f.fixture_id = s.fixture_id
             WHERE s.metric = 'expected_goals' AND s.provider = ? AND s.team = ?
               AND f.status = 'finished' AND f.kickoff_utc < ?
+              AND s.value IS NOT NULL
             ORDER BY f.kickoff_utc DESC
             LIMIT ?
             """,

@@ -192,6 +192,22 @@ TEAM_WIKI_TITLES: dict[str, str] = {
     "Lillestrom SK": "Lillestrøm SK",
     "Levski Sofia": "PFC Levski Sofia",
     "Ararat-Armenia": "FC Ararat-Armenia",
+    "Hamburger SV": "Hamburger SV",
+    "FC Koln": "1. FC Köln",
+    "Schalke 04": "FC Schalke 04",
+    "SV Elversberg": "SV Elversberg",
+    "SC Paderborn": "SC Paderborn 07",
+    "Deportivo La Coruna": "Deportivo de La Coruña",
+    "Elche": "Elche CF",
+    "Levante": "Levante UD",
+    "Malaga": "Málaga CF",
+    "Racing Santander": "Racing de Santander",
+    "Frosinone": "Frosinone Calcio",
+    "Sassuolo": "US Sassuolo Calcio",
+    "Paris FC": "Paris FC",
+    "Lorient": "FC Lorient",
+    "Troyes": "ES Troyes AC",
+    "Le Mans": "Le Mans FC",
 }
 
 _HIGH_SIGNAL_NEWS_KEYWORDS = (

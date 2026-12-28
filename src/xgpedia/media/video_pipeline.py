@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 log = logging.getLogger(__name__)
 
@@ -334,7 +335,7 @@ async def render_modular_card_reel_async(
     # ۲) تولید صحنهٔ HTML5 موشن‌گرافیک با ساعت دقیق window.__setTime(t)
     html_str = render_kinetic_motion_html(card_kind, item, width=w, height=h, duration_sec=duration_sec)
     html_p = target_dir / f"{stem}.html"
-    html_p.write_text(html_str, encoding="utf-8")
+    write_text_atomic(html_p, html_str, encoding="utf-8")
 
     out_mp4 = target_dir / f"{stem}_{w}x{h}.mp4"
     stderr_log = target_dir / f"{stem}_ffmpeg.log"

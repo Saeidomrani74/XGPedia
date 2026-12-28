@@ -27,7 +27,7 @@ def test_two_captures_are_identical_and_cover_cli_api_and_html(tmp_path: Path) -
     assert res.returncode == 0, res.stdout
 
     cli = json.loads((a / "cli.json").read_text(encoding="utf-8"))
-    assert len(cli["subcommands"]) == 41
+    assert len(cli["subcommands"]) == 42
     api = json.loads((a / "api.json").read_text(encoding="utf-8"))
     assert "_safe_cb_answer" in api["src.xgpedia.publishers.telegram_bot"]
     assert len(list((a / "html").glob("*.html"))) >= 26

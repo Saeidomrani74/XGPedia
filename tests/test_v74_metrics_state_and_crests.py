@@ -78,7 +78,7 @@ def test_fetch_crests_covers_151_clubs_and_detects_placeholders(tmp_path) -> Non
 
     # تولید کاندیدای football-data.org و ESPN برای باشگاه غیرانگلیسی
     mapping = json.loads((ROOT / "config" / "team_mapping.json").read_text(encoding="utf-8"))["teams"]
-    assert len(mapping) == 151
+    assert len(mapping) == 167
     rm_entry = mapping["Real Madrid"]
     cands = mod.build_candidate_urls("Real Madrid", team_map_entry=rm_entry, espn_index={"real madrid": "https://a.espncdn.com/rm.png"})
     urls = [u for _, u in cands]

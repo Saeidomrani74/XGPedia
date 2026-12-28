@@ -2,8 +2,24 @@
 from __future__ import annotations
 
 import json
+import time
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+
+# کش منفی دریافت دارایی: کلید → زمان آخرین شکست (تعداد کلیدها به تعداد باشگاه‌ها محدود است)
+FAILED_FETCH_TTL = 600.0
+_FAILED_FETCHES: dict[str, float] = {}
+
+
+def fetch_recently_failed(key: str) -> bool:
+    failed_at = _FAILED_FETCHES.get(key)
+    return failed_at is not None and time.monotonic() - failed_at < FAILED_FETCH_TTL
+
+
+def mark_fetch_failed(key: str) -> None:
+    _FAILED_FETCHES[key] = time.monotonic()
 
 
 def read_json_list(path: Path) -> list[dict[str, Any]]:
@@ -25,3 +41,8 @@ def transliterate_or_keep(name: str) -> str:
         return transliterate_player_name_fa(name)
     except Exception:
         return name
+
+
+def days_apart(a: str, b: str) -> int:
+    """فاصلهٔ روزشمار دو تاریخ ISO (ساعت نادیده گرفته می‌شود)."""
+    return abs((date.fromisoformat(a[:10]) - date.fromisoformat(b[:10])).days)

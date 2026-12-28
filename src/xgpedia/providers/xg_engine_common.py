@@ -18,6 +18,7 @@ import re
 import threading
 import unicodedata
 from datetime import datetime, timedelta
+from functools import lru_cache
 from typing import Any
 
 from src.xgpedia.core import api_health  # noqa: F401
@@ -108,13 +109,26 @@ def _match_fotmob_entries(
     return "", False
 
 
-def _strip_accents_lower(text: str) -> str:
-    tr = str.maketrans({"ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ı": "i", "İ": "I", "ş": "s", "Ş": "S", "ğ": "g", "Ğ": "G"})
-    s = unicodedata.normalize("NFKD", str(text or "").translate(tr))
+_ACCENT_TRANSLATION = str.maketrans({
+    "ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "AE",
+    "œ": "oe", "Œ": "OE", "ı": "i", "İ": "I", "ş": "s", "Ş": "S", "ğ": "g", "Ğ": "G",
+})
+_CLUB_WORDS_RE = re.compile(
+    r"\b(?:fc|fk|cf|sc|ac|sk|bk|nk|pfk|pfc|afc|cfc|ssc|scu|gnk|hnk|krc|rsc|bsc|tsv|kv|ff|if|ik|sl|gd|ud|cd|rcd|ca|us|as|ogc|rc|sv|vfl|vfb|tsg|fsv|rb|losc|club|de)\b"
+)
+_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+
+
+@lru_cache(maxsize=8192)
+def _strip_accents_str(text: str) -> str:
+    s = unicodedata.normalize("NFKD", text.translate(_ACCENT_TRANSLATION))
     s = "".join(ch for ch in s if not unicodedata.combining(ch))
-    s = re.sub(r"\b(?:fc|fk|cf|sc|ac|sk|bk|nk|pfk|pfc|afc|cfc|ssc|scu|gnk|hnk|krc|rsc|bsc|tsv|kv|ff|if|ik|sl|gd|ud|cd|rcd|ca|us|as|ogc|rc|sv|vfl|vfb|tsg|fsv|rb|losc|club|de)\b", " ", s.lower())
-    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
-    return s
+    s = _CLUB_WORDS_RE.sub(" ", s.lower())
+    return _NON_ALNUM_RE.sub(" ", s).strip()
+
+
+def _strip_accents_lower(text: str) -> str:
+    return _strip_accents_str(str(text or ""))
 
 
 def _teams_match(name_a: str, name_b: str) -> bool:

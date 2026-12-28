@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import CURRENT_SEASON_START, ROOT, team_name_fa
+from src.xgpedia.core.atomic_io import write_text_atomic
 from src.xgpedia.db import db, init_db
 from src.xgpedia.publishers import telegram_publish as tp
 
@@ -1034,7 +1035,7 @@ async def generate_match_post_async(
                 header_mode=header_mode, custom_modules=custom_modules,
                 broadcast_override=broadcast_override,
             )
-        html_path.write_text(html_str, encoding="utf-8")
+        write_text_atomic(html_path, html_str, encoding="utf-8")
 
         img_fmt = "jpeg" if platform == "instagram" else "png"
         img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
@@ -1045,7 +1046,7 @@ async def generate_match_post_async(
 
         cap_path = target_out / f"post_{post_id}_v{version}_caption.txt"
         caption_text = build_card_caption(draft_dict, fact_dict, post_type)
-        cap_path.write_text(caption_text, encoding="utf-8")
+        write_text_atomic(cap_path, caption_text, encoding="utf-8")
 
         with db() as conn:
             conn.execute(
@@ -1138,7 +1139,7 @@ def regenerate_or_edit_post_text(
     cap_path = target_out / f"post_{post_id}_v{version}_caption.txt"
     caption_text = build_card_caption(payload, facts, post_type)
     if target_out.exists():
-        cap_path.write_text(caption_text, encoding="utf-8")
+        write_text_atomic(cap_path, caption_text, encoding="utf-8")
 
     img_path: Path | None = None
     try:

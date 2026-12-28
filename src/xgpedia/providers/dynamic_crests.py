@@ -15,6 +15,8 @@ import urllib.request
 from typing import Any
 
 from src.xgpedia.config import ROOT, canonical_team_name
+from src.xgpedia.providers.shared import fetch_recently_failed, mark_fetch_failed
+from src.xgpedia.core.atomic_io import is_complete_image, write_bytes_atomic, write_text_atomic
 
 LOGO_REGISTRY_FILE = ROOT / "data" / "team_logos.json"
 BADGE_CACHE_DIR = ROOT / "output" / ".badge_cache"
@@ -42,9 +44,7 @@ def _load_registry() -> dict[str, str]:
 def _save_registry(reg: dict[str, str]) -> None:
     with _LOCK:
         LOGO_REGISTRY_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = LOGO_REGISTRY_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(reg, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
-        tmp.replace(LOGO_REGISTRY_FILE)
+        write_text_atomic(LOGO_REGISTRY_FILE, json.dumps(reg, ensure_ascii=False, indent=2, sort_keys=True))
 
 
 def register_team_logo(team_name: str, logo_url: str) -> None:
@@ -147,15 +147,17 @@ def fetch_and_cache_crest_data_uri(
     for ext, mime in (("png", "image/png"), ("svg", "image/svg+xml")):
         cf = BADGE_CACHE_DIR / f"dyn_{slug}.{ext}"
         if cf.exists() and cf.stat().st_size > 200:
-            b64 = base64.b64encode(cf.read_bytes()).decode("ascii")
-            return f"data:{mime};base64,{b64}"
+            cached = cf.read_bytes()
+            if is_complete_image(cached):
+                b64 = base64.b64encode(cached).decode("ascii")
+                return f"data:{mime};base64,{b64}"
 
     # ۲) یافتن URL لوگو از رجیستری محلی (یا دریافت لیست چمپیونزلیگ از ESPN)
     url = _lookup_registered_url(canon)
     if not url and fetch_network and not _UCL_DIRECTORY_FETCHED:
         sync_ucl_team_logos_from_espn(timeout=timeout)
         url = _lookup_registered_url(canon)
-    if not url or not fetch_network:
+    if not url or not fetch_network or fetch_recently_failed(f"dyn_{slug}"):
         return None
 
     # ۳) دانلود و ذخیره دائمی در کش دیسک
@@ -163,14 +165,16 @@ def fetch_and_cache_crest_data_uri(
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 XGPedia/0.53"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read()
-        if len(raw) < 200:
+        if len(raw) < 200 or not is_complete_image(raw):
+            mark_fetch_failed(f"dyn_{slug}")
             return None
         is_svg = raw.lstrip()[:5].startswith(b"<svg") or url.lower().endswith(".svg")
         ext = "svg" if is_svg else "png"
         mime = "image/svg+xml" if is_svg else "image/png"
         BADGE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        (BADGE_CACHE_DIR / f"dyn_{slug}.{ext}").write_bytes(raw)
+        write_bytes_atomic(BADGE_CACHE_DIR / f"dyn_{slug}.{ext}", raw)
         b64 = base64.b64encode(raw).decode("ascii")
         return f"data:{mime};base64,{b64}"
     except Exception:
+        mark_fetch_failed(f"dyn_{slug}")
         return None

@@ -1308,6 +1308,7 @@ async def _on_reel_publish_action(cb: CallbackQuery, bot: Bot) -> None:
 
     from aiogram.types import FSInputFile
     from src.xgpedia.config import TELEGRAM_CHANNEL_ID
+    from src.xgpedia.publishers import receipts
     from src.xgpedia.publishers.omnichannel import broadcast_video
 
     from src.xgpedia.db import claim_reel_outbox, finish_reel_outbox
@@ -1344,8 +1345,14 @@ async def _on_reel_publish_action(cb: CallbackQuery, bot: Bot) -> None:
             else:
                 try:
                     ch = int(TELEGRAM_CHANNEL_ID) if str(TELEGRAM_CHANNEL_ID).lstrip("-").isdigit() else str(TELEGRAM_CHANNEL_ID)
-                    msg = await bot.send_video(ch, video=FSInputFile(entry["video_path"]), caption=entry["caption"])
+                    receipts.begin("telegram_reel", rid)
+                    try:
+                        msg = await bot.send_video(ch, video=FSInputFile(entry["video_path"]), caption=entry["caption"])
+                    except BaseException as send_exc:
+                        receipts.mark_failed("telegram_reel", rid, send_exc)
+                        raise
                     tg_msg_id = f"{ch}:{msg.message_id}"
+                    receipts.mark_sent("telegram_reel", rid, tg_msg_id)
                     plat_records.append({"platform": "telegram", "ok": True, "message_id": tg_msg_id})
                     status_lines.append(f"✅ تلگرام: منتشر شد (پیام #{msg.message_id})")
                 except Exception as exc:

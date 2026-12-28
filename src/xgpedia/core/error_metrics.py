@@ -10,6 +10,8 @@ import time
 from collections import Counter, deque
 from typing import Any
 
+from src.xgpedia.core.redact import redact_secrets
+
 log = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
@@ -20,14 +22,14 @@ _RECENT: deque[dict[str, Any]] = deque(maxlen=100)
 def record_error(scope: str, exc: BaseException | str, detail: str = "") -> None:
     """ثبت یک خطای مهارشده با دامنه، نوع استثنا و توضیح کوتاه."""
     exc_type = type(exc).__name__ if isinstance(exc, BaseException) else "Error"
-    exc_msg = str(exc)[:180]
+    exc_msg = redact_secrets(str(exc))[:180]
     key = f"{scope}:{exc_type}"
     entry = {
         "ts": time.time(),
         "scope": scope,
         "exc_type": exc_type,
         "message": exc_msg,
-        "detail": detail[:120] if detail else "",
+        "detail": redact_secrets(detail)[:120] if detail else "",
     }
     with _LOCK:
         _COUNTS[key] += 1

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 Format = Literal["png", "jpeg"]
 
@@ -347,7 +348,7 @@ def run_visual_smoke_suite(
                 static_issues.append("missing visible SAMPLE badge on preset standings card")
             h_path = target_dir / f"qa_{name}.html"
             p_path = target_dir / f"qa_{name}.png"
-            h_path.write_text(html_str, encoding="utf-8")
+            write_text_atomic(h_path, html_str, encoding="utf-8")
             r = await inspect_html_in_playwright(name, h_path, p_path, w=w_px, h=h_px, fmt="png")
             r.issues = static_issues + r.issues
             out.append(r)

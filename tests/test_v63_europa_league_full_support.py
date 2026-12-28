@@ -64,7 +64,7 @@ def test_151_clubs_1to1_symmetry_no_windows_reserved_and_all_36_uel_clubs_comple
     tm = json.loads(Path("config/team_mapping.json").read_text(encoding="utf-8"))["teams"]
     tv = json.loads(Path("config/team_venues.json").read_text(encoding="utf-8"))["teams"]
 
-    assert len(ti) == len(gl) == len(tm) == len(tv) == 151
+    assert len(ti) == len(gl) == len(tm) == len(tv) == 167
     i_codes = {v["code"] for v in ti.values()}
     g_codes = {t["id"] for t in gl}
     assert i_codes == g_codes

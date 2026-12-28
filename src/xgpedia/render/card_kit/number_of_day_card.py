@@ -61,8 +61,24 @@ _MODULE_SPECS: list[tuple[str, str, bool]] = [
 ]
 
 
+_BANNED_KPI_LABELS = {"عدد شاخص", "وضعیت داده", "منبع"}
+
+
+def _real_kpis(item: dict[str, Any]) -> list[Any]:
+    return [
+        k for k in (item.get("kpis") or [])
+        if isinstance(k, (list, tuple)) and len(k) >= 2 and str(k[1]).strip() not in _BANNED_KPI_LABELS
+    ][:3]
+
+
 def get_number_of_day_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list[dict[str, Any]], list[str]]:
-    return modules_from_specs(_MODULE_SPECS)
+    mods, missing = modules_from_specs(_MODULE_SPECS)
+    has_data = {"kpis": bool(_real_kpis(item)), "bench": item.get("benchVal") not in (None, "")}
+    for mod in mods:
+        if not has_data.get(mod["id"], True):
+            mod["enabled"] = False
+            missing.append(f"{mod['title_fa']} (دیتای واقعی ندارد)")
+    return mods, missing
 
 
 def _num_str(val: Any, font_style: str) -> str:
@@ -180,12 +196,8 @@ def render_number_of_day_html(
             f'font-weight="{fw}" font-size="{sz}" letter-spacing="{fls}" {attrs}>{s}</text>'
         )
 
-    _banned_kpi_labels = {"عدد شاخص", "وضعیت داده", "منبع"}
     _banned_phrases = {"آمار برگزیده روز فوتبال", "عدد داغ در رسانه‌های معتبر اروپا", "عدد داغ در رسانه های معتبر اروپا"}
-    kpis = [
-        k for k in (item.get("kpis") or [])
-        if isinstance(k, (list, tuple)) and len(k) >= 2 and str(k[1]).strip() not in _banned_kpi_labels
-    ][:3]
+    kpis = _real_kpis(item)
 
     def _kpi_bar(compact: bool) -> str:
         if not show_kpis or not kpis:

@@ -34,10 +34,10 @@ def _subcommands() -> dict[str, argparse.ArgumentParser]:
 
 def test_every_subcommand_has_its_own_handler() -> None:
     subcommands = _subcommands()
-    assert len(subcommands) == 41
+    assert len(subcommands) == 42
     handlers = [p.get_default("func") for p in subcommands.values()]
     assert all(callable(h) for h in handlers)
-    assert len(set(handlers)) == 41
+    assert len(set(handlers)) == 42
     assert "args.cmd ==" not in inspect.getsource(run.main)
 
 

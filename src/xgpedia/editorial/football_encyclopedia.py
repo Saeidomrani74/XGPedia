@@ -216,8 +216,11 @@ def normalize_football_persian(text: str) -> str:
         return ""
     # ۱) حذف هرگونه کاراکتر کره‌ای/چینی/ژاپنی/سیریلیک
     s = _FOREIGN_SCRIPT_RE.sub("", s)
-    # ۲) کشف هوشمند الگوهای ترجمهٔ خط‌تیره‌دار و ثبت خودکار در دایره‌المعارف
-    auto_detect_and_record_calques(s)
+    # ۲) الگوهای خط‌تیره‌دار: با opt-in فقط برای بررسی ثبت می‌شوند، وگرنه همین‌جا در متن اصلاح می‌شوند
+    if _review_opted_in():
+        auto_detect_and_record_calques(s)
+    else:
+        s = _apply_hyphen_calques(s)
     # ۳) جایگزینی عبارت‌های کامل؛ از جایگزینی زیررشته در نام‌های صحیح جلوگیری می‌شود.
     for bad, good in _compiled_replacements():
         s = _replace_dictionary_phrase(s, bad, good)
@@ -427,10 +430,22 @@ _AUTO_HYPHEN_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 
+def _review_opted_in() -> bool:
+    return (os.getenv("XGPEDIA_ENCYCLOPEDIA_AUTO_PENDING") or "0").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _apply_hyphen_calques(text: str) -> str:
+    """اصلاح الگوهای خط‌تیره‌دار فقط در متن؛ چیزی روی دیسک نوشته نمی‌شود (DATA-04)."""
+    for pat, repl in _AUTO_HYPHEN_PATTERNS:
+        for bad in {m.group(0) for m in pat.finditer(text)}:
+            text = _replace_dictionary_phrase(text, bad, pat.sub(repl, bad))
+    return text
+
+
 def auto_detect_and_record_calques(text: str) -> list[str]:
-    """پایش هوشمند متن تولیدشده حین ساخت کارت‌ها: کشف الگوهای ترجمهٔ خط‌تیره‌دار یا مشکوک و ثبت خودکار."""
+    """ثبت الگوهای خط‌تیره‌دار مشکوک در `pending_review`، فقط با XGPEDIA_ENCYCLOPEDIA_AUTO_PENDING."""
     s = str(text or "")
-    if not s:
+    if not s or not _review_opted_in():
         return []
     known_calques = load_encyclopedia().get("forbidden_calques") or {}
     learned: list[str] = []
@@ -439,19 +454,13 @@ def auto_detect_and_record_calques(text: str) -> list[str]:
             bad = m.group(0)
             good = pat.sub(repl, bad)
             if bad != good and known_calques.get(bad) != good:
-                if (os.getenv("XGPEDIA_ENCYCLOPEDIA_AUTO_PENDING") or "0").strip().lower() in {"1", "true", "yes", "on"}:
-                    with _ENC_LOCK:
-                        data = json.loads(ENCYCLOPEDIA_PATH.read_text(encoding="utf-8")) if ENCYCLOPEDIA_PATH.exists() else {}
-                        pend = data.setdefault("pending_review", [])
-                        if isinstance(pend, list) and bad not in pend:
-                            pend.append(bad)
-                            _save_encyclopedia_atomic(data)
-                            learned.append(f"pending:{bad} -> {good}")
-                else:
-                    ok, _ = learn_encyclopedia_rule(bad, good, category="forbidden_calques")
-                    if ok:
-                        known_calques = load_encyclopedia().get("forbidden_calques") or {}
-                        learned.append(f"{bad} -> {good}")
+                with _ENC_LOCK:
+                    data = json.loads(ENCYCLOPEDIA_PATH.read_text(encoding="utf-8")) if ENCYCLOPEDIA_PATH.exists() else {}
+                    pend = data.setdefault("pending_review", [])
+                    if isinstance(pend, list) and bad not in pend:
+                        pend.append(bad)
+                        _save_encyclopedia_atomic(data)
+                        learned.append(f"pending:{bad} -> {good}")
     return learned
 
 

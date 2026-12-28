@@ -16,13 +16,15 @@ _NON_SURNAME_SUFFIXES = frozenset({
 })
 
 
+_FOLD_TRANSLATION = str.maketrans({
+    "ø": "o", "Ø": "o", "ð": "d", "Ð": "d", "þ": "th", "Þ": "th",
+    "ł": "l", "Ł": "l", "đ": "d", "Đ": "d", "ß": "ss",
+    "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe",
+})
+
+
 def _fold(text: str | None) -> str:
-    tr = str.maketrans({
-        "ø": "o", "Ø": "o", "ð": "d", "Ð": "d", "þ": "th", "Þ": "th",
-        "ł": "l", "Ł": "l", "đ": "d", "Đ": "d", "ß": "ss",
-        "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe",
-    })
-    s = unicodedata.normalize("NFKD", str(text or "").translate(tr))
+    s = unicodedata.normalize("NFKD", str(text or "").translate(_FOLD_TRANSLATION))
     return "".join(ch for ch in s if not unicodedata.combining(ch)).strip().lower()
 
 

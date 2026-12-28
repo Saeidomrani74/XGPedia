@@ -64,7 +64,7 @@ def test_drill_passes_on_synthetic_database(tmp_path: Path) -> None:
     # SCHEMA پروژه journal_mode=WAL را تنظیم می‌کند؛ بکاپ باید WAL-safe باشد
     assert report["source"]["journal_mode"] == "wal"
     assert report["source"]["schema_version"] == xgpedia_db.SCHEMA_VERSION == 7
-    assert len(report["tables"]) == 18
+    assert len(report["tables"]) == 19
     assert all(table["rows"] == SEED_ROWS_PER_TABLE for table in report["tables"].values())
     assert report["removed_columns"] == [f"{table}.{column}" for table, column in MIGRATION_COLUMNS]
     for artifact in report["artifacts"].values():

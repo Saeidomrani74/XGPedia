@@ -15,6 +15,7 @@ from typing import Any
 import httpx
 
 from src.xgpedia.config import canonical_team_name
+from src.xgpedia.providers.shared import days_apart
 
 PROVIDER = "fpl-official"
 FPL_BOOTSTRAP_URL = "https://fantasy.premierleague.com/api/bootstrap-static/"
@@ -137,7 +138,7 @@ def parse_fpl_match_post_details(
         if th == h_canon and ta == a_canon:
             if match_date:
                 ko_d = str(fx.get("kickoff_time") or "")[:10]
-                if ko_d and abs((int(ko_d.replace("-", "")) - int(match_date.replace("-", "")))) > 2:
+                if ko_d and days_apart(ko_d, match_date) > 2:
                     continue
             target_fx = fx
             break

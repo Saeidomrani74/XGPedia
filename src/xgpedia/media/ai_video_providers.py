@@ -24,6 +24,7 @@ import httpx
 
 from src.xgpedia.core.redact import redact_secrets
 from src.xgpedia.media.free_media import validate_safe_external_url
+from src.xgpedia.core.atomic_io import write_bytes_atomic
 
 
 AI_VIDEO_ALLOWED_HOSTS: tuple[str, ...] = (
@@ -258,7 +259,7 @@ class AIVideoProviderRouter:
                     continue
                 if len(raw) < 8192:
                     raise ValueError("video payload too small")
-                out.write_bytes(raw)
+                write_bytes_atomic(out, raw)
                 return AIVideoClipResult(ok=True, provider=key, video_path=out, kind=kind)
             except Exception as exc:
                 with _COOLDOWN_LOCK:

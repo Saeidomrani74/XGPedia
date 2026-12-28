@@ -10,6 +10,8 @@ import base64
 import urllib.request
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.providers.shared import fetch_recently_failed, mark_fetch_failed
+from src.xgpedia.core.atomic_io import is_complete_image, write_bytes_atomic
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 BADGE_CACHE_DIR = ROOT / "output" / ".badge_cache"
@@ -188,20 +190,23 @@ def get_ucl_badge_data_uri(
     BADGE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_p = BADGE_CACHE_DIR / f"ucl_{tla.lower()}.png"
     if cache_p.exists() and cache_p.stat().st_size > 400:
-        return "data:image/png;base64," + base64.b64encode(cache_p.read_bytes()).decode("ascii")
+        cached = cache_p.read_bytes()
+        if is_complete_image(cached):
+            return "data:image/png;base64," + base64.b64encode(cached).decode("ascii")
 
     # ۲) دانلود از ESPN CDN رسمی (بدون requests)
-    if fetch_network and eid:
+    if fetch_network and eid and not fetch_recently_failed(f"ucl_{tla}"):
         url = f"https://a.espncdn.com/i/teamlogos/soccer/500/{eid}.png"
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "image/png,image/*"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 raw = resp.read(512_000)
-            if len(raw) > 400:
-                cache_p.write_bytes(raw)
+            if len(raw) > 400 and is_complete_image(raw):
+                write_bytes_atomic(cache_p, raw)
                 return "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
         except Exception:
             pass
+        mark_fetch_failed(f"ucl_{tla}")
 
     # ۳) پشتیبان ۱۰۰٪ آفلاین SVG برداری محلی
     for _ext, _mime in ((".svg", "image/svg+xml"), (".png", "image/png")):

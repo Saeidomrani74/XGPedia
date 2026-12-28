@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 X_TOKEN_STORE = ROOT / "data" / "x_oauth_tokens.json"
 X_TOKEN_URL = "https://api.x.com/2/oauth2/token"
@@ -67,19 +68,9 @@ def save_x_tokens(payload: dict[str, Any], path: Path | None = None) -> dict[str
     }
     with _LOCK:
         p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
-        if os.name != "nt":
-            try:
-                os.chmod(tmp, 0o600)
-            except OSError:
-                pass
-        tmp.replace(p)
-        if os.name != "nt":
-            try:
-                os.chmod(p, 0o600)
-            except OSError:
-                pass
+        write_text_atomic(
+            p, json.dumps(record, ensure_ascii=False, indent=2), durable=True, mode=0o600
+        )
     return record
 
 

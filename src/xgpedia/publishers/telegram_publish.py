@@ -29,6 +29,8 @@ from pathlib import Path
 from typing import Protocol
 
 from src.xgpedia.config import ADMIN_TELEGRAM_IDS, ROOT, TELEGRAM_CHANNEL_ID
+from src.xgpedia.core.redact import redact_secrets
+from src.xgpedia.publishers import receipts
 from src.xgpedia.db import db
 
 # وضعیت‌های مجاز برای شروع فلوی انتشار — پست published قبلاً کارش تمام است
@@ -892,6 +894,7 @@ def reconcile_post_publish(
                 (post_id,),
             )
             conn.execute("DELETE FROM publish_claims WHERE post_id=?", (post_id,))
+        receipts.resolve("telegram", post_id, sent=True, message_id=mid)
         _set_status(post_id, "published")
         _log_moderation(post_id, admin_user_id, "reconcile_sent")
         return {
@@ -903,6 +906,7 @@ def reconcile_post_publish(
 
     # action == "release_retry"
     release_publish_claim(post_id)
+    receipts.resolve("telegram", post_id, sent=False)
     _log_moderation(post_id, admin_user_id, "reconcile_release")
     return {
         "post_id": post_id,
@@ -994,6 +998,8 @@ def _record_publish_result(
     platform_message_id: str = "",
     error_detail: str | None = None,
 ) -> None:
+    if error_detail:
+        error_detail = redact_secrets(error_detail)  # SEC-04: یک نقطه برای همهٔ کانال‌ها
     with db() as conn:
         conn.execute(
             "INSERT INTO publishing_logs"
@@ -1042,9 +1048,13 @@ async def approve_and_publish(
     try:
         if already_published(post_id):  # بازبینی پس از claim: ممکن است درخواست هم‌زمان همین الان تمام شده باشد
             raise ValueError(f"post {post_id} already published (idempotency)")
+        receipts.begin("telegram", post_id)  # نتیجهٔ مبهم قبلی → اینجا متوقف می‌شود
         try:
             msg = await transport.send_photo(chat_target, str(image), caption)
-        except Exception as exc:
+        except BaseException as exc:
+            receipts.mark_failed("telegram", post_id, exc)
+            if not isinstance(exc, Exception):
+                raise
             _record_publish_result(
                 post_id,
                 result="failed",
@@ -1053,6 +1063,7 @@ async def approve_and_publish(
             )
             raise
         sent = True
+        receipts.mark_sent("telegram", post_id, f"{msg.chat_id}:{msg.message_id}")
         with db() as conn:
             conn.execute(
                 "INSERT INTO publishing_logs"

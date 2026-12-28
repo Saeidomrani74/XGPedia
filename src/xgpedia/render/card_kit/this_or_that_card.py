@@ -47,11 +47,12 @@ def _ctr(hex_c: str) -> str:
 
 def get_tot_modules(item: dict[str, Any]) -> list[dict[str, Any]]:
     has_stats = bool(isinstance(item.get("stats"), list) and len(item["stats"]) > 0)
+    has_tags = any((item.get(side) or {}).get("tags") for side in ("a", "b"))
     return [
         {"id": "stats", "title_fa": "نوار مقایسه شاخص‌های کلیدی (۳ شاخص)", "enabled": has_stats},
         {"id": "poll", "title_fa": "نوار درصد رأی مخاطبان (Poll Split)", "enabled": False},
         {"id": "cta", "title_fa": "کادر دعوت به کامنت (CTA)", "enabled": True},
-        {"id": "tags", "title_fa": "تگ‌های سبک بازی و ویژگی‌ها", "enabled": True},
+        {"id": "tags", "title_fa": "تگ‌های سبک بازی و ویژگی‌ها", "enabled": has_tags},
         {"id": "sticker", "title_fa": "کادر استیکر نظرسنجی (مخصوص 9:16)", "enabled": False},
         {"id": "foil", "title_fa": "افکت براق هولوگرافیک (Foil)", "enabled": True},
     ]

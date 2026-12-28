@@ -14,6 +14,7 @@ from typing import Any
 from src.xgpedia.config import ROOT
 from src.xgpedia.db import db
 from src.xgpedia.workflows.result_types import PostGenerationResult
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 RENDER_TIMEOUT_S = 45.0
 
@@ -76,7 +77,7 @@ async def render_post_files(
     w, hgt = formats.get(fmt, formats["4:5"])
     stem = f"post_{post_id}_v{version}_{name}"
     html_path = target_out / f"{stem}_{w}x{hgt}.html"
-    html_path.write_text(render_html(), encoding="utf-8")
+    write_text_atomic(html_path, render_html(), encoding="utf-8")
 
     img_fmt = "jpeg" if platform == "instagram" else "png"
     img_path = target_out / f"{stem}_{w}x{hgt}.{img_fmt}"
@@ -86,7 +87,7 @@ async def render_post_files(
     )
 
     cap_path = target_out / f"post_{post_id}_v{version}_caption.txt"
-    cap_path.write_text(caption, encoding="utf-8")
+    write_text_atomic(cap_path, caption, encoding="utf-8")
 
     with db() as conn:
         conn.execute("UPDATE posts SET status = 'awaiting_approval' WHERE post_id = ?", (post_id,))

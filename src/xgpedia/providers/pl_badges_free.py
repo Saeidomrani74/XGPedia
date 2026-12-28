@@ -12,6 +12,8 @@ import math
 import urllib.request
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.providers.shared import fetch_recently_failed, mark_fetch_failed
+from src.xgpedia.core.atomic_io import is_complete_image, write_bytes_atomic
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 BADGE_CACHE_DIR = ROOT / "output" / ".badge_cache"
@@ -136,6 +138,9 @@ def get_pl_badge_data_uri(
                 return u_uri
         except Exception:
             pass
+        if badge_code is None:
+            # hit[4] شناسهٔ ESPN است، نه کد لیگ برتر (مثلاً ۱۱۰: اینتر در ESPN، استوک در لیگ برتر)
+            return _load_local_crest_svg_uri(tla or hit[1])
     if hit:
         if code is None:
             code = hit[4]
@@ -157,9 +162,10 @@ def get_pl_badge_data_uri(
             cache_f = BADGE_CACHE_DIR / f"pl_t{code}.png"
             if cache_f.exists() and cache_f.stat().st_size > 500:
                 raw = cache_f.read_bytes()
-                uri = f"data:image/png;base64,{base64.b64encode(raw).decode('ascii')}"
-                _MEM_CACHE[cache_key] = uri
-                return uri
+                if is_complete_image(raw):
+                    uri = f"data:image/png;base64,{base64.b64encode(raw).decode('ascii')}"
+                    _MEM_CACHE[cache_key] = uri
+                    return uri
         except Exception:
             pass
 
@@ -170,7 +176,7 @@ def get_pl_badge_data_uri(
         return local_svg
 
     # ۳) دانلود آنلاین PNG رسمی لیگ برتر در صورت مجاز بودن شبکه
-    if code and fetch_network:
+    if code and fetch_network and not fetch_recently_failed(f"pl_{cache_key}"):
         sz_order = ("100", "70") if (size is None or size >= 70) else ("70", "100")
         for sz in sz_order:
             url = f"https://resources.premierleague.com/premierleague/badges/{sz}/t{code}.png"
@@ -178,10 +184,10 @@ def get_pl_badge_data_uri(
                 req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
                 with urllib.request.urlopen(req, timeout=5.0) as resp:
                     raw = resp.read()
-                if len(raw) > 500 and raw[:4] == b"\x89PNG":
+                if len(raw) > 500 and raw[:4] == b"\x89PNG" and is_complete_image(raw):
                     try:
                         BADGE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-                        (BADGE_CACHE_DIR / f"pl_t{code}.png").write_bytes(raw)
+                        write_bytes_atomic(BADGE_CACHE_DIR / f"pl_t{code}.png", raw)
                     except Exception:
                         pass
                     uri = f"data:image/png;base64,{base64.b64encode(raw).decode('ascii')}"
@@ -189,6 +195,7 @@ def get_pl_badge_data_uri(
                     return uri
             except Exception:
                 continue
+        mark_fetch_failed(f"pl_{cache_key}")
 
     # ۴) پشتیبان نهایی: لوگوی برداری محلی واقعی (`brand/crests/{TLA}.svg`)
     if local_svg:

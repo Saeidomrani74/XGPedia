@@ -34,6 +34,7 @@ from src.xgpedia.config import (
 )
 from src.xgpedia.render.studio_engine import FORMATS, PRE_MATCH_CAPTION_ONLY, build_card_caption, render_from_studio_template, select_studio_modules
 from src.xgpedia.core.jalali import gregorian_to_jalali as _gregorian_to_jalali
+from src.xgpedia.core.atomic_io import write_text_atomic
 
 FONTS_DIR = ROOT / "brand" / "fonts"
 BRAND_LOGO_DIR = ROOT / "brand" / "logo" / "svg"
@@ -813,7 +814,8 @@ def render_preview_card(
     w, hgt = FORMATS.get(fmt, FORMATS["4:5"])
     stem = f"post_{post_id}_v{version}_{post_type}"
     html_path = out / f"{stem}_{w}x{hgt}.html"
-    html_path.write_text(
+    write_text_atomic(
+        html_path,
         render_preview_html(
             draft,
             facts,
@@ -834,7 +836,7 @@ def render_preview_card(
     render_sync(str(html_path), str(img_path), w, hgt, img_fmt)
 
     cap_path = out / f"post_{post_id}_v{version}_caption.txt"
-    cap_path.write_text(build_card_caption(draft, facts, post_type), encoding="utf-8")
+    write_text_atomic(cap_path, build_card_caption(draft, facts, post_type), encoding="utf-8")
 
     return html_path, img_path, cap_path
 

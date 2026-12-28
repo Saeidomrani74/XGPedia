@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import re
 import os
+import unicodedata
+from collections.abc import Callable
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -69,7 +71,6 @@ def _parse_admin_telegram_ids(raw: str) -> frozenset[int]:
 
 ADMIN_TELEGRAM_IDS = _parse_admin_telegram_ids(os.environ.get("ADMIN_TELEGRAM_IDS", ""))
 
-DISPLAY_TZ = "Asia/Tehran"  # ذخیره همیشه UTC؛ نمایش «به وقت تهران (UTC+3:30)»
 
 # فصل جاری — «سال شروع» فصل (قرارداد هر دو provider: CSV با mmz4281/<YY><YY+1>/
 # و API v4 با ?season=<سال شروع>). فصل انگلیس از ۱ اوت شروع می‌شود، پس پیش از آن
@@ -145,82 +146,105 @@ def load_team_identities() -> dict:
         return json.load(f)
 
 
-def _ascii_fold(text: str) -> str:
-    import unicodedata
-    tr = str.maketrans({"ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE"})
-    s = unicodedata.normalize("NFKD", str(text or "").translate(tr))
+_ASCII_FOLD_TRANSLATION = str.maketrans({
+    "ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ß": "ss",
+    "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE",
+})
+
+
+@lru_cache(maxsize=8192)
+def _ascii_fold_str(text: str) -> str:
+    s = unicodedata.normalize("NFKD", text.translate(_ASCII_FOLD_TRANSLATION))
     return "".join(ch for ch in s if not unicodedata.combining(ch)).strip().lower()
 
 
-@lru_cache(maxsize=1)
-def _canonical_team_index() -> tuple[dict[str, str], dict[str, str]]:
-    """ساخت ایندکس O(1) برای تطبیق سریع نام باشگاه‌ها در `canonical_team_name`."""
-    m = load_team_mapping()
-    all_teams = {}
-    all_teams.update(m.get("relegated_2025_26", {}))
-    all_teams.update(m.get("teams", {}))
+def _ascii_fold(text: str) -> str:
+    return _ascii_fold_str(str(text or ""))
+
+
+_CLUB_PREFIXES = (
+    "afc ", "fc ", "fk ", "sk ", "sc ", "ac ", "as ", "rc ", "rcd ", "cd ", "ud ", "ca ", "sv ",
+    "vfb ", "vfl ", "ssc ", "us ", "ogc ", "club ",
+)
+_CLUB_SUFFIXES = (
+    " & hove albion fc", " & hove albion", " hotspur fc", " hotspur", " afc", " fc", " fk", " cf",
+    " sk", " sc", " kv", " 1909", " 1893", " 1846",
+)
+_CLUB_EPITHETS = (" united", " city", " town", " albion", " wanderers")
+
+
+def _build_team_resolver(mapping: dict) -> Callable[[str, int | None], str]:
+    """ایندکس‌های O(1) و حافظهٔ محدود برای یک نسخهٔ مشخص از team_mapping."""
+    all_teams: dict = {}
+    all_teams.update(mapping.get("relegated_2025_26", {}))
+    all_teams.update(mapping.get("teams", {}))
     exact_idx: dict[str, str] = {}
     fold_idx: dict[str, str] = {}
+    stripped_idx: dict[str, str] = {}  # مرحلهٔ ۲ (شامل csv_short خالی، مثل اسکن قبلی)
+    canon_idx: dict[str, str] = {}  # مرحلهٔ ۳ (فقط نام canonical)
     for canonical, info in all_teams.items():
-        candidates = [canonical, str(info.get("csv_short", "") or "")]
-        candidates.extend(str(al or "") for al in (info.get("aliases") or []))
-        for cand in candidates:
+        csv_short = str(info.get("csv_short", "") or "")
+        aliases = [str(al or "") for al in (info.get("aliases") or [])]
+        canon_idx.setdefault(_ascii_fold(canonical), canonical)
+        for cand in (canonical, csv_short, *aliases):
+            stripped_idx.setdefault(_ascii_fold(cand), canonical)
             c = cand.strip()
-            if not c:
-                continue
-            exact_idx.setdefault(c.lower(), canonical)
-            fold_idx.setdefault(_ascii_fold(c), canonical)
-    return exact_idx, fold_idx
+            if c:
+                exact_idx.setdefault(c.lower(), canonical)
+                fold_idx.setdefault(_ascii_fold(c), canonical)
+
+    @lru_cache(maxsize=4096)
+    def resolve(raw_name: str, fdo_id: int | None) -> str:
+        cleaned = raw_name.strip()
+        fold = _ascii_fold(cleaned)
+
+        # ۱) تطبیق دقیق با نام canonical، csv_short و aliases (با و بدون اعراب لاتین)
+        hit = exact_idx.get(cleaned.lower()) or fold_idx.get(fold)
+        if hit:
+            return hit
+
+        # ۲) حذف پیشوند/پسوندهای رایج باشگاهی (FC, FK, CF, SK, SC, AC, ...)
+        norm = fold
+        for prefix in _CLUB_PREFIXES:
+            if norm.startswith(prefix):
+                norm = norm[len(prefix):].strip()
+        for suffix in _CLUB_SUFFIXES:
+            if norm.endswith(suffix):
+                norm = norm[:-len(suffix)].strip()
+        hit = stripped_idx.get(norm)
+        if hit:
+            return hit
+
+        for suffix in _CLUB_EPITHETS:
+            if norm.endswith(suffix):
+                hit = canon_idx.get(norm[:-len(suffix)].strip())
+                if hit:
+                    return hit
+
+        if fdo_id is not None:
+            matches = [c for c, info in all_teams.items() if info.get("fdo_id") == fdo_id]
+            if len(matches) == 1:
+                return matches[0]
+
+        return cleaned
+
+    return resolve
+
+
+# (شیء mapping، resolver ساخته‌شده از آن) — با بارگذاری دوبارهٔ mapping بازسازی می‌شود
+_team_resolver: tuple[dict, Callable[[str, int | None], str]] | None = None
 
 
 def canonical_team_name(raw_name: str, fdo_id: int | None = None) -> str:
     """تبدیل نام خام هر provider (FDO/ESPN/SofaScore/CSV) به نام canonical یکتا در team_mapping.json."""
+    global _team_resolver
     if not raw_name:
         return raw_name
-    cleaned = raw_name.strip()
-    low = cleaned.lower()
-    fold = _ascii_fold(cleaned)
-
-    # ۱) تطبیق دقیق O(1) با نام canonical، csv_short و aliases (با و بدون اعراب لاتین)
-    exact_idx, fold_idx = _canonical_team_index()
-    hit = exact_idx.get(low) or fold_idx.get(fold)
-    if hit:
-        return hit
-
-    m = load_team_mapping()
-    all_teams = {}
-    all_teams.update(m.get("relegated_2025_26", {}))
-    all_teams.update(m.get("teams", {}))
-
-    # ۲) حذف پیشوند/پسوندهای رایج باشگاهی (FC, FK, CF, SK, SC, AC, ...)
-    norm = fold
-    for prefix in ("afc ", "fc ", "fk ", "sk ", "sc ", "ac ", "as ", "rc ", "rcd ", "cd ", "ud ", "ca ", "sv ", "vfb ", "vfl ", "ssc ", "us ", "ogc ", "club "):
-        if norm.startswith(prefix):
-            norm = norm[len(prefix):].strip()
-    for suffix in (" & hove albion fc", " & hove albion", " hotspur fc", " hotspur", " afc", " fc", " fk", " cf", " sk", " sc", " kv", " 1909", " 1893", " 1846"):
-        if norm.endswith(suffix):
-            norm = norm[:-len(suffix)].strip()
-
-    for canonical, info in all_teams.items():
-        if _ascii_fold(canonical) == norm or _ascii_fold(str(info.get("csv_short", "") or "")) == norm:
-            return canonical
-        for al in info.get("aliases") or []:
-            if _ascii_fold(str(al or "")) == norm:
-                return canonical
-
-    for suffix in (" united", " city", " town", " albion", " wanderers"):
-        if norm.endswith(suffix):
-            cand = norm[:-len(suffix)].strip()
-            for canonical in all_teams:
-                if _ascii_fold(canonical) == cand:
-                    return canonical
-
-    if fdo_id is not None:
-        matches = [c for c, info in all_teams.items() if info.get("fdo_id") == fdo_id]
-        if len(matches) == 1:
-            return matches[0]
-
-    return cleaned
+    mapping = load_team_mapping()
+    current = _team_resolver
+    if current is None or current[0] is not mapping:
+        current = _team_resolver = (mapping, _build_team_resolver(mapping))
+    return current[1](raw_name, fdo_id)
 
 
 def team_identity(name_en: str) -> dict | None:
@@ -248,19 +272,6 @@ def team_crest_path(name_en: str) -> Path | None:
         if p.exists():
             return p
     return None
-
-
-def canonical_from_csv(csv_name: str) -> str:
-    """نام کوتاه CSV → نام canonical؛ اگر نگاشت نبود، همان ورودی (قابل شناسایی در لاگ)."""
-    m = load_team_mapping()
-    for canonical, t in m.get("teams", {}).items():
-        if t.get("csv_short") == csv_name:
-            return canonical
-    for canonical, t in m.get("relegated_2025_26", {}).items():
-        if t.get("csv_short") == csv_name:
-            return canonical
-    return csv_name
-
 
 
 # واژه‌نامه تکمیلی باشگاه‌های ۵ لیگ معتبر اروپا، تیم‌های صعودکرده و لیگ‌های منتخب (کلیدهای بدون اعراب)

@@ -311,28 +311,28 @@
   "files": 0,
   "ok": false,
   "rows": 0,
-  "sha256": "8de1b413e0e20861f1a07b99a205d262a9ce2f5097e737e7352e9eec4eac54c3",
+  "sha256": "956872d5a388ea9c48fc2452df11f336c84495166fc88112132566f6daa7a229",
   "stage": "render"
  },
  "generate_number_of_day_post_async:instagram": {
   "files": 6,
   "ok": true,
   "rows": 2,
-  "sha256": "671cda48d4edb1ef98681ddd366e06bd54c1ea0b28c8a97b84e7fe9e1df29974",
+  "sha256": "20f10f0ff90c2070b1c15cc7530a38b70d74b6e5634bb8d178c73c62819ef6ed",
   "stage": ""
  },
  "generate_number_of_day_post_async:render_fail": {
   "files": 2,
   "ok": false,
   "rows": 2,
-  "sha256": "969472138681883a677a0782d680fba08c4cd69f8371bd2be3fe00e9a5c47793",
+  "sha256": "5e7e21b53024cbc4bbd80f50089b872cf747b1342c70712d133297c2c90c552e",
   "stage": "render"
  },
  "generate_number_of_day_post_async:telegram": {
   "files": 6,
   "ok": true,
   "rows": 2,
-  "sha256": "cec42b58f046e3379e4761c168066d42992ae7ccaefadefd053a49436719a918",
+  "sha256": "a61856289b80561b6853832d36e61383ce417df42e578a166d32addbd0df4cb5",
   "stage": ""
  },
  "generate_on_this_day_post_async:insert_fail": {

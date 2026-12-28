@@ -73,12 +73,12 @@
   },
   "llm:OpenRouter (nvidia/nemotron-3-ultra-550b-a55b:free)": {
     "ok": 29,
-    "fail": 3,
-    "streak_fail": 1,
+    "fail": 4,
+    "streak_fail": 2,
     "avg_ms": 37984.0,
-    "cooldown_until": 1796186667.0,
+    "cooldown_until": 1798268186.8,
     "last_ok": 1796155302.0,
-    "last_err": "HTTPStatusError: Server error '503 Service Unavailable' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information chec"
+    "last_err": "HTTPStatusError: Client error '401 Unauthorized' for url 'https://openrouter.ai/api/v1/chat/completions'\nFor more information check: http"
   },
   "llm:OpenRouter (openrouter/free)": {
     "ok": 2,
@@ -126,12 +126,12 @@
     "last_err": "JSONDecodeError: Invalid control character at: line 4 column 208 (char 306)"
   },
   "llm:Cohere (c4ai-aya-expanse-32b)": {
-    "ok": 17,
+    "ok": 18,
     "fail": 3,
-    "streak_fail": 2,
-    "avg_ms": 6990.3,
-    "cooldown_until": 1796186853.5,
-    "last_ok": 1796149844.3,
+    "streak_fail": 0,
+    "avg_ms": 6173.8,
+    "cooldown_until": 0.0,
+    "last_ok": 1798266391.1,
     "last_err": "JSONDecodeError: Invalid control character at: line 4 column 277 (char 361)"
   },
   "llm:Mistral (mistral-medium-3-5-128b)": {

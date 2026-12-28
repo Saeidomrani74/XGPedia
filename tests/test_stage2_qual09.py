@@ -39,5 +39,5 @@ def test_module_lists_keep_their_shape() -> None:
     mods, missing = get_value_radar_modules({})
     assert [m["enabled"] for m in mods if m["id"] == "verdict"] == [False] and len(missing) == 1
     assert get_value_radar_modules({"editorial_verdict": "x"})[1] == []
-    mods, missing = get_debate_modules({})
+    mods, missing = get_debate_modules({"verdict": "x"})
     assert missing == [] and mods and {m["span"] for m in mods} == {"full"}

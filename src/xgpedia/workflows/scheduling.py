@@ -11,6 +11,7 @@ from typing import Any
 
 from src.xgpedia.db import db, init_db
 from src.xgpedia.publishers import telegram_publish as tp
+from src.xgpedia.core.redact import safe_error_text
 
 from src.xgpedia.config import TEHRAN_TZ
 FA_TO_EN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -265,7 +266,7 @@ async def run_due_scheduled_publishes(
         try:
             res = await tp.approve_and_publish(pid, admin_id, transport, channel_id=channel_id)
         except Exception as e:
-            err_msg = f"{type(e).__name__}: {e}"
+            err_msg = safe_error_text(e, limit=1000)
             with db() as conn:
                 conn.execute(
                     "UPDATE scheduled_publishes SET status='failed', error_detail=?, executed_at=? WHERE id=?",

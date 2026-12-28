@@ -69,7 +69,13 @@ _MODULE_SPECS: list[tuple[str, str, bool]] = [
 
 
 def get_debate_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list[dict[str, Any]], list[str]]:
-    return modules_from_specs(_MODULE_SPECS)
+    mods, missing = modules_from_specs(_MODULE_SPECS)
+    if not str(item.get("verdict") or "").strip():
+        for mod in mods:
+            if mod["id"] == "verdict":
+                mod["enabled"] = False
+                missing.append(f"{mod['title_fa']} (متن ندارد)")
+    return mods, missing
 
 
 def _hl_title(title: str, highlight: str | None) -> str:
@@ -271,7 +277,7 @@ def render_debate_html(
     show_pitch = mod_map.get("pitch", False)
     show_scan = mod_map.get("scan", False)
     show_blind = mod_map.get("blindspot", True)
-    show_verdict = mod_map.get("verdict", True)
+    show_verdict = mod_map.get("verdict", True) and bool(str(item.get("verdict") or "").strip())
 
     sa = dict(item.get("sideA") or {})
     sb = dict(item.get("sideB") or {})
@@ -468,9 +474,12 @@ def render_debate_html(
             f'<h1 style="font-size:{38 if is16 else 43}px;font-weight:900;color:#fff;line-height:1.26">{title_html}</h1></div>'
             f'<div class="vote-grid">{_vote_card(vote_a, ca, sa, "va", "۱", bool(vote_a is not None and vote_b is not None and vote_a >= vote_b))}{_vote_card(vote_b, cb, sb, "vb", "۲", bool(vote_a is not None and vote_b is not None and vote_b > vote_a))}</div>'
             f'<div class="xe fbw gap16" style="padding:16px 24px;flex-direction:row!important;flex-shrink:0">'
-            f'<div class="fcol gap6 min0"><div class="fi gap8" style="font-size:18px;font-weight:800;color:#FCD34D"><span class="pdot" style="background:#FBBF24"></span><span>مهر جمع‌بندی تحریریه XGPedia</span></div>'
-            f'<p style="font-size:{19 if is16 else 20.5}px;font-weight:700;color:#F1F5F9;line-height:1.5">{verdict_txt}</p></div>'
-            f'<div class="cta-btn">رأی تو چیه؟ ↓</div></div></div>'
+            + (
+                f'<div class="fcol gap6 min0"><div class="fi gap8" style="font-size:18px;font-weight:800;color:#FCD34D"><span class="pdot" style="background:#FBBF24"></span><span>مهر جمع‌بندی تحریریه XGPedia</span></div>'
+                f'<p style="font-size:{19 if is16 else 20.5}px;font-weight:700;color:#F1F5F9;line-height:1.5">{verdict_txt}</p></div>'
+                if verdict_txt.strip() else ""
+            )
+            + f'<div class="cta-btn">رأی تو چیه؟ ↓</div></div></div>'
         )
     else:
         # board / WAR ROOM
@@ -488,12 +497,12 @@ def render_debate_html(
                 f'<div class="fcol gap8">{a_rows}</div></div>'
             )
         m_rows = "".join(
-            f'<div class="fcol gap6"><div class="m-top"><span style="color:{ca};text-align:right">{fa(int(m.get("a", 50)))}</span>'
+            f'<div class="fcol gap6"><div class="m-top"><span style="color:{ca};text-align:right">{fa(int(m["a"]))}</span>'
             f'<span style="color:#E2E8F0;font-size:16px;font-weight:800;text-align:center" class="trunc">{esc(m.get("label", ""))}</span>'
-            f'<span style="color:{cb};text-align:left">{fa(int(m.get("b", 50)))}</span></div>'
-            f'<div class="m-bars"><div class="ct hs"><div class="ch" style="width:{max(5, min(100, int(m.get("a", 50))))}%;background:{ca}"></div></div>'
-            f'<div class="ct as"><div class="ca" style="width:{max(5, min(100, int(m.get("b", 50))))}%;background:{cb}"></div></div></div></div>'
-            for m in (item.get("metrics") or [])[:4]
+            f'<span style="color:{cb};text-align:left">{fa(int(m["b"]))}</span></div>'
+            f'<div class="m-bars"><div class="ct hs"><div class="ch" style="width:{max(5, min(100, int(m["a"])))}%;background:{ca}"></div></div>'
+            f'<div class="ct as"><div class="ca" style="width:{max(5, min(100, int(m["b"])))}%;background:{cb}"></div></div></div></div>'
+            for m in [x for x in (item.get("metrics") or []) if x.get("a") is not None and x.get("b") is not None][:4]
         )
         b_grid = "board-16" if is16 else "board-v"
         body_html = (
@@ -506,8 +515,11 @@ def render_debate_html(
             f'<div class="xe board-tel"><div class="sec-h"><span style="font-size:21px;font-weight:900;color:#fff">ترازوی شواهد و حکم تحریریه</span>'
             f'<span class="fm" style="font-size:14.5px;font-weight:800;color:#FCD34D">TELEMETRY</span></div>'
             f'<div class="fcol gap12" style="margin:auto 0">{m_rows}</div>'
-            f'<div style="padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:18px;font-weight:700;color:#FDE68A;line-height:1.45">✦ {verdict_txt}</div>'
-            f'</div></div></div>'
+            + (
+                f'<div style="padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:18px;font-weight:700;color:#FDE68A;line-height:1.45">✦ {verdict_txt}</div>'
+                if verdict_txt.strip() else ""
+            )
+            + f'</div></div></div>'
         )
 
     pad_top = 139 if is9 else (24 if is16 else 22)

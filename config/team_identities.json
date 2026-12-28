@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-17",
-  "note": "هویت بصری هر تیم برای کارت‌ها: کد سه‌حرفی (هم‌سان با glossary_fa.json) + رنگ اصلی/ثانویه که در طراحی کارت بازی‌ها مصرف می‌شوند. رنگ‌ها ارزش رسمی باشگاه‌اند (استاندارد رایج/اینفوباکس ویکی‌پدیا) و باید با دفترچه برند هر باشگاه راستی‌آزمایی شوند — به‌ویژه HUL و COV که آستانهٔ دقیق بین نسخه‌های کهربایی/آبی‌آسمانی دارند. crest خالی یعنی لوگوی واقعی هنوز دانلود نشده (tools/fetch_crests.py) و رندرر نشان انتزاعی یک‌دست خودش را می‌سازد. این فایل فقط دادهٔ تیم است؛ رنگ برند XGPedia جدا در brand/brand.json می‌ماند.",
+  "updated": "2026-12-28",
+  "note": "هویت بصری هر تیم برای کارت‌ها: کد سه‌حرفی (هم‌سان با glossary_fa.json) + رنگ اصلی/ثانویه که در طراحی کارت بازی‌ها مصرف می‌شوند. رنگ‌ها ارزش رسمی باشگاه‌اند (استاندارد رایج/اینفوباکس ویکی‌پدیا) و باید با دفترچه برند هر باشگاه راستی‌آزمایی شوند — به‌ویژه HUL و COV که آستانهٔ دقیق بین نسخه‌های کهربایی/آبی‌آسمانی دارند. crest خالی یعنی لوگوی واقعی هنوز دانلود نشده (tools/fetch_crests.py) و رندرر نشان انتزاعی یک‌دست خودش را می‌سازد. این فایل فقط دادهٔ تیم است؛ رنگ برند XGPedia جدا در brand/brand.json می‌ماند. رنگ‌ها و نام ورزشگاه ۱۶ باشگاه افزوده‌شده در DATA-07 هنوز با منبع رسمی راستی‌آزمایی نشده‌اند.",
   "teams": {
     "Arsenal": {
       "code": "ARS",
@@ -1209,6 +1209,134 @@
         "secondary": "#111827"
       },
       "crest": "brand/crests/ARA.svg"
+    },
+    "Hamburger SV": {
+      "code": "HSV",
+      "colors": {
+        "primary": "#0A3F86",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "FC Koln": {
+      "code": "KOE",
+      "colors": {
+        "primary": "#ED1C24",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "Schalke 04": {
+      "code": "S04",
+      "colors": {
+        "primary": "#004D9D",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "SV Elversberg": {
+      "code": "ELV",
+      "colors": {
+        "primary": "#111827",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "SC Paderborn": {
+      "code": "PAD",
+      "colors": {
+        "primary": "#005CA9",
+        "secondary": "#111827"
+      },
+      "crest": null
+    },
+    "Deportivo La Coruna": {
+      "code": "DEP",
+      "colors": {
+        "primary": "#0055A4",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "Elche": {
+      "code": "ELC",
+      "colors": {
+        "primary": "#05642C",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "Levante": {
+      "code": "LVT",
+      "colors": {
+        "primary": "#B4053F",
+        "secondary": "#005999"
+      },
+      "crest": null
+    },
+    "Malaga": {
+      "code": "MCF",
+      "colors": {
+        "primary": "#0088CE",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "Racing Santander": {
+      "code": "RAC",
+      "colors": {
+        "primary": "#00904A",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "Frosinone": {
+      "code": "FRO",
+      "colors": {
+        "primary": "#FFD100",
+        "secondary": "#004A99"
+      },
+      "crest": null
+    },
+    "Sassuolo": {
+      "code": "SAS",
+      "colors": {
+        "primary": "#00A752",
+        "secondary": "#111827"
+      },
+      "crest": null
+    },
+    "Paris FC": {
+      "code": "PFC",
+      "colors": {
+        "primary": "#0B1E4A",
+        "secondary": "#6CC5E9"
+      },
+      "crest": null
+    },
+    "Lorient": {
+      "code": "LOR",
+      "colors": {
+        "primary": "#F57C00",
+        "secondary": "#111827"
+      },
+      "crest": null
+    },
+    "Troyes": {
+      "code": "TRO",
+      "colors": {
+        "primary": "#004B9B",
+        "secondary": "#FFFFFF"
+      },
+      "crest": null
+    },
+    "Le Mans": {
+      "code": "LMS",
+      "colors": {
+        "primary": "#D6001C",
+        "secondary": "#FFD100"
+      },
+      "crest": null
     }
   },
   "display_color_rule": "میزبان همیشه رنگ اصلی رسمی. میهمان هم رنگ اصلی رسمی؛ فقط اگر با رنگ میزبان بیش‌ازحد نزدیک بود (فاصلهٔ رنگی زیر آستانه) رنگ ثانویهٔ میهمان به‌کار می‌رود و اگر آن هم نزدیک بود، رنگ ذخیرهٔ contrast یعنی matchday_palette.sky_bright — تا دو تیم روی کارت هرگز یک‌شکل دیده نشوند.",
