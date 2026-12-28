@@ -1038,13 +1038,8 @@ def cmd_publish_quarantine(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
-    try:
-        from src.xgpedia.core.redact import install_logging_redaction
-
-        install_logging_redaction()
-    except Exception:
-        pass
+def build_parser() -> argparse.ArgumentParser:
+    """تعریف کامل CLI؛ `tools/gen_cli_reference.py` مرجع را از همین می‌سازد."""
     parser = argparse.ArgumentParser(
         prog="xgpedia",
         description="XGPedia data pipeline - v8 (numbers come from APIs, never from model memory)",
@@ -1146,7 +1141,7 @@ def main(argv: list[str] | None = None) -> int:
     sp_vqa = sub.add_parser("visual-qa", help="آزمون رگرسیون بصری خودکار ۴ کارت کلیدی با Playwright (ابعاد/لوگو/سرریز متن)")
     sp_vqa.add_argument("--out", default=None, help="پوشه خروجی تصاویر QA (پیش‌فرض: output/visual_qa)")
 
-    p_dc = sub.add_parser("data-chains", help="List all 23 cards, required fields, and credibility-ranked data source chains")
+    p_dc = sub.add_parser("data-chains", help="List all source-chain cards, required fields, and credibility-ranked data source chains")
     p_dc.add_argument("--card", default=None, help="Filter by card ID (e.g. post_match, pre_match, player_profile)")
     p_cp = sub.add_parser("correct-post", help="ثبت اصلاحیه رسمی برای پست منتشرشده در moderation_logs")
     p_cp.add_argument("post_id", type=int, help="شناسهٔ عددی پست")
@@ -1268,8 +1263,17 @@ def main(argv: list[str] | None = None) -> int:
     }
     for name, handler in handlers.items():
         sub.choices[name].set_defaults(func=handler)
+    return parser
 
-    args = parser.parse_args(argv)
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        from src.xgpedia.core.redact import install_logging_redaction
+
+        install_logging_redaction()
+    except Exception:
+        pass
+    args = build_parser().parse_args(argv)
     result = args.func(args)
     return result if isinstance(result, int) else 0
 

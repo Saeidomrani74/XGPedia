@@ -5,8 +5,8 @@
 
 | فایل مرجع | خانوادهٔ کارت | تصمیم معماری | نوع ساختار | فایل رندر پایتون |
 |---|---|---|---|---|
-| `pre_match.html` | پیش‌بازی (Pre-Match) | D43 | **ماژولار** (عرض `½`/`۱` + ترتیب + ۵ قالب) | `src/xgpedia/render/card_kit/pre_match_card.py` |
-| `post_match.html` | پس‌ازبازی (Post-Match) | D44 | **ماژولار** (عرض `½`/`۱` + ترتیب + ۵ قالب) | `src/xgpedia/render/card_kit/post_match_card.py` |
+| `pre_match.html` | پیش‌بازی (Pre-Match) | D43 | **ماژولار** (عرض `½`/`۱` + ترتیب + ۵ قالب) | `src/xgpedia/render/cards.py` |
+| `post_match.html` | پس‌ازبازی (Post-Match) | D44 | **ماژولار** (عرض `½`/`۱` + ترتیب + ۵ قالب) | `src/xgpedia/render/post_match_cards.py` |
 | `on_this_day.html` | در چنین روزی (On This Day) | D45 | **اسلایدی** (۴ اسلاید + ماژول‌های داخلی) | `src/xgpedia/render/card_kit/on_this_day_card.py` |
 | `breaking_news.html` | خبر فوری و رسمی (Breaking News) | D46 | **اسلایدی** (۴ اسلاید + فیلتر نور ملایم) | `src/xgpedia/render/card_kit/news_card.py` |
 | `birthday.html` | استودیو تولد (Birthday Studio) | D47 | **اسلایدی** (۳ مود + منحصراً Soccer) | `src/xgpedia/render/card_kit/birthday_card.py` |
