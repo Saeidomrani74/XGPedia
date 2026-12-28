@@ -2,9 +2,9 @@
   "format": 1,
   "project": "XGPedia",
   "version": "0.99.23",
-  "created_utc": "2026-12-28T08:19:13Z",
+  "created_utc": "2026-12-28T08:30:18Z",
   "algorithm": "sha256",
-  "file_count": 623,
+  "file_count": 625,
   "files": [
     {
       "path": ".editorconfig",
@@ -13,8 +13,8 @@
     },
     {
       "path": ".env.example",
-      "size": 6909,
-      "sha256": "7bda0d8898f3a049b25a32dca8625b59c4d2174ca426ec4bba3abf3891eac902"
+      "size": 8134,
+      "sha256": "7ccb40f83f4441ca819ccce8093371028ed3ab169ee6069f01b19531e3709e73"
     },
     {
       "path": ".gitattributes",
@@ -488,8 +488,8 @@
     },
     {
       "path": "docs/PHASE8_PLAN_FA.md",
-      "size": 2318,
-      "sha256": "34919a88c601e8ecff1f985ed1bbd5fffc9ae0ad0c331940a4b2c24ab0ab4813"
+      "size": 2305,
+      "sha256": "b626685153c5b42d0826b277dab4364941c85ef945efdad99881d0ad8a11db28"
     },
     {
       "path": "docs/RESTORE_DRILL_RUNBOOK_FA.md",
@@ -553,8 +553,8 @@
     },
     {
       "path": "docs/decisions.md",
-      "size": 121563,
-      "sha256": "ae4065b801c68979f49c2a8600bc0614bcac3600ad5291031f74d8cb1d6dc4b5"
+      "size": 122250,
+      "sha256": "6d1eb1750020ff16ad1dd257f26c94bfd51dd8022bf4580721ad7df05e7f1a86"
     },
     {
       "path": "docs/inventory/DEBT-06_07_FA.md",
@@ -578,8 +578,8 @@
     },
     {
       "path": "docs/inventory/TEST-01_FA.md",
-      "size": 3811,
-      "sha256": "746946f12051f39b1bc259ba7bd5b90969cc32272215ada3dfffa12c5015c019"
+      "size": 3813,
+      "sha256": "0ed4cc8271463aff705923c2690c3b44e7908bc7d03555bb82aaa1aeaae59c9c"
     },
     {
       "path": "docs/inventory/TEST-04_FA.md",
@@ -1887,6 +1887,11 @@
       "sha256": "247476389f5651b3e075b26892688ae96c5aba1c68c9e86446566e71650ed130"
     },
     {
+      "path": "tests/test_phase8_doc01_env_example.py",
+      "size": 800,
+      "sha256": "04643b26c3f2e8c736bb60fcceea65e7a189639b1185b88cdcf972f6fcacb7c9"
+    },
+    {
       "path": "tests/test_post_match_cards.py",
       "size": 12105,
       "sha256": "d4eabcc641c263287d75aadacbd76bb6eeb1bbe89be75921c7819922264085ce"
@@ -3040,6 +3045,11 @@
       "path": "tools/card_html_pins.py",
       "size": 5660,
       "sha256": "12c3a1bef9d4a13d5a2f6856ccf1c5dd475b71d5fde727c316f78669d0489fa3"
+    },
+    {
+      "path": "tools/check_env_example.py",
+      "size": 2327,
+      "sha256": "0d840a6a1cff0ed48be29c28d9f6653dd8d88e9962e9e5ec9c6903a74c78a6be"
     },
     {
       "path": "tools/check_layers.py",
