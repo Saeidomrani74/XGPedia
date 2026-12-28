@@ -139,8 +139,17 @@ def test_scoreboard_keeps_only_finished_football_in_window() -> None:
     assert pr.parse_espn_scoreboard_finished_24h(None, league_slug="a", league_fa="b", league_en="c") == []
 
 
-def test_missing_score_becomes_zero_current_behaviour() -> None:
-    assert scoreboard(event("1", hg=None))[0]["homeGoals"] == 0  # رفتار فعلی (null≠0)
+@pytest.mark.parametrize("missing", [None, ""])
+def test_missing_score_is_never_zero(missing) -> None:
+    assert scoreboard(event("1", hg=missing)) == []
+    assert scoreboard(event("1", ag=missing)) == []
+    payload = summary()
+    payload["header"]["competitions"][0]["competitors"][0]["score"] = missing
+    assert parse(payload) is None
+
+
+def test_real_zero_score_is_kept() -> None:
+    assert scoreboard(event("1", hg=0, ag="0"))[0]["homeGoals"] == 0
 
 
 def test_summary_builds_lineups_events_and_motm() -> None:
@@ -164,13 +173,14 @@ def test_summary_builds_lineups_events_and_motm() -> None:
     assert (out["season"], out["weekCode"], out["needs_summary_fetch"]) == ("26/27", "W7", False)
 
 
-def test_summary_fills_missing_numbers_current_behaviour() -> None:
+def test_summary_leaves_missing_numbers_empty() -> None:
     home = squad("H")
     home[0] = player("Keeper", "G", jersey="")
     home.append(player("Sub1", starter=False, subbedIn=True))
     out = parse(summary(home))
-    assert out["home"]["xi"][0]["num"] == 1  # رفتار فعلی: شمارهٔ ساختگی
-    assert out["home"]["subs"][0]["min"] == "۷۰'"  # رفتار فعلی: دقیقهٔ ساختگی
+    assert out["home"]["xi"][0]["num"] == ""
+    assert out["home"]["subs"][0]["min"] == ""
+    assert out["home"]["links"] == out["away"]["links"] == []  # شبکهٔ پاس بدون داده
 
 
 @pytest.mark.parametrize(
@@ -277,9 +287,8 @@ def test_fpl_hydration_builds_pitch_and_team_xg(monkeypatch) -> None:
     out = pr.hydrate_players_rating_match(item)
     home = out["home"]
     assert (len(home["xi"]), len(home["subs"]), out["away"]["xi"]) == (11, 5, [])
-    # رفتار فعلی: ردیف تکراری از ترکیب حذف می‌شود ولی xG آن دوباره جمع می‌شود (۱٫۷ به‌جای ۱٫۶)،
-    # و تیمِ بدون داده xG = 0.0 می‌گیرد، نه None (null≠0)
-    assert (out["homeXg"], out["awayXg"], out["needs_summary_fetch"]) == (1.7, 0.0, False)
+    # ردیف تکراری یک‌بار جمع می‌شود و تیمِ بدون داده None می‌ماند (null≠0)
+    assert (out["homeXg"], out["awayXg"], out["needs_summary_fetch"]) == (1.6, None, False)
     keeper = home["xi"][0]
     assert (keeper["name"], keeper["num"], keeper["x"], keeper["y"], keeper["rating_key"]) == ("P1", "7", 50, 88, "50:1")
     assert home["formation"].count("-") == 2
@@ -349,4 +358,4 @@ def test_enrich_offline_never_calls_llm_or_hydrates(monkeypatch) -> None:
     monkeypatch.setattr(llm_provider, "generate_text", forbidden)
     monkeypatch.setattr(pr, "hydrate_players_rating_match", forbidden)
     out = pr.enrich_players_rating_match({"needs_summary_fetch": True, "home": {}, "away": {}}, fetch_network=False)
-    assert json.dumps(out["verdict"], ensure_ascii=False).count("—") >= 2
+    assert out["verdict"] is None  # بدون نمرهٔ بازیکن، جمع‌بندی ساخته نمی‌شود

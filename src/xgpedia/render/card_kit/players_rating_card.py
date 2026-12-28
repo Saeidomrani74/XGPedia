@@ -53,9 +53,23 @@ def _rating_palette(r: float) -> dict[str, str]:
     return {"bg": "#F43F5E", "bg2": "#FDA4AF", "fg": "#FFFFFF", "glow": "#e11d48"}
 
 
-def _avg_rating(players: list[dict[str, Any]]) -> float:
+_NO_RATING_PALETTE = {"bg": "#64748B", "bg2": "#CBD5E1", "fg": "#FFFFFF", "glow": "#475569"}
+
+
+def _rating_view(value: Any) -> tuple[dict[str, str], str]:
+    """رنگ و متن نمره؛ نمرهٔ نبوده «—» است، نه عدد پیش‌فرض."""
+    if value is None:
+        return _NO_RATING_PALETTE, "—"
+    return _rating_palette(float(value)), fa(f1(float(value)))
+
+
+def _score(value: Any) -> str:
+    return "—" if value is None else fa(value)
+
+
+def _avg_rating(players: list[dict[str, Any]]) -> float | None:
     vals = [float(p.get("rating") or 0) for p in players if p.get("rating") is not None]
-    return sum(vals) / len(vals) if vals else 0.0
+    return sum(vals) / len(vals) if vals else None
 
 
 def get_players_rating_modules(
@@ -128,8 +142,8 @@ def _mod_hdr(title: str, right_html: str, bar_col: str = "#E62E45") -> str:
     )
 
 
-def _avg_badge_svg(team: dict[str, Any], avg_val: float, x: float, y: float, align_right: bool) -> str:
-    pal = _rating_palette(avg_val)
+def _avg_badge_svg(team: dict[str, Any], avg_val: float | None, x: float, y: float, align_right: bool) -> str:
+    pal, avg_txt = _rating_view(avg_val)
     w = 206
     tx = x - w if align_right else x
     rx_num = 42 if align_right else 164
@@ -143,7 +157,7 @@ def _avg_badge_svg(team: dict[str, Any], avg_val: float, x: float, y: float, ali
         f'<rect width="206" height="64" rx="15" fill="rgba(5,11,26,0.9)" stroke="{col}" stroke-opacity=".46" stroke-width="1.4"/>'
         f'<rect x="{bar_x}" y="11" width="5" height="42" rx="2.5" fill="{col}"/>'
         f'<line x1="{lx}" y1="12" x2="{lx}" y2="52" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>'
-        f'<text x="{rx_num}" y="43" text-anchor="middle" fill="{pal["bg"]}" font-family="Vazirmatn,Space Grotesk,sans-serif" font-weight="900" font-size="33">{esc(fa(f1(avg_val)))}</text>'
+        f'<text x="{rx_num}" y="43" text-anchor="middle" fill="{pal["bg"]}" font-family="Vazirmatn,Space Grotesk,sans-serif" font-weight="900" font-size="33">{esc(avg_txt)}</text>'
         f'<text x="{dx}" y="27" text-anchor="{anc}" fill="#FFFFFF" font-family="Space Grotesk,sans-serif" font-weight="800" font-size="14" letter-spacing="0.8">{esc(team.get("code", ""))} • {esc(team.get("formation", ""))}</text>'
         f'<text x="{dx}" y="48" text-anchor="{anc}" fill="#94A3B8" font-family="Vazirmatn,sans-serif" font-weight="700" font-size="13">میانگین تیم</text>'
         f'</g>'
@@ -161,8 +175,8 @@ def _player_node_svg(
     kit_mode: bool,
     fx_mode: bool,
 ) -> str:
-    rat = float(pl.get("rating") or 6.5)
-    pal = _rating_palette(rat)
+    rat = float(pl.get("rating") or 0)  # فقط برای آستانهٔ جلوه
+    pal, rat_txt = _rating_view(pl.get("rating"))
     sc = 1.38 if is_zoom else 1.06
     is_motm = bool(pl.get("motm"))
     g_cnt = int(pl.get("g") or 0)
@@ -259,7 +273,7 @@ def _player_node_svg(
     return (
         f'<g>{aura}{body}'
         f'<rect x="{f1(px)}" y="{f1(py)}" width="{pw}" height="{ph}" rx="{ph / 2}" fill="{pill_fill}" stroke="#050C1C" stroke-width="2"/>'
-        f'<text x="{f1(px + pw / 2)}" y="{f1(py + 0.72 * ph)}" text-anchor="middle" fill="{pal["fg"]}" font-family="Vazirmatn,Space Grotesk,sans-serif" font-weight="900" font-size="{17.5 if is_zoom else 14.5}">{esc(fa(f1(rat)))}</text>'
+        f'<text x="{f1(px + pw / 2)}" y="{f1(py + 0.72 * ph)}" text-anchor="middle" fill="{pal["fg"]}" font-family="Vazirmatn,Space Grotesk,sans-serif" font-weight="900" font-size="{17.5 if is_zoom else 14.5}">{esc(rat_txt)}</text>'
         f'{badges}'
         f'<rect x="{f1(cx - nw / 2)}" y="{f1(ny)}" width="{f1(nw)}" height="{nh}" rx="7.5" fill="rgba(4,10,24,0.92)" stroke="{"rgba(251,191,36,0.75)" if is_motm else "rgba(255,255,255,0.16)"}" stroke-width="1.2"/>'
         f'<text x="{f1(cx)}" y="{f1(ny + 0.71 * nh)}" text-anchor="middle" fill="{"#FDE68A" if is_motm else "#F8FAFC"}" font-family="Vazirmatn,sans-serif" font-weight="800" font-size="{17 if is_zoom else 14}">{esc(name)}</text>'
@@ -273,8 +287,8 @@ def _render_hero(item: dict[str, Any], header_mode: str, is_wide: bool) -> str:
     a = item.get("away") or {}
     hc = ensure_dark_bg_contrast(str(h.get("color") or "#EF0107"), bg="#0D1730", min_ratio=4.2)
     ac = ensure_dark_bg_contrast(str(a.get("color") or "#38BDF8"), bg="#0D1730", min_ratio=4.2)
-    hg = fa(item.get("homeGoals", 0))
-    ag = fa(item.get("awayGoals", 0))
+    hg = _score(item.get("homeGoals"))
+    ag = _score(item.get("awayGoals"))
     hxg = fa(f2(item["homeXg"])) if item.get("homeXg") is not None else "—"
     axg = fa(f2(item["awayXg"])) if item.get("awayXg") is not None else "—"
 
@@ -455,13 +469,13 @@ def _render_subs_module(item: dict[str, Any], pitch_mode: str, span_cls: str) ->
     def _box(team: dict[str, Any], col: str) -> str:
         cards = []
         for s in (team.get("subs") or [])[:3]:
-            pal = _rating_palette(float(s.get("rating") or 6.5))
+            pal, rat_txt = _rating_view(s.get("rating"))
             cards.append(
                 f'<div class="pr-sub-item"><div class="pr-minw-0"><div class="pr-sub-name">{esc(s.get("name", ""))}</div>'
                 f'<div class="pr-sub-meta"><span>⇄ {esc(fa(s.get("min", "")))}</span>'
                 f'{"<span style=color:#6EE7B7>⚽</span>" if s.get("g") else ""}'
                 f'{"<span style=color:#7DD3FC>A</span>" if s.get("a") else ""}</div></div>'
-                f'<span class="pr-sub-rat" style="background:{pal["bg"]};color:{pal["fg"]}">{esc(fa(f1(float(s.get("rating") or 6.5))))}</span></div>'
+                f'<span class="pr-sub-rat" style="background:{pal["bg"]};color:{pal["fg"]}">{esc(rat_txt)}</span></div>'
             )
         return (
             f'<div class="pr-sub-box" style="border-right:4px solid {col}">'
@@ -483,22 +497,21 @@ def _render_ranking_module(item: dict[str, Any], span_cls: str) -> str:
         xi = sorted(team.get("xi") or [], key=lambda p: float(p.get("rating") or 0), reverse=True)
         rows = []
         for pl in xi:
-            rat = float(pl.get("rating") or 6.5)
-            pal = _rating_palette(rat)
+            pal, rat_txt = _rating_view(pl.get("rating"))
             g_b = f'<span style="color:#6EE7B7;font-size:12.5px">⚽{fa(pl["g"]) if int(pl["g"]) > 1 else ""}</span>' if pl.get("g") else ""
             a_b = f'<span style="color:#7DD3FC;font-size:12.5px">A{fa(pl["a"]) if int(pl["a"]) > 1 else ""}</span>' if pl.get("a") else ""
             m_b = '<span style="color:#FBBF24;font-size:14px">★</span>' if pl.get("motm") else ""
             rows.append(
                 f'<div class="pr-rk-row"><div class="fi pr-g8 pr-minw-0">'
-                f'<span class="fm pr-rk-num">#{esc(pl.get("num", ""))}</span>'
+                f'<span class="fm pr-rk-num">{"#" + esc(pl["num"]) if pl.get("num") not in (None, "") else ""}</span>'
                 f'<span class="pr-rk-name">{esc(pl.get("name", ""))}</span>'
                 f'<span class="fm pr-rk-pos">{esc(pl.get("pos", ""))}</span>{m_b}{g_b}{a_b}</div>'
-                f'<span class="pr-rk-pill" style="background:{pal["bg"]};color:{pal["fg"]}">{esc(fa(f1(rat)))}</span></div>'
+                f'<span class="pr-rk-pill" style="background:{pal["bg"]};color:{pal["fg"]}">{esc(rat_txt)}</span></div>'
             )
         return (
             f'<div class="pr-rk-col"><div class="fbw pr-rk-hdr">'
             f'<span class="pr-rk-team" style="color:{col}">{esc(team.get("name", ""))}</span>'
-            f'<span class="fm pr-rk-avg">AVG {esc(fa(f1(_avg_rating(xi))))}</span></div>{"".join(rows)}</div>'
+            f'<span class="fm pr-rk-avg">AVG {esc(_rating_view(_avg_rating(xi))[1])}</span></div>{"".join(rows)}</div>'
         )
 
     return (
@@ -691,10 +704,10 @@ def build_players_rating_caption(item: dict[str, Any]) -> str:
     v = item.get("verdict") if isinstance(item.get("verdict"), dict) else {}
 
     parts = [
-        f"⚽️ نمرات بازیکنان | {(h.get('name', ''))} {fa(item.get('homeGoals', 0))}–{fa(item.get('awayGoals', 0))} {(a.get('name', ''))}"
+        f"⚽️ نمرات بازیکنان | {(h.get('name', ''))} {_score(item.get('homeGoals'))}–{_score(item.get('awayGoals'))} {(a.get('name', ''))}"
     ]
-    if motm.get("name"):
-        parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {fa(f1(float(motm.get('rating') or 0)))} از ۱۰")
+    if motm.get("name") and motm.get("rating") is not None:
+        parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {_rating_view(motm['rating'])[1]} از ۱۰")
     if item.get("homeXg") is not None and item.get("awayXg") is not None:
         parts.append(f"📊 امید گل (xG): {fa(f2(item['homeXg']))} در برابر {fa(f2(item['awayXg']))}")
     if v.get("body"):

@@ -78,7 +78,7 @@
 - **جزئی:** DEBT-06 (حدود ۱۶۰ `except: pass` قضاوت نشده)، PERF-10.
 - **معوق:** DEBT-07، SEC-05، SEC-06، REL-10، D78، D116، D117، D171، inline تلگرام (D72)، پورت «لغو، OAuth، سقف HTTP» (D189).
 - **آزموده‌نشده:** انتشار واقعی و payload واقعی ارائه‌دهنده (U11)، macOS، VPS.
-- **دادهٔ ساختگی یا `null≠0` باز:** `players_rating` (D171)، رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data.
+- **دادهٔ ساختگی یا `null≠0` باز** (D171 در D193 بسته شد؛ جزئیات: `NULL_ZERO_INVENTORY_FA.md`): رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data.
   این‌ها با قانون محصول تعارض دارند و اولویت اول کار بعدی‌اند.
 - **ایرادهای شناخته‌شده:** بکاپ روزانهٔ خودکار وجود ندارد (D185)؛ `BoundedTTLCache.update/setdefault` بدون انقضا؛
   تطبیق «Man City» در `compute_openfootball_h2h`؛ `post_id` در خطای کارت ماژولار.

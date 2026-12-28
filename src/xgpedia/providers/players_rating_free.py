@@ -229,8 +229,8 @@ def parse_espn_scoreboard_finished_24h(
         if _NON_SOCCER_RE.search(f"{h_en} {a_en} {league_en}"):
             continue
         try:
-            hg = int(home_c.get("score") or 0)
-            ag = int(away_c.get("score") or 0)
+            hg = int(home_c.get("score"))
+            ag = int(away_c.get("score"))
         except (TypeError, ValueError):
             continue
         h_fa, h_code, h_col, h_sec = _resolve_club_meta(h_en, str(h_raw.get("abbreviation") or ""), str(h_raw.get("color") or ""))
@@ -299,8 +299,8 @@ def parse_espn_match_summary(
         return None
 
     try:
-        hg = int(home_c.get("score") or 0)
-        ag = int(away_c.get("score") or 0)
+        hg = int(home_c.get("score"))
+        ag = int(away_c.get("score"))
     except (TypeError, ValueError):
         return None
 
@@ -331,9 +331,9 @@ def parse_espn_match_summary(
                 continue
             full_name = str(ath.get("displayName") or name).strip()  # نام کامل برای ادغام با Opta
             try:
-                num = int(entry.get("jersey") or ath.get("jersey") or 0) or 1
+                num: int | str = int(entry.get("jersey") or ath.get("jersey") or 0) or ""
             except (TypeError, ValueError):
-                num = 1
+                num = ""
             pos_raw = str((entry.get("position") or {}).get("abbreviation") or "CM")
             pos_code, line = _pos_to_line_code(pos_raw)
             starter = bool(entry.get("starter"))
@@ -384,7 +384,7 @@ def parse_espn_match_summary(
                     "sub": 1 if subbed_out else 0, "motm": 0,
                 })
             elif subbed_in:
-                subs.append({"name": name, "name_en": full_name, "num": num, "min": sub_min or "۷۰'", "rating": rating, "g": goals, "a": assists})
+                subs.append({"name": name, "name_en": full_name, "num": num, "min": sub_min, "rating": rating, "g": goals, "a": assists})
         _assign_cols(xi)
         return xi[:11], subs[:4], formation, scorers
 
@@ -400,7 +400,7 @@ def parse_espn_match_summary(
     best_p["motm"] = 1
 
     venue = str(((summary.get("gameInfo") or {}).get("venue") or {}).get("fullName") or "ورزشگاه مسابقه")
-    season_yr = str((header.get("season") or {}).get("year") or "2026")
+    season_yr = str((header.get("season") or {}).get("year") or "")
     week_txt = str(header.get("week") or "")
 
     return {
@@ -424,8 +424,8 @@ def parse_espn_match_summary(
         "awayXg": None,
         "homeScorers": " • ".join(h_scorers[:4]) if h_scorers else "—",
         "awayScorers": " • ".join(a_scorers[:4]) if a_scorers else "—",
-        "home": {"name": h_fa, "name_en": h_name_en, "code": h_code, "color": h_col, "secondary": h_sec, "formation": h_form, "coach": "", "links": [[5, 8], [5, 6], [6, 2]] if len(h_xi) >= 9 else [], "xi": h_xi, "subs": h_subs},
-        "away": {"name": a_fa, "name_en": a_name_en, "code": a_code, "color": a_col, "secondary": a_sec, "formation": a_form, "coach": "", "links": [[5, 7], [3, 5]] if len(a_xi) >= 8 else [], "xi": a_xi, "subs": a_subs},
+        "home": {"name": h_fa, "name_en": h_name_en, "code": h_code, "color": h_col, "secondary": h_sec, "formation": h_form, "coach": "", "links": [], "xi": h_xi, "subs": h_subs},
+        "away": {"name": a_fa, "name_en": a_name_en, "code": a_code, "color": a_col, "secondary": a_sec, "formation": a_form, "coach": "", "links": [], "xi": a_xi, "subs": a_subs},
         "verdict": None,
     }
 
@@ -540,7 +540,7 @@ def _fetch_fpl_finished_24h_rated_matches(now_utc: datetime) -> list[dict[str, A
                     p = players_by_id.get(int(e.get("element") or 0)) or {}
                     a_sc.append(str(p.get("web_name") or ""))
 
-        gw = int(fx.get("event") or 1)
+        gw = int(fx.get("event") or 0) or None
         out.append({
             "id": f"fpl_pr_{fx.get('id')}",
             "is_live": True,
@@ -552,10 +552,10 @@ def _fetch_fpl_finished_24h_rated_matches(now_utc: datetime) -> list[dict[str, A
             "fpl_team_a": int(at),
             "finished_elapsed_sec": int(elapsed),
             "competition": "لیگ برتر انگلیس",
-            "round": f"هفته {gw} • پایان مسابقه (۲۴ ساعت اخیر)",
+            "round": f"هفته {gw} • پایان مسابقه (۲۴ ساعت اخیر)" if gw else "پایان مسابقه (۲۴ ساعت اخیر)",
             "leagueEn": "PREMIER LEAGUE",
             "season": current_season_label(),
-            "weekCode": f"GW{gw}",
+            "weekCode": f"GW{gw}" if gw else "FT",
             "stadium": "لیگ برتر انگلیس",
             "statusTag": "پایان مسابقه • FT",
             "source": "Premier League / Opta FPL",
@@ -604,9 +604,9 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
     el_meta = {int(e["id"]): e for e in (boot.get("elements") or []) if isinstance(e, dict) and e.get("id") is not None}
     pos_code_map = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
 
-    def _build_team_squad(team_id: int, is_home: bool) -> tuple[list[dict[str, Any]], list[dict[str, Any]], float]:
+    def _build_team_squad(team_id: int, is_home: bool) -> tuple[list[dict[str, Any]], list[dict[str, Any]], float | None]:
         played = []
-        tot_xg = 0.0
+        tot_xg: float | None = None  # None تا وقتی هیچ ردیفی xG ندارد
         for le in live.get("elements") or []:
             if not isinstance(le, dict):
                 continue
@@ -629,14 +629,16 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
             cs = bool(st.get("clean_sheets"))
             yc = int(st.get("yellow_cards") or 0)
             rc = int(st.get("red_cards") or 0)
-            xg_v = float(st.get("expected_goals") or 0.0)
-            tot_xg += xg_v
+            raw_xg = st.get("expected_goals")
+            xg_v = None if raw_xg in (None, "") else float(raw_xg)
             rating = _fpl_bps_to_rating(bps, goals, assists, cs, yc, rc, mins)
             pos_id = int(meta.get("element_type") or 3)
             ev_list = (["G"] * goals) + (["A"] * assists) + (["YC"] * yc) + (["RC"] * rc)
             rkey = player_rating_composite_key(eid, fx_id, fallback_name=str(meta.get("web_name") or ""))
             if any(x.get("rating_key") == rkey for x in played):
                 continue
+            if xg_v is not None:
+                tot_xg = (tot_xg or 0.0) + xg_v
             played.append({
                 "player_id": eid,
                 "fixture_id": int(fx_id or 0),
@@ -650,7 +652,7 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
                 "events": ev_list,
                 "goals": goals,
                 "assists": assists,
-                "xg": round(xg_v, 2),
+                "xg": None if xg_v is None else round(xg_v, 2),
                 "bps": bps,
             })
 
@@ -673,14 +675,18 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
                     "player_id": p["player_id"], "fixture_id": p["fixture_id"], "rating_key": p["rating_key"],
                     "name": p["name"], "num": p["num"], "pos": p["pos"],
                     "rating": p["rating"], "x": x, "y": line_y[pid_line],
+                    "line": pid_line - 1, "col": 0.5 if n == 1 else round(0.14 + 0.72 * idx / (n - 1), 2),
+                    "g": p["goals"], "a": p["assists"],
+                    "yc": int("YC" in p["events"]), "rc": int("RC" in p["events"]),
                     "events": p["events"], "mins": p["mins"],
                 })
         subs_out = [
-            {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "mins": p["mins"], "events": p["events"]}
+            {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "mins": p["mins"], "events": p["events"],
+             "g": p["goals"], "a": p["assists"]}
             for p in subs
         ]
         form_str = f"{len(by_pos[2])}-{len(by_pos[3])}-{len(by_pos[4])}" if len(starters) >= 10 else ""
-        return xi_out, subs_out, round(tot_xg, 2), form_str
+        return xi_out, subs_out, None if tot_xg is None else round(tot_xg, 2), form_str
 
     h_xi, h_subs, h_xg, h_form = _build_team_squad(int(ht), True)
     a_xi, a_subs, a_xg, a_form = _build_team_squad(int(at), False)
@@ -694,7 +700,7 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
         out["away"]["xi"] = a_xi
         out["away"]["subs"] = a_subs
         out["away"]["formation"] = a_form
-    if h_xg > 0 or a_xg > 0:
+    if (h_xg or 0) > 0 or (a_xg or 0) > 0:  # صفرِ دو طرف = دادهٔ هنوز پرنشده
         out["homeXg"] = h_xg
         out["awayXg"] = a_xg
     return out
@@ -793,7 +799,13 @@ def enrich_players_rating_match(
     a = out.get("away") or {}
     h_xi = h.get("xi") or []
     a_xi = a.get("xi") or []
-    motm = max(h_xi + a_xi, key=lambda x: float(x.get("rating") or 0), default={})
+    rated = [p for p in h_xi + a_xi if p.get("rating") is not None]
+    if not rated:
+        out["verdict"] = None  # بدون نمرهٔ واقعی، تحلیلی ساخته نمی‌شود
+        return out
+    motm = max(rated, key=lambda x: float(x["rating"]))
+    hg = "—" if out.get("homeGoals") is None else out["homeGoals"]
+    ag = "—" if out.get("awayGoals") is None else out["awayGoals"]
 
     if fetch_network:
         try:
@@ -801,7 +813,7 @@ def enrich_players_rating_match(
 
             prompt = (
                 "به‌عنوان سردبیر تحلیل فوتبال XGPedia، برای مسابقه زیر یک جمع‌بندی کوتاه فارسی در قالب JSON دقیق بنویس.\n"
-                f"مسابقه: {h.get('name')} {out.get('homeGoals')}-{out.get('awayGoals')} {a.get('name')} ({out.get('competition')})\n"
+                f"مسابقه: {h.get('name')} {hg}-{ag} {a.get('name')} ({out.get('competition')})\n"
                 f"بهترین بازیکن زمین: {motm.get('name', '—')} با نمره {motm.get('rating', '—')}\n"
                 f"گلزنان میزبان: {out.get('homeScorers', '—')} | گلزنان میهمان: {out.get('awayScorers', '—')}\n"
                 'فقط JSON خالص با کلیدهای {"title": "تیتر کوتاه زیر ۵۵ کاراکتر", "body": "تحلیل دو جمله‌ای دقیق فارسی بدون ستاره و بدون حروف غیرفارسی", "tag": "برچسب کوتاه پایانی"}'
@@ -824,8 +836,8 @@ def enrich_players_rating_match(
     out["verdict"] = {
         "title": f"برتری آماری در نبرد {h.get('name', '')} و {a.get('name', '')}",
         "body": (
-            f"در تقابل {h.get('name', '')} و {a.get('name', '')} با نتیجه {out.get('homeGoals', 0)}-{out.get('awayGoals', 0)}، "
-            f"{motm.get('name', 'ستاره میدان')} با نمره {motm.get('rating', '—')} بالاترین اثرگذاری فنی را در زمین ثبت کرد."
+            f"در تقابل {h.get('name', '')} و {a.get('name', '')} با نتیجه {hg}-{ag}، "
+            f"{motm.get('name', '—')} با نمره {motm.get('rating', '—')} بالاترین اثرگذاری فنی را در زمین ثبت کرد."
         ),
         "tag": f"ستاره زمین (MOTM): {motm.get('name', '—')} ({motm.get('rating', '—')})",
     }

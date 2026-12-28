@@ -19,6 +19,7 @@ import hashlib
 import html as _html
 import json
 import logging
+import math
 import re
 import time
 import urllib.request
@@ -107,11 +108,55 @@ def _is_soccer(t: str, d: str) -> bool:
     return not any(b in blob for b in _NON_SOCCER_BLOCK)
 
 
-def _norm_score(val: float, max_v: float, floor: int = 48, ceil: int = 99) -> int:
-    if max_v <= 0:
-        return 70
-    r = max(0.0, min(1.0, val / max_v))
-    return int(round(floor + r * (ceil - floor)))
+def _num(v: Any) -> float | None:
+    """عدد واقعی یا `None`؛ هرگز صفرِ جایگزین."""
+    if v is None or v == "" or isinstance(v, bool):
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def _pair(a: float | None, b: float | None) -> tuple[int | None, int | None]:
+    """نمرهٔ ۰ تا ۱۰۰ نسبت به مقدار بزرگ‌تر همین دو طرف (بدون کف)."""
+    if a is None or b is None:
+        return None, None
+    a, b = max(0.0, a), max(0.0, b)
+    top = max(a, b)
+    if top <= 0:
+        return 0, 0
+    return int(round(a / top * 100)), int(round(b / top * 100))
+
+
+def _pair_low(a: float, b: float) -> tuple[int, int]:
+    """مثل `_pair` برای شاخصی که کمترش بهتر است (گل خورده در هر بازی)."""
+    best = min(a, b)
+    return (100 if a == best else int(round(best / a * 100))), (100 if b == best else int(round(best / b * 100)))
+
+
+def _radar(axes: list[tuple[str, tuple[int | None, int | None]]]) -> dict[str, list[Any]]:
+    return {
+        "radarLabels": [label for label, _ in axes],
+        "radarA": [pair[0] for _, pair in axes],
+        "radarB": [pair[1] for _, pair in axes],
+    }
+
+
+def _metrics(rows: list[tuple[str, float | None, float | None, str]]) -> list[dict[str, Any]]:
+    """`a`/`b` طول میله است و `aText`/`bText` مقدار واقعی؛ ردیف بی‌داده حذف می‌شود."""
+    out: list[dict[str, Any]] = []
+    for label, va, vb, spec in rows:
+        if va is None or vb is None:
+            continue
+        sa, sb = _pair(va, vb)
+        out.append({"label": label, "a": sa, "b": sb, "aText": format(va, spec), "bText": format(vb, spec)})
+    return out
+
+
+def _join(parts: list[str | None], sep: str = " و ") -> str:
+    return sep.join(p for p in parts if p)
 
 
 def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
@@ -133,10 +178,12 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
     if not teams or not elements:
         return []
 
-    cur_gw = 1
-    for ev in (boot.get("events") or []):
-        if ev.get("is_current") or ev.get("is_previous"):
-            cur_gw = max(cur_gw, int(ev.get("id") or 1))
+    gws = [int(ev["id"]) for ev in (boot.get("events") or [])
+           if (ev.get("is_current") or ev.get("is_previous")) and ev.get("id")]
+    cur_gw = max(gws) if gws else None
+    gw_ep = f"هفته {cur_gw} • " if cur_gw else ""
+    gw_tag = f" W{cur_gw}" if cur_gw else ""
+    gw_at = f"هفته {cur_gw}" if cur_gw else "اینجای فصل"
 
     debates: list[dict[str, Any]] = []
 
@@ -161,21 +208,43 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
             c1_info[2] if c1_info else "#38BDF8",
             c2_info[2] if c2_info else "#E62E45",
         )
-        g1, g2 = int(p1.get("goals_scored") or 0), int(p2.get("goals_scored") or 0)
-        _xg1_raw, _xg2_raw = p1.get("expected_goals"), p2.get("expected_goals")
-        _xa1_raw, _xa2_raw = p1.get("expected_assists"), p2.get("expected_assists")
-        xg1 = float(_xg1_raw) if _xg1_raw not in (None, "") else 0.0
-        xg2 = float(_xg2_raw) if _xg2_raw not in (None, "") else 0.0
-        xa1 = float(_xa1_raw) if _xa1_raw not in (None, "") else 0.0
-        xa2 = float(_xa2_raw) if _xa2_raw not in (None, "") else 0.0
-        m1, m2 = max(1, int(p1.get("minutes") or 1)), max(1, int(p2.get("minutes") or 1))
+        g1, g2 = int(p1.get("goals_scored") or 0), int(p2.get("goals_scored") or 0)  # فیلتر بالا: ≥۱
+        m1, m2 = int(p1["minutes"]), int(p2["minutes"])  # فیلتر بالا: ≥۱۸۰
+        xg1, xg2 = _num(p1.get("expected_goals")), _num(p2.get("expected_goals"))
+        xa1, xa2 = _num(p1.get("expected_assists")), _num(p2.get("expected_assists"))
         g90_1, g90_2 = g1 * 90.0 / m1, g2 * 90.0 / m2
-        th1, th2 = float(p1.get("threat") or 0.0), float(p2.get("threat") or 0.0)
-        cr1, cr2 = float(p1.get("creativity") or 0.0), float(p2.get("creativity") or 0.0)
-        inf1, inf2 = float(p1.get("influence") or 0.0), float(p2.get("influence") or 0.0)
-        bps1, bps2 = float(p1.get("bps") or 0.0), float(p2.get("bps") or 0.0)
-        tot_g = max(1, g1 + g2)
-        v_a = max(35, min(68, int(round(g1 / tot_g * 100))))
+        th1, th2 = _num(p1.get("threat")), _num(p2.get("threat"))
+        cr1, cr2 = _num(p1.get("creativity")), _num(p2.get("creativity"))
+        inf1, inf2 = _num(p1.get("influence")), _num(p2.get("influence"))
+        bps1, bps2 = _num(p1.get("bps")), _num(p2.get("bps"))
+
+        def _scorer_text(g, g90, xg, xa, th, bps, m, xa_tail):
+            thesis = f"ثبت {g} گل" + (f" از امید گل {xg:.2f}" if xg is not None else "") + f" با نرخ {g90:.2f} گل در هر ۹۰ دقیقه"
+            args = []
+            if xg is not None:
+                args.append(f"امید گل تجمعی {xg:.2f} و تفاضل تمام‌کنندگی {g - xg:+.2f} در فصل جاری")
+            index = _join([
+                f"شاخص تهدید مستقیم دروازه {th:.0f}" if th is not None else None,
+                f"امتیاز فنی Opta BPS برابر {bps:.0f}" if bps is not None else None,
+            ])
+            if index:
+                args.append(index)
+            args.append(f"مشارکت تهاجمی با امید پاس گل {xa:.2f} {xa_tail}" if xa is not None else f"حضور {m} دقیقه‌ای در زمین")
+            return thesis, args
+
+        thesis1, args1 = _scorer_text(g1, g90_1, xg1, xa1, th1, bps1, m1, f"در کنار حضور {m1} دقیقه‌ای در زمین")
+        thesis2, args2 = _scorer_text(g2, g90_2, xg2, xa2, th2, bps2, m2, f"در {m2} دقیقه بازی رسمی")
+        hot_xg = f" و امید گل {xg1:.2f}" if xg1 is not None else ""
+        if xg1 is not None and xg2 is not None:
+            verdict = f"تا {gw_at}، {n1} با تفاضل گل-امیدگل {g1 - xg1:+.2f} و {n2} با {g2 - xg2:+.2f} دو سبک متفاوت تمام‌کنندگی در لیگ برتر ارائه داده‌اند."
+        else:
+            verdict = f"تا {gw_at}، {n1} با {g1} گل و {n2} با {g2} گل در صدر گلزنان لیگ برتر هستند."
+        if cr1 is not None and cr2 is not None and cr1 < cr2:
+            blind1 = f"شاخص خلاقیت {cr1:.0f} نشان می‌دهد وابستگی به تغذیه هم‌تیمی‌ها در بازی‌های بسته بالاست"
+        elif xg1 is not None:
+            blind1 = f"فشار حفظ نرخ تبدیل {g1 - xg1:+.2f} در هفته‌های فشرده پیش رو"
+        else:
+            blind1 = "فشار حفظ نرخ گلزنی در هفته‌های فشرده پیش رو"
         img1 = f"https://resources.premierleague.com/premierleague/photos/players/250x250/p{p1['code']}.png" if p1.get("code") else None
         img2 = f"https://resources.premierleague.com/premierleague/photos/players/250x250/p{p2['code']}.png" if p2.get("code") else None
 
@@ -184,34 +253,25 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
             "is_live": True,
             "fit_score": 96,
             "category": "لیگ برتر انگلیس • کورس کفش طلا",
-            "episode": f"هفته {cur_gw} • دوئل زنده گلزنان",
+            "episode": gw_ep + f"دوئل زنده گلزنان",
             "title": f"خطرناک‌ترین تمام‌کننده فصل جاری لیگ برتر؛ {n1} یا {n2}؟",
             "highlight": "خطرناک‌ترین تمام‌کننده",
-            "hotTake": f"{n1} با {g1} گل و امید گل {xg1:.2f} در صدر جدول گلزنان ایستاده، اما {n2} با {g2} گل و نرخ {g90_2:.2f} گل در هر ۹۰ دقیقه جدی‌ترین تهدید برای کفش طلای این فصل است.",
-            "tag": f"PREMIER LEAGUE W{cur_gw} • GOLDEN BOOT DEBATE",
+            "hotTake": f"{n1} با {g1} گل{hot_xg} در صدر جدول گلزنان ایستاده، اما {n2} با {g2} گل و نرخ {g90_2:.2f} گل در هر ۹۰ دقیقه جدی‌ترین تهدید برای کفش طلای این فصل است.",
+            "tag": f"PREMIER LEAGUE{gw_tag} • GOLDEN BOOT DEBATE",
             "source": "Opta / FPL Live",
-            "heat": 95,
-            "voteA": v_a,
-            "voteTotal": "برآورد آماری زنده",
+            "heat": None,
+            "voteA": None,
+            "voteTotal": "نظرسنجی باز",
             "cta": f"{n1} یا {n2}؟ کدام مهاجم کفش طلا را می‌برد؟",
-            "verdict": f"تا هفته {cur_gw}، {n1} با تفاضل گل-امیدگل {g1 - xg1:+.2f} و {n2} با {g2 - xg2:+.2f} دو سبک متفاوت تمام‌کنندگی در لیگ برتر ارائه داده‌اند.",
-            "radarLabels": ["گلزنی", "امید گل xG", "تهدید دروازه", "خلاقیت", "اثرگذاری", "نرخ در ۹۰ دقیقه"],
-            "radarA": [
-                _norm_score(g1, max(g1, g2, 1)),
-                _norm_score(xg1, max(xg1, xg2, 0.1)),
-                _norm_score(th1, max(th1, th2, 1)),
-                _norm_score(cr1, max(cr1, cr2, 1)),
-                _norm_score(inf1, max(inf1, inf2, 1)),
-                _norm_score(g90_1, max(g90_1, g90_2, 0.1)),
-            ],
-            "radarB": [
-                _norm_score(g2, max(g1, g2, 1)),
-                _norm_score(xg2, max(xg1, xg2, 0.1)),
-                _norm_score(th2, max(th1, th2, 1)),
-                _norm_score(cr2, max(cr1, cr2, 1)),
-                _norm_score(inf2, max(inf1, inf2, 1)),
-                _norm_score(g90_2, max(g90_1, g90_2, 0.1)),
-            ],
+            "verdict": verdict,
+            **_radar([
+                ("گلزنی", _pair(g1, g2)),
+                ("امید گل xG", _pair(xg1, xg2)),
+                ("تهدید دروازه", _pair(th1, th2)),
+                ("خلاقیت", _pair(cr1, cr2)),
+                ("اثرگذاری", _pair(inf1, inf2)),
+                ("نرخ در ۹۰ دقیقه", _pair(g90_1, g90_2)),
+            ]),
             "sideA": {
                 "name": n1,
                 "sub": f"{cl1} • {g1} گل در {m1} دقیقه",
@@ -221,15 +281,11 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
                 "entityType": "person",
                 "fpl_photo_code": str(p1.get("code") or ""),
                 "img": img1,
-                "thesis": f"ثبت {g1} گل از امید گل {xg1:.2f} با نرخ {g90_1:.2f} گل در هر ۹۰ دقیقه",
-                "args": [
-                    f"امید گل تجمعی {xg1:.2f} و تفاضل تمام‌کنندگی {g1 - xg1:+.2f} در فصل جاری",
-                    f"شاخص تهدید مستقیم دروازه {th1:.0f} و امتیاز فنی Opta BPS برابر {bps1:.0f}",
-                    f"مشارکت تهاجمی با امید پاس گل {xa1:.2f} در کنار حضور {m1} دقیقه‌ای در زمین",
-                ],
+                "thesis": thesis1,
+                "args": args1,
                 "statLabel": "گل زده زنده",
                 "statVal": f"{g1} گل ({g90_1:.2f}/90)",
-                "blindspot": f"شاخص خلاقیت {cr1:.0f} نشان می‌دهد وابستگی به تغذیه هم‌تیمی‌ها در بازی‌های بسته بالاست" if cr1 < cr2 else f"فشار حفظ نرخ تبدیل {g1 - xg1:+.2f} در هفته‌های فشرده پیش رو",
+                "blindspot": blind1,
             },
             "sideB": {
                 "name": n2,
@@ -240,22 +296,18 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
                 "entityType": "person",
                 "fpl_photo_code": str(p2.get("code") or ""),
                 "img": img2,
-                "thesis": f"ثبت {g2} گل از امید گل {xg2:.2f} با نرخ {g90_2:.2f} گل در هر ۹۰ دقیقه",
-                "args": [
-                    f"امید گل تجمعی {xg2:.2f} و تفاضل تمام‌کنندگی {g2 - xg2:+.2f} در فصل جاری",
-                    f"شاخص تهدید مستقیم دروازه {th2:.0f} و امتیاز فنی Opta BPS برابر {bps2:.0f}",
-                    f"مشارکت تهاجمی با امید پاس گل {xa2:.2f} در {m2} دقیقه بازی رسمی",
-                ],
+                "thesis": thesis2,
+                "args": args2,
                 "statLabel": "گل زده زنده",
                 "statVal": f"{g2} گل ({g90_2:.2f}/90)",
                 "blindspot": f"نیاز به کاهش فاصله گلزنی نسبت به صدر جدول ({g1 - g2} گل اختلاف)" if g1 > g2 else "مدیریت بار بدنی و حفظ ثبات در بازی‌های خارج از خانه",
             },
-            "metrics": [
-                {"label": "تعداد گل فصل", "a": _norm_score(g1, max(g1, g2, 1)), "b": _norm_score(g2, max(g1, g2, 1))},
-                {"label": "امید گل (xG)", "a": _norm_score(xg1, max(xg1, xg2, 0.1)), "b": _norm_score(xg2, max(xg1, xg2, 0.1))},
-                {"label": "تهدید دروازه (Threat)", "a": _norm_score(th1, max(th1, th2, 1)), "b": _norm_score(th2, max(th1, th2, 1))},
-                {"label": "خلاقیت و بازی‌سازی", "a": _norm_score(cr1, max(cr1, cr2, 1)), "b": _norm_score(cr2, max(cr1, cr2, 1))},
-            ],
+            "metrics": _metrics([
+                ("تعداد گل فصل", g1, g2, "d"),
+                ("امید گل (xG)", xg1, xg2, ".2f"),
+                ("تهدید دروازه (Threat)", th1, th2, ".0f"),
+                ("خلاقیت و بازی‌سازی", cr1, cr2, ".0f"),
+            ]),
         })
 
     # 2. مناظره کورس قهرمانی بین دو تیم برتر جدول زنده (بر اساس امتیاز واقعی fixtures)
@@ -307,44 +359,45 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
                 c1_info[2] if c1_info else "#EF0107",
                 c2_info[2] if c2_info else "#38BDF8",
             )
-            xg1 = sum(float(e.get("expected_goals") or 0.0) for e in elements if e.get("team") == id1)
-            xg2 = sum(float(e.get("expected_goals") or 0.0) for e in elements if e.get("team") == id2)
+            def _team_xg(tid: int) -> float | None:
+                squad = [e for e in elements if e.get("team") == tid]
+                values = [_num(e.get("expected_goals")) for e in squad]
+                # بازیکنِ بازی‌کرده بدون xG → مجموع ناقص است، پس گزارش نمی‌شود
+                if any(v is None and _num(e.get("minutes")) != 0 for e, v in zip(squad, values)):
+                    return None
+                known = [v for v in values if v is not None]
+                return sum(known) if known else None
+
+            xg1, xg2 = _team_xg(id1), _team_xg(id2)
             gd1, gd2 = int(s1["gf"] - s1["ga"]), int(s2["gf"] - s2["ga"])
-            v_a = max(40, min(65, int(round(s1["pts"] / max(1, s1["pts"] + s2["pts"]) * 100))))
+            hot_xg = f" و امید گل تجمعی {xg2:.1f}" if xg2 is not None else ""
+            attack1 = f"خط حمله مؤثر با {int(s1['gf'])} گل زده" + (f" و امید گل تجمعی {xg1:.1f}" if xg1 is not None else "")
+            form2 = (f"امید گل تجمعی {xg2:.1f} و " if xg2 is not None else "") + f"تفاضل گل {gd2:+d} در {int(s2['mp'])} بازی"
 
             debates.append({
                 "id": f"live_db_titlerace_{cd1}_{cd2}",
                 "is_live": True,
                 "fit_score": 98,
                 "category": "لیگ برتر انگلیس • کورس قهرمانی",
-                "episode": f"هفته {cur_gw} • نبرد صدرنشینان",
+                "episode": gw_ep + f"نبرد صدرنشینان",
                 "title": f"مدعی اصلی جام قهرمانی این فصل؛ {cl1} یا {cl2}؟",
                 "highlight": "مدعی اصلی جام قهرمانی",
-                "hotTake": f"{cl1} با {int(s1['pts'])} امتیاز و تفاضل گل {gd1:+d} در صدر جدول ایستاده، اما {cl2} با {int(s2['pts'])} امتیاز و امید گل تجمعی {xg2:.1f} سایه‌به‌سایه صدرنشین را تعقیب می‌کند.",
-                "tag": f"PREMIER LEAGUE W{cur_gw} • TITLE RACE",
+                "hotTake": f"{cl1} با {int(s1['pts'])} امتیاز و تفاضل گل {gd1:+d} در صدر جدول ایستاده، اما {cl2} با {int(s2['pts'])} امتیاز{hot_xg} سایه‌به‌سایه صدرنشین را تعقیب می‌کند.",
+                "tag": f"PREMIER LEAGUE{gw_tag} • TITLE RACE",
                 "source": "Premier League / FPL Live",
-                "heat": 97,
-                "voteA": v_a,
-                "voteTotal": "برآورد جدول زنده",
+                "heat": None,
+                "voteA": None,
+                "voteTotal": "نظرسنجی باز",
                 "cta": f"جام قهرمانی به {cl1} می‌رسد یا {cl2}؟ رأیت را بنویس",
-                "verdict": f"اختلاف {int(s1['pts'] - s2['pts'])} امتیازی در هفته {cur_gw} نشان می‌دهد نبرد قهرمانی بین {cl1} و {cl2} تا هفته‌های پایانی نفس‌گیر خواهد بود.",
-                "radarLabels": ["امتیاز جدول", "قدرت گلزنی", "امید گل xG", "استحکام دفاع", "کلین‌شیت", "نرخ پیروزی"],
-                "radarA": [
-                    _norm_score(s1["pts"], max(s1["pts"], s2["pts"], 1)),
-                    _norm_score(s1["gf"], max(s1["gf"], s2["gf"], 1)),
-                    _norm_score(xg1, max(xg1, xg2, 0.1)),
-                    _norm_score(max(1, 35 - s1["ga"]), 35),
-                    _norm_score(s1["cs"], max(s1["cs"], s2["cs"], 1)),
-                    _norm_score(s1["w"] / max(1, s1["mp"]), 1.0),
-                ],
-                "radarB": [
-                    _norm_score(s2["pts"], max(s1["pts"], s2["pts"], 1)),
-                    _norm_score(s2["gf"], max(s1["gf"], s2["gf"], 1)),
-                    _norm_score(xg2, max(xg1, xg2, 0.1)),
-                    _norm_score(max(1, 35 - s2["ga"]), 35),
-                    _norm_score(s2["cs"], max(s1["cs"], s2["cs"], 1)),
-                    _norm_score(s2["w"] / max(1, s2["mp"]), 1.0),
-                ],
+                "verdict": f"اختلاف {int(s1['pts'] - s2['pts'])} امتیازی تا {gw_at} نشان می‌دهد نبرد قهرمانی بین {cl1} و {cl2} تا هفته‌های پایانی نفس‌گیر خواهد بود.",
+                **_radar([
+                    ("امتیاز جدول", _pair(s1["pts"], s2["pts"])),
+                    ("قدرت گلزنی", _pair(s1["gf"], s2["gf"])),
+                    ("امید گل xG", _pair(xg1, xg2)),
+                    ("استحکام دفاع", _pair_low(s1["ga"] / s1["mp"], s2["ga"] / s2["mp"])),
+                    ("کلین‌شیت", _pair(s1["cs"], s2["cs"])),
+                    ("نرخ پیروزی", (int(round(s1["w"] / s1["mp"] * 100)), int(round(s2["w"] / s2["mp"] * 100)))),
+                ]),
                 "sideA": {
                     "name": cl1,
                     "sub": f"رتبه ۱ جدول • {int(s1['pts'])} امتیاز",
@@ -355,7 +408,7 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
                     "img": None,
                     "thesis": f"صدرنشینی مقتدرانه با {int(s1['w'])} برد و تفاضل گل {gd1:+d} در {int(s1['mp'])} مسابقه",
                     "args": [
-                        f"خط حمله مؤثر با {int(s1['gf'])} گل زده و امید گل تجمعی {xg1:.1f}",
+                        attack1,
                         f"ثبت {int(s1['cs'])} کلین‌شیت و دریافت تنها {int(s1['ga'])} گل خورده",
                         f"میانگین {s1['pts'] / max(1, s1['mp']):.2f} امتیاز در هر بازی لیگ برتر",
                     ],
@@ -373,7 +426,7 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
                     "img": None,
                     "thesis": f"تعقیب بی‌وقفه صدر با {int(s2['w'])} برد و {int(s2['gf'])} گل زده",
                     "args": [
-                        f"امید گل تجمعی {xg2:.1f} و تفاضل گل {gd2:+d} در {int(s2['mp'])} بازی",
+                        form2,
                         f"ثبت {int(s2['cs'])} کلین‌شیت و دریافت {int(s2['ga'])} گل تا اینجای فصل",
                         f"میانگین {s2['pts'] / max(1, s2['mp']):.2f} امتیاز در هر مسابقه",
                     ],
@@ -381,17 +434,18 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
                     "statVal": f"{int(s2['pts'])} امتیاز ({gd2:+d})",
                     "blindspot": f"جبران اختلاف {int(s1['pts'] - s2['pts'])} امتیازی در تقابل‌های مستقیم پیش رو",
                 },
-                "metrics": [
-                    {"label": "امتیاز جدول زنده", "a": _norm_score(s1["pts"], max(s1["pts"], s2["pts"], 1)), "b": _norm_score(s2["pts"], max(s1["pts"], s2["pts"], 1))},
-                    {"label": "گل زده فصل", "a": _norm_score(s1["gf"], max(s1["gf"], s2["gf"], 1)), "b": _norm_score(s2["gf"], max(s1["gf"], s2["gf"], 1))},
-                    {"label": "امید گل تیمی (xG)", "a": _norm_score(xg1, max(xg1, xg2, 0.1)), "b": _norm_score(xg2, max(xg1, xg2, 0.1))},
-                    {"label": "تعداد کلین‌شیت", "a": _norm_score(s1["cs"], max(s1["cs"], s2["cs"], 1)), "b": _norm_score(s2["cs"], max(s1["cs"], s2["cs"], 1))},
-                ],
+                "metrics": _metrics([
+                    ("امتیاز جدول زنده", s1["pts"], s2["pts"], ".0f"),
+                    ("گل زده فصل", s1["gf"], s2["gf"], ".0f"),
+                    ("امید گل تیمی (xG)", xg1, xg2, ".1f"),
+                    ("تعداد کلین‌شیت", s1["cs"], s2["cs"], ".0f"),
+                ]),
             })
 
     # 3. مناظره بهترین بازی‌ساز زنده فصل
     creators = sorted(
-        [e for e in elements if int(e.get("minutes") or 0) >= 180 and float(e.get("creativity") or 0.0) > 10],
+        [e for e in elements if int(e.get("minutes") or 0) >= 180 and float(e.get("creativity") or 0.0) > 10
+         and _num(e.get("expected_assists")) is not None and _num(e.get("assists")) is not None],
         key=lambda x: (float(x.get("expected_assists") or 0.0), float(x.get("creativity") or 0.0)),
         reverse=True,
     )
@@ -410,12 +464,21 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
             c1_info[2] if c1_info else "#38BDF8",
             c2_info[2] if c2_info else "#F59E0B",
         )
-        a1, a2 = int(p1.get("assists") or 0), int(p2.get("assists") or 0)
-        xa1, xa2 = float(p1.get("expected_assists") or 0.0), float(p2.get("expected_assists") or 0.0)
-        cr1, cr2 = float(p1.get("creativity") or 0.0), float(p2.get("creativity") or 0.0)
-        inf1, inf2 = float(p1.get("influence") or 0.0), float(p2.get("influence") or 0.0)
-        g1, g2 = int(p1.get("goals_scored") or 0), int(p2.get("goals_scored") or 0)
-        m1, m2 = max(1, int(p1.get("minutes") or 1)), max(1, int(p2.get("minutes") or 1))
+        a1, a2 = int(p1["assists"]), int(p2["assists"])  # فیلتر بالا: موجود
+        xa1, xa2 = float(p1["expected_assists"]), float(p2["expected_assists"])
+        cr1, cr2 = float(p1["creativity"]), float(p2["creativity"])
+        inf1, inf2 = _num(p1.get("influence")), _num(p2.get("influence"))
+        g1, g2 = _num(p1.get("goals_scored")), _num(p2.get("goals_scored"))
+        m1, m2 = int(p1["minutes"]), int(p2["minutes"])
+
+        def _creator_args(a, xa, g, inf, m, club):
+            goals = f" و {g:.0f} گل زده" if g is not None else ""
+            args = [f"ثبت {a} پاس گل رسمی{goals} در {m} دقیقه بازی"]
+            if inf is not None:
+                args.append(f"شاخص اثرگذاری کلی (Influence) برابر {inf:.0f} در ترکیب {club}")
+            args.append(f"میانگین {xa * 90 / m:.2f} امید پاس گل در هر ۹۰ دقیقه")
+            return args
+
         img1 = f"https://resources.premierleague.com/premierleague/photos/players/250x250/p{p1['code']}.png" if p1.get("code") else None
         img2 = f"https://resources.premierleague.com/premierleague/photos/players/250x250/p{p2['code']}.png" if p2.get("code") else None
 
@@ -424,34 +487,25 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
             "is_live": True,
             "fit_score": 92,
             "category": "لیگ برتر انگلیس • مغزهای متفکر",
-            "episode": f"هفته {cur_gw} • دوئل بازی‌سازان",
+            "episode": gw_ep + f"دوئل بازی‌سازان",
             "title": f"بهترین بازی‌ساز فصل جاری لیگ برتر؛ {n1} یا {n2}؟",
             "highlight": "بهترین بازی‌ساز",
             "hotTake": f"{n1} با امید پاس گل {xa1:.2f} و شاخص خلاقیت {cr1:.0f} پیشتاز خلق موقعیت است، اما {n2} با {a2} پاس گل و امید پاس گل {xa2:.2f} رقیب شانه به شانه اوست.",
-            "tag": f"PREMIER LEAGUE W{cur_gw} • PLAYMAKER DUEL",
+            "tag": f"PREMIER LEAGUE{gw_tag} • PLAYMAKER DUEL",
             "source": "Opta / FPL Live",
-            "heat": 90,
-            "voteA": 53,
-            "voteTotal": "برآورد آماری زنده",
+            "heat": None,
+            "voteA": None,
+            "voteTotal": "نظرسنجی باز",
             "cta": f"بازی‌سازی {n1} را ترجیح می‌دهی یا {n2}؟",
             "verdict": f"هر دو بازیکن با خلق موقعیت پیوسته ({xa1:.2f} مقابل {xa2:.2f} xA) موتور تهاجمی تیم خود در فصل جاری بوده‌اند.",
-            "radarLabels": ["امید پاس گل xA", "پاس گل", "خلاقیت", "اثرگذاری", "گلزنی", "ثبات دقایق"],
-            "radarA": [
-                _norm_score(xa1, max(xa1, xa2, 0.1)),
-                _norm_score(a1, max(a1, a2, 1)),
-                _norm_score(cr1, max(cr1, cr2, 1)),
-                _norm_score(inf1, max(inf1, inf2, 1)),
-                _norm_score(g1, max(g1, g2, 1)),
-                _norm_score(m1, max(m1, m2, 1)),
-            ],
-            "radarB": [
-                _norm_score(xa2, max(xa1, xa2, 0.1)),
-                _norm_score(a2, max(a1, a2, 1)),
-                _norm_score(cr2, max(cr1, cr2, 1)),
-                _norm_score(inf2, max(inf1, inf2, 1)),
-                _norm_score(g2, max(g1, g2, 1)),
-                _norm_score(m2, max(m1, m2, 1)),
-            ],
+            **_radar([
+                ("امید پاس گل xA", _pair(xa1, xa2)),
+                ("پاس گل", _pair(a1, a2)),
+                ("خلاقیت", _pair(cr1, cr2)),
+                ("اثرگذاری", _pair(inf1, inf2)),
+                ("گلزنی", _pair(g1, g2)),
+                ("ثبات دقایق", _pair(m1, m2)),
+            ]),
             "sideA": {
                 "name": n1,
                 "sub": f"{cl1} • {a1} پاس گل و {xa1:.2f} xA",
@@ -462,11 +516,7 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
                 "fpl_photo_code": str(p1.get("code") or ""),
                 "img": img1,
                 "thesis": f"خلق موقعیت مستمر با امید پاس گل {xa1:.2f} و شاخص خلاقیت {cr1:.0f}",
-                "args": [
-                    f"ثبت {a1} پاس گل رسمی و {g1} گل زده در {m1} دقیقه بازی",
-                    f"شاخص اثرگذاری کلی (Influence) برابر {inf1:.0f} در ترکیب {cl1}",
-                    f"میانگین {xa1 * 90 / m1:.2f} امید پاس گل در هر ۹۰ دقیقه",
-                ],
+                "args": _creator_args(a1, xa1, g1, inf1, m1, cl1),
                 "statLabel": "امید پاس گل زنده",
                 "statVal": f"{xa1:.2f} xA ({a1} پاس)",
                 "blindspot": "وابستگی تبدیل پاس‌های کلیدی به دقت تمام‌کنندگان خط حمله",
@@ -481,21 +531,17 @@ def build_fpl_live_debates(boot: dict[str, Any] | None = None, fixtures: list[di
                 "fpl_photo_code": str(p2.get("code") or ""),
                 "img": img2,
                 "thesis": f"بازی‌سازی مؤثر با امید پاس گل {xa2:.2f} و شاخص خلاقیت {cr2:.0f}",
-                "args": [
-                    f"ثبت {a2} پاس گل رسمی و {g2} گل زده در {m2} دقیقه بازی",
-                    f"شاخص اثرگذاری کلی (Influence) برابر {inf2:.0f} در ترکیب {cl2}",
-                    f"میانگین {xa2 * 90 / m2:.2f} امید پاس گل در هر ۹۰ دقیقه",
-                ],
+                "args": _creator_args(a2, xa2, g2, inf2, m2, cl2),
                 "statLabel": "امید پاس گل زنده",
                 "statVal": f"{xa2:.2f} xA ({a2} پاس)",
                 "blindspot": "فشار یارگیری فشرده رقبا در نیم‌فضاهای میانی",
             },
-            "metrics": [
-                {"label": "امید پاس گل (xA)", "a": _norm_score(xa1, max(xa1, xa2, 0.1)), "b": _norm_score(xa2, max(xa1, xa2, 0.1))},
-                {"label": "شاخص خلاقیت", "a": _norm_score(cr1, max(cr1, cr2, 1)), "b": _norm_score(cr2, max(cr1, cr2, 1))},
-                {"label": "تعداد پاس گل", "a": _norm_score(a1, max(a1, a2, 1)), "b": _norm_score(a2, max(a1, a2, 1))},
-                {"label": "اثرگذاری کلی", "a": _norm_score(inf1, max(inf1, inf2, 1)), "b": _norm_score(inf2, max(inf1, inf2, 1))},
-            ],
+            "metrics": _metrics([
+                ("امید پاس گل (xA)", xa1, xa2, ".2f"),
+                ("شاخص خلاقیت", cr1, cr2, ".0f"),
+                ("تعداد پاس گل", a1, a2, "d"),
+                ("اثرگذاری کلی", inf1, inf2, ".0f"),
+            ]),
         })
 
     return debates

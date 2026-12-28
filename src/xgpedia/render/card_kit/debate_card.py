@@ -199,19 +199,22 @@ def _radar_svg(item: dict[str, Any], ca: str, cb: str, compact: bool = False) ->
     labels = list(item.get("radarLabels") or [])[:6]
     ra = list(item.get("radarA") or [])[:6]
     rb = list(item.get("radarB") or [])[:6]
-    if len(labels) < 3 or len(ra) < 3 or len(rb) < 3:
+    # محورِ بی‌داده `None` است: رأسی رسم نمی‌شود و «—» چاپ می‌شود (null ≠ 0)
+    if len(labels) < 3 or sum(x is not None and y is not None for x, y in zip(ra, rb)) < 3:
         return '<div class="fcol items-center text-center" style="padding:36px;color:#94A3B8;font-size:20px;font-weight:700">دادهٔ رادار واقعی برای این مناظره ثبت نشده است</div>'
     while len(labels) < 6:
         labels.append("شاخص")
     while len(ra) < 6:
-        ra.append(80)
+        ra.append(None)
     while len(rb) < 6:
-        rb.append(80)
+        rb.append(None)
     cx, cy, rad = 450.0, 225.0, 132.0
 
     def _pts(arr: list[Any]) -> list[tuple[float, float]]:
         out = []
         for idx, v in enumerate(arr):
+            if v is None:
+                continue
             ang = (60 * idx - 90) * math.pi / 180.0
             r = max(18.0, min(100.0, float(v))) / 100.0 * rad
             out.append((cx + r * math.cos(ang), cy + r * math.sin(ang)))
@@ -234,11 +237,14 @@ def _radar_svg(item: dict[str, Any], ca: str, cb: str, compact: bool = False) ->
         (cx - 150, 287, "end"),
         (cx - 150, 149, "end"),
     ]
+    def _lbl(v: Any) -> str:
+        return "—" if v is None else fa(int(round(float(v))))
+
     lbl_svg = "".join(
         f'<g style="direction:ltr">'
         f'<text x="{pos[i][0]:.1f}" y="{pos[i][1]:.1f}" text-anchor="{pos[i][2]}" direction="ltr" unicode-bidi="isolate" fill="#F8FAFC" font-family="Vazirmatn,sans-serif" font-weight="800" font-size="25">{esc(labels[i])}</text>'
         f'<text x="{pos[i][0]:.1f}" y="{pos[i][1] + 32:.1f}" text-anchor="{pos[i][2]}" direction="ltr" unicode-bidi="isolate" font-family="Vazirmatn,sans-serif" font-weight="900" font-size="23">'
-        f'<tspan fill="{ca}">{fa(int(round(float(ra[i]))))}</tspan><tspan fill="#94A3B8"> / </tspan><tspan fill="{cb}">{fa(int(round(float(rb[i]))))}</tspan></text></g>'
+        f'<tspan fill="{ca}">{_lbl(ra[i])}</tspan><tspan fill="#94A3B8"> / </tspan><tspan fill="{cb}">{_lbl(rb[i])}</tspan></text></g>'
         for i in range(6)
     )
     dots_b = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="{cb}" stroke="#fff" stroke-width="2.2"/>' for x, y in pb)
@@ -497,9 +503,9 @@ def render_debate_html(
                 f'<div class="fcol gap8">{a_rows}</div></div>'
             )
         m_rows = "".join(
-            f'<div class="fcol gap6"><div class="m-top"><span style="color:{ca};text-align:right">{fa(int(m["a"]))}</span>'
+            f'<div class="fcol gap6"><div class="m-top"><span style="color:{ca};text-align:right">{fa(esc(str(m.get("aText") or int(m["a"]))))}</span>'
             f'<span style="color:#E2E8F0;font-size:16px;font-weight:800;text-align:center" class="trunc">{esc(m.get("label", ""))}</span>'
-            f'<span style="color:{cb};text-align:left">{fa(int(m["b"]))}</span></div>'
+            f'<span style="color:{cb};text-align:left">{fa(esc(str(m.get("bText") or int(m["b"]))))}</span></div>'
             f'<div class="m-bars"><div class="ct hs"><div class="ch" style="width:{max(5, min(100, int(m["a"])))}%;background:{ca}"></div></div>'
             f'<div class="ct as"><div class="ca" style="width:{max(5, min(100, int(m["b"])))}%;background:{cb}"></div></div></div></div>'
             for m in [x for x in (item.get("metrics") or []) if x.get("a") is not None and x.get("b") is not None][:4]

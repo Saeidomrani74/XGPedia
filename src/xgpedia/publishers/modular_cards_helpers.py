@@ -45,7 +45,8 @@ def _item_label(card_kind: str, it: dict[str, Any]) -> str:
         a = (it.get("away") or {}).get("name", "")
         ago_s = it.get("finished_elapsed_sec")
         ago_txt = f" • {max(1, int(ago_s) // 3600)}س قبل" if ago_s is not None and int(ago_s) >= 3600 else (f" • {max(1, int(ago_s) // 60)}د قبل" if ago_s is not None else "")
-        return f"{h} {it.get('homeGoals', 0)}-{it.get('awayGoals', 0)} {a} ({it.get('competition', '')}){ago_txt}"
+        score = "-".join("—" if v is None else str(v) for v in (it.get("homeGoals"), it.get("awayGoals")))
+        return f"{h} {score} {a} ({it.get('competition', '')}){ago_txt}"
     if card_kind == "standings":
         return f"{it.get('name', '')} — {it.get('round', '')}"
     if card_kind == "injury_lab":

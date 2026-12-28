@@ -430,21 +430,21 @@
   "files": 6,
   "ok": true,
   "rows": 2,
-  "sha256": "15fc176f2738caac0a941be235923194fc9e2baf1e3431cfc87872b8a4f19cc0",
+  "sha256": "14c0bc77207f92f08df7bbb0c90feec07c79706bdc9b480c8a2f235a985c2e92",
   "stage": ""
  },
  "generate_players_rating_post_async:render_fail": {
   "files": 2,
   "ok": false,
   "rows": 2,
-  "sha256": "eafb0ac56d5ff9390888849cab7d9d7cbb187c04e317b1cf59c8d70d775571d2",
+  "sha256": "d8b7fbceac2f7ea4d0ac3ec688534d78cef91f31fbfa36908c8ed4d6db272517",
   "stage": "render"
  },
  "generate_players_rating_post_async:telegram": {
   "files": 6,
   "ok": true,
   "rows": 2,
-  "sha256": "54a25cd0facc0f25356f6f58e823da1b5b3f9f384d8cd44972c807afbec7c96f",
+  "sha256": "669b6a198687d0e1d13846386ed1abc039f5646abfdeef29c9e30dc47183eaa9",
   "stage": ""
  },
  "generate_quote_post_async:insert_fail": {

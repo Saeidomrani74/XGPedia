@@ -444,7 +444,8 @@ async def generate_players_rating_post_async(
         caption_text = build_players_rating_caption(enriched)
         h_n = str((enriched.get("home") or {}).get("name") or "")
         a_n = str((enriched.get("away") or {}).get("name") or "")
-        title = f"نمرات بازیکنان | {h_n} {enriched.get('homeGoals', 0)}-{enriched.get('awayGoals', 0)} {a_n}"
+        score = "-".join("—" if v is None else str(v) for v in (enriched.get("homeGoals"), enriched.get("awayGoals")))
+        title = f"نمرات بازیکنان | {h_n} {score} {a_n}"
         post_id, ver = insert_draft_post(
             fixture_key=fixture_key, post_type="players_rating", platform=platform, title=title, caption=caption_text,
             draft={
