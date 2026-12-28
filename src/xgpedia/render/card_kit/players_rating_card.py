@@ -63,6 +63,20 @@ def _rating_view(value: Any) -> tuple[dict[str, str], str]:
     return _rating_palette(float(value)), fa(f1(float(value)))
 
 
+def _estimate_label(item: dict[str, Any]) -> str:
+    """D196: برچسب نمره‌های مشتق‌شده؛ نمرهٔ Opta یا دستی برچسب نمی‌خورد."""
+    flags = [
+        bool(p.get("rating_estimated"))
+        for side in ("home", "away")
+        for group in ("xi", "subs")
+        for p in (item.get(side) or {}).get(group) or []
+        if p.get("rating") is not None
+    ]
+    if not any(flags):
+        return ""
+    return "نمرات: برآورد XGPedia" if all(flags) else "بخشی از نمرات: برآورد XGPedia"
+
+
 def _score(value: Any) -> str:
     return "—" if value is None else fa(value)
 
@@ -620,6 +634,8 @@ def render_players_rating_html(
     if stad_txt:
         line2_parts.append(f'<span class="hd-stadium">{stad_ic}<span>{esc(stad_txt)}</span></span>')
     line2_parts.append(f'<span class="pr-status-pill">{esc(item.get("statusTag", "پایان مسابقه"))}</span>')
+    if est_label := _estimate_label(item):
+        line2_parts.append(f'<span class="pr-est-pill">{est_label}</span>')
     header_html = build_unified_header(
         league_title=str(item.get("competition") or "مسابقه فوتبال"),
         round_text=fa(str(item.get("round") or "نمرات بازیکنان")),
@@ -641,10 +657,17 @@ def render_players_rating_html(
         else f'{hero_html}<section class="pr-mods-grid">{mods_html}</section>'
     )
     body_html = f'<main class="{"pr-stage-w" if is_wide else "pr-stage-v"}">{stage_inner}</main>'
+    # CSS فقط همراه برچسب می‌آید تا HTML کارت‌های بدون برآورد تغییر نکند
+    est_css = (
+        ".pr-est-pill{padding:2px 12px;border-radius:999px;background:rgba(245,158,11,.16);"
+        "border:1px solid rgba(245,158,11,.5);color:#FCD34D;font-size:15px;font-weight:800;flex-shrink:0}\n"
+        if est_label
+        else ""
+    )
     extra_css = f"""
 .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
 .pr-status-pill{{padding:2px 12px;border-radius:999px;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.45);color:var(--xg-pos);font-size:15px;font-weight:800;flex-shrink:0}}
-.pr-stage-v{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;min-height:0}}
+{est_css}.pr-stage-v{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;min-height:0}}
 .pr-stage-w{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:stretch;overflow:hidden;min-height:0}}
 .pr-mods-grid{{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;overflow:hidden;align-content:stretch}}
 .pr-span-full{{grid-column:1 / -1;min-width:0}}.pr-span-half{{grid-column:span 1;min-width:0}}
@@ -707,7 +730,8 @@ def build_players_rating_caption(item: dict[str, Any]) -> str:
         f"⚽️ نمرات بازیکنان | {(h.get('name', ''))} {_score(item.get('homeGoals'))}–{_score(item.get('awayGoals'))} {(a.get('name', ''))}"
     ]
     if motm.get("name") and motm.get("rating") is not None:
-        parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {_rating_view(motm['rating'])[1]} از ۱۰")
+        parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {_rating_view(motm['rating'])[1]} از ۱۰"
+                     + (" (برآورد XGPedia)" if motm.get("rating_estimated") else ""))
     if item.get("homeXg") is not None and item.get("awayXg") is not None:
         parts.append(f"📊 امید گل (xG): {fa(f2(item['homeXg']))} در برابر {fa(f2(item['awayXg']))}")
     if v.get("body"):

@@ -380,11 +380,11 @@ def parse_espn_match_summary(
             if starter:
                 xi.append({
                     "name": name, "name_en": full_name, "num": num, "pos": pos_code, "line": line, "col": 0.5,
-                    "rating": rating, "g": goals, "a": assists, "yc": yc, "rc": rc,
+                    "rating": rating, "rating_estimated": True, "g": goals, "a": assists, "yc": yc, "rc": rc,
                     "sub": 1 if subbed_out else 0, "motm": 0,
                 })
             elif subbed_in:
-                subs.append({"name": name, "name_en": full_name, "num": num, "min": sub_min, "rating": rating, "g": goals, "a": assists})
+                subs.append({"name": name, "name_en": full_name, "num": num, "min": sub_min, "rating": rating, "rating_estimated": True, "g": goals, "a": assists})
         _assign_cols(xi)
         return xi[:11], subs[:4], formation, scorers
 
@@ -674,14 +674,14 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
                 xi_out.append({
                     "player_id": p["player_id"], "fixture_id": p["fixture_id"], "rating_key": p["rating_key"],
                     "name": p["name"], "num": p["num"], "pos": p["pos"],
-                    "rating": p["rating"], "x": x, "y": line_y[pid_line],
+                    "rating": p["rating"], "rating_estimated": True, "x": x, "y": line_y[pid_line],
                     "line": pid_line - 1, "col": 0.5 if n == 1 else round(0.14 + 0.72 * idx / (n - 1), 2),
                     "g": p["goals"], "a": p["assists"],
                     "yc": int("YC" in p["events"]), "rc": int("RC" in p["events"]),
                     "events": p["events"], "mins": p["mins"],
                 })
         subs_out = [
-            {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "mins": p["mins"], "events": p["events"],
+            {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "rating_estimated": True, "mins": p["mins"], "events": p["events"],
              "g": p["goals"], "a": p["assists"]}
             for p in subs
         ]
@@ -752,12 +752,14 @@ def hydrate_players_rating_match(item: dict[str, Any]) -> dict[str, Any]:
                                 pl["rating_key"] = rkey
                                 if rkey in opta_by_key:
                                     pl["rating"] = opta_by_key[rkey]
+                                    pl["rating_estimated"] = False
                                     merged_any = True
                                 else:
                                     names = (str(pl.get(k) or "").strip().lower() for k in ("name_en", "name"))
                                     pnm = next((n for n in names if n in opta_by_name), None)
                                     if pnm:
                                         pl["rating"] = opta_by_name[pnm]
+                                        pl["rating_estimated"] = False
                                         merged_any = True
                     if opta.get("motm") and opta["motm"].get("name"):
                         parsed["motm_name"] = opta["motm"]["name"]
