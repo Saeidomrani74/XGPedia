@@ -255,6 +255,10 @@ def is_sample_preset(item: dict[str, Any] | None) -> bool:
     return item_id.startswith("preset_") or item_id.startswith("sample_")
 
 
+# D199: عددهای دست‌ساز پرست‌ها داده نیستند
+EDITORIAL_LABEL = "ارزیابی تحریریه"
+
+
 def sample_badge_html(item: dict[str, Any] | None) -> str:
     """برچسب گرافیکی خوانا و غیرقابل‌اغماض برای کارت‌های پریست/نمونه."""
     if not is_sample_preset(item):

@@ -15,7 +15,7 @@ from src.xgpedia.config import current_season_label
 import math
 from typing import Any
 
-from src.xgpedia.render.card_kit.helpers import with_sample_badge, contrast_ink, ensure_dark_bg_contrast, esc, f1, f2, fa, luminance
+from src.xgpedia.render.card_kit.helpers import EDITORIAL_LABEL, is_sample_preset, with_sample_badge, contrast_ink, ensure_dark_bg_contrast, esc, f1, f2, fa, luminance
 
 RATINGS_DEFAULT_SLIDE = "slide1"
 RATINGS_DEFAULT_HEADER = "full"
@@ -64,7 +64,9 @@ def _rating_view(value: Any) -> tuple[dict[str, str], str]:
 
 
 def _estimate_label(item: dict[str, Any]) -> str:
-    """D196: برچسب نمره‌های مشتق‌شده؛ نمرهٔ Opta یا دستی برچسب نمی‌خورد."""
+    """D196/D199: برچسب نمرهٔ دست‌ساز (پرست) یا مشتق‌شده؛ نمرهٔ Opta برچسب نمی‌خورد."""
+    if is_sample_preset(item):
+        return EDITORIAL_LABEL
     flags = [
         bool(p.get("rating_estimated"))
         for side in ("home", "away")
@@ -613,7 +615,6 @@ def render_players_rating_html(
     aw_team = item.get("away") or {}
     hc = str(hm_team.get("color") or "#EF0107")
     ac = str(aw_team.get("color") or "#38BDF8")
-    from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.icons import icon_svg
     from src.xgpedia.render.card_kit.unified_shell import (
         build_unified_footer,
@@ -731,7 +732,8 @@ def build_players_rating_caption(item: dict[str, Any]) -> str:
     ]
     if motm.get("name") and motm.get("rating") is not None:
         parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {_rating_view(motm['rating'])[1]} از ۱۰"
-                     + (" (برآورد XGPedia)" if motm.get("rating_estimated") else ""))
+                     + (f" ({EDITORIAL_LABEL})" if is_sample_preset(item)
+                        else " (برآورد XGPedia)" if motm.get("rating_estimated") else ""))
     if item.get("homeXg") is not None and item.get("awayXg") is not None:
         parts.append(f"📊 امید گل (xG): {fa(f2(item['homeXg']))} در برابر {fa(f2(item['awayXg']))}")
     if v.get("body"):

@@ -19,6 +19,8 @@ import math
 from typing import Any
 
 from src.xgpedia.render.card_kit.helpers import (
+    EDITORIAL_LABEL,
+    is_sample_preset,
     with_sample_badge,
     contrast_ink,
     ensure_dark_bg_contrast,
@@ -554,7 +556,6 @@ def render_debate_html(
         f'{pitch_svg}</svg>'
     ) if show_pitch else ""
 
-    from src.xgpedia.render.card_kit.helpers import is_sample_preset
     from src.xgpedia.render.card_kit.unified_shell import (
         build_unified_footer,
         build_unified_header,
@@ -572,6 +573,12 @@ def render_debate_html(
         league_title=str(item.get("category") or "مناظره فوتبالی"),
         round_text=fa(str(item.get("episode") or "")),
         league_icon="whistle",
+        **(
+            {"line2_html": f'<span style="padding:2px 12px;border-radius:999px;background:rgba(245,158,11,.16);'
+                           f'border:1px solid rgba(245,158,11,.5);color:#FCD34D;font-size:15px;font-weight:800">{EDITORIAL_LABEL}</span>'}
+            if is_sample_preset(item)
+            else {}
+        ),
     )
     footer_html = build_unified_footer(
         micro_tag=tag_txt,
