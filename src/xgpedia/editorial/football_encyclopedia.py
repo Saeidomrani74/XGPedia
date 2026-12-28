@@ -330,7 +330,7 @@ def _save_encyclopedia_atomic(data: dict[str, Any]) -> None:
         fd, tmp_name = tempfile.mkstemp(dir=str(ENCYCLOPEDIA_PATH.parent), prefix=".enc_", suffix=".tmp")
         tmp_path = Path(tmp_name)
         try:
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(payload)
             tmp_path.replace(ENCYCLOPEDIA_PATH)
         except Exception:

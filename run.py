@@ -28,9 +28,14 @@
 """
 from __future__ import annotations
 
+import sys
+
+# COMP-02: f-stringهای PEP 701 روی مفسر قدیمی SyntaxError می‌دهند؛ زودتر و روشن متوقف شو
+if sys.version_info < (3, 12):
+    sys.exit(f"XGPedia requires Python 3.12+ (found {sys.version_info[0]}.{sys.version_info[1]}).")
+
 import argparse
 import json
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 

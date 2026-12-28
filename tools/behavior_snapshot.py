@@ -21,6 +21,7 @@ import os
 import pkgutil
 import re
 import sys
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -107,6 +108,18 @@ def capture_api() -> dict:
     return out
 
 
+def isolate_badge_cache(scratch: Path) -> None:
+    """برداشت HTML روی کپی کش نشان کار می‌کند تا چیزی در درخت پروژه ساخته یا عوض نشود."""
+    from src.xgpedia.providers import dynamic_crests, pl_badges_free, ucl_badges_free
+
+    for module in (dynamic_crests, pl_badges_free, ucl_badges_free):
+        source = module.BADGE_CACHE_DIR
+        target = scratch / source.name
+        if source.is_dir():
+            shutil.copytree(source, target, dirs_exist_ok=True)
+        module.BADGE_CACHE_DIR = target
+
+
 def capture_html(out_dir: Path) -> None:
     from tools.export_design_masters import export_design_masters
 
@@ -119,6 +132,7 @@ def capture(out_dir: Path) -> None:
         os.environ["DATABASE_PATH"] = str(Path(tmp) / "snapshot.sqlite")
         _write_json(out_dir / "cli.json", capture_cli())
         _write_json(out_dir / "api.json", capture_api())
+        isolate_badge_cache(Path(tmp))
         capture_html(out_dir / "html")
 
 
