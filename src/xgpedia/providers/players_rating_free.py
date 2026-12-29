@@ -592,7 +592,8 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
     if not (gw and ht and at):
         return item
     try:
-        from src.xgpedia.providers.fpl_free import fetch_fpl_bootstrap, fetch_fpl_live_event
+        from src.xgpedia.providers.fpl_fixture_stats import SplitUnavailable, fixture_stats
+        from src.xgpedia.providers.fpl_free import fetch_fpl_bootstrap, fetch_fpl_fixtures, fetch_fpl_live_event
 
         boot = fetch_fpl_bootstrap(timeout=9.0)
         live = fetch_fpl_live_event(int(gw), timeout=9.0)
@@ -604,9 +605,20 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
     el_meta = {int(e["id"]): e for e in (boot.get("elements") or []) if isinstance(e, dict) and e.get("id") is not None}
     pos_code_map = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
 
+    # هفتهٔ دوبل: تفکیک آمار هر بازی `fixtures[].stats` می‌خواهد (D225)
+    fixture: dict[str, Any] = {}
+    if any(len(le.get("explain") or []) > 1 for le in live.get("elements") or [] if isinstance(le, dict)):
+        try:
+            fixtures = fetch_fpl_fixtures(force_refresh=True, timeout=9.0)
+        except Exception:
+            return item
+        fixture = next((x for x in fixtures or [] if int(x.get("id") or 0) == int(fx_id or 0)), {})
+
     def _build_team_squad(team_id: int, is_home: bool) -> tuple[list[dict[str, Any]], list[dict[str, Any]], float | None]:
         played = []
         tot_xg: float | None = None  # None تا وقتی هیچ ردیفی xG ندارد
+        xg_split = False  # سهم xG یک بازیکنِ دو-بازی نامعلوم است، پس جمع تیم هم
+        conceded = fixture.get("team_a_score" if is_home else "team_h_score")
         for le in live.get("elements") or []:
             if not isinstance(le, dict):
                 continue
@@ -614,12 +626,9 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
             meta = el_meta.get(eid)
             if not meta or int(meta.get("team") or 0) != int(team_id):
                 continue
-            # Check if element played in this specific fixture (when explain is present)
-            explains = le.get("explain") or []
-            if fx_id and explains:
-                if not any(int(ex.get("fixture") or 0) == int(fx_id) for ex in explains if isinstance(ex, dict)):
-                    continue
-            st = le.get("stats") or {}
+            st = fixture_stats(le, int(fx_id or 0), fixture, conceded=conceded)
+            if st is None:
+                continue
             mins = int(st.get("minutes") or 0)
             if mins <= 0:
                 continue
@@ -639,6 +648,8 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
                 continue
             if xg_v is not None:
                 tot_xg = (tot_xg or 0.0) + xg_v
+            elif len(le.get("explain") or []) > 1:
+                xg_split = True
             played.append({
                 "player_id": eid,
                 "fixture_id": int(fx_id or 0),
@@ -686,10 +697,13 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
             for p in subs
         ]
         form_str = f"{len(by_pos[2])}-{len(by_pos[3])}-{len(by_pos[4])}" if len(starters) >= 10 else ""
-        return xi_out, subs_out, None if tot_xg is None else round(tot_xg, 2), form_str
+        return xi_out, subs_out, None if xg_split or tot_xg is None else round(tot_xg, 2), form_str
 
-    h_xi, h_subs, h_xg, h_form = _build_team_squad(int(ht), True)
-    a_xi, a_subs, a_xg, a_form = _build_team_squad(int(at), False)
+    try:
+        h_xi, h_subs, h_xg, h_form = _build_team_squad(int(ht), True)
+        a_xi, a_subs, a_xg, a_form = _build_team_squad(int(at), False)
+    except SplitUnavailable:
+        return item
     out = json.loads(json.dumps(item))
     out["needs_summary_fetch"] = False
     if h_xi:

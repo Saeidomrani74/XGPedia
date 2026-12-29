@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 
+from src.xgpedia.providers.fpl_fixture_stats import SplitUnavailable, fixture_stats
 from src.xgpedia.config import canonical_team_name
 from src.xgpedia.providers.shared import days_apart
 
@@ -171,12 +172,13 @@ def parse_fpl_match_post_details(
         if tid not in (team_h_id, team_a_id):
             continue
         side = "home" if tid == team_h_id else "away"
-        # بررسی اینکه این بازیکن واقعاً در همین fixture بازی کرده (از explain)
-        explains = item.get("explain") or []
-        if fx_id and explains:
-            if not any(isinstance(ex, dict) and int(ex.get("fixture") or 0) == fx_id for ex in explains):
-                continue
-        st = item.get("stats") if isinstance(item.get("stats"), dict) else {}
+        # آمار همین fixture؛ در هفتهٔ دوبل `stats` جمع دو بازی است (D225)
+        try:
+            st = fixture_stats(item, fx_id, target_fx)
+        except SplitUnavailable:
+            return None
+        if st is None:
+            continue
         mins = int(st.get("minutes") or 0)
         if mins <= 0:
             continue

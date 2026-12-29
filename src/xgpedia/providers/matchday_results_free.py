@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+from src.xgpedia.providers.fpl_fixture_stats import SplitUnavailable, fixture_stats
 from src.xgpedia.config import current_season_label
 
 import concurrent.futures
@@ -669,6 +670,7 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
     out: list[dict[str, Any]] = []
     best_motm: dict[str, Any] | None = None
     best_bps = -1
+    motm_unknown = False  # نامزدی که قابل سنجش نیست؛ «ستارهٔ روز» اعلام نمی‌شود
 
     for fx, elapsed_sec in matched_fx:
         ht, at = fx.get("team_h"), fx.get("team_a")
@@ -685,9 +687,9 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
         # Compute REAL team xG & MOTM from event/{gw}/live/
         gw = int(fx.get("event") or 0)
         fx_id = int(fx.get("id") or 0)
-        h_xg_sum = 0.0
-        a_xg_sum = 0.0
-        has_live_xg = False
+        h_xg_sum: float | None = None
+        a_xg_sum: float | None = None
+        xg_split: set[int] = set()  # تیم‌هایی که سهم xG یک بازیکنِ دو-بازی‌شان نامعلوم است
         live_gw = live_by_gw.get(gw) or {}
         for le in live_gw.get("elements") or []:
             if not isinstance(le, dict):
@@ -699,21 +701,27 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
             tid = int(meta.get("team") or 0)
             if tid not in (int(ht), int(at)):
                 continue
-            explains = le.get("explain") or []
-            if fx_id and explains:
-                if not any(int(ex.get("fixture") or 0) == fx_id for ex in explains if isinstance(ex, dict)):
-                    continue
-            st = le.get("stats") or {}
+            try:
+                st = fixture_stats(le, fx_id, fx)
+            except SplitUnavailable:
+                xg_split.add(tid)
+                motm_unknown = True
+                continue
+            if st is None:
+                continue
             mins = int(st.get("minutes") or 0)
             if mins <= 0:
                 continue
-            has_live_xg = True
-            xg_v = float(st.get("expected_goals") or 0.0)
-            xa_v = float(st.get("expected_assists") or 0.0)
-            if tid == int(ht):
-                h_xg_sum += xg_v
+            raw_xg, raw_xa = st.get("expected_goals"), st.get("expected_assists")
+            xg_v = None if raw_xg in (None, "") else float(raw_xg)
+            xa_v = None if raw_xa in (None, "") else float(raw_xa)
+            if xg_v is None:
+                if len(le.get("explain") or []) > 1:
+                    xg_split.add(tid)
+            elif tid == int(ht):
+                h_xg_sum = (h_xg_sum or 0.0) + xg_v
             else:
-                a_xg_sum += xg_v
+                a_xg_sum = (a_xg_sum or 0.0) + xg_v
             bps = int(st.get("bps") or 0)
             if bps > best_bps:
                 best_bps = bps
@@ -726,7 +734,8 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
                     stat_parts.append(f"{g_p} گل")
                 if a_p:
                     stat_parts.append(f"{a_p} پاس گل")
-                stat_parts.append(f"{xg_v + xa_v:.2f} xG+xA")
+                if xg_v is not None and xa_v is not None:
+                    stat_parts.append(f"{xg_v + xa_v:.2f} xG+xA")
                 best_motm = {
                     "name": pname_fa,
                     "team": h_fa if tid == int(ht) else a_fa,
@@ -735,8 +744,8 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
                     "stat": " • ".join(stat_parts),
                 }
 
-        h_xg = round(h_xg_sum, 2) if has_live_xg else None
-        a_xg = round(a_xg_sum, 2) if has_live_xg else None
+        h_xg = None if int(ht) in xg_split or h_xg_sum is None else round(h_xg_sum, 2)
+        a_xg = None if int(at) in xg_split or a_xg_sum is None else round(a_xg_sum, 2)
 
         # Extract real goal scorers in Persian
         h_scorers_list: list[str] = []
@@ -812,6 +821,10 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
             "vLabel": vlabel,
             "source_url": "https://fantasy.premierleague.com/",
         })
+    if motm_unknown:
+        best_motm = None
+        for match in out:
+            match["motm"] = None
     return out, best_motm
 
 
