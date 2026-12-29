@@ -56,6 +56,21 @@ def check_url(name: str, url: str, headers: dict[str, str] | None = None,
           warn_only=warn_only)
 
 
+def check_raqm() -> None:
+    """D201: بدون libraqm (روی ویندوز: بدون FriBiDi) متن فارسی Pillow برعکس رسم می‌شود."""
+    name = "Pillow raqm (Persian text in Pillow frames)"
+    if importlib.util.find_spec("PIL") is None:
+        check(name, False, "Pillow not installed - pip install -e \".[render]\"", warn_only=True)
+        return
+    from PIL import features
+
+    ok = bool(features.check("raqm"))
+    check(name, ok,
+          "" if ok else "Persian text will be reversed - install FriBiDi "
+                        "(Windows: fribidi DLL on the DLL search path; Linux: libfribidi0)",
+          warn_only=True)
+
+
 def main() -> int:
     print(f"XGPedia v8 environment check - {platform.system()} Python {sys.version.split()[0]}")
     print("-" * 64)
@@ -79,6 +94,8 @@ def main() -> int:
         check("brand fonts (brand/fonts/Vazirmatn-*.woff2)",
               (root / "brand" / "fonts" / "Vazirmatn-Regular.woff2").exists(),
               "re-extract the package - woff2 files must sit in brand/fonts/", warn_only=True)
+
+    check_raqm()
 
     # 3) config files
     for f in ("config/thresholds.json", "config/glossary_fa.json", "config/team_mapping.json"):
