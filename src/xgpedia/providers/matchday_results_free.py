@@ -669,8 +669,8 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
 
     out: list[dict[str, Any]] = []
     best_motm: dict[str, Any] | None = None
-    best_bps = -1
-    motm_unknown = False  # نامزدی که قابل سنجش نیست؛ «ستارهٔ روز» اعلام نمی‌شود
+    best_bps: int | None = None
+    motm_unknown = False  # بازیِ قابل‌سنجش‌نبودن دارد؛ «ستارهٔ روز» اعلام نمی‌شود
 
     for fx, elapsed_sec in matched_fx:
         ht, at = fx.get("team_h"), fx.get("team_a")
@@ -691,6 +691,9 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
         a_xg_sum: float | None = None
         xg_split: set[int] = set()  # تیم‌هایی که سهم xG یک بازیکنِ دو-بازی‌شان نامعلوم است
         live_gw = live_by_gw.get(gw) or {}
+        fx_motm: dict[str, Any] | None = None  # ستارهٔ همین بازی، نه «بهترینِ تا این لحظه»
+        fx_bps: int | None = None
+        fx_unknown = False
         for le in live_gw.get("elements") or []:
             if not isinstance(le, dict):
                 continue
@@ -705,7 +708,7 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
                 st = fixture_stats(le, fx_id, fx)
             except SplitUnavailable:
                 xg_split.add(tid)
-                motm_unknown = True
+                fx_unknown = True
                 continue
             if st is None:
                 continue
@@ -723,11 +726,11 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
             else:
                 a_xg_sum = (a_xg_sum or 0.0) + xg_v
             bps = int(st.get("bps") or 0)
-            if bps > best_bps:
-                best_bps = bps
+            if fx_bps is None or bps > fx_bps:
+                fx_bps = bps
                 g_p = int(st.get("goals_scored") or 0)
                 a_p = int(st.get("assists") or 0)
-                rt = round(max(6.5, min(9.8, 6.0 + bps / 15.0 + g_p * 0.45 + a_p * 0.3)), 1)
+                rt = round(min(9.8, 6.0 + bps / 15.0 + g_p * 0.45 + a_p * 0.3), 1)
                 pname_fa = transliterate_player_name_fa(f"{meta.get('first_name', '')} {meta.get('second_name', '')}".strip() or str(meta.get("web_name") or ""))
                 stat_parts = []
                 if g_p:
@@ -736,13 +739,20 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
                     stat_parts.append(f"{a_p} پاس گل")
                 if xg_v is not None and xa_v is not None:
                     stat_parts.append(f"{xg_v + xa_v:.2f} xG+xA")
-                best_motm = {
+                fx_motm = {
                     "name": pname_fa,
                     "team": h_fa if tid == int(ht) else a_fa,
                     "color": h_col if tid == int(ht) else a_col,
                     "rating": f"{rt:.1f}",
+                    "rating_estimated": True,  # از BPS ساخته شده، نمرهٔ رسمی نیست (D198)
                     "stat": " • ".join(stat_parts),
                 }
+
+        if fx_unknown or fx_motm is None:
+            fx_motm = None
+            motm_unknown = True
+        elif best_bps is None or fx_bps > best_bps:
+            best_motm, best_bps = fx_motm, fx_bps
 
         h_xg = None if int(ht) in xg_split or h_xg_sum is None else round(h_xg_sum, 2)
         a_xg = None if int(at) in xg_split or a_xg_sum is None else round(a_xg_sum, 2)
@@ -816,15 +826,13 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
                 "scorers": a_sc_str,
             },
             "goals": goals[:12],
-            "motm": best_motm,
+            "motm": fx_motm,
             "verdict": verdict,
             "vLabel": vlabel,
             "source_url": "https://fantasy.premierleague.com/",
         })
     if motm_unknown:
         best_motm = None
-        for match in out:
-            match["motm"] = None
     return out, best_motm
 
 
@@ -963,13 +971,16 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
     for slug, fa_name, en_name in ESPN_SOCCER_LEAGUES:
         if slug in by_league:
             _, _, ms = by_league[slug]
-            cards.append(_pack_matchday_card(
+            card = _pack_matchday_card(
                 f"live_24h_{slug.replace('.', '_')}",
                 fa_name,
                 en_name,
                 f"نتایج ۲۴ ساعت اخیر • {fa_name}",
                 ms[:8],
-            ))
+            )
+            if slug == "eng.1":
+                card["motm"] = fpl_motm
+            cards.append(card)
 
     _LIVE_CACHE["ts"] = now_ts
     _LIVE_CACHE["items"] = cards
