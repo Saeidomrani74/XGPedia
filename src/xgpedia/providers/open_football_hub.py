@@ -21,6 +21,7 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any
 
+from src.xgpedia.config import canonical_team_name
 from src.xgpedia.providers.stat_values import goal_diff, int_or_none, table_headline
 
 log = logging.getLogger(__name__)
@@ -500,23 +501,31 @@ def fetch_wc26_standings(league_slug: str = "esp.1", season: int | None = None) 
 
 def compute_openfootball_h2h(matches_list: list[dict[str, Any]], team1: str, team2: str) -> dict[str, Any]:
     """محاسبه دقیق تاریخچه تقابل مستقیم دو تیم از لیست JSON استاندارد `openfootball/football.json`."""
-    t1_q = team1.strip().lower()
-    t2_q = team2.strip().lower()
+    def key(name: str) -> str:
+        return canonical_team_name(name.strip()).lower()
+
+    def is_team(raw: str, query: str) -> bool:
+        name = key(raw)
+        # نامی که در نگاشت نیست مثل قبل با زیررشته سنجیده می‌شود
+        return name == query or (name == raw.strip().lower() and query in name)
+
+    t1_q = key(team1)
+    t2_q = key(team2)
     t1_w = t2_w = draws = t1_g = t2_g = t1_cs = t2_cs = 0
     recent: list[dict[str, Any]] = []
 
     for m in matches_list:
         if not isinstance(m, dict):
             continue
-        m1 = str(m.get("team1") or "").lower()
-        m2 = str(m.get("team2") or "").lower()
+        m1 = str(m.get("team1") or "")
+        m2 = str(m.get("team2") or "")
         sc = (m.get("score") or {}).get("ft") if isinstance(m.get("score"), dict) else None
         if not isinstance(sc, list) or len(sc) < 2:
             continue
         s1, s2 = int(sc[0]), int(sc[1])
-        if t1_q in m1 and t2_q in m2:
+        if is_team(m1, t1_q) and is_team(m2, t2_q):
             g1, g2, t1_home = s1, s2, True
-        elif t2_q in m1 and t1_q in m2:
+        elif is_team(m1, t2_q) and is_team(m2, t1_q):
             g1, g2, t1_home = s2, s1, False
         else:
             continue
