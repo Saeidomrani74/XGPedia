@@ -479,7 +479,7 @@ def _format_transfer_list_message(
             pl = (it.get("player") or {}).get("name", iid)
             to_n = (it.get("to") or {}).get("name", "")
             rows.append([InlineKeyboardButton(
-                text=f"⭐ {pl} ← {to_n} ({it.get('prob', 70)}٪)"[:54],
+                text=(f"⭐ {pl} ← {to_n}" + (f" ({it['prob']}٪)" if it.get("prob") is not None else ""))[:54],
                 callback_data=f"tr:open:{short_callback_id(iid)}",
             )])
         if live_items:
@@ -504,11 +504,11 @@ def _format_transfer_list_message(
     for idx, it in enumerate(live_items[start:end], start + 1):
         iid = str(it["id"])
         _TR_ITEM_MAP[iid] = it
-        hot = int(it.get("hotness") or 60)
-        fire = "🔥" if hot >= 75 else "📡"
+        hot = it.get("hotness")
+        fire = "🔥" if hot is not None and int(hot) >= 75 else "📡"
         src_s = str(it.get("source") or "Live")[:10]
         ttl = str(it.get("headline_en") or it.get("title") or "")[:32]
-        rows.append([InlineKeyboardButton(text=f"{idx}. {fire}{hot} [{src_s}] {ttl}"[:56], callback_data=f"tr:open:{short_callback_id(iid)}")])
+        rows.append([InlineKeyboardButton(text=f"{idx}. {fire}{'' if hot is None else hot} [{src_s}] {ttl}"[:56], callback_data=f"tr:open:{short_callback_id(iid)}")])
 
     if total_pages > 1:
         nav_p: list[InlineKeyboardButton] = []
@@ -580,10 +580,12 @@ def _render_transfer_customizer_view(st: dict[str, Any]) -> tuple[str, InlineKey
     schematic = _build_transfer_schematic(mods)
     tpl_cnt = len(list_layout_templates("transfer_radar"))
 
+    prob_txt = f" ({it['prob']}٪)" if it.get("prob") is not None else ""
+
     lines = [
         "📡 <b>رادار نقل‌وانتقالات — استودیو ماژولار</b>",
         f"👤 <b>{html.escape(pl_name)}</b>" + (f" ← <b>{html.escape(to_name)}</b>" if to_name else ""),
-        f"🚨 وضعیت: <b>{html.escape(st_meta['fa'])} ({it.get('prob', 50)}٪)</b> | 📐 فرمت: <b>{fmt}</b>",
+        f"🚨 وضعیت: <b>{html.escape(st_meta['fa'])}{prob_txt}</b> | 📐 فرمت: <b>{fmt}</b>",
         f"🧩 هدر: <b>{'کامل (رادار+مدالیون)' if hm == 'full' else 'فشرده'}</b> | ماژول فعال: <b>{active_cnt} از {total_mods}</b>",
         "",
         "🗺 <b>چیدمان و ترتیب فعلی کارت:</b>",
@@ -1129,7 +1131,8 @@ async def on_tot_customizer_action(cb: CallbackQuery, bot: Bot) -> None:
     elif action == "swap":
         it = st["item"]
         it["a"], it["b"] = it.get("b"), it.get("a")
-        it["pollA"] = 100 - int(it.get("pollA") or 50)
+        if it.get("pollA") not in (None, ""):
+            it["pollA"] = 100 - int(it["pollA"])
         for r in it.get("stats") or []:
             r["a"], r["b"] = r.get("b"), r.get("a")
         st["pick"] = "b" if st["pick"] == "a" else ("a" if st["pick"] == "b" else "none")

@@ -11,7 +11,7 @@
   ۳) غنی‌سازی عمیق پس از انتخاب شایعه (`enrich_transfer_rumor`):
      - استخراج متن کامل خبر از لینک اصلی (`source_url`)
      - دریافت عکس و مشخصات واقعی بازیکن از Wikipedia + TheSportsDB (`strSport == "Soccer"`)
-     - استخراج ساختاریافتهٔ وضعیت، درصد احتمال، مرحله ۱ تا ۵، مبلغ، باشگاه مبدأ/مقصد و جمع‌بندی تحریریه فارسی با LLM (قانون `null ≠ 0`).
+     - استخراج ساختاریافتهٔ وضعیت، مرحله ۱ تا ۵، مبلغ، باشگاه مبدأ/مقصد و جمع‌بندی تحریریه فارسی با LLM (قانون `null ≠ 0`).
 """
 from __future__ import annotations
 
@@ -204,7 +204,6 @@ def parse_transfer_rss_xml(
         m_fee = re.search(r"[€£]\s*(\d+(?:\.\d+)?)\s*m", blob, re.IGNORECASE)
         fixed_val = float(m_fee.group(1)) if m_fee else None
 
-        prob_est = 88 if status == "done" else (74 if status == "hot" else (62 if status == "bid" else (55 if status == "hijack" else 42)))
         out.append({
             "id": f"tr_{hid}",
             "headline_en": title,
@@ -220,8 +219,8 @@ def parse_transfer_rss_xml(
             "tier": tier,
             "hotness": hotness,
             "status": status,
-            "prob": prob_est,
-            "stayProb": max(5, round((100 - prob_est) * 0.55)),
+            "prob": None,  # D203: هیچ فیدی درصد احتمال نمی‌دهد؛ از وضعیت خبر ساخته نمی‌شود
+            "stayProb": None,
             "stage": stage,
             "lang": "en",
             "player": {
@@ -238,7 +237,7 @@ def parse_transfer_rss_xml(
             "to": {"name": "", "sub": "", "code": "DST", "color": "#E62E45", "secondary": "#FFFFFF"},
             "finance": {
                 "fixed": fixed_val,
-                "addon": 0.0 if fixed_val is not None else None,
+                "addon": None,
                 "salary": None,
                 "years": None,
                 "marketVal": None,
@@ -248,8 +247,8 @@ def parse_transfer_rss_xml(
             },
             "tacticalFit": None,
             "credibility": {
-                "score": 88 if tier == 1 else 72,
-                "sources": [{"name": source_name, "outlet": source_name, "tier": tier, "conf": 88 if tier == 1 else 72, "time": "امروز"}],
+                "score": None,
+                "sources": [{"name": source_name, "outlet": source_name, "tier": tier, "conf": None, "time": "امروز"}],
             },
             "stats": None,
             "valuation": None,
@@ -498,7 +497,7 @@ def enrich_transfer_rumor(
             "- `caption`: تحلیل خبری و فنی این انتقال به فارسی روان در ۲ پاراگراف (۲۶۰ تا ۴۲۰ کاراکتر، بدون ستاره `*`).\n"
             "- `bullets`: دقیقاً ۳ خط با فرمت مشخص:\n"
             "  خط ۱: `PLAYER: <نام فارسی بازیکن> | <نام انگلیسی بازیکن> | <پست کوتاه فارسی>`\n"
-            "  خط ۲: `CLUBS: <باشگاه فعلی فارسی> | <باشگاه مقصد فارسی> | <مبلغ میلیون یورو فقط عدد یا null> | <وضعیت: hot/done/bid/radar/hijack> | <احتمال عدد بین 25 تا 95>`\n"
+            "  خط ۲: `CLUBS: <باشگاه فعلی فارسی> | <باشگاه مقصد فارسی> | <مبلغ میلیون یورو فقط عدد یا null> | <وضعیت: hot/done/bid/radar/hijack>`\n"
             "  خط ۳: یک نکتهٔ کلیدی کوتاه (حداکثر ۸۵ کاراکتر) دربارهٔ وضعیت مذاکره یا شرط اصلی انتقال.\n"
             "- `source_note`: نام منبع اصلی خبر.\n"
             "- `uncertainties`: آرایهٔ خالی `[]`.\n"
@@ -541,15 +540,8 @@ def enrich_transfer_rumor(
                     m_num = re.search(r"\d+(?:\.\d+)?", parts[2])
                     if m_num:
                         out["finance"]["fixed"] = float(m_num.group(0))
-                        out["finance"]["addon"] = 0.0
                 if len(parts) >= 4 and parts[3].lower() in ("hot", "done", "bid", "radar", "hijack"):
                     out["status"] = parts[3].lower()
-                if len(parts) >= 5:
-                    m_p = re.search(r"\d+", parts[4])
-                    if m_p:
-                        pr = max(20, min(96, int(m_p.group(0))))
-                        out["prob"] = pr
-                        out["stayProb"] = max(4, round((100 - pr) * 0.55))
             else:
                 v_tag = b[:95]
 
@@ -558,11 +550,6 @@ def enrich_transfer_rumor(
             "body": v_body or out.get("lead_en") or "",
             "tag": v_tag,
         }
-        if out["to"]["name"]:
-            out["rivals"] = [
-                {"name": out["to"]["name"], "prob": out["prob"], "color": out["to"]["color"], "tag": "گزینه اصلی در گزارش"},
-                {"name": f"ماندن در {out['from']['name'] or 'باشگاه فعلی'}", "prob": out["stayProb"], "color": "#64748B", "tag": "ادامه قرارداد فعلی"},
-            ]
         out["lang"] = "fa"
     except Exception as e:
         log.warning("transfer LLM enrichment fallback (%s): %s", out.get("id"), e)

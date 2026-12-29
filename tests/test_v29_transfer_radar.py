@@ -72,8 +72,8 @@ def test_transfer_on_demand_llm_enrichment_module_gating_and_telegram_caption():
         "tier": 1,
         "hotness": 91,
         "status": "hot",
-        "prob": 78,
-        "stayProb": 12,
+        "prob": None,
+        "stayProb": None,
         "stage": 4,
         "player": {"name": "Viktor Gyokeres", "nameEn": "", "pos": "", "age": None, "nat": "", "flag": "", "num": None},
         "from": {"name": "", "sub": "", "code": "FRM", "color": "#10B981", "secondary": "#FFFFFF"},
@@ -104,11 +104,12 @@ def test_transfer_on_demand_llm_enrichment_module_gating_and_telegram_caption():
     assert enr["player"]["name"] == "ویکتور گیوکرش"
     assert enr["to"]["name"] == "آرسنال"
     assert enr["finance"]["fixed"] == 75.0
-    assert enr["prob"] == 82
+    assert enr["prob"] is None  # D203: LLM احتمال نمی‌سازد
 
     mods, missing = get_transfer_modules(enr, "slide1")
     mids = {m["id"] for m in mods}
-    assert {"pipeline", "package", "credibility", "rivals", "verdict"} <= mids
+    assert {"pipeline", "package", "credibility", "verdict"} <= mids
+    assert "rivals" not in mids  # D203
     assert "tacticalfit" not in mids  # null ≠ 0
     assert any("رادار" in m for m in missing)
 

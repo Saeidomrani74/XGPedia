@@ -253,7 +253,7 @@ def _player_visual(item: dict[str, Any], size: int) -> str:
             pass
     if photo.startswith("data:image/"):
         return f'<img src="{photo}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block">'
-    num = fa(pl.get("num")) if pl.get("num") not in (None, "", 0, "0") else "۹"
+    num = fa(pl.get("num")) if pl.get("num") not in (None, "", 0, "0") else ""
     return (
         f'<svg width="{size}" height="{size}" viewBox="0 0 220 220" fill="none">'
         f'<defs><radialGradient id="pbg" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="{to_c}" stop-opacity=".42"/><stop offset=".65" stop-color="#0B162F" stop-opacity=".95"/><stop offset="1" stop-color="#050B18"/></radialGradient>'
@@ -281,9 +281,12 @@ def _mod_hdr(title: str, right_html: str, bar_col: str = "#E62E45") -> str:
 
 
 def _prob_bar(item: dict[str, Any], st: dict[str, str], compact: bool) -> str:
-    p_to = max(1, int(item.get("prob") or 50))
-    p_st = max(0, int(item.get("stayProb") or 15))
-    p_ot = max(0, 100 - p_to - p_st)
+    if item.get("prob") is None:
+        return ""
+    p_to = max(1, int(item["prob"]))
+    stay = item.get("stayProb")
+    p_st = max(0, int(stay or 0))
+    p_ot = max(0, 100 - p_to - p_st) if stay is not None else 0  # D203: بدون «ماندن»، «سایر» هم معلوم نیست
     to_c = ensure_dark_bg_contrast(str((item.get("to") or {}).get("color") or st["color"]), bg="#0D1730", min_ratio=4.2)
     to_code = esc(str((item.get("to") or {}).get("code") or "DST")[:4])
     return (
@@ -343,6 +346,13 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
             hdr_badge = f'<span class="tr-pill-em">{esc(str(fin.get("dealType") or "انتقال"))}</span>'
         fee_txt = f"€{_fm_num(tot)}M" if tot > 0 else "نامشخص"
         sub_txt = f"پایه {_fm_num(fx)} + پاداش {_fm_num(ad)}" if tot > 0 else "در حال مذاکره"
+        if tot > 0 and fin.get("addon") is None:
+            sub_txt = "مبلغ گزارش‌شده"
+        pay_html = "" if tot <= 0 or fin.get("addon") is None else (
+            f'<div class="tr-pay-wrap"><div class="fbw tr-pay-lbl"><span>ساختار پرداخت: مبلغ تضمینی ({esc(fa(fx_p))}٪)</span><span>بندهای پاداش عملکردی ({esc(fa(ad_p))}٪)</span></div>'
+            f'<div class="tr-pay-bar"><div style="width:{fx_p}%;background:linear-gradient(90deg,{to_c},#E62E45)"></div>'
+            f'{f"<div style=width:{ad_p}%;background:linear-gradient(90deg,#F59E0B,#FBBF24)></div>" if ad_p > 0 else ""}</div></div>'
+        )
         sal_txt = fa(str(fin.get("salary") or "نامشخص"))
         yrs_txt = f"قرارداد {fa(fin['years'])} ساله" if fin.get("years") else str(fin.get("dealType") or "انتقال")
         val_txt = f"€{_fm_num(mval)}M" if mval else (f"€{_fm_num(mkval)}M" if mkval else "—")
@@ -355,9 +365,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
             f'<div class="xb"><div class="tr-k-l">دستمزد پیشنهادی</div><div class="tr-k-v" style="color:#7DD3FC;font-size:23px">{esc(sal_txt)}</div><div class="tr-k-s">{esc(yrs_txt)}</div></div>'
             f'<div class="xb"><div class="tr-k-l">ارزش بازار / مدل</div><div dir="ltr" class="fm tr-k-v" style="color:#34D399">{val_txt}</div><div class="tr-k-s">{esc(val_sub)}</div></div>'
             f'</div>'
-            f'<div class="tr-pay-wrap"><div class="fbw tr-pay-lbl"><span>ساختار پرداخت: مبلغ تضمینی ({esc(fa(fx_p))}٪)</span><span>بندهای پاداش عملکردی ({esc(fa(ad_p))}٪)</span></div>'
-            f'<div class="tr-pay-bar"><div style="width:{fx_p}%;background:linear-gradient(90deg,{to_c},#E62E45)"></div>'
-            f'{f"<div style=width:{ad_p}%;background:linear-gradient(90deg,#F59E0B,#FBBF24)></div>" if ad_p > 0 else ""}</div></div></div>'
+            f'{pay_html}</div>'
         )
 
     if mid == "credibility":
@@ -365,16 +373,27 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         srcs = (cred.get("sources") or [])[:3]
         if not srcs:
             return ""
+        def _tier(s: dict[str, Any]) -> str:
+            return f'<span class="fm tr-tier-pill">TIER {esc(str(s["tier"]))}</span>' if s.get("tier") is not None else ""
+
+        def _conf(s: dict[str, Any]) -> str:
+            if s.get("conf") is None:
+                return ""
+            return (
+                f'<div class="tr-cred-r"><span class="tr-cred-pct">{esc(fa(s["conf"]))}٪</span>'
+                f'<div class="tr-mini-bar"><div style="width:{int(s["conf"])}%;background:#34D399"></div></div></div>'
+            )
+
         rows = "".join(
             f'<div class="xb tr-cred-row"><div class="tr-minw-0"><div class="fi tr-gap-8">'
-            f'<span class="fm tr-tier-pill">TIER {esc(str(s.get("tier", 2)))}</span>'
+            f'{_tier(s)}'
             f'<span class="tr-cred-name">{esc(fa(s.get("name", "")))}</span></div>'
             f'<div class="tr-cred-sub">{esc(fa(s.get("outlet", "")))} | {esc(fa(s.get("time", "")))}</div></div>'
-            f'<div class="tr-cred-r"><span class="tr-cred-pct">{esc(fa(s.get("conf", 80)))}٪</span>'
-            f'<div class="tr-mini-bar"><div style="width:{int(s.get("conf", 80))}%;background:#34D399"></div></div></div></div>'
+            f'{_conf(s)}</div>'
             for s in srcs
         )
-        return f'<div class="xm {span_cls}">{_mod_hdr("اعتبار منابع و خبرنگاران", f"<span class=fm style=font-size:19px;font-weight:900;color:#34D399>{esc(fa(cred.get("score", 80)))}/۱۰۰</span>", "#38BDF8")}<div class="fcol tr-gap-8 tr-my-auto">{rows}</div></div>'
+        score_html = f"<span class=fm style=font-size:19px;font-weight:900;color:#34D399>{esc(fa(cred['score']))}/۱۰۰</span>" if cred.get("score") is not None else ""
+        return f'<div class="xm {span_cls}">{_mod_hdr("اعتبار منابع و خبرنگاران", score_html, "#38BDF8")}<div class="fcol tr-gap-8 tr-my-auto">{rows}</div></div>'
 
     if mid == "tacticalfit":
         tf = item.get("tacticalFit") or {}
@@ -382,7 +401,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         if len(pv) != 6:
             return ""
         if len(nv) != 6:
-            nv = [80] * 6
+            nv = []  # D203: نیاز تیم نداریم → چندضلعی ساخته نمی‌شود
         cx, cy, rad = 450.0, 195.0, 112.0
 
         def _pts(vs: list[Any]) -> list[tuple[float, float]]:
@@ -409,10 +428,12 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
                  (cx, cy + rad + 30, "middle"), (cx - dx, cy + rad * 0.5 - 2, "end"), (cx - dx, cy - rad * 0.5 - 4, "end"))
         lbls = "".join(
             f'<g><text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anc}" fill="#FFF" font-family="Vazirmatn" font-weight="800" font-size="24">{esc(lb)}</text>'
-            f'<text x="{lx:.1f}" y="{ly + 28:.1f}" text-anchor="{anc}" font-family="Vazirmatn" font-weight="900" font-size="21"><tspan fill="{to_c}">{esc(fa(pv[i]))}</tspan><tspan fill="#64748B"> / </tspan><tspan fill="#38BDF8">{esc(fa(nv[i]))}</tspan></text></g>'
+            f'<text x="{lx:.1f}" y="{ly + 28:.1f}" text-anchor="{anc}" font-family="Vazirmatn" font-weight="900" font-size="21"><tspan fill="{to_c}">{esc(fa(pv[i]))}</tspan>{f'<tspan fill="#64748B"> / </tspan><tspan fill="#38BDF8">{esc(fa(nv[i]))}</tspan>' if nv else ""}</text></g>'
             for i, (lb, (lx, ly, anc)) in enumerate(zip(_RADAR_AXES, pos_l))
         )
-        leg = f'<div class="fi tr-gap-10" style="font-size:15px;font-weight:800"><span class="fi tr-gap-6"><span class="tr-dot-sm" style="background:{to_c}"></span>بازیکن</span><span class="fi tr-gap-6"><span class="tr-dot-sm" style="background:#38BDF8"></span>نیاز تیم</span></div>'
+        need_leg = '<span class="fi tr-gap-6"><span class="tr-dot-sm" style="background:#38BDF8"></span>نیاز تیم</span>' if nv else ""
+        leg = f'<div class="fi tr-gap-10" style="font-size:15px;font-weight:800"><span class="fi tr-gap-6"><span class="tr-dot-sm" style="background:{to_c}"></span>بازیکن</span>{need_leg}</div>'
+        need_poly = f'<polygon points="{n_str}" fill="#38BDF8" fill-opacity=".20" stroke="#38BDF8" stroke-width="3.2" stroke-dasharray="7 5"/>' if nv else ""
         return (
             f'<div class="xm {span_cls}">{_mod_hdr("رادار انطباق تاکتیکی", leg, "#E62E45")}'
             f'<div class="fc tr-flex-1" dir="ltr"><svg class="rs" viewBox="0 0 900 385" fill="none">'
@@ -420,7 +441,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
             f'<line x1="{cx}" y1="{cy - rad}" x2="{cx}" y2="{cy + rad}"/>'
             f'<line x1="{cx + rad * 0.866:.1f}" y1="{cy - rad * 0.5:.1f}" x2="{cx - rad * 0.866:.1f}" y2="{cy + rad * 0.5:.1f}"/>'
             f'<line x1="{cx + rad * 0.866:.1f}" y1="{cy + rad * 0.5:.1f}" x2="{cx - rad * 0.866:.1f}" y2="{cy - rad * 0.5:.1f}"/></g>'
-            f'<polygon points="{n_str}" fill="#38BDF8" fill-opacity=".20" stroke="#38BDF8" stroke-width="3.2" stroke-dasharray="7 5"/>'
+            f'{need_poly}'
             f'<polygon points="{p_str}" fill="{to_c}" fill-opacity=".34" stroke="{to_c}" stroke-width="4"/>'
             f'{dots_n}{dots_p}{lbls}</svg></div></div>'
         )
@@ -430,12 +451,18 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         hs = tf.get("hotspots") or []
         if not hs:
             return ""
-        arr = tf.get("arrow") or [54, 36, 84, 48]
-        x1, y1, x2, y2 = arr
-        pnum = esc(str((item.get("player") or {}).get("num") or 9))
+        arr = tf.get("arrow")
+        x1, y1, x2, y2 = arr or (0, 0, 0, 0)
+        pnum = esc(str((item.get("player") or {}).get("num") or ""))
+        form_html = f"<span style=font-size:15px;font-weight:800;color:#FCD34D>{esc(fa(tf['formation']))}</span>" if tf.get("formation") else ""
+        move_html = "" if not arr else (
+            f'<path d="M{10 + x1 * 4.4:.1f} {10 + y1 * 2.7:.1f}Q{10 + ((x1 + x2) / 2) * 4.4:.1f} {10 + (min(y1, y2) - 8) * 2.7:.1f} {10 + x2 * 4.4:.1f} {10 + y2 * 2.7:.1f}" stroke="#FBBF24" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" marker-end="url(#arw)"/>'
+            f'<circle cx="{10 + x1 * 4.4:.1f}" cy="{10 + y1 * 2.7:.1f}" r="11" fill="{to_c}" stroke="#fff" stroke-width="2.5"/>'
+            f'<text x="{10 + x1 * 4.4:.1f}" y="{10 + y1 * 2.7 + 4:.1f}" text-anchor="middle" fill="{_ctr(to_c)}" font-family="Space Grotesk" font-weight="800" font-size="11">{pnum}</text>'
+        )
         spots = "".join(f'<circle cx="{10 + x * 4.4:.1f}" cy="{10 + y * 2.7:.1f}" r="{r * 1.85:.1f}" fill="url(#ht1)"/>' for x, y, r in hs)
         return (
-            f'<div class="xm {span_cls}">{_mod_hdr("نقشه حرارتی و نقش جدید", f"<span style=font-size:15px;font-weight:800;color:#FCD34D>{esc(fa(tf.get("formation", "4-3-3")))}</span>", "#F59E0B")}'
+            f'<div class="xm {span_cls}">{_mod_hdr("نقشه حرارتی و نقش جدید", form_html, "#F59E0B")}'
             f'<div class="fc tr-flex-1" dir="ltr"><svg class="psv" viewBox="0 0 460 290" fill="none">'
             f'<defs><radialGradient id="ht1"><stop offset="0" stop-color="{to_c}" stop-opacity=".85"/><stop offset=".55" stop-color="{to_c}" stop-opacity=".32"/><stop offset="1" stop-color="{to_c}" stop-opacity="0"/></radialGradient>'
             f'<marker id="arw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9Z" fill="#FBBF24"/></marker></defs>'
@@ -449,9 +476,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
             f'<line x1="156" y1="10" x2="156" y2="280" stroke="#ffffff12" stroke-dasharray="5 5"/>'
             f'<line x1="304" y1="10" x2="304" y2="280" stroke="#ffffff12" stroke-dasharray="5 5"/>'
             f'{spots}'
-            f'<path d="M{10 + x1 * 4.4:.1f} {10 + y1 * 2.7:.1f}Q{10 + ((x1 + x2) / 2) * 4.4:.1f} {10 + (min(y1, y2) - 8) * 2.7:.1f} {10 + x2 * 4.4:.1f} {10 + y2 * 2.7:.1f}" stroke="#FBBF24" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" marker-end="url(#arw)"/>'
-            f'<circle cx="{10 + x1 * 4.4:.1f}" cy="{10 + y1 * 2.7:.1f}" r="11" fill="{to_c}" stroke="#fff" stroke-width="2.5"/>'
-            f'<text x="{10 + x1 * 4.4:.1f}" y="{10 + y1 * 2.7 + 4:.1f}" text-anchor="middle" fill="{_ctr(to_c)}" font-family="Space Grotesk" font-weight="800" font-size="11">{pnum}</text>'
+            f'{move_html}'
             f'<text x="382" y="268" text-anchor="end" fill="#94A3B8" font-family="JetBrains Mono" font-size="11" font-weight="700">ATTACKING DIRECTION →</text></svg></div></div>'
         )
 
@@ -460,7 +485,9 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         if not vals:
             return ""
 
-        def _vbar(lbl: str, cls_k: str, pct: float) -> str:
+        def _vbar(lbl: str, cls_k: str, pct: float | None) -> str:
+            if pct is None:
+                return ""
             n = min(100.0, float(pct))
             tx = f"{fa(f'{n:.1f}')}٪"
             in_b = n >= 68
@@ -470,10 +497,16 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
                 f'{"" if in_b else f"<span class=evv-out>{tx}</span>"}</div></div>'
             )
 
+        def _ev(v: dict[str, Any]) -> str:
+            if v.get("ev") is None:
+                return ""
+            ev = float(v["ev"])
+            return f'<div dir="ltr" class="epb">{"+" if ev >= 0 else ""}{esc(fa(f"{ev:.1f}"))}٪ EV</div>'
+
         rows = "".join(
             f'<div class="er"><div class="tr-minw-0"><div class="et">{esc(fa(v.get("title", "")))}</div><div class="em">{esc(fa(v.get("sub", "")))}</div></div>'
-            f'<div class="ebc">{_vbar("ارزش مدل XGPedia", "m", v.get("mPct", 75))}{_vbar("هزینه / ریسک بازار", "k", v.get("kPct", 70))}</div>'
-            f'<div class="epw {esc(str(v.get("cls", "ed")))}"><div dir="ltr" class="epb">{"+" if float(v.get("ev", 0)) >= 0 else ""}{esc(fa(f"{float(v.get("ev", 0)):.1f}"))}٪ EV</div><span class="eps">{esc(fa(v.get("lbl", "")))}</span></div></div>'
+            f'<div class="ebc">{_vbar("ارزش مدل XGPedia", "m", v.get("mPct"))}{_vbar("هزینه / ریسک بازار", "k", v.get("kPct"))}</div>'
+            f'<div class="epw {esc(str(v.get("cls", "ed")))}">{_ev(v)}<span class="eps">{esc(fa(v.get("lbl", "")))}</span></div></div>'
             for v in vals
         )
         return f'<div class="xm {span_cls}">{_mod_hdr("ارزش‌گذاری هوشمند انتقال", "<span dir=ltr class=fm style=font-size:15px;font-weight:700;color:#94A3B8>TRANSFER VALUE // MODEL VS MARKET</span>", "#34D399")}<div class="el">{rows}</div></div>'
@@ -526,13 +559,21 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         rivs = (item.get("rivals") or [])[:4]
         if not rivs:
             return ""
+        def _rv_pct(r: dict[str, Any]) -> str:
+            return f'<span class="tr-s-val">{esc(fa(r["prob"]))}٪</span>' if r.get("prob") is not None else ""
+
+        def _rv_bar(r: dict[str, Any]) -> str:
+            if r.get("prob") is None:
+                return ""
+            return f'<div class="tr-bar-bg"><div style="width:{int(r["prob"])}%;background:{r.get("color", "#38BDF8")}"></div></div>'
+
         rows = "".join(
             f'<div class="fcol tr-gap-6"><div class="fbw"><div class="fi tr-gap-8 tr-minw-0">'
             f'<span class="tr-dot-sm" style="background:{r.get("color", "#38BDF8")}"></span>'
             f'<span class="tr-s-lbl">{esc(fa(r.get("name", "")))}</span>'
             f'<span class="tr-r-tag">{esc(fa(r.get("tag", "")))}</span></div>'
-            f'<span class="tr-s-val">{esc(fa(r.get("prob", 0)))}٪</span></div>'
-            f'<div class="tr-bar-bg"><div style="width:{int(r.get("prob", 0))}%;background:{r.get("color", "#38BDF8")}"></div></div></div>'
+            f'{_rv_pct(r)}</div>'
+            f'{_rv_bar(r)}</div>'
             for r in rivs
         )
         return f'<div class="xm {span_cls}">{_mod_hdr("کورس رقبا و احتمال مقصد", "<span dir=ltr class=fm style=font-size:15px;font-weight:800;color:#CBD5E1>TRANSFER RACE</span>", "#A78BFA")}<div class="fcol tr-gap-10 tr-my-auto">{rows}</div></div>'
@@ -600,9 +641,9 @@ def render_transfer_radar_html(
     fr = item.get("from") or {}
     to = item.get("to") or {}
     fin = item.get("finance") or {}
-    prob = int(item.get("prob") or 50)
-    stay_p = int(item.get("stayProb") or 15)
-    other_p = max(0, 100 - prob - stay_p)
+    prob = int(item["prob"]) if item.get("prob") is not None else None
+    stay_p = int(item["stayProb"]) if item.get("stayProb") is not None else None
+    other_p = max(0, 100 - prob - stay_p) if prob is not None and stay_p is not None else None
 
     fr_c = ensure_dark_bg_contrast(str(fr.get("color") or "#10B981"), bg="#0D1730", min_ratio=4.2)
     to_c = ensure_dark_bg_contrast(str(to.get("color") or st["color"]), bg="#0D1730", min_ratio=4.2)
@@ -612,6 +653,7 @@ def render_transfer_radar_html(
 
     # هدر انتقال ۱:۱ (کامل با قوس پروازی و هاله نشان مقصد یا فشرده)
     if hm == "compact":
+        prob_box = "" if prob is None else f'<div class="tr-hc-prob"><span class="tr-hc-plbl">احتمال انجام</span><span class="tr-hc-pval" style="color:{st["tx"]}">{esc(fa(prob))}٪</span></div>'
         hero_html = (
             f'<div class="tr-hero-compact"><div class="tr-hc-grid">'
             f'<div class="fi tr-gap-12 tr-minw-0"><div class="tr-hc-ava" style="border-color:{st["color"]}">{_player_visual(item, 72)}</div>'
@@ -621,7 +663,7 @@ def render_transfer_radar_html(
             f'<div class="fc tr-gap-10">{_crest_svg(fr, "fc", 60)}<div class="fcol tr-ai-center">'
             f'<svg width="42" height="20" viewBox="0 0 44 22" fill="none"><path d="M40 11H6" stroke="{st["color"]}" stroke-width="3" stroke-dasharray="5 4"/><path d="M13 5L5 11L13 17" stroke="{st["color"]}" stroke-width="3" stroke-linecap="round"/></svg>'
             f'<span dir="ltr" class="fm tr-hc-fee">{fee_str}</span></div>{_crest_svg(to, "tc", 60)}</div>'
-            f'<div class="tr-hc-prob"><span class="tr-hc-plbl">احتمال انجام</span><span class="tr-hc-pval" style="color:{st["tx"]}">{esc(fa(prob))}٪</span></div>'
+            f'{prob_box}'
             f'</div>{_prob_bar(item, st, True)}</div>'
         )
     else:
@@ -629,9 +671,20 @@ def render_transfer_radar_html(
         m_sz = 172 if is_wide else 200
         r_out = m_sz / 2 - 6
         circ = 2 * math.pi * r_out
-        dash_off = circ * (1 - prob / 100.0)
+        ring_html = "" if prob is None else f'<circle cx="{m_sz / 2}" cy="{m_sz / 2}" r="{r_out:.1f}" stroke="{st["color"]}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="{circ:.1f}" stroke-dashoffset="{circ * (1 - prob / 100.0):.1f}" style="filter:drop-shadow(0 0 12px {st["color"]}aa)"/>'
+        med_pill = "" if prob is None else f'<div class="tr-med-pill" style="border-color:{st["color"]};box-shadow:0 8px 22px {st["color"]}44"><span class="tr-med-pct" style="color:{st["tx"]}">{esc(fa(prob))}٪</span><span class="tr-med-lbl">احتمال انجام</span></div>'
         fit_sc = (item.get("tacticalFit") or {}).get("score")
         cred_sc = (item.get("credibility") or {}).get("score")
+        heat = fit_sc or item.get("hotness")
+        heat_box = "" if heat is None else f'<div class="tr-qbox"><div class="tr-ql">{"انطباق تاکتیکی" if fit_sc else "داغ بودن شایعه"}</div><div class="tr-qv" style="color:#34D399">{esc(fa(heat))}٪</div></div>'
+        cred_box = "" if cred_sc is None else f'<div class="tr-qbox"><div class="tr-ql">اعتبار منابع</div><div class="tr-qv" style="color:#7DD3FC">{esc(fa(cred_sc))}/۱۰۰</div></div>'
+        legend_parts = "" if prob is None else f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:{to_c}"></span>انتقال به {esc(fa(to.get("name") or "مقصد"))}: <b>{esc(fa(prob))}٪</b></span>'
+        if other_p is not None:
+            legend_parts += (
+                f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:#64748B"></span>ماندن: <b>{esc(fa(stay_p))}٪</b></span>'
+                f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:#334155"></span>سایر مقاصد: <b>{esc(fa(other_p))}٪</b></span>'
+            )
+        legend_html = f'<div class="fbw tr-p-legend">{legend_parts}</div>' if legend_parts else ""
         en_nm = esc(str(pl.get("nameEn") or "").upper())
         nat_pill = (
             f'<span class="tr-nat-pill">{esc(str(pl.get("flag") or ""))} {esc(fa(pl.get("nat") or ""))}</span>'
@@ -659,15 +712,15 @@ def render_transfer_radar_html(
             f'<div class="tr-mid-col">'
             f'<div class="tr-medallion" style="width:{m_sz}px;height:{m_sz}px">'
             f'<svg class="tr-med-ring" viewBox="0 0 {m_sz} {m_sz}"><circle cx="{m_sz / 2}" cy="{m_sz / 2}" r="{r_out:.1f}" stroke="#ffffff1a" stroke-width="9" fill="none"/>'
-            f'<circle cx="{m_sz / 2}" cy="{m_sz / 2}" r="{r_out:.1f}" stroke="{st["color"]}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="{circ:.1f}" stroke-dashoffset="{dash_off:.1f}" style="filter:drop-shadow(0 0 12px {st["color"]}aa)"/></svg>'
+            f'{ring_html}</svg>'
             f'<div class="tr-med-inner" style="width:{m_sz - 24}px;height:{m_sz - 24}px">{_player_visual(item, m_sz - 24)}</div>'
-            f'<div class="tr-med-pill" style="border-color:{st["color"]};box-shadow:0 8px 22px {st["color"]}44"><span class="tr-med-pct" style="color:{st["tx"]}">{esc(fa(prob))}٪</span><span class="tr-med-lbl">احتمال انجام</span></div></div>'
+            f'{med_pill}</div>'
             f'<h1 class="tr-pl-name">{esc(fa(pl.get("name", "")))}</h1>'
             f'<div class="tr-pl-meta">{f"<span dir=ltr class=fm style=color:#E2E8F0>{en_nm}</span> | " if en_nm else ""}{esc(fa(pl.get("pos", "")))}{f" | {fa(pl["age"])} ساله" if pl.get("age") else ""} {nat_pill}</div>'
             f'<div class="tr-q-row">'
             f'<div class="tr-qbox"><div class="tr-ql">بسته مالی</div><div dir="ltr" class="fm tr-qv">{fee_str}</div></div>'
-            f'<div class="tr-qbox"><div class="tr-ql">{"انطباق تاکتیکی" if fit_sc else "داغ بودن شایعه"}</div><div class="tr-qv" style="color:#34D399">{esc(fa(fit_sc or item.get("hotness") or 80))}٪</div></div>'
-            f'<div class="tr-qbox"><div class="tr-ql">اعتبار منابع</div><div class="tr-qv" style="color:#7DD3FC">{esc(fa(cred_sc or 80))}/۱۰۰</div></div>'
+            f'{heat_box}'
+            f'{cred_box}'
             f'</div></div>'
             f'<div class="tr-club-col"><span class="tr-c-tag" style="background:{to_c}29;border-color:{to_c}88;color:#FFF">مقصد احتمالی</span>'
             f'<div style="position:relative;display:flex;align-items:center;justify-content:center">'
@@ -677,10 +730,7 @@ def render_transfer_radar_html(
             f'<div class="tr-c-sub">{esc(fa(to.get("sub") or ""))}</div>{deal_pill}</div>'
             f'</div></div>'
             f'{_prob_bar(item, st, False)}'
-            f'<div class="fbw tr-p-legend">'
-            f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:{to_c}"></span>انتقال به {esc(fa(to.get("name") or "مقصد"))}: <b>{esc(fa(prob))}٪</b></span>'
-            f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:#64748B"></span>ماندن: <b>{esc(fa(stay_p))}٪</b></span>'
-            f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:#334155"></span>سایر مقاصد: <b>{esc(fa(other_p))}٪</b></span></div></div>'
+            f'{legend_html}</div>'
         )
 
     mods_html = "".join(_render_module(m, item, st, is_wide=is_wide) for m in active_mods)
@@ -705,7 +755,7 @@ def render_transfer_radar_html(
         f'<span>{esc(fa(item.get("window", "پنجره نقل‌وانتقالات")))}</span>'
         '<span class="hd-sep">|</span>'
         f'<span>{esc(fa(item.get("updated", "رصد زنده")))}</span>'
-        f'<span class="tr-tier-top">{esc(fa(item.get("tierBadge", "TIER 1")))}</span>'
+        + (f'<span class="tr-tier-top">{esc(fa(item["tierBadge"]))}</span>' if item.get("tierBadge") else "")
     )
     header_html = build_unified_header(
         league_title="رادار نقل‌وانتقالات",
@@ -714,7 +764,7 @@ def render_transfer_radar_html(
         line2_html=line2_html,
         league_icon="radar",
     )
-    micro_tag = f"{str(item.get('windowEn', 'TRANSFER RADAR')).upper()} // {st['en']} // {item.get('dealCode', 'TR-001')}"
+    micro_tag = f"{str(item.get('windowEn', 'TRANSFER RADAR')).upper()} // {st['en']}" + (f" // {item['dealCode']}" if item.get("dealCode") else "")
     footer_html = build_unified_footer(
         micro_tag=micro_tag,
         source=str(item.get("source") or "XGPedia Desk"),
@@ -859,7 +909,8 @@ def build_transfer_caption(item: dict[str, Any]) -> str:
     if fin.get("fixed") is not None:
         ad = fin.get("addon") or 0
         meta_bits.append(f"بسته مالی: €{_fm_num(fin['fixed'])}" + (f"+{_fm_num(ad)}M" if ad else "M"))
-    meta_bits.append(f"وضعیت: {st['fa']} ({fa(item.get('prob', 50))}٪)")
+    pct = f" ({fa(item['prob'])}٪)" if item.get("prob") is not None else ""
+    meta_bits.append(f"وضعیت: {st['fa']}{pct}")
     if meta_bits:
         parts.append("📡 " + " | ".join(meta_bits))
     if verd.get("tag"):
