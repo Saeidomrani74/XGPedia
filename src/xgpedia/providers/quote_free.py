@@ -759,16 +759,17 @@ def _float_or_none(value: Any) -> float | None:
         return None
 
 
-def _fpl_team_clean_sheets(fixtures: list[dict[str, Any]], team_id: Any) -> int | None:
-    """کلین‌شیت تیم از بازی‌های تمام‌شده؛ بدون بازی یا با نتیجهٔ نامعلوم `None`."""
-    conceded = [
-        int_or_none(fx.get("team_a_score" if fx.get("team_h") == team_id else "team_h_score"))
-        for fx in fixtures
-        if fx.get("finished") and team_id in (fx.get("team_h"), fx.get("team_a"))
-    ]
-    if not conceded or None in conceded:
-        return None
-    return conceded.count(0)
+def _fpl_team_scores(fixtures: list[dict[str, Any]], team_id: Any) -> list[tuple[int, int]] | None:
+    """(زده، خورده) بازی‌های تمام‌شدهٔ تیم؛ بدون بازی یا با نتیجهٔ نامعلوم `None`."""
+    scores: list[tuple[int, int]] = []
+    for fx in fixtures:
+        if not fx.get("finished") or team_id not in (fx.get("team_h"), fx.get("team_a")):
+            continue
+        home, away = int_or_none(fx.get("team_h_score")), int_or_none(fx.get("team_a_score"))
+        if home is None or away is None:
+            return None
+        scores.append((home, away) if fx.get("team_h") == team_id else (away, home))
+    return scores or None
 
 
 def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
@@ -808,18 +809,18 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
                     tid = team_obj.get("id")
                     t_els = [e for e in (boot.get("elements") or []) if e.get("team") == tid]
                     # جمع تیم فقط وقتی معتبر است که مقدار همهٔ بازیکنان معلوم باشد.
-                    g_vals = [int_or_none(e.get("goals_scored")) for e in t_els]
                     xg_vals = [_float_or_none(e.get("expected_goals")) for e in t_els]
-                    t_goals = None if None in g_vals else sum(g_vals)
                     t_xg = None if None in xg_vals else sum(xg_vals)
+                    # گل و کلین‌شیت از نتایج: جمع بازیکنان گل‌به‌خودی حریف (D216) و چرخش دروازه‌بان (D215) را نمی‌بیند.
+                    try:
+                        scores = _fpl_team_scores(fetch_fpl_fixtures(), tid)
+                    except Exception as _fx_exc:
+                        from src.xgpedia.core.error_metrics import record_error as _rec_err
+                        _rec_err("provider.quote", _fx_exc)
+                        scores = None
+                    t_goals = None if scores is None else sum(gf for gf, _ in scores)
+                    t_cs = None if scores is None else sum(ga == 0 for _, ga in scores)
                     if (t_goals or 0) > 0 or (t_xg or 0) > 0:
-                        # بیشینهٔ بازیکنان با چرخش دروازه‌بان کم‌شماری می‌کند (D215).
-                        try:
-                            t_cs = _fpl_team_clean_sheets(fetch_fpl_fixtures(), tid)
-                        except Exception as _fx_exc:
-                            from src.xgpedia.core.error_metrics import record_error as _rec_err
-                            _rec_err("provider.quote", _fx_exc)
-                            t_cs = None
                         rows = (
                             ("گل زده فصل", None if t_goals is None else str(t_goals)),
                             ("امید گل تیم", None if t_xg is None else f"{t_xg:.1f}"),

@@ -45,4 +45,4 @@ def test_fixtures_failure_keeps_other_team_stats() -> None:
         "src.xgpedia.providers.fpl_free.fetch_fpl_fixtures", side_effect=OSError("offline")
     ):
         quote_free._attach_real_fpl_stats(item)
-    assert [s["label"] for s in item["stats"]] == ["گل زده فصل", "امید گل تیم"]
+    assert [s["label"] for s in item["stats"]] == ["امید گل تیم"]
