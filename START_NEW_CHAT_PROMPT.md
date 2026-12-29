@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از Stage Two، بخش ۱: حذف عدد ساختگی
+# XGPedia v0.99.23 — پس از Stage Two، بخش ۴: انتقال
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,17 +8,19 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-XGPedia_v0.99.23_phase8_part5_handoff.zip
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D201.
+اول بررسی کن ردیف `| D201 |` در docs/decisions.md هست و `tests/test_d201_check_env_raqm.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-Stage Two تمام شد؛ G8 بسته (D190–D192). گزارش و موارد باز: docs/FINAL_VALIDATION_FA.md.
-ویندوز (مالک، `8489a1f`): 1609 passed، visual-qa 7/7، CI سبز. سندباکس (3.12): 1558 passed، 51 skipped (دارایی غایب).
+D193 تا D201 تمام شد (D200: بدون `voteA` نوار مناظره کشیده نمی‌شود؛ D201: `check_env.py` نبود raqm را هشدار می‌دهد؛ سیستم مالک با نصب FriBiDi `raqm=True`). سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+سندباکس (3.12): 1589 passed، 51 skipped؛ ruff و check_layers سبز. انتظار ویندوز: حدود 1640 passed.
 
 ## کار این بخش
-موارد `null≠0` و عدد ساختگی را سیاهه کن و اولی را اصلاح کن: `players_rating` (D171). سپس به‌ترتیب رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data (هر کدام بخش جدا در صورت نیاز). هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md.
+سیاهه §۳ انتقال. سپس در پاسخ‌های جدا: §۴ دوئل AI، §۵ ESPN و football-data.
+هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` فقط پس از اثبات علت. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`.
 
 ## محیط
-pip از requirements.lock. Playwright بیلد 1260: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH.
+pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH.
 مالک: ویندوز، PowerShell 5.1 («;»)، Python 3.14: python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
 پس از تغییر سند: `python tools/check_doc_links.py` ؛ پس از تغییر CLI: `python tools/gen_cli_reference.py --write`
 
