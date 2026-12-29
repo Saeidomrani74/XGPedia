@@ -164,8 +164,9 @@ def parse_espn_upcoming(payload: dict[str, Any], *, competition_name: str = "Pre
                 if as_leaders:
                     a_top = as_leaders[0]
                     a_ath = a_top.get("athlete") if isinstance(a_top.get("athlete"), dict) else {}
-                    if str(a_ath.get("displayName") or "").strip() == pname:
-                        s2 = f"{a_top.get('displayValue') or a_top.get('value')} پاس گل"
+                    a_val = a_top.get("displayValue") or a_top.get("value")
+                    if a_val is not None and str(a_ath.get("displayName") or "").strip() == pname:
+                        s2 = f"{a_val} پاس گل"
                 if pname:
                     key_players[t_canon] = {
                         "name": pname,
@@ -359,8 +360,8 @@ def parse_espn_finished_summary(
 
     key_events = [k for k in (summary.get("keyEvents") or []) if isinstance(k, dict)]
     commentary = [c for c in (summary.get("commentary") or []) if isinstance(c, dict)]
-    scorers_h_raw: list[tuple[int, str]] = []
-    scorers_a_raw: list[tuple[int, str]] = []
+    scorers_h_raw: list[tuple[tuple[bool, int], str]] = []
+    scorers_a_raw: list[tuple[tuple[bool, int], str]] = []
     mom_buckets = [0.0] * 18
     timed_events = 0
 
@@ -406,9 +407,9 @@ def parse_espn_finished_summary(
                 m_lbl = f" {minute}′" if minute is not None else ""
                 entry = f"{scorer_name}{m_lbl}"
                 if side == "home":
-                    scorers_h_raw.append((minute or 99, entry))
+                    scorers_h_raw.append(((minute is None, minute or 0), entry))
                 elif side == "away":
-                    scorers_a_raw.append((minute or 99, entry))
+                    scorers_a_raw.append(((minute is None, minute or 0), entry))
 
         # رویدادهای کلیدی (فقط اگر commentary خالی بود یا به‌عنوان مکمل)
         if not commentary and side and minute is not None:

@@ -166,11 +166,11 @@ def sync_fdo_scorers(raw: RawResponse, season_start: int = CURRENT_SEASON_START)
         pname = str(player.get("name") or "").strip()
         if not pname:
             continue
-        goals = item.get("goals") or 0
+        goals = item.get("goals")
         assists = item.get("assists")
         played = item.get("playedMatches")
-        s1 = f"{goals} گل"
-        s2 = f"{assists} پاس گل" if assists is not None else (f"{played} بازی" if played else "گلزن برتر")
+        s1 = f"{goals} گل" if goals is not None else "گلزن برتر"
+        s2 = f"{assists} پاس گل" if assists is not None else (f"{played} بازی" if played else "مهره کلیدی تیم" if goals is None else "گلزن برتر")
         best_by_team[t_canon] = {
             "name": pname,
             "pos": "مهاجم / گلزن",

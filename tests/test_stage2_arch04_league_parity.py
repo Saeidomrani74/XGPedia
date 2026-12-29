@@ -29,7 +29,7 @@ CLUBS = [
 ]
 
 
-def _entry(i: int, name: str, tla: str) -> dict:
+def _entry(i: int, name: str, tla: str, complete: bool = False) -> dict:
     stats = {
         "points": 30 - 2 * i, "gamesPlayed": 12, "wins": 9 - i // 2, "ties": i % 3,
         "losses": i // 2, "pointsFor": 25 - i, "pointsAgainst": 8 + i, "rank": i + 1,
@@ -38,7 +38,7 @@ def _entry(i: int, name: str, tla: str) -> dict:
         stats["pointDifferential"] = stats["pointsFor"] - stats["pointsAgainst"]
     if i == 9:
         stats.pop("rank")
-    if i == 10:
+    if i == 10 and not complete:
         stats = {}
     return {
         "team": {"displayName": name, "abbreviation": tla},
@@ -46,8 +46,8 @@ def _entry(i: int, name: str, tla: str) -> dict:
     }
 
 
-def _standings() -> dict:
-    first = [_entry(i, n, t) for i, (n, t) in enumerate(CLUBS)]
+def _standings(complete: bool = False) -> dict:
+    first = [_entry(i, n, t, complete) for i, (n, t) in enumerate(CLUBS)]
     second = [_entry(0, "Second Group FC", "SGF")]
     return {"children": [{}, {"standings": {"entries": first}}, {"standings": {"entries": second}}]}
 
@@ -74,10 +74,11 @@ def _snapshot(league: str) -> dict:
     slug = LEAGUES[league][0]
     module = importlib.import_module(f"src.xgpedia.providers.{league}_live_free")
     calls: list[tuple] = []
+    complete = [False]
 
     def fake(url, health_key, *, force_refresh=False, timeout=6.5):
         calls.append((url, health_key, force_refresh))
-        return _standings() if url.endswith("standings") else _scoreboard()
+        return _standings(complete[0]) if url.endswith("standings") else _scoreboard()
 
     original = module._espn_get_json
     module._espn_get_json = fake
@@ -85,8 +86,9 @@ def _snapshot(league: str) -> dict:
         out = {
             "standings": getattr(module, f"fetch_{league}_standings")(),
             "scoreboard": getattr(module, f"fetch_{league}_scoreboard")(force_refresh=True),
-            "wrapup": getattr(module, f"build_{league}_matchweek_wrapup")(),
         }
+        complete[0] = True
+        out["wrapup"] = getattr(module, f"build_{league}_matchweek_wrapup")()
         module._espn_get_json = lambda *a, **k: None
         out["no_data"] = [
             getattr(module, f"fetch_{league}_standings")(),

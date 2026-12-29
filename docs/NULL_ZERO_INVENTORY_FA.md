@@ -42,8 +42,14 @@
 | عدد حروفی («هشت توپ طلا») و ادعای متنی بدون عدد | باز (فیلتر تشخیص نمی‌دهد) |
 | **تصمیم مالک:** `config/this_or_that_presets.json` امتیاز و آمار دست‌ساز دارد | باز |
 
-## ۵) ESPN و football-data (ثبت‌شده)
-- `providers/espn_league_live.py` ~79–85 (آمار جدول `or 0`) و ~131–132 (نتیجه `or 0`).
-- `providers/espn_free.py` ~409: دقیقهٔ گلِ نبوده 99 (فقط ترتیب؟ بررسی شود).
-- `providers/football_data_couk.py`: `_to_int/_to_float` مقدار None می‌دهند (درست به نظر می‌رسد).
-- `providers/football_data_org.py`: الگوی ساده `or 0` دیده نشد؛ بازبینی کامل لازم است.
+## ۵) ESPN و football-data — قسمت ۱ (D205، اصلاح شد)
+- `providers/espn_league_live.py`: آمار و نتیجهٔ نبوده `None`؛ نتیجهٔ بازی `pre` هم `None`؛ خلاصهٔ هفته از جدول ناقص ساخته نمی‌شود.
+- `providers/espn_free.py`: 99 فقط کلید ترتیب بود؛ گلِ بی‌دقیقه حالا بعد از وقت اضافه می‌آید. «None پاس گل» حذف شد.
+- `providers/football_data_org.py`: فقط آداپتر HTTP است و پارس ندارد (مشکلی نیست).
+- `sync_enrichments.py::sync_fdo_scorers`: گلِ نبوده «0 گل» نمی‌شود.
+- `providers/football_data_couk.py`: `None` می‌دهد (درست).
+
+## ۶) جدول لیگ — قسمت ۲ (باز)
+- `providers/standings_free.py`: پارس football-data (~۳۰۳) و ESPN (~۳۸۰) با `or 0`؛ امتیاز نبوده `w*3+d`. کارت باید `None` را بپذیرد.
+- `providers/open_football_hub.py` (~۱۳۸–۱۴۴ و ~۲۱۲–۲۳۰): آمار جدول و گل `or 0`.
+- پست بازیکن حدسی: «مهاجم» برای پست ناشناخته (`espn_free.py`) و «مهاجم / گلزن» (`sync_fdo_scorers`).

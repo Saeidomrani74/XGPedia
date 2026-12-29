@@ -59,6 +59,18 @@ def resolve_club(name_en: str, tla: str, fallback_color: str) -> tuple[str, str,
     return name_en, (tla or name_en[:3]).upper()[:3], fallback_color
 
 
+def _int_or_none(value: Any) -> int | None:
+    """عدد ESPN (۳۰.۰ یا "2")؛ نبوده یا نامعتبر `None` است نه صفر (D205)."""
+    try:
+        return int(float(value))
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _desc(value: int | None) -> tuple[bool, int]:
+    return (value is None, -(value or 0))
+
+
 def parse_standings(data: Any, resolve: ClubResolver) -> list[dict[str, Any]]:
     """ردیف‌های جدول؛ فقط نخستین گروه دارای داده خوانده می‌شود."""
     if not isinstance(data, dict):
@@ -76,15 +88,17 @@ def parse_standings(data: Any, resolve: ClubResolver) -> list[dict[str, Any]]:
         tla_raw = str(team.get("abbreviation") or "")
         nm_fa, code, col = resolve(nm_en, tla_raw)
         stats_map = {str(s.get("name") or ""): s.get("value") for s in (ent.get("stats") or []) if isinstance(s, dict)}
-        pts = int(stats_map.get("points") or 0)
-        mp = int(stats_map.get("gamesPlayed") or 0)
-        won = int(stats_map.get("wins") or 0)
-        drw = int(stats_map.get("ties") or 0)
-        lst = int(stats_map.get("losses") or 0)
-        gf = int(stats_map.get("pointsFor") or 0)
-        ga = int(stats_map.get("pointsAgainst") or 0)
-        gd = int(stats_map.get("pointDifferential") or (gf - ga))
-        rank = int(stats_map.get("rank") or idx)
+        pts = _int_or_none(stats_map.get("points"))
+        mp = _int_or_none(stats_map.get("gamesPlayed"))
+        won = _int_or_none(stats_map.get("wins"))
+        drw = _int_or_none(stats_map.get("ties"))
+        lst = _int_or_none(stats_map.get("losses"))
+        gf = _int_or_none(stats_map.get("pointsFor"))
+        ga = _int_or_none(stats_map.get("pointsAgainst"))
+        gd = _int_or_none(stats_map.get("pointDifferential"))
+        if gd is None and gf is not None and ga is not None:
+            gd = gf - ga
+        rank = _int_or_none(stats_map.get("rank")) or idx
         rows.append({
             "rank": rank,
             "name": nm_fa,
@@ -100,7 +114,7 @@ def parse_standings(data: Any, resolve: ClubResolver) -> list[dict[str, Any]]:
             "gd": gd,
             "points": pts,
         })
-    rows.sort(key=lambda r: (r["rank"], -r["points"], -r["gd"]))
+    rows.sort(key=lambda r: (r["rank"], _desc(r["points"]), _desc(r["gd"])))
     return rows
 
 
@@ -123,13 +137,17 @@ def parse_scoreboard(data: Any, resolve: ClubResolver) -> list[dict[str, Any]]:
         h_fa, h_cd, h_col = resolve(str(ht.get("displayName") or ""), str(ht.get("abbreviation") or ""))
         a_fa, a_cd, a_col = resolve(str(at.get("displayName") or ""), str(at.get("abbreviation") or ""))
         st_type = ((ev.get("status") or {}).get("type") or {})
+        # ESPN برای بازی شروع‌نشده "0" می‌فرستد؛ آن نتیجه نیست.
+        not_started = str(st_type.get("state") or "").lower() == "pre"
+        h_score = None if not_started else _int_or_none(h_raw.get("score"))
+        a_score = None if not_started else _int_or_none(a_raw.get("score"))
         matches.append({
             "id": str(ev.get("id") or f"{h_cd}_{a_cd}"),
             "date": str(ev.get("date") or ""),
             "completed": bool(st_type.get("completed")),
             "status_desc": str(st_type.get("shortDetail") or st_type.get("description") or ""),
-            "home": {"name": h_fa, "name_en": str(ht.get("displayName") or ""), "code": h_cd, "color": h_col, "score": int(h_raw.get("score") or 0)},
-            "away": {"name": a_fa, "name_en": str(at.get("displayName") or ""), "code": a_cd, "color": a_col, "score": int(a_raw.get("score") or 0)},
+            "home": {"name": h_fa, "name_en": str(ht.get("displayName") or ""), "code": h_cd, "color": h_col, "score": h_score},
+            "away": {"name": a_fa, "name_en": str(at.get("displayName") or ""), "code": a_cd, "color": a_col, "score": a_score},
         })
     return matches
 
@@ -143,8 +161,10 @@ def build_wrapup(
     source: str,
     verdict: Callable[[dict[str, Any], dict[str, Any], dict[str, Any]], str],
 ) -> dict[str, Any] | None:
-    """دادهٔ کارت `matchweek_wrapup`؛ با کمتر از ۶ ردیف جدول `None`."""
-    if len(rows) < 6:
+    """دادهٔ کارت `matchweek_wrapup`؛ با کمتر از ۶ ردیف یا جدول ناقص `None`."""
+    needed = ("points", "played", "gf", "ga", "gd")
+    # «بهترین خط حمله/دفاع» ادعایی دربارهٔ کل جدول است؛ با ردیف ناقص قابل اثبات نیست (D205).
+    if len(rows) < 6 or any(r[key] is None for r in rows for key in needed):
         return None
     top_att = max(rows, key=lambda r: (r["gf"], r["gd"]))
     top_def = min(rows, key=lambda r: (r["ga"], -r["points"]))

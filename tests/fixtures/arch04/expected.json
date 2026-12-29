@@ -157,14 +157,14 @@
     "name_en": "Nowhere FC",
     "code": "NOW",
     "color": "#38BDF8",
-    "played": 0,
-    "won": 0,
-    "drawn": 0,
-    "lost": 0,
-    "gf": 0,
-    "ga": 0,
-    "gd": 0,
-    "points": 0
+    "played": null,
+    "won": null,
+    "drawn": null,
+    "lost": null,
+    "gf": null,
+    "ga": null,
+    "gd": null,
+    "points": null
    }
   ],
   "scoreboard": [
@@ -198,14 +198,14 @@
      "name_en": "Real Madrid",
      "code": "RMA",
      "color": "#F59E0B",
-     "score": 0
+     "score": null
     },
     "away": {
      "name": "Nowhere FC",
      "name_en": "Nowhere FC",
      "code": "NOW",
      "color": "#38BDF8",
-     "score": 0
+     "score": null
     }
    }
   ],
@@ -215,7 +215,7 @@
    "competition": "لیگ قهرمانان اروپا",
    "round": "خلاصهٔ مرحلهٔ لیگ چمپیونزلیگ",
    "source": "ESPN UEFA Champions League / XGPedia",
-   "editorialVerdict": "آرسنال با 30 امتیاز صدرنشین مرحلهٔ لیگ چمپیونزلیگ است؛ آرسنال با 25 گل زده زهردارترین خط حمله و Nowhere FC با تنها 0 گل خورده مستحکم‌ترین دفاع را در اختیار دارند.",
+   "editorialVerdict": "آرسنال با 30 امتیاز صدرنشین مرحلهٔ لیگ چمپیونزلیگ است؛ آرسنال با 25 گل زده زهردارترین خط حمله و آرسنال با تنها 8 گل خورده مستحکم‌ترین دفاع را در اختیار دارند.",
    "bestAttack": {
     "team": "آرسنال",
     "code": "ARS",
@@ -223,10 +223,10 @@
     "sub": "در 12 بازی"
    },
    "bestDefense": {
-    "team": "Nowhere FC",
-    "code": "NOW",
-    "val": "0 گل خورده",
-    "sub": "تفاضل +0"
+    "team": "آرسنال",
+    "code": "ARS",
+    "val": "8 گل خورده",
+    "sub": "تفاضل +17"
    },
    "rows": [
     {
@@ -552,14 +552,14 @@
     "name_en": "Nowhere FC",
     "code": "NOW",
     "color": "#F59E0B",
-    "played": 0,
-    "won": 0,
-    "drawn": 0,
-    "lost": 0,
-    "gf": 0,
-    "ga": 0,
-    "gd": 0,
-    "points": 0
+    "played": null,
+    "won": null,
+    "drawn": null,
+    "lost": null,
+    "gf": null,
+    "ga": null,
+    "gd": null,
+    "points": null
    }
   ],
   "scoreboard": [
@@ -593,14 +593,14 @@
      "name_en": "Real Madrid",
      "code": "RMA",
      "color": "#F59E0B",
-     "score": 0
+     "score": null
     },
     "away": {
      "name": "Nowhere FC",
      "name_en": "Nowhere FC",
      "code": "NOW",
      "color": "#F59E0B",
-     "score": 0
+     "score": null
     }
    }
   ],
@@ -610,7 +610,7 @@
    "competition": "لالیگا اسپانیا",
    "round": "خلاصهٔ هفتهٔ لالیگا اسپانیا",
    "source": "ESPN La Liga / XGPedia",
-   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین لالیگا است؛ Arsenal با 25 گل زده بهترین خط حمله و Nowhere FC با 0 گل خورده مستحکم‌ترین خط دفاعی را دارند.",
+   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین لالیگا است؛ Arsenal با 25 گل زده بهترین خط حمله و Arsenal با 8 گل خورده مستحکم‌ترین خط دفاعی را دارند.",
    "bestAttack": {
     "team": "Arsenal",
     "code": "ARS",
@@ -618,10 +618,10 @@
     "sub": "در 12 بازی"
    },
    "bestDefense": {
-    "team": "Nowhere FC",
-    "code": "NOW",
-    "val": "0 گل خورده",
-    "sub": "تفاضل +0"
+    "team": "Arsenal",
+    "code": "ARS",
+    "val": "8 گل خورده",
+    "sub": "تفاضل +17"
    },
    "rows": [
     {
@@ -947,14 +947,14 @@
     "name_en": "Nowhere FC",
     "code": "NOW",
     "color": "#38BDF8",
-    "played": 0,
-    "won": 0,
-    "drawn": 0,
-    "lost": 0,
-    "gf": 0,
-    "ga": 0,
-    "gd": 0,
-    "points": 0
+    "played": null,
+    "won": null,
+    "drawn": null,
+    "lost": null,
+    "gf": null,
+    "ga": null,
+    "gd": null,
+    "points": null
    }
   ],
   "scoreboard": [
@@ -988,14 +988,14 @@
      "name_en": "Real Madrid",
      "code": "RMA",
      "color": "#F59E0B",
-     "score": 0
+     "score": null
     },
     "away": {
      "name": "Nowhere FC",
      "name_en": "Nowhere FC",
      "code": "NOW",
      "color": "#38BDF8",
-     "score": 0
+     "score": null
     }
    }
   ],
@@ -1005,7 +1005,7 @@
    "competition": "سری آ ایتالیا",
    "round": "خلاصهٔ هفتهٔ سری آ ایتالیا",
    "source": "ESPN Serie A / XGPedia",
-   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین سری آ است؛ Arsenal با 25 گل زده زهردارترین حمله و Nowhere FC با تنها 0 گل خورده بهترین خط دفاعی ایتالیا را در اختیار دارند.",
+   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین سری آ است؛ Arsenal با 25 گل زده زهردارترین حمله و Arsenal با تنها 8 گل خورده بهترین خط دفاعی ایتالیا را در اختیار دارند.",
    "bestAttack": {
     "team": "Arsenal",
     "code": "ARS",
@@ -1013,10 +1013,10 @@
     "sub": "در 12 بازی"
    },
    "bestDefense": {
-    "team": "Nowhere FC",
-    "code": "NOW",
-    "val": "0 گل خورده",
-    "sub": "تفاضل +0"
+    "team": "Arsenal",
+    "code": "ARS",
+    "val": "8 گل خورده",
+    "sub": "تفاضل +17"
    },
    "rows": [
     {
@@ -1342,14 +1342,14 @@
     "name_en": "Nowhere FC",
     "code": "NOW",
     "color": "#DC052D",
-    "played": 0,
-    "won": 0,
-    "drawn": 0,
-    "lost": 0,
-    "gf": 0,
-    "ga": 0,
-    "gd": 0,
-    "points": 0
+    "played": null,
+    "won": null,
+    "drawn": null,
+    "lost": null,
+    "gf": null,
+    "ga": null,
+    "gd": null,
+    "points": null
    }
   ],
   "scoreboard": [
@@ -1383,14 +1383,14 @@
      "name_en": "Real Madrid",
      "code": "RMA",
      "color": "#F59E0B",
-     "score": 0
+     "score": null
     },
     "away": {
      "name": "Nowhere FC",
      "name_en": "Nowhere FC",
      "code": "NOW",
      "color": "#DC052D",
-     "score": 0
+     "score": null
     }
    }
   ],
@@ -1400,7 +1400,7 @@
    "competition": "بوندس‌لیگا آلمان",
    "round": "خلاصهٔ هفتهٔ بوندس‌لیگا آلمان",
    "source": "ESPN Bundesliga / XGPedia",
-   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین بوندس‌لیگا است؛ Arsenal با 25 گل زده بهترین خط حمله و Nowhere FC با 0 گل خورده مستحکم‌ترین خط دفاعی آلمان را دارند.",
+   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین بوندس‌لیگا است؛ Arsenal با 25 گل زده بهترین خط حمله و Arsenal با 8 گل خورده مستحکم‌ترین خط دفاعی آلمان را دارند.",
    "bestAttack": {
     "team": "Arsenal",
     "code": "ARS",
@@ -1408,10 +1408,10 @@
     "sub": "در 12 بازی"
    },
    "bestDefense": {
-    "team": "Nowhere FC",
-    "code": "NOW",
-    "val": "0 گل خورده",
-    "sub": "تفاضل +0"
+    "team": "Arsenal",
+    "code": "ARS",
+    "val": "8 گل خورده",
+    "sub": "تفاضل +17"
    },
    "rows": [
     {
@@ -1737,14 +1737,14 @@
     "name_en": "Nowhere FC",
     "code": "NOW",
     "color": "#004170",
-    "played": 0,
-    "won": 0,
-    "drawn": 0,
-    "lost": 0,
-    "gf": 0,
-    "ga": 0,
-    "gd": 0,
-    "points": 0
+    "played": null,
+    "won": null,
+    "drawn": null,
+    "lost": null,
+    "gf": null,
+    "ga": null,
+    "gd": null,
+    "points": null
    }
   ],
   "scoreboard": [
@@ -1778,14 +1778,14 @@
      "name_en": "Real Madrid",
      "code": "RMA",
      "color": "#F59E0B",
-     "score": 0
+     "score": null
     },
     "away": {
      "name": "Nowhere FC",
      "name_en": "Nowhere FC",
      "code": "NOW",
      "color": "#004170",
-     "score": 0
+     "score": null
     }
    }
   ],
@@ -1795,7 +1795,7 @@
    "competition": "لیگ ۱ فرانسه",
    "round": "خلاصهٔ هفتهٔ لیگ ۱ فرانسه",
    "source": "ESPN Ligue 1 / XGPedia",
-   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین لیگ ۱ فرانسه است؛ Arsenal با 25 گل زده زهردارترین خط حمله و Nowhere FC با 0 گل خورده مستحکم‌ترین خط دفاعی فرانسه را دارند.",
+   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین لیگ ۱ فرانسه است؛ Arsenal با 25 گل زده زهردارترین خط حمله و Arsenal با 8 گل خورده مستحکم‌ترین خط دفاعی فرانسه را دارند.",
    "bestAttack": {
     "team": "Arsenal",
     "code": "ARS",
@@ -1803,10 +1803,10 @@
     "sub": "در 12 بازی"
    },
    "bestDefense": {
-    "team": "Nowhere FC",
-    "code": "NOW",
-    "val": "0 گل خورده",
-    "sub": "تفاضل +0"
+    "team": "Arsenal",
+    "code": "ARS",
+    "val": "8 گل خورده",
+    "sub": "تفاضل +17"
    },
    "rows": [
     {
