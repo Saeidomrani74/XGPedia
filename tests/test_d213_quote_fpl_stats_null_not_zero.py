@@ -8,7 +8,11 @@ from src.xgpedia.providers import quote_free
 
 def _stats(boot: dict, speaker: str = "", code: str = "") -> dict[str, str]:
     item = {"speaker_en": speaker, "clubCode": code, "stats": []}
-    with patch("src.xgpedia.providers.fpl_free.fetch_fpl_bootstrap", return_value=boot):
+    # یک بازی تمام‌شده با گل خورده: کلین‌شیت تیم صفر واقعی است (D215).
+    fixtures = [{"finished": True, "team_h": 1, "team_a": 2, "team_h_score": 2, "team_a_score": 1}]
+    with patch("src.xgpedia.providers.fpl_free.fetch_fpl_bootstrap", return_value=boot), patch(
+        "src.xgpedia.providers.fpl_free.fetch_fpl_fixtures", return_value=fixtures
+    ):
         quote_free._attach_real_fpl_stats(item)
     return {s["label"]: s["val"] for s in item["stats"]}
 
@@ -37,7 +41,7 @@ def test_team_total_is_not_built_from_partial_players() -> None:
         {"goals_scored": 3, "expected_goals": "2.5", "clean_sheets": 1},
         {"goals_scored": 1},
     )
-    assert _stats(boot, code="ARS") == {"گل زده فصل": "4"}
+    assert _stats(boot, code="ARS") == {"گل زده فصل": "4", "کلین‌شیت": "0"}
 
 
 def test_team_full_values_keep_real_zero() -> None:

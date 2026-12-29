@@ -759,6 +759,18 @@ def _float_or_none(value: Any) -> float | None:
         return None
 
 
+def _fpl_team_clean_sheets(fixtures: list[dict[str, Any]], team_id: Any) -> int | None:
+    """کلین‌شیت تیم از بازی‌های تمام‌شده؛ بدون بازی یا با نتیجهٔ نامعلوم `None`."""
+    conceded = [
+        int_or_none(fx.get("team_a_score" if fx.get("team_h") == team_id else "team_h_score"))
+        for fx in fixtures
+        if fx.get("finished") and team_id in (fx.get("team_h"), fx.get("team_a"))
+    ]
+    if not conceded or None in conceded:
+        return None
+    return conceded.count(0)
+
+
 def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
     """افزودن ۳ شاخص آماری واقعی زنده از FPL یا جدول رسمی لیگ‌های معتبر (با رعایت دقیق null ≠ 0)."""
     if item.get("stats"):
@@ -768,7 +780,7 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
 
     # 1. لیگ برتر انگلیس (FPL bootstrap — بازیکن یا سرمربی/باشگاه)
     try:
-        from src.xgpedia.providers.fpl_free import fetch_fpl_bootstrap
+        from src.xgpedia.providers.fpl_free import fetch_fpl_bootstrap, fetch_fpl_fixtures
         boot = fetch_fpl_bootstrap()
         if isinstance(boot, dict):
             if sp_en:
@@ -798,11 +810,16 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
                     # جمع تیم فقط وقتی معتبر است که مقدار همهٔ بازیکنان معلوم باشد.
                     g_vals = [int_or_none(e.get("goals_scored")) for e in t_els]
                     xg_vals = [_float_or_none(e.get("expected_goals")) for e in t_els]
-                    cs_vals = [int_or_none(e.get("clean_sheets")) for e in t_els]
                     t_goals = None if None in g_vals else sum(g_vals)
                     t_xg = None if None in xg_vals else sum(xg_vals)
-                    t_cs = None if None in cs_vals else max(cs_vals, default=None)
                     if (t_goals or 0) > 0 or (t_xg or 0) > 0:
+                        # بیشینهٔ بازیکنان با چرخش دروازه‌بان کم‌شماری می‌کند (D215).
+                        try:
+                            t_cs = _fpl_team_clean_sheets(fetch_fpl_fixtures(), tid)
+                        except Exception as _fx_exc:
+                            from src.xgpedia.core.error_metrics import record_error as _rec_err
+                            _rec_err("provider.quote", _fx_exc)
+                            t_cs = None
                         rows = (
                             ("گل زده فصل", None if t_goals is None else str(t_goals)),
                             ("امید گل تیم", None if t_xg is None else f"{t_xg:.1f}"),
