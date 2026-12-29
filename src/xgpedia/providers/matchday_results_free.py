@@ -947,8 +947,10 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
         pkg["day"] = gregorian_to_jalali_fa(now_utc)
         pkg["title"] = _build_dynamic_day_title(all_matches[:8], comp_lbl)
         pkg["wmText"] = "MATCHDAY"
-        if fpl_motm:
-            pkg["motm"] = fpl_motm
+        # D227: ستارهٔ FPL فقط مال لیگ برتر است؛ روی کارت چندلیگی باید نام لیگ بیاید
+        shown_slugs = {m.get("league_slug") for m in all_matches[:8]}
+        if fpl_motm and "eng.1" in shown_slugs:
+            pkg["motm"] = fpl_motm if shown_slugs == {"eng.1"} else {**fpl_motm, "scope_fa": "لیگ برتر"}
         shown_matches = all_matches[:8]
         tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in all_matches)
         f0 = shown_matches[0]

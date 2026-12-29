@@ -567,14 +567,15 @@ def _footer_dock(item: dict[str, Any], st: dict[str, Any]) -> str:
     ed_note = str(item.get("editorialNote") or f"ثبت {_fa(st['totalGoals'])} گل در مسابقات رسمی روز با رصد زنده XGPedia.")
 
     if isinstance(motm, dict) and motm.get("name"):
-        est = " (برآورد XGPedia)" if motm.get("rating_estimated") else ""
+        est = ' <span style="white-space:nowrap">(برآورد XGPedia)</span>' if motm.get("rating_estimated") else ""
+        scope = f' {esc(motm["scope_fa"])}' if motm.get("scope_fa") else ""
         motm_html = (
             f'<div class="fi" style="grid-column:span 5;border-radius:16px;background:rgba(9,19,42,.95);border:1px solid rgba(251,191,36,.35);padding:10px 14px;gap:11px;position:relative;overflow:hidden">'
             f'<div style="position:absolute;right:0;top:0;bottom:0;width:4px;background:#FBBF24"></div>'
             f'<div class="fc" style="position:relative;width:46px;height:50px;flex-shrink:0">'
             f'<svg width="46" height="50" viewBox="0 0 48 52" fill="none"><polygon points="24,2 45,14 45,38 24,50 3,38 3,14" fill="#F59E0B28" stroke="#FBBF24" stroke-width="2.2"/></svg>'
             f'<span style="position:absolute;font-size:16px;font-weight:900;color:#FDE68A">{_fa(motm.get("rating") or "—")}</span></div>'
-            f'<div style="min-width:0"><div style="font-size:14.5px;font-weight:800;color:#FCD34D">⭐ ستاره روز • {esc(motm.get("team", ""))}{est}</div>'
+            f'<div style="min-width:0"><div style="font-size:14.5px;font-weight:800;color:#FCD34D">⭐ ستاره روز{scope} • {esc(motm.get("team", ""))}{est}</div>'
             f'<div style="font-size:26px;font-weight:900;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(motm.get("name", ""))}</div>'
             f'<div style="font-size:17px;font-weight:800;color:#E2E8F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{_fa(motm.get("stat", ""))}</div></div></div>'
         )
