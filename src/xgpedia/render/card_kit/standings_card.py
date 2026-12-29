@@ -215,23 +215,20 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
                 return ""
             return fa(f2(t[xg_key])) if t.get(xg_key) is not None else f"{_num(t.get(goal_key))} {unit}"
 
-        def _luck(t: dict[str, Any]) -> str:
-            if t.get("xpts") is not None and t.get("pts") is not None:
-                return _sgn_f(float(t["pts"]) - float(t["xpts"]))
-            return f"{_num(t.get('pts'))} امت"
-
         v_atk = _xg_or(best_atk, "xg90", "gf", "گل")
         v_def = _xg_or(best_def, "xga90", "ga", "خورده")
-        v_o, v_u = _luck(m_o), _luck(m_u)
         atk_kpi = _kpi("بهترین حمله", best_atk, v_atk, "#6EE7B7", "#10B981") if best_atk else ""
         def_kpi = _kpi("بهترین دفاع", best_def, v_def, "#7DD3FC", "#38BDF8") if best_def else ""
-        return (
-            f'<div class="st-ckpi-grid" style="grid-template-columns:repeat({2 if is_wide else 4},1fr)">'
-            f'{atk_kpi}'
-            f'{def_kpi}'
-            f'{_kpi("بیشترین بازدهی", m_o, v_o, "#FCD34D", "#F59E0B")}'
-            f'{_kpi("بدشانس‌ترین تیم", m_u, v_u, "#FF7A8C", "#E62E45")}</div>'
-        )
+        cards = [c for c in (atk_kpi, def_kpi) if c]
+        # «شانس/بازدهی» ادعای کل جدول است؛ بدون xPTS همهٔ تیم‌ها قابل اثبات نیست.
+        if len(xpts_teams) == len(teams):
+            v_o, v_u = (_sgn_f(float(t["pts"]) - float(t["xpts"])) for t in (m_o, m_u))
+            cards.append(_kpi("بیشترین بازدهی", m_o, v_o, "#FCD34D", "#F59E0B"))
+            cards.append(_kpi("بدشانس‌ترین تیم", m_u, v_u, "#FF7A8C", "#E62E45"))
+        if not cards:
+            return ""
+        cols = min(len(cards), 2 if is_wide else 4)
+        return f'<div class="st-ckpi-grid" style="grid-template-columns:repeat({cols},1fr)">{"".join(cards)}</div>'
 
     def _cc(t: dict[str, Any], idx: int) -> str:
         pts_v = t.get("pts")
