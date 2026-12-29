@@ -93,6 +93,8 @@
 ## ۱۵) دیده‌شده در D230
 - اصلاح شد (D231، بازتولیدشده): رویداد «post» ناتمام در `espn_free`، `players_rating_free` و `live_ticker_free` دیگر نتیجه حساب نمی‌شود.
 - تأیید نشده: آینهٔ worldcup26.ir کلید `completed` می‌فرستد یا نه.
+- اصلاح شد (D232، بازتولیدشده): `parse_espn_finished_24h_matches` بازیِ پنالتی را «PEN» و وقت اضافه را «AET» می‌زند. شکل وضعیت (`STATUS_FINAL_PEN` / `FT-Pens`) از منابع عمومیِ مبتنی بر payload واقعی تأیید شد، نه از درخواست زنده.
 
-باز (فقط از روی کد):
-- `parse_espn_finished_24h_matches`: برچسب ضربات پنالتی احتمالاً «FT» می‌شود (`FT-Pens` در ۶ نویسه می‌شود `FT-PEN`)؛ شکل `shortDetail` با payload واقعی تأیید نشده.
+## ۱۶) دیده‌شده در D232 (باز، فقط از روی کد)
+- `players_rating_free.parse_espn_scoreboard_finished_24h`: `statusTag` همیشه «پایان مسابقه • FT» است، حتی برای پنالتی و وقت اضافه.
+- کارت ۲۴ ساعته `shootoutScore` را نمی‌خواند؛ «۱–۱ PEN» برنده را نشان نمی‌دهد.

@@ -301,6 +301,17 @@ def _extract_scorers_and_ht(comp: dict[str, Any], home_tid: str, away_tid: str) 
     return " • ".join(h_parts[:4]), " • ".join(a_parts[:4]), ht_str
 
 
+def _espn_final_label(status_type: dict[str, Any]) -> str:
+    """برچسب پایان بازی: PEN (پنالتی)، AET (وقت اضافه) یا FT."""
+    name = str(status_type.get("name") or "").upper()
+    short = str(status_type.get("shortDetail") or "").strip().upper()
+    if name == "STATUS_FINAL_PEN" or short in ("FT-PENS", "PEN"):
+        return "PEN"
+    if name == "STATUS_FINAL_AET" or short == "AET":
+        return "AET"
+    return "FT"
+
+
 def parse_espn_finished_24h_matches(
     payload: dict[str, Any],
     *,
@@ -358,7 +369,6 @@ def parse_espn_finished_24h_matches(
             continue
 
         h_sc, a_sc, ht_str = _extract_scorers_and_ht(comp, str(ht.get("id") or ""), str(at.get("id") or ""))
-        status_short = str(st.get("shortDetail") or "FT").upper()[:6]
         ev_league = str(((ev.get("season") or {}).get("slug")) or league_fa)
         matches.append({
             "event_id": str(ev.get("id") or ""),
@@ -390,7 +400,7 @@ def parse_espn_finished_24h_matches(
                 "xg": _extract_competitor_xg(away_c),
                 "scorers": a_sc,
             },
-            "status": status_short if status_short in ("FT", "AET", "PEN") else "FT",
+            "status": _espn_final_label(st),
             "ht": ht_str,
             "tag": league_fa if league_fa != "فوتبال جهان" else ev_league,
         })

@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از D231
+# XGPedia v0.99.23 — پس از D232
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,16 +8,16 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D231.
-اول بررسی کن ردیف `| D231 |` در docs/decisions.md هست و `tests/test_d231_post_without_completed_is_not_a_result.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D232.
+اول بررسی کن ردیف `| D232 |` در docs/decisions.md هست و `tests/test_d232_espn_24h_penalty_label.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-D193 تا D231 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
-انتظار ویندوز: 1796 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+D193 تا D232 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+انتظار ویندوز: 1802 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
 
 ## کار این بخش
 اگر مالک کار دیگری ننوشته:
-1. سیاهه §۱۵ (مورد باز): در `parse_espn_finished_24h_matches` برچسب بازیِ تمام‌شده با پنالتی احتمالاً «FT» یا `FT-PEN` بریده می‌شود. اول شکل `status.type` (`name`/`shortDetail`) را از payload یا fixture واقعی تأیید کن، بعد بازتولید و اصلاح.
+1. سیاهه §۱۶ (مورد اول): `players_rating_free.parse_espn_scoreboard_finished_24h` برای بازیِ پنالتی و وقت اضافه هم «پایان مسابقه • FT» می‌نویسد. شکل وضعیت همان D232 است (`STATUS_FINAL_PEN`/`FT-Pens`، `STATUS_FINAL_AET`/`AET`). بازتولید و اصلاح.
 
 هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
 
