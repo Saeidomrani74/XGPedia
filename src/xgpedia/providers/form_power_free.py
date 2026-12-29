@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT, canonical_team_name, team_identity, team_name_fa
+from src.xgpedia.providers.stat_values import goal_diff, int_or_none
 
 log = logging.getLogger(__name__)
 PRESETS_PATH = ROOT / "config" / "form_power_presets.json"
@@ -151,6 +152,7 @@ def compute_form_power_table(
         # قانون null ≠ 0 (ممیزی دور ۴): xg_l5 فقط از ۵ بازی اخیر می‌آید و با xg90 کل فصل جایگزین نمی‌شود
         xg_l5 = xg_map.get(name_en) if name_en else None
 
+        gd = int_or_none(t.get("gd"))
         enriched.append({
             "name": name_fa,
             "name_en": name_en or name_fa,
@@ -165,7 +167,7 @@ def compute_form_power_table(
             "form_ppg": f_ppg,
             "ppg_delta": ppg_delta,
             "xg_l5": xg_l5,
-            "gd": int(t.get("gd") or 0) if t.get("gd") is not None else 0,
+            "gd": gd if gd is not None else goal_diff(int_or_none(t.get("gf")), int_or_none(t.get("ga"))),
         })
 
     if len(enriched) < 4:

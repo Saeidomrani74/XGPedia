@@ -297,10 +297,11 @@ def build_fpl_matchweek_wrapup(
 def _build_standings_based_wrapup(tbl: dict[str, Any], card_id: str, league_en: str) -> dict[str, Any] | None:
     """تبدیل جدول زنده لیگ‌های اروپا (بوندس‌لیگا / لالیگا) به خلاصهٔ هفته (با رعایت null != 0)."""
     teams = tbl.get("teams") or []
-    if len(teams) < 4:
+    # «بهترین حمله/دفاع» ادعای کل جدول است؛ با ردیف ناقص قابل اثبات نیست (D205/D206).
+    if len(teams) < 4 or any(t.get(k) is None for t in teams for k in ("pts", "mp", "gf", "ga")):
         return None
-    best_att = max(teams, key=lambda t: int(t.get("gf") or 0))
-    best_def = min(teams, key=lambda t: int(t.get("ga") or 999))
+    best_att = max(teams, key=lambda t: int(t["gf"]))
+    best_def = min(teams, key=lambda t: int(t["ga"]))
     rows = []
     for idx, t in enumerate(teams[:6], 1):
         rows.append({
@@ -309,7 +310,7 @@ def _build_standings_based_wrapup(tbl: dict[str, Any], card_id: str, league_en: 
             "color": str(t.get("color") or "#38BDF8"),
             "tableRank": idx,
             "formRank": idx,
-            "pts": int(t.get("pts") or 0),
+            "pts": int(t["pts"]),
             "formPts": None,
             "form": list(t.get("form") or [])[:5],
             "xgDiff": None,

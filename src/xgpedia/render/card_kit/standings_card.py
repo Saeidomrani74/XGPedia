@@ -35,7 +35,22 @@ STANDINGS_SLIDES: list[tuple[str, str, str, str, str, list[str]]] = [
 ]
 
 
-def _sgn(v: int) -> str:
+def _num(v: Any) -> str:
+    """عدد فارسی؛ نبوده «—» است، نه خالی یا صفر."""
+    return "—" if v is None else fa(v)
+
+
+def _gd(t: dict[str, Any]) -> int | None:
+    gf, ga = t.get("gf"), t.get("ga")
+    if gf is not None and ga is not None:
+        return int(gf) - int(ga)
+    gd = t.get("gd")
+    return None if gd is None else int(gd)
+
+
+def _sgn(v: int | None) -> str:
+    if v is None:
+        return "—"
     return f"+{fa(v)}" if v > 0 else (f"−{fa(abs(v))}" if v < 0 else "۰")
 
 
@@ -58,7 +73,7 @@ def get_standings_modules(
     """استخراج ۵ ماژول مستقل جدول رده‌بندی بر اساس دیتای واقعی موجود (قانون null ≠ 0)."""
     teams = lg.get("teams") or []
     has_table = len(teams) >= 2
-    has_xpts = any(t.get("xpts") is not None for t in teams)
+    has_xpts = any(t.get("xpts") is not None and t.get("pts") is not None for t in teams)
     has_xg = any(t.get("xg90") is not None and t.get("xga90") is not None for t in teams)
     has_odds = any((t.get("titleP") or 0) > 0 or (t.get("top4P") or 0) > 0 for t in teams)
     has_rel = len(teams) >= 5 and any((t.get("relP") or 0) > 0 for t in teams[-5:])
@@ -172,9 +187,16 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
         return ""
     t1, t2, t3 = teams[0], teams[1], teams[2]
     xg_teams = [t for t in teams if t.get("xg90") is not None and t.get("xga90") is not None]
-    xpts_teams = [t for t in teams if t.get("xpts") is not None]
-    best_atk = max(xg_teams, key=lambda t: float(t["xg90"])) if xg_teams else max(teams, key=lambda t: int(t.get("gf") or 0))
-    best_def = min(xg_teams, key=lambda t: float(t["xga90"])) if xg_teams else min(teams, key=lambda t: int(t.get("ga") or 0))
+    xpts_teams = [t for t in teams if t.get("xpts") is not None and t.get("pts") is not None]
+    # بدون xG، «بهترین» فقط وقتی ادعا می‌شود که گلِ همهٔ تیم‌ها معلوم باشد.
+    if xg_teams:
+        best_atk = max(xg_teams, key=lambda t: float(t["xg90"]))
+        best_def = min(xg_teams, key=lambda t: float(t["xga90"]))
+    else:
+        all_gf = all(t.get("gf") is not None for t in teams)
+        all_ga = all(t.get("ga") is not None for t in teams)
+        best_atk = max(teams, key=lambda t: int(t["gf"])) if all_gf else None
+        best_def = min(teams, key=lambda t: int(t["ga"])) if all_ga else None
     lk = sorted(xpts_teams, key=lambda t: float(t["pts"]) - float(t["xpts"]), reverse=True) if xpts_teams else teams
     m_o, m_u = lk[0], lk[-1]
 
@@ -188,29 +210,40 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
                 f'<span dir="ltr" class="fm st-ckpi-v" style="color:{vc}">{esc(val)}</span></div></div></div>'
             )
 
-        v_atk = fa(f2(best_atk["xg90"])) if best_atk.get("xg90") is not None else f"{fa(best_atk.get('gf', 0))} گل"
-        v_def = fa(f2(best_def["xga90"])) if best_def.get("xga90") is not None else f"{fa(best_def.get('ga', 0))} خورده"
-        v_o = _sgn_f(float(m_o["pts"]) - float(m_o["xpts"])) if m_o.get("xpts") is not None else f"{fa(m_o.get('pts', 0))} امت"
-        v_u = _sgn_f(float(m_u["pts"]) - float(m_u["xpts"])) if m_u.get("xpts") is not None else f"{fa(m_u.get('pts', 0))} امت"
+        def _xg_or(t: dict[str, Any] | None, xg_key: str, goal_key: str, unit: str) -> str:
+            if t is None:
+                return ""
+            return fa(f2(t[xg_key])) if t.get(xg_key) is not None else f"{_num(t.get(goal_key))} {unit}"
+
+        def _luck(t: dict[str, Any]) -> str:
+            if t.get("xpts") is not None and t.get("pts") is not None:
+                return _sgn_f(float(t["pts"]) - float(t["xpts"]))
+            return f"{_num(t.get('pts'))} امت"
+
+        v_atk = _xg_or(best_atk, "xg90", "gf", "گل")
+        v_def = _xg_or(best_def, "xga90", "ga", "خورده")
+        v_o, v_u = _luck(m_o), _luck(m_u)
+        atk_kpi = _kpi("بهترین حمله", best_atk, v_atk, "#6EE7B7", "#10B981") if best_atk else ""
+        def_kpi = _kpi("بهترین دفاع", best_def, v_def, "#7DD3FC", "#38BDF8") if best_def else ""
         return (
             f'<div class="st-ckpi-grid" style="grid-template-columns:repeat({2 if is_wide else 4},1fr)">'
-            f'{_kpi("بهترین حمله", best_atk, v_atk, "#6EE7B7", "#10B981")}'
-            f'{_kpi("بهترین دفاع", best_def, v_def, "#7DD3FC", "#38BDF8")}'
+            f'{atk_kpi}'
+            f'{def_kpi}'
             f'{_kpi("بیشترین بازدهی", m_o, v_o, "#FCD34D", "#F59E0B")}'
             f'{_kpi("بدشانس‌ترین تیم", m_u, v_u, "#FF7A8C", "#E62E45")}</div>'
         )
 
     def _cc(t: dict[str, Any], idx: int) -> str:
-        pts_v = int(t.get("pts") or 0)
-        mp_v = max(1, int((t.get("mp") if t.get("mp") is not None else t.get("played")) or 1))
-        ppg = pts_v / mp_v
-        gd_v = int(t.get("gf") or 0) - int(t.get("ga") or 0)
+        pts_v = t.get("pts")
+        mp_v = t.get("mp") if t.get("mp") is not None else t.get("played")
+        ppg_txt = "—" if pts_v is None or mp_v is None else fa(f2(int(pts_v) / max(1, int(mp_v))))
+        gd_v = _gd(t)
         return (
             f'<div class="st-cc" style="border-color:{"rgba(255,255,255,.22)" if idx == 0 else "rgba(255,255,255,.1)"}">'
             f'<div class="fbw st-g4"><div class="fi st-g6 st-minw-0"><span class="st-cc-dot" style="background:{t.get("color", "#E62E45")}"></span>'
             f'<span class="st-cc-nm">{esc(t.get("name", ""))}</span></div>'
-            f'<span class="fm st-cc-p" style="color:{"#FCD34D" if idx == 0 else "#CBD5E1"}">{fa(pts_v)} امت</span></div>'
-            f'<div class="fbw st-cc-row"><span>امتیاز/بازی</span><span class="fm" style="color:#fff;font-weight:900">{fa(f2(ppg))}</span></div>'
+            f'<span class="fm st-cc-p" style="color:{"#FCD34D" if idx == 0 else "#CBD5E1"}">{_num(pts_v)} امت</span></div>'
+            f'<div class="fbw st-cc-row"><span>امتیاز/بازی</span><span class="fm" style="color:#fff;font-weight:900">{ppg_txt}</span></div>'
             f'<div class="fbw st-cc-row st-cc-sep"><span>تفاضل گل</span><span dir="ltr" class="fm" style="color:#6EE7B7;font-weight:900">{_sgn(gd_v)}</span></div></div>'
         )
 
@@ -222,13 +255,21 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
     if t1.get("xpts") is not None:
         pills.append(f'<span class="st-hpill st-hp-w">xPTS <b class="fm">{fa(f1(t1["xpts"]))}</b></span>')
     if not pills:
-        pills.append(f'<span class="st-hpill st-hp-g">امتیاز <b class="fm">{fa(t1.get("pts", 0))}</b></span>')
-        pills.append(f'<span class="st-hpill st-hp-b">تفاضل <b class="fm">{_sgn(int(t1.get("gf", 0)) - int(t1.get("ga", 0)))}</b></span>')
+        pills.append(f'<span class="st-hpill st-hp-g">امتیاز <b class="fm">{_num(t1.get("pts"))}</b></span>')
+        pills.append(f'<span class="st-hpill st-hp-b">تفاضل <b class="fm">{_sgn(_gd(t1))}</b></span>')
 
-    tot_pts3 = max(1, int(t1.get("pts") or 0) + int(t2.get("pts") or 0) + int(t3.get("pts") or 0))
-    w1_p = round(int(t1.get("pts") or 0) * 100.0 / tot_pts3, 1)
-    w2_p = round(int(t2.get("pts") or 0) * 100.0 / tot_pts3, 1)
-    w3_p = max(0.0, round(100.0 - w1_p - w2_p, 1))
+    # نوار سهمِ سه تیم فقط با امتیازِ معلومِ هر سه ساخته می‌شود.
+    bar = ""
+    if all(t.get("pts") is not None for t in (t1, t2, t3)):
+        tot_pts3 = max(1, sum(int(t["pts"]) for t in (t1, t2, t3)))
+        w1_p = round(int(t1["pts"]) * 100.0 / tot_pts3, 1)
+        w2_p = round(int(t2["pts"]) * 100.0 / tot_pts3, 1)
+        w3_p = max(0.0, round(100.0 - w1_p - w2_p, 1))
+        segments = "".join(
+            f'<div class="tps" style="width:{wp}%;background:{t.get("color", col)};color:{contrast_ink(str(t.get("color", col)))}">{esc(t.get("code", ""))} {fa(t["pts"])}</div>'
+            for t, wp, col in ((t1, w1_p, "#E62E45"), (t2, w2_p, "#38BDF8"), (t3, w3_p, "#F59E0B"))
+        )
+        bar = f'<div class="tpc">{segments}</div>'
 
     return (
         f'<div class="xe st-hero" style="border-color:{t1.get("color", "#E62E45")}48">'
@@ -240,11 +281,7 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
         f'<div class="fi st-g8" style="margin-top:10px">{"".join(pills)}</div></div></div>'
         f'<div class="st-mc-box"><div class="fbw"><span class="st-mc-title"><span class="st-dot-red"></span>کورس واقعی ۳ تیم صدر جدول</span>'
         f'<span dir="ltr" class="fm st-mc-sub">LIVE TOP 3</span></div>'
-        '<div class="tpc">'
-        + f'<div class="tps" style="width:{w1_p}%;background:{t1.get("color", "#E62E45")};color:{contrast_ink(str(t1.get("color", "#E62E45")))}">{esc(t1.get("code", ""))} {fa(t1.get("pts", 0))}</div>'
-        + f'<div class="tps" style="width:{w2_p}%;background:{t2.get("color", "#38BDF8")};color:{contrast_ink(str(t2.get("color", "#38BDF8")))}">{esc(t2.get("code", ""))} {fa(t2.get("pts", 0))}</div>'
-        + f'<div class="tps" style="width:{w3_p}%;background:{t3.get("color", "#F59E0B")};color:{contrast_ink(str(t3.get("color", "#F59E0B")))}">{esc(t3.get("code", ""))} {fa(t3.get("pts", 0))}</div>'
-        + f'</div><div class="st-cc-grid">{_cc(t1, 0)}{_cc(t2, 1)}{_cc(t3, 2)}</div></div></div></div>'
+        f'{bar}<div class="st-cc-grid">{_cc(t1, 0)}{_cc(t2, 1)}{_cc(t3, 2)}</div></div></div></div>'
     )
 
 
@@ -285,7 +322,7 @@ def _render_table_module(
     rows_html = []
     for t in teams:
         rk = int((t.get("rank") if t.get("rank") is not None else t.get("pos")) or 1)
-        gd = int(t.get("gf") or 0) - int(t.get("ga") or 0)
+        gd = _gd(t)
         z = _get_zone(lg, rk)
         ld = rk == 1
         sp = bool(spotlight and str(t.get("code", "")).upper() == spotlight.upper())
@@ -306,26 +343,27 @@ def _render_table_module(
         cc = f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, cr_sz, f"r{rk}")}<span style="font-size:{nm_fs}px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</span></div>'
 
         if lens == "classic":
-            gc = "st-gd-pos" if gd > 0 else ("st-gd-neg" if gd < 0 else "st-gd-zero")
+            gc = "st-gd-zero" if gd is None or gd == 0 else ("st-gd-pos" if gd > 0 else "st-gd-neg")
             col6_cell = (
                 f'<div>{_form_strip(t.get("form") or [], dn)}</div>'
                 if has_form
-                else f'<div class="tc fm" dir="ltr" style="font-weight:800;font-size:{13 if ultra else (14 if dn else 16)}px;color:#94A3B8">{fa(t.get("gf", 0))} : {fa(t.get("ga", 0))}</div>'
+                else f'<div class="tc fm" dir="ltr" style="font-weight:800;font-size:{13 if ultra else (14 if dn else 16)}px;color:#94A3B8">{_num(t.get("gf"))} : {_num(t.get("ga"))}</div>'
             )
             cells = (
                 f'{rc}{cc}'
                 f'<div class="tc" style="font-weight:800;font-size:{14 if ultra else (16 if dn else 19)}px;color:#CBD5E1">{fa(t.get("mp") if t.get("mp") is not None else (t.get("played") if t.get("played") is not None else "—"))}</div>'
-                f'<div class="tc" style="font-weight:700;font-size:{13 if ultra else (14 if dn else 17)}px;white-space:nowrap"><span style="color:#6EE7B7">{fa(t.get("w", 0))}</span> · <span style="color:#FCD34D">{fa(t.get("d", 0))}</span> · <span style="color:#FB7185">{fa(t.get("l", 0))}</span></div>'
+                f'<div class="tc" style="font-weight:700;font-size:{13 if ultra else (14 if dn else 17)}px;white-space:nowrap"><span style="color:#6EE7B7">{_num(t.get("w"))}</span> · <span style="color:#FCD34D">{_num(t.get("d"))}</span> · <span style="color:#FB7185">{_num(t.get("l"))}</span></div>'
                 f'<div class="fc"><span dir="ltr" class="st-gd {gc}" style="font-size:{13 if ultra else (14 if dn else 17)}px">{_sgn(gd)}</span></div>'
                 f'{col6_cell}'
-                f'<div class="fc"><span style="font-size:{17 if ultra else (20 if dn else 25)}px;font-weight:900;color:{"#FCD34D" if ld else "#FFF"}">{fa(t.get("pts", 0))}</span></div>'
+                f'<div class="fc"><span style="font-size:{17 if ultra else (20 if dn else 25)}px;font-weight:900;color:{"#FCD34D" if ld else "#FFF"}">{_num(t.get("pts"))}</span></div>'
             )
         elif lens == "xpts":
             xpts = t.get("xpts")
-            if xpts is None:
-                cells = f'{rc}{cc}<div class="tc" style="font-weight:900">{fa(t.get("pts", 0))}</div><div class="tc">—</div><div class="tc">—</div><div class="tc">—</div>'
+            if xpts is None or t.get("pts") is None:
+                xpts_txt = "—" if xpts is None else fa(f1(xpts))
+                cells = f'{rc}{cc}<div class="tc" style="font-weight:900">{_num(t.get("pts"))}</div><div class="tc">{xpts_txt}</div><div class="tc">—</div><div class="tc">—</div>'
             else:
-                df = float(t.get("pts") or 0) - float(xpts)
+                df = float(t["pts"]) - float(xpts)
                 pc = min(48.0, abs(df) / 5.5 * 48.0)
                 pos = df >= 0
                 dc = "#34D399" if pos else "#FB7185"
@@ -333,7 +371,7 @@ def _render_table_module(
                 pl = "st-gd-pos" if pos else "st-gd-neg"
                 cells = (
                     f'{rc}{cc}'
-                    f'<div class="tc" style="font-weight:900;font-size:{18 if dn else 22}px">{fa(t.get("pts", 0))}</div>'
+                    f'<div class="tc" style="font-weight:900;font-size:{18 if dn else 22}px">{_num(t.get("pts"))}</div>'
                     f'<div class="tc" style="font-weight:800;font-size:{16 if dn else 19}px;color:#7DD3FC">{fa(f1(xpts))}</div>'
                     f'<div style="padding:0 8px"><div class="dtrack"><div class="dmid"></div><div class="dfill" style="{bar_s};background:{dc}"></div></div></div>'
                     f'<div class="fc"><span dir="ltr" class="st-gd {pl}" style="font-size:{14 if dn else 17}px">{_sgn_f(df)}</span></div>'
@@ -350,7 +388,7 @@ def _render_table_module(
                 f'<div class="tc" style="font-weight:800;color:#7DD3FC;font-size:{15 if dn else 18}px">{fa(f2(xga90)) if xga90 is not None else "—"}</div>'
                 f'<div dir="ltr" class="tc" style="font-weight:900;color:{xc};font-size:{15 if dn else 18}px">{_sgn_f(xd) if xd is not None else "—"}</div>'
                 f'<div class="fc"><span class="st-gd st-gd-zero" style="font-size:{12 if dn else 14}px">{pv}</span></div>'
-                f'<div class="tc" style="font-weight:900;font-size:{19 if dn else 23}px;color:{"#FCD34D" if ld else "#FFF"}">{fa(t.get("pts", 0))}</div>'
+                f'<div class="tc" style="font-weight:900;font-size:{19 if dn else 23}px;color:{"#FCD34D" if ld else "#FFF"}">{_num(t.get("pts"))}</div>'
             )
         rcls = f"srow {'row-' + z if z != 'none' else ''} {'lead' if ld else ''} {'spot' if sp else ''}"
         rows_html.append(f'<div class="{rcls}" style="grid-template-columns:{cols};padding:{"2px 6px" if ultra else ("5px 6px" if dn else "9px 8px")};--sc:{t.get("color", "#E62E45")}"><span class="zbar z-{z}"></span>{cells}</div>')
@@ -377,7 +415,7 @@ def _render_table_module(
 
 
 def _render_justice_module(lg: dict[str, Any], span_cls: str) -> str:
-    teams = [t for t in (lg.get("teams") or []) if t.get("xpts") is not None]
+    teams = [t for t in (lg.get("teams") or []) if t.get("xpts") is not None and t.get("pts") is not None]
     if len(teams) < 2:
         return ""
     sr = sorted(teams, key=lambda t: float(t["pts"]) - float(t["xpts"]), reverse=True)
@@ -487,7 +525,7 @@ def _render_title_race_module(lg: dict[str, Any], span_cls: str) -> str:
             f'<span class="zbar" style="background:{"#F5C451" if is_first else "#3B82F6"}"></span>'
             f'<span class="fm tc" style="font-size:21px;font-weight:900;color:{"#F5C451" if is_first else "#BFDBFE"}">{fa(t.get("rank") if t.get("rank") is not None else (t.get("pos") if t.get("pos") is not None else idx + 1))}</span>'
             f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, 34, f"tr{idx}")}<div class="st-minw-0"><div style="font-size:19px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</div>'
-            f'<div style="font-size:13px;font-weight:700;color:#94A3B8">{fa(t.get("pts", 0))} امتیاز · تفاضل {_sgn(int(t.get("gf", 0)) - int(t.get("ga", 0)))}</div></div></div>'
+            f'<div style="font-size:13px;font-weight:700;color:#94A3B8">{_num(t.get("pts"))} امتیاز · تفاضل {_sgn(_gd(t))}</div></div></div>'
             f'<div class="fcol st-g6"><div class="fbw" style="font-size:13px;font-weight:800"><span style="color:#F5C451">قهرمانی {fa(f1(w1))}٪</span><span style="color:#93C5FD">سهمیه {fa(f1(float(t.get("top4P") or 0)))}٪</span></div>'
             f'<div class="st-rbar"><div style="width:{f1(w1)}%;background:linear-gradient(90deg,#D97706,#F5C451)"></div><div style="width:{f1(w2)}%;background:linear-gradient(90deg,#1D4ED8,#3B82F6)"></div></div></div>'
             f'<div class="fcol" style="align-items:flex-end;gap:4px"><span style="font-size:11px;font-weight:700;color:#94A3B8">۳ بازی پیش‌رو</span><div dir="ltr" class="fi st-g4">{fdr_html}</div></div></div>'
@@ -504,10 +542,14 @@ def _render_relegation_module(lg: dict[str, Any], span_cls: str) -> str:
     b5 = teams[-5:]
     rel_start = int((lg.get("zones") or {}).get("rel", [18, 20])[0])
     safe_idx = max(0, min(len(teams) - 1, rel_start - 2))
-    safe_pts = int(teams[safe_idx].get("pts") or 12) if teams else 12
+    safe_pts = teams[safe_idx].get("pts") if teams else None
     rows = []
     for idx, t in enumerate(b5):
-        gp = int(t.get("pts") or 0) - safe_pts
+        # فاصله تا بقا بدون امتیازِ هر دو طرف محاسبه نمی‌شود.
+        gap_txt = ""
+        if t.get("pts") is not None and safe_pts is not None:
+            gp = int(t["pts"]) - int(safe_pts)
+            gap_txt = " · در حاشیه امن" if gp >= 0 else f" · {fa(abs(gp))} امتیاز تا بقا"
         ir = _get_zone(lg, int((t.get("rank") if t.get("rank") is not None else t.get("pos")) or 20)) == "rel"
         rw = min(100.0, max(6.0, float(t.get("relP") or 0)))
         rows.append(
@@ -515,7 +557,7 @@ def _render_relegation_module(lg: dict[str, Any], span_cls: str) -> str:
             f'<span class="zbar" style="background:{"#E11D48" if ir else "#64748B"}"></span>'
             f'<span class="fm tc" style="font-size:20px;font-weight:900;color:{"#FB7185" if ir else "#CBD5E1"}">{fa(t.get("rank") if t.get("rank") is not None else (t.get("pos") if t.get("pos") is not None else ""))}</span>'
             f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, 34, f"br{idx}")}<div class="st-minw-0"><div style="font-size:19px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</div>'
-            f'<div style="font-size:13px;font-weight:700;color:{"#FECDD3" if ir else "#94A3B8"}">{fa(t.get("pts", 0))} امتیاز · {"در حاشیه امن" if gp >= 0 else f"{fa(abs(gp))} امتیاز تا بقا"}</div></div></div>'
+            f'<div style="font-size:13px;font-weight:700;color:{"#FECDD3" if ir else "#94A3B8"}">{_num(t.get("pts"))} امتیاز{gap_txt}</div></div></div>'
             f'<div class="fcol st-g6"><div class="fbw" style="font-size:13px;font-weight:800"><span style="color:#CBD5E1">احتمال سقوط</span><span style="color:{"#FB7185" if ir else "#E2E8F0"}">{fa(f1(float(t.get("relP") or 0)))}٪</span></div>'
             f'<div class="st-rbar"><div style="width:{f1(rw)}%;background:{"linear-gradient(90deg,#9F1239,#F43F5E)" if ir else "linear-gradient(90deg,#475569,#94A3B8)"}"></div></div></div>'
             f'<div class="fc">{_form_strip((t.get("form") or [])[-3:], True)}</div></div>'
@@ -702,7 +744,10 @@ def build_standings_caption(lg: dict[str, Any]) -> str:
     teams = lg.get("teams") or []
     parts = [f"🏆 جدول رده‌بندی {lg.get('name', '')} ({fa(lg.get('round', ''))})"]
     if len(teams) >= 3:
-        top3 = " | ".join(f"{fa(t['rank'])}. {t['name']} ({fa(t['pts'])} امتیاز)" for t in teams[:3])
+        top3 = " | ".join(
+            f"{fa(t['rank'])}. {t['name']}" + ("" if t.get("pts") is None else f" ({fa(t['pts'])} امتیاز)")
+            for t in teams[:3]
+        )
         parts.append(f"🥇 ۳ تیم برتر: {top3}")
     if lg.get("leaderTag"):
         parts.append(f"📌 {fa(str(lg['leaderTag']))}")

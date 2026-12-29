@@ -24,6 +24,13 @@ from typing import Any
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.config import football_data_token
+from src.xgpedia.providers.stat_values import (
+    first_int,
+    goal_diff,
+    int_or_none,
+    table_headline,
+    table_sort_key,
+)
 
 PRESETS_PATH = ROOT / "config" / "standings_presets.json"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -242,10 +249,18 @@ def fetch_understat_league_xg(understat_slug: str, season_year: int) -> dict[str
             if not title or not hist:
                 continue
             mp = len(hist)
+
+            def _total(key: str, _hist=hist) -> float | None:
+                # یک بازیِ بی‌مقدار، جمع و میانگین را ناقص می‌کند.
+                if any(h.get(key) is None for h in _hist):
+                    return None
+                return sum(float(h[key]) for h in _hist)
+
+            xpts, xg, xga = _total("xpts"), _total("xG"), _total("xGA")
             out[title] = {
-                "xpts": round(sum(float(h.get("xpts") or 0.0) for h in hist), 1),
-                "xg90": round(sum(float(h.get("xG") or 0.0) for h in hist) / mp, 2),
-                "xga90": round(sum(float(h.get("xGA") or 0.0) for h in hist) / mp, 2),
+                "xpts": None if xpts is None else round(xpts, 1),
+                "xg90": None if xg is None else round(xg / mp, 2),
+                "xga90": None if xga is None else round(xga / mp, 2),
                 "form": [str(h.get("result") or "").upper() for h in hist[-5:] if str(h.get("result") or "").upper() in ("W", "D", "L")],
             }
         return out
@@ -295,18 +310,18 @@ def parse_football_data_standings(
         raw_form = re.sub(r"[^WDL]", "", str(row.get("form") or "").upper())[-5:]
         form = list(raw_form) if raw_form else (u_hit.get("form", []) if u_hit else [])
         teams.append({
-            "rank": int(row.get("position") or len(teams) + 1),
+            "rank": int_or_none(row.get("position")) or len(teams) + 1,
             "name": t_fa,
             "code": t_code,
             "color": t_col,
             "sec": t_sec,
-            "mp": int(row.get("playedGames") or 0),
-            "w": int(row.get("won") or 0),
-            "d": int(row.get("draw") or 0),
-            "l": int(row.get("lost") or 0),
-            "gf": int(row.get("goalsFor") or 0),
-            "ga": int(row.get("goalsAgainst") or 0),
-            "pts": int(row.get("points") or 0),
+            "mp": int_or_none(row.get("playedGames")),
+            "w": int_or_none(row.get("won")),
+            "d": int_or_none(row.get("draw")),
+            "l": int_or_none(row.get("lost")),
+            "gf": int_or_none(row.get("goalsFor")),
+            "ga": int_or_none(row.get("goalsAgainst")),
+            "pts": int_or_none(row.get("points")),
             "xpts": u_hit["xpts"] if u_hit else None,
             "xg90": u_hit["xg90"] if u_hit else None,
             "xga90": u_hit["xga90"] if u_hit else None,
@@ -319,7 +334,6 @@ def parse_football_data_standings(
         })
     if not teams:
         return None
-    max_mp = max((t["mp"] for t in teams), default=1)
     now = datetime.now(timezone.utc)
     season_yr = now.year if now.month >= 7 else now.year - 1
     season_str = f"{str(season_yr)[-2:]}/{str(season_yr + 1)[-2:]}"
@@ -330,13 +344,11 @@ def parse_football_data_standings(
         "name": spec["name"],
         "leagueEn": spec["leagueEn"],
         "season": season_str,
-        "weekCode": f"W{max_mp}",
-        "round": f"جدول رسمی • هفته {max_mp}",
+        **table_headline(teams, "جدول رسمی"),
         "date": now.strftime("%Y-%m-%d"),
         "subtitle": "جدول زنده و رسمی" + (" + داده‌های واقعی xG/xPTS" if has_xg else ""),
         "source": "Football-Data.org / Understat" if has_xg else "Football-Data.org",
         "source_url": "https://www.football-data.org/",
-        "leaderTag": f"صدرنشین فعلی با {teams[0]['pts']} امتیاز از {teams[0]['mp']} بازی",
         "zones": spec["zones"],
         "zoneLabels": spec["zoneLabels"],
         "teams": teams,
@@ -380,19 +392,20 @@ def parse_espn_standings(
                 if st.get("name") in ("form", "lastFive") or st.get("type") == "form":
                     stats["form_str"] = str(st.get("displayValue") or "")
 
-        mp = int(stats.get("gamesPlayed") or 0)
-        w = int(stats.get("wins") or 0)
-        d = int(stats.get("ties") or stats.get("draws") or 0)
-        l = int(stats.get("losses") or 0)
-        gf = int(stats.get("pointsFor") or stats.get("goalsFor") or 0)
-        ga = int(stats.get("pointsAgainst") or stats.get("goalsAgainst") or 0)
-        pts = int(stats.get("points") or (w * 3 + d))
+        mp = int_or_none(stats.get("gamesPlayed"))
+        w = int_or_none(stats.get("wins"))
+        d = first_int(stats, "ties", "draws")
+        l = int_or_none(stats.get("losses"))
+        gf = first_int(stats, "pointsFor", "goalsFor")
+        ga = first_int(stats, "pointsAgainst", "goalsAgainst")
+        # امتیاز از برد و مساوی ساخته نمی‌شود (کسر امتیاز انضباطی).
+        pts = int_or_none(stats.get("points"))
         u_hit = _match_understat(umap, raw_name)
         raw_form = re.sub(r"[^WDL]", "", str(stats.get("form_str") or "").upper())[-5:]
         form = list(raw_form) if raw_form else (u_hit.get("form", []) if u_hit else [])
 
-        raw_rank = stats.get("rank")
-        official_rank = int(raw_rank) if raw_rank is not None and str(raw_rank).isdigit() else None
+        # ESPN رتبه را اعشاری می‌فرستد (۱.۰)؛ صفر رتبه نیست.
+        official_rank = int_or_none(stats.get("rank")) or None
         logo_uri = ""
         try:
             import base64
@@ -443,11 +456,10 @@ def parse_espn_standings(
         for t in teams:
             t["rank"] = int(t["official_rank"])
     else:
-        teams.sort(key=lambda t: (t["pts"], t["gf"] - t["ga"], t["gf"]), reverse=True)
+        teams.sort(key=table_sort_key, reverse=True)
         for idx, t in enumerate(teams, 1):
             t["rank"] = t.get("official_rank") if t.get("official_rank") is not None else idx
 
-    max_mp = max((t["mp"] for t in teams), default=1)
     now = datetime.now(timezone.utc)
     season_yr = now.year if now.month >= 7 else now.year - 1
     season_str = f"{str(season_yr)[-2:]}/{str(season_yr + 1)[-2:]}"
@@ -459,13 +471,11 @@ def parse_espn_standings(
         "name": spec["name"],
         "leagueEn": spec["leagueEn"],
         "season": season_str,
-        "weekCode": f"W{max_mp}",
-        "round": f"جدول زنده • هفته {max_mp}",
+        **table_headline(teams, "جدول زنده"),
         "date": now.strftime("%Y-%m-%d"),
         "subtitle": "جدول زنده و رسمی" + (" + داده‌های واقعی xG/xPTS" if has_xg else ""),
         "source": "ESPN Soccer / Understat" if has_xg else "ESPN Soccer",
         "source_url": f"https://www.espn.com/soccer/table/_/league/{spec['espn_slug']}",
-        "leaderTag": f"صدرنشین فعلی با {teams[0]['pts']} امتیاز از {teams[0]['mp']} بازی",
         "zones": spec["zones"],
         "zoneLabels": spec["zoneLabels"],
         "teams": teams,
@@ -600,25 +610,28 @@ def build_pgpl_standings_card(pgpl_payload: dict[str, Any] | None, spec: dict[st
     sp = spec or next((s for s in STANDINGS_LEAGUE_SPECS if s.get("fd_code") == "PGPL"), {})
     teams_out: list[dict[str, Any]] = []
     for idx, r in enumerate(pgpl_payload["rows"], 1):
-        gf = int(r.get("gf") or 0)
-        ga = int(r.get("ga") or 0)
+        gf = int_or_none(r.get("gf"))
+        ga = int_or_none(r.get("ga"))
+        gd = int_or_none(r.get("gd"))
+        played = first_int(r, "played", "mp")
+        rank = int_or_none(r.get("rank")) or idx
         teams_out.append(
             {
-                "rank": int(r.get("rank") or idx),
-                "pos": int(r.get("rank") or idx),
+                "rank": rank,
+                "pos": rank,
                 "name": str(r.get("team_fa") or r.get("name_fa") or r.get("team_en") or r.get("name_en") or "تیم"),
                 "nameEn": str(r.get("team_en") or r.get("name_en") or ""),
                 "abbr": str(r.get("code") or r.get("team_id") or "")[:4] or "IRN",
                 "color": str(r.get("color") or "#E62E45"),
-                "mp": int(r.get("played") if r.get("played") is not None else (r.get("mp") or 0)),
-                "played": int(r.get("played") if r.get("played") is not None else (r.get("mp") or 0)),
-                "w": int(r.get("won") or 0),
-                "d": int(r.get("drawn") or 0),
-                "l": int(r.get("lost") or 0),
+                "mp": played,
+                "played": played,
+                "w": int_or_none(r.get("won")),
+                "d": int_or_none(r.get("drawn")),
+                "l": int_or_none(r.get("lost")),
                 "gf": gf,
                 "ga": ga,
-                "gd": int(r.get("gd") if r.get("gd") is not None else (gf - ga)),
-                "pts": int(r.get("points") or 0),
+                "gd": gd if gd is not None else goal_diff(gf, ga),
+                "pts": int_or_none(r.get("points")),
                 "xgf": None,  # null != 0 (دادهٔ اپتا برای لیگ ایران موجود نیست)
                 "xga": None,
                 "form": list(r.get("form") or []),
@@ -733,7 +746,7 @@ def enrich_standings_league(item: dict[str, Any], *, fetch_network: bool = True)
         for t in teams:
             t["rank"] = int(t["official_rank"])
     else:
-        teams.sort(key=lambda t: (t.get("pts") or 0, (t.get("gf") or 0) - (t.get("ga") or 0), t.get("gf") or 0), reverse=True)
+        teams.sort(key=table_sort_key, reverse=True)
         for idx, t in enumerate(teams, 1):
             t["rank"] = t.get("official_rank") if t.get("official_rank") is not None else idx
     out["teams"] = teams

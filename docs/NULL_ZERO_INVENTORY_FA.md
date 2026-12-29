@@ -49,7 +49,12 @@
 - `sync_enrichments.py::sync_fdo_scorers`: گلِ نبوده «0 گل» نمی‌شود.
 - `providers/football_data_couk.py`: `None` می‌دهد (درست).
 
-## ۶) جدول لیگ — قسمت ۲ (باز)
-- `providers/standings_free.py`: پارس football-data (~۳۰۳) و ESPN (~۳۸۰) با `or 0`؛ امتیاز نبوده `w*3+d`. کارت باید `None` را بپذیرد.
-- `providers/open_football_hub.py` (~۱۳۸–۱۴۴ و ~۲۱۲–۲۳۰): آمار جدول و گل `or 0`.
-- پست بازیکن حدسی: «مهاجم» برای پست ناشناخته (`espn_free.py`) و «مهاجم / گلزن» (`sync_fdo_scorers`).
+## ۶) جدول لیگ — قسمت ۲ (D206، اصلاح شد)
+- `providers/standings_free.py` (football-data، ESPN، لیگ ایران، xG آندراستت)، `providers/open_football_hub.py` (OpenLigaDB جدول و نتیجه، worldcup26)، `providers/iran_pgpl.py`: نبوده `None`؛ کمک‌تابع‌ها در `providers/stat_values.py`.
+- مصرف‌کننده‌ها: `standings_card` و کپشن، `matchweek_wrapup_free` (جدول ناقص → خلاصه ندارد)، `form_power_free`.
+- گلزنان OpenLigaDB: ردیف بی‌گل از فهرست حذف می‌شود و عددی ساخته نمی‌شود (مشکلی نبود).
+
+## ۷) باز (دیده شد، خارج از D206)
+- `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد.
+- `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد.
+- `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد.

@@ -21,6 +21,8 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any
 
+from src.xgpedia.providers.stat_values import goal_diff, int_or_none, table_headline
+
 log = logging.getLogger(__name__)
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -135,13 +137,13 @@ def parse_openligadb_standings(raw: Any, season: int = 2026) -> dict[str, Any] |
         if not t_en:
             continue
         name_fa, code, color = _resolve_club(t_en, BUNDESLIGA_CLUBS_FA)
-        mp = int(row.get("matches") or 0)
-        w = int(row.get("won") or 0)
-        d = int(row.get("draw") or 0)
-        l_cnt = int(row.get("lost") or 0)
-        gf = int(row.get("goals") or 0)
-        ga = int(row.get("opponentGoals") or 0)
-        pts = int(row.get("points") or 0)
+        mp = int_or_none(row.get("matches"))
+        w = int_or_none(row.get("won"))
+        d = int_or_none(row.get("draw"))
+        l_cnt = int_or_none(row.get("lost"))
+        gf = int_or_none(row.get("goals"))
+        ga = int_or_none(row.get("opponentGoals"))
+        pts = int_or_none(row.get("points"))
         teams.append({
             "rank": idx,
             "name": name_fa,
@@ -155,7 +157,7 @@ def parse_openligadb_standings(raw: Any, season: int = 2026) -> dict[str, Any] |
             "l": l_cnt,
             "gf": gf,
             "ga": ga,
-            "gd": gf - ga,
+            "gd": goal_diff(gf, ga),
             "pts": pts,
             "xpts": None,
             "xg90": None,
@@ -169,7 +171,6 @@ def parse_openligadb_standings(raw: Any, season: int = 2026) -> dict[str, Any] |
         })
     if not teams:
         return None
-    max_mp = max((t["mp"] for t in teams), default=1)
     now = datetime.now(timezone.utc)
     season_short = f"{str(season)[-2:]}/{str(season + 1)[-2:]}"
     return {
@@ -178,13 +179,11 @@ def parse_openligadb_standings(raw: Any, season: int = 2026) -> dict[str, Any] |
         "name": "بوندس‌لیگا آلمان",
         "leagueEn": "BUNDESLIGA",
         "season": season_short,
-        "weekCode": f"W{max_mp}",
-        "round": f"جدول رسمی زنده • هفته {max_mp}",
+        **table_headline(teams, "جدول رسمی زنده"),
         "date": now.strftime("%Y-%m-%d"),
         "subtitle": "جدول زنده بوندس‌لیگا (OpenLigaDB)",
         "source": "OpenLigaDB (Live)",
         "source_url": f"{OPENLIGADB_BASE}/getbltable/bl1/{season}",
-        "leaderTag": f"صدرنشین فعلی با {teams[0]['pts']} امتیاز از {teams[0]['mp']} بازی",
         "zones": {"ucl": [1, 4], "uel": [5, 5], "uecl": [6, 6], "rel": [16, 18]},
         "zoneLabels": {"ucl": "لیگ قهرمانان اروپا", "uel": "لیگ اروپا", "uecl": "لیگ کنفرانس", "rel": "پلی‌آف / سقوط"},
         "teams": teams,
@@ -304,9 +303,9 @@ def parse_openligadb_matchday(raw: Any) -> list[dict[str, Any]]:
                 continue
             rt = int(res.get("resultTypeID") or 0)
             if rt == 1:  # Halbzeit (Half-Time)
-                ht_h, ht_a = int(res.get("pointsTeam1") or 0), int(res.get("pointsTeam2") or 0)
+                ht_h, ht_a = int_or_none(res.get("pointsTeam1")), int_or_none(res.get("pointsTeam2"))
             elif rt == 2:  # Endergebnis (Full-Time)
-                ft_h, ft_a = int(res.get("pointsTeam1") or 0), int(res.get("pointsTeam2") or 0)
+                ft_h, ft_a = int_or_none(res.get("pointsTeam1")), int_or_none(res.get("pointsTeam2"))
         if ft_h is None or ft_a is None:
             continue
 
@@ -424,13 +423,13 @@ def parse_wc26_standings(raw: Any, league_slug: str = "esp.1", season: int | Non
                 if isinstance(s, dict) and s.get("name"):
                     st_map[str(s["name"]).lower()] = s.get("value")
 
-        def _g(keys: tuple[str, ...], _st_map=st_map, _ent=ent) -> int:
+        def _g(keys: tuple[str, ...], _st_map=st_map, _ent=ent) -> int | None:
             for k in keys:
-                if k in _st_map and _st_map[k] is not None:
-                    return int(float(_st_map[k]))
-                if k in _ent and _ent[k] is not None:
-                    return int(float(_ent[k]))
-            return 0
+                for source in (_st_map, _ent):
+                    found = int_or_none(source.get(k))
+                    if found is not None:
+                        return found
+            return None
 
         mp = _g(("gamesplayed", "played", "mp", "matches"))
         w = _g(("wins", "won", "w"))
@@ -451,7 +450,7 @@ def parse_wc26_standings(raw: Any, league_slug: str = "esp.1", season: int | Non
             "l": l_cnt,
             "gf": gf,
             "ga": ga,
-            "gd": gf - ga,
+            "gd": goal_diff(gf, ga),
             "pts": pts,
             "xpts": None,
             "xg90": None,
@@ -465,7 +464,6 @@ def parse_wc26_standings(raw: Any, league_slug: str = "esp.1", season: int | Non
         })
     if not teams:
         return None
-    max_mp = max((t["mp"] for t in teams), default=1)
     yr = season or _current_eu_season_year()
     now = datetime.now(timezone.utc)
     season_short = f"{str(yr)[-2:]}/{str(yr + 1)[-2:]}"
@@ -475,13 +473,11 @@ def parse_wc26_standings(raw: Any, league_slug: str = "esp.1", season: int | Non
         "name": "لالیگا اسپانیا" if is_spain else "لیگ برتر انگلیس",
         "leagueEn": "LALIGA EA SPORTS" if is_spain else "PREMIER LEAGUE",
         "season": season_short,
-        "weekCode": f"W{max_mp}",
-        "round": f"جدول رسمی زنده • هفته {max_mp}",
+        **table_headline(teams, "جدول رسمی زنده"),
         "date": now.strftime("%Y-%m-%d"),
         "subtitle": "جدول زنده (worldcup26.ir)",
         "source": "worldcup26.ir (Live)",
         "source_url": f"{WC26_BASE}/{league_slug}/standings?season={yr}",
-        "leaderTag": f"صدرنشین فعلی با {teams[0]['pts']} امتیاز از {teams[0]['mp']} بازی",
         "zones": {"ucl": [1, 4], "uel": [5, 5], "uecl": [6, 6], "rel": [18, 20]},
         "zoneLabels": {"ucl": "لیگ قهرمانان اروپا", "uel": "لیگ اروپا", "uecl": "لیگ کنفرانس", "rel": "منطقه سقوط"},
         "teams": teams,

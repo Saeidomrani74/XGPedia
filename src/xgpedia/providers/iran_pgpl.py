@@ -19,6 +19,7 @@ from src.xgpedia.config import ROOT, current_season_label
 from src.xgpedia.core import api_health
 from src.xgpedia.core.provenance import attach_provenance
 from src.xgpedia.core.redact import safe_error_text
+from src.xgpedia.providers.stat_values import int_or_none
 from src.xgpedia.providers.irib_conductor import (
     ConductorProgram,
     match_fixture_broadcast,
@@ -156,22 +157,22 @@ def parse_pgpl_espn_standings(payload: dict[str, Any] | None) -> list[dict[str, 
                 for s in (ent.get("stats") or [])
                 if isinstance(s, dict) and s.get("name")
             }
-            rank = int(stats_map.get("rank") or pos_idx)
+            rank = int_or_none(stats_map.get("rank")) or pos_idx
             rows.append({
                 "rank": rank,
                 "team_id": (mapped or {}).get("id") or str(t_obj.get("abbreviation") or "").upper(),
                 "name_en": (mapped or {}).get("name_en") or name_en,
                 "name_fa": (mapped or {}).get("name_fa") or name_en,
-                "played": int(stats_map.get("gamesPlayed") or 0),
-                "won": int(stats_map.get("wins") or 0),
-                "drawn": int(stats_map.get("ties") or 0),
-                "lost": int(stats_map.get("losses") or 0),
-                "gf": int(stats_map.get("pointsFor") or 0),
-                "ga": int(stats_map.get("pointsAgainst") or 0),
-                "gd": int(stats_map.get("pointDifferential") or 0),
-                "points": int(stats_map.get("points") or 0),
+                "played": int_or_none(stats_map.get("gamesPlayed")),
+                "won": int_or_none(stats_map.get("wins")),
+                "drawn": int_or_none(stats_map.get("ties")),
+                "lost": int_or_none(stats_map.get("losses")),
+                "gf": int_or_none(stats_map.get("pointsFor")),
+                "ga": int_or_none(stats_map.get("pointsAgainst")),
+                "gd": int_or_none(stats_map.get("pointDifferential")),
+                "points": int_or_none(stats_map.get("points")),
             })
-    rows.sort(key=lambda r: (r["rank"], -r["points"], -r["gd"]))
+    rows.sort(key=lambda r: (r["rank"], -(r["points"] or 0), -(r["gd"] or 0)))
     return rows
 
 
