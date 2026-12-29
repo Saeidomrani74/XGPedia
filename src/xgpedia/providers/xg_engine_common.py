@@ -109,6 +109,34 @@ def _match_fotmob_entries(
     return "", False
 
 
+# متن لینک: «Arsenal\n21:00\nChelsea» یا «Arsenal 2 - 1 Chelsea»
+_LINK_TEXT_SPLIT_RE = re.compile(
+    r"[\n\t]+"
+    r"|\b\d{1,2}:\d{2}(?:\s*[AaPp][Mm])?"
+    r"|(?<![\w.])\d{1,2}\s*[-–]\s*\d{1,2}(?![\w.])"
+    r"|\s+(?:vs\.?|v|[-–])\s+"
+)
+
+
+def _match_fotmob_link_text(
+    links: list[dict[str, Any]], home_en: str, away_en: str
+) -> tuple[str, bool]:
+    """پشتیبان آخر: تطبیق روی متن لینک‌ها؛ ترتیب دو نام جابه‌جایی میزبان/میهمان را می‌دهد.
+
+    هر تکهٔ متن جداگانه با `_teams_match` سنجیده می‌شود (نه زیررشته) تا «Milan» به «AC Milan U21» نخورد.
+    """
+    for item in links:
+        href = str(item.get("href") or "").strip()
+        if not href:
+            continue
+        parts = [p.strip() for p in _LINK_TEXT_SPLIT_RE.split(str(item.get("text") or "")) if p and p.strip()]
+        hi = next((i for i, p in enumerate(parts) if _teams_match(home_en, p)), None)
+        ai = next((i for i, p in enumerate(parts) if _teams_match(away_en, p)), None)
+        if hi is not None and ai is not None and hi != ai:
+            return href, ai < hi
+    return "", False
+
+
 _ACCENT_TRANSLATION = str.maketrans({
     "ø": "o", "Ø": "O", "ł": "l", "Ł": "L", "đ": "d", "Đ": "D", "ß": "ss", "æ": "ae", "Æ": "AE",
     "œ": "oe", "Œ": "OE", "ı": "i", "İ": "I", "ş": "s", "Ş": "S", "ğ": "g", "Ğ": "G",

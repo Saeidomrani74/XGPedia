@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از D223
+# XGPedia v0.99.23 — پس از D224
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,21 +8,21 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D221 تا D223.
-اول بررسی کن ردیف `| D223 |` در docs/decisions.md هست و `tests/test_d222_openfootball_short_names.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D224.
+اول بررسی کن ردیف `| D224 |` در docs/decisions.md هست و `tests/test_d224_fotmob_link_text_fallback.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-D193 تا D223 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
-انتظار ویندوز: 1755 passed و visual-qa 7/7 (پس از `python tools/pixel_gate.py --write`).
+D193 تا D224 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+انتظار ویندوز: 1761 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
 
 ## کار این بخش
 اگر مالک کار دیگری ننوشته:
-1. سیاهه §۱: پشتیبان «متن لینک» FotMob هرگز تطبیق نمی‌دهد (باگ).
+1. سیاهه §۱: هفتهٔ دوبل FPL — `stats` جمع کل هفته است، نه یک بازی.
 
 هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
 
 ## محیط
-pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH. پیوست .git ندارد؛ یک کامیت مبنا بساز.
+pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH. فونت برند در handoff نیست؛ visual-qa اینجا 0/7 می‌شود (روی مبنا هم). pytest را در ۴ دسته اجرا کن. پیوست .git ندارد؛ یک کامیت مبنا بساز.
 مالک: ویندوز، PowerShell 5.1 («;»)، Python 3.14: python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
 پس از تغییر سند: `python tools/check_doc_links.py` ؛ پس از تغییر CLI: `python tools/gen_cli_reference.py --write`
 

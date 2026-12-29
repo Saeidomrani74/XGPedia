@@ -198,11 +198,12 @@ def test_fotmob_match_url_fallbacks(site, source) -> None:
     assert site.visited == [DAY, MATCH]
 
 
-def test_fotmob_link_text_fallback_never_matches(site) -> None:
-    # رفتار فعلی: `_teams_match` برابری کامل هویت است و روی متن کامل لینک هرگز جور نمی‌شود
+def test_fotmob_link_text_fallback_matches(site) -> None:
+    # D224: وقتی فهرست ساختاریافته و اسلاگ چیزی ندهند، متن لینک کافی است
     site.links[DAY] = [{"href": "/matches/xyz#1", "text": "Arsenal 2 - 1 Chelsea"}]
-    assert fotmob() is None
-    assert site.visited == [DAY, PREV_DAY]
+    site.responses["https://www.fotmob.com/matches/xyz#1:tab=stats"] = [Response("/api/matchDetails", details())]
+    assert fotmob()["home_xg"] == 1.8
+    assert site.visited == [DAY, "https://www.fotmob.com/matches/xyz#1:tab=stats"]
 
 
 def test_fotmob_falls_back_to_match_page_next_data_then_body_text(site) -> None:

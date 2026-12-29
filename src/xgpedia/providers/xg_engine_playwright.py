@@ -12,6 +12,7 @@ from src.xgpedia.providers.xg_engine_common import (
     _extract_fotmob_matches_from_next_data,
     _extract_fotmob_slug_teams,
     _match_fotmob_entries,
+    _match_fotmob_link_text,
     _swap_parsed,
     _teams_match,
     parse_sofascore_shotmap,
@@ -186,13 +187,8 @@ def fetch_fotmob_via_playwright(
                             page_url, swapped = _match_fotmob_entries(day_entries, home_en, away_en)
 
                         if not page_url:
-                            # پشتیبان نهایی روی متن کامل لینک‌ها
-                            for item in hrefs:
-                                h_href = str(item.get("href") or "")
-                                blob = f"{h_href.replace('-', ' ')} {item.get('text', '')}"
-                                if _teams_match(home_en, blob) and _teams_match(away_en, blob):
-                                    page_url = h_href
-                                    break
+                            # پشتیبان نهایی روی متن لینک‌ها
+                            page_url, swapped = _match_fotmob_link_text(hrefs, home_en, away_en)
                             if not page_url:
                                 _log(f"fotmob-pw: date={ymd} scanned {len(hrefs)} links, entries={len(day_entries)}, captured_api={len(captured_matches)}, no match")
 
