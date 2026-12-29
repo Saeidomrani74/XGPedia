@@ -73,7 +73,8 @@ def get_standings_modules(
     """استخراج ۵ ماژول مستقل جدول رده‌بندی بر اساس دیتای واقعی موجود (قانون null ≠ 0)."""
     teams = lg.get("teams") or []
     has_table = len(teams) >= 2
-    has_xpts = any(t.get("xpts") is not None and t.get("pts") is not None for t in teams)
+    # «خوش‌شانس/بدشانس‌ترین» ادعای کل جدول است (D209، D212).
+    has_xpts = has_table and all(t.get("xpts") is not None and t.get("pts") is not None for t in teams)
     has_xg = any(t.get("xg90") is not None and t.get("xga90") is not None for t in teams)
     has_odds = any((t.get("titleP") or 0) > 0 or (t.get("top4P") or 0) > 0 for t in teams)
     has_rel = len(teams) >= 5 and any((t.get("relP") or 0) > 0 for t in teams[-5:])
@@ -412,8 +413,8 @@ def _render_table_module(
 
 
 def _render_justice_module(lg: dict[str, Any], span_cls: str) -> str:
-    teams = [t for t in (lg.get("teams") or []) if t.get("xpts") is not None and t.get("pts") is not None]
-    if len(teams) < 2:
+    teams = lg.get("teams") or []
+    if len(teams) < 2 or any(t.get("xpts") is None or t.get("pts") is None for t in teams):
         return ""
     sr = sorted(teams, key=lambda t: float(t["pts"]) - float(t["xpts"]), reverse=True)
 
