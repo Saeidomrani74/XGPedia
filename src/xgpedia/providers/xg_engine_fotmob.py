@@ -28,7 +28,11 @@ def _fotmob_pos_fa(raw_pos: Any, *, usual_position: Any = None) -> str:
         return "مدافع"
     if s in ("2",) or any(k in s for k in ("mid", "cm", "dm", "am", "cdm", "cam", "lm", "rm")):
         return "هافبک"
-    return "مهاجم"
+    if s in ("3", "att", "fw", "fwd", "st", "cf", "lw", "rw") or any(
+        k in s for k in ("forward", "striker", "attack", "wing")
+    ):
+        return "مهاجم"
+    return "بازیکن"  # پست نامعلوم (مثلاً positionId عددی) حدس زده نمی‌شود
 
 
 def _fotmob_player_name(pl: dict[str, Any]) -> str:
