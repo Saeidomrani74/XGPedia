@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از D219
+# XGPedia v0.99.23 — پس از D223
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,19 +8,18 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D217 تا D220.
-اول بررسی کن ردیف `| D220 |` در docs/decisions.md هست و `tests/test_d219_transfer_hotness_index.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D221 تا D223.
+اول بررسی کن ردیف `| D223 |` در docs/decisions.md هست و `tests/test_d222_openfootball_short_names.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-D193 تا D220 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md؛ تصمیم مالکِ بازی نمانده (D217 حذف نمونه‌های انتقال، D218 «این یا اون»، D219 شاخص داغی).
-انتظار ویندوز: 1744 passed (پیش از D217: 1723) و visual-qa 7/7. سندباکس D217–D220 شبکه و pytest/ruff/pydantic نداشت؛ اجرای کامل فقط روی ویندوز معتبر است.
+D193 تا D223 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+انتظار ویندوز: 1755 passed و visual-qa 7/7 (پس از `python tools/pixel_gate.py --write`).
 
 ## کار این بخش
 اگر مالک کار دیگری ننوشته:
-1. سیاهه §۹: قالب ویدیوی `transfer_radar_flash` در `media/video_studio.py` بدون داده نمونهٔ «گیوکرش ← آرسنال» نسازد؛ خطا بدهد.
-2. تطبیق نام کوتاه «Man City» در `compute_openfootball_h2h` (providers/open_football_hub.py).
+1. سیاهه §۱: پشتیبان «متن لینک» FotMob هرگز تطبیق نمی‌دهد (باگ).
 
-هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
 
 ## محیط
 pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH. پیوست .git ندارد؛ یک کامیت مبنا بساز.
