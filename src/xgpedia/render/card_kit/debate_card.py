@@ -341,8 +341,9 @@ def render_debate_html(
                 + (
                     f'<div class="plate-stat"><div class="min0"><div style="font-size:14px;font-weight:700;color:#94A3B8">{esc(side.get("statLabel", ""))}</div>'
                     f'<div style="font-size:21px;font-weight:900;color:{col}">{fa(esc(side.get("statVal", "")))}</div></div>'
-                    f'<div class="stat-track"><div class="stat-fill" style="width:{bar_w}%;background:linear-gradient(90deg,{col}88,{col});box-shadow:0 0 12px {col}"></div></div>'
-                    f'</div>'
+                    # D200: بدون رأی نواری کشیده نمی‌شود (null ≠ 0)
+                    + (f'<div class="stat-track"><div class="stat-fill" style="width:{bar_w}%;background:linear-gradient(90deg,{col}88,{col});box-shadow:0 0 12px {col}"></div></div>' if pct is not None else '')
+                    + f'</div>'
                     if (
                         str(side.get("statLabel") or "").strip()
                         and str(side.get("statVal") or "").strip()
