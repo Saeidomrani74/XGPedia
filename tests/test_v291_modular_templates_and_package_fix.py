@@ -1,6 +1,7 @@
 """آزمون‌های نسخهٔ 0.29.1 و 0.30.1 — ماژولار کامل، ذخیره تا ۵ قالب، تطابق ۱:۱ این یا اون و رادار نقل‌وانتقالات، کد باشگاه و پاک‌سازی سیریلیک."""
 from __future__ import annotations
 
+import json
 import pathlib
 import pytest
 
@@ -9,7 +10,6 @@ from src.xgpedia.providers.this_or_that_free import load_this_or_that_presets
 from src.xgpedia.providers.transfer_radar_free import (
     _clean_fa_llm_text,
     _club_code,
-    load_transfer_presets,
 )
 from src.xgpedia.render.card_kit.this_or_that_card import render_this_or_that_html
 from src.xgpedia.render.card_kit.transfer_radar_card import (
@@ -56,7 +56,7 @@ def test_saved_named_templates_crud_cap_5_and_apply():
 
 
 def test_transfer_radar_custom_order_half_width_and_exact_1to1_fidelity():
-    gyo = load_transfer_presets()[0]
+    gyo = json.loads((pathlib.Path(__file__).parent / "fixtures" / "transfer_sample.json").read_text(encoding="utf-8"))
     mods, _ = get_transfer_modules(gyo, "slide1")
     pkg = next(m for m in mods if m["id"] == "package")
     assert pkg["can_half"] is True

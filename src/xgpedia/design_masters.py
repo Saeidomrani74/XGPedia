@@ -279,13 +279,31 @@ def _render_master_value_radar(fmt: str) -> str:
     return render_value_radar_html(item, fmt=fmt)
 
 
+# D217: مرجع طراحی فقط جای‌نگهدار است؛ نه نام واقعی، نه عدد
+_TRANSFER_MASTER_ITEM: dict[str, Any] = {
+    "id": "master_transfer_radar",
+    "window": "پنجرهٔ نقل‌وانتقالات",
+    "source": "نام منبع",
+    "status": "radar",
+    "stage": 2,
+    "lang": "fa",
+    "player": {"name": "نام بازیکن"},
+    "from": {"name": "باشگاه مبدأ", "code": "FRM"},
+    "to": {"name": "باشگاه مقصد", "code": "DST"},
+    "finance": {},
+    "credibility": {"sources": [{"name": "نام منبع", "outlet": "نام رسانه"}]},
+    "verdict": {
+        "title": "تیتر تحلیل",
+        "body": "متن جمع‌بندی تحریریه در این بخش قرار می‌گیرد.",
+        "tag": "نکتهٔ کلیدی",
+    },
+}
+
+
 def _render_master_transfer_radar(fmt: str) -> str:
-    from src.xgpedia.providers.transfer_radar_free import load_transfer_presets
     from src.xgpedia.render.card_kit.transfer_radar_card import render_transfer_radar_html
 
-    item = dict(load_transfer_presets()[0])
-    item["is_preset"] = False
-    item["id"] = "master_transfer_radar"
+    item = dict(_TRANSFER_MASTER_ITEM)
     return render_transfer_radar_html(item, fmt=fmt)
 
 
@@ -593,6 +611,8 @@ def _build_showcase_variants(card_id: str, default_html_4x5: str) -> tuple[list[
             presets_cnt = max(1, len(ps))
             for i, p in enumerate(ps):
                 _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else rfn(_prep(p, i), fmt="4:5"))
+            if not ps:
+                _add("p0", "preset", "۱. جای‌نگهدار", "4:5", default_html_4x5)
         else:
             _add("p0", "preset", "۱. نمونهٔ اصلی", "4:5", default_html_4x5)
 

@@ -464,7 +464,7 @@ def _format_transfer_list_message(
     presets = _TR_LAST_DATA["presets"]
     rows: list[list[InlineKeyboardButton]] = []
 
-    if show_presets or not live_items:
+    if presets and (show_presets or not live_items):
         lines = [
             "📡 <b>رادار نقل‌وانتقالات XGPedia — پریست‌های آماده (حالت ماژولار)</b>",
             "۵ اسلاید آماده + ۲ سبک هدر (کامل/فشرده) + ۱۰ ماژول تحلیلی مستقل",
@@ -489,6 +489,13 @@ def _format_transfer_list_message(
             InlineKeyboardButton(text="🎨 استودیو کارت‌ها", callback_data="nav:cards"),
         ])
         return "\n".join(lines), InlineKeyboardMarkup(inline_keyboard=rows)
+
+    if not live_items:
+        rows.append([
+            InlineKeyboardButton(text="🔄 بروزرسانی شایعات زنده", callback_data="tr:refresh"),
+            InlineKeyboardButton(text="🎨 استودیو کارت‌ها", callback_data="nav:cards"),
+        ])
+        return "📡 <b>رادار نقل‌وانتقالات</b>\nℹ️ شایعهٔ زنده‌ای دریافت نشد.", InlineKeyboardMarkup(inline_keyboard=rows)
 
     total = len(live_items)
     total_pages = max(1, (total + page_size - 1) // page_size)
@@ -519,10 +526,10 @@ def _format_transfer_list_message(
             nav_p.append(InlineKeyboardButton(text="➡️ صفحه بعد", callback_data=f"tr:list:{page + 1}"))
         rows.append(nav_p)
 
-    rows.append([
-        InlineKeyboardButton(text="⭐ پریست‌های آماده (۴)", callback_data="tr:presets"),
-        InlineKeyboardButton(text="🔄 بروزرسانی زنده", callback_data="tr:refresh"),
-    ])
+    tail = [InlineKeyboardButton(text="🔄 بروزرسانی زنده", callback_data="tr:refresh")]
+    if presets:
+        tail.insert(0, InlineKeyboardButton(text=f"⭐ پریست‌های آماده ({len(presets)})", callback_data="tr:presets"))
+    rows.append(tail)
     rows.append([InlineKeyboardButton(text="🎨 استودیو کارت‌ها", callback_data="nav:cards")])
     return "\n".join(lines), InlineKeyboardMarkup(inline_keyboard=rows)
 

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import json
+import pathlib
 from types import SimpleNamespace
 
 from src.xgpedia.providers.transfer_radar_free import (
     compute_rumor_hotness,
     enrich_transfer_rumor,
-    load_transfer_presets,
     parse_transfer_rss_xml,
 )
 from src.xgpedia.publishers import telegram_publish as tp
@@ -23,9 +23,7 @@ from src.xgpedia.render.card_kit.transfer_radar_card import (
 
 def test_transfer_presets_and_all_5_slides_3_formats_render_offline():
     assert TRANSFER_DEFAULT_SLIDE == "slide1"
-    presets = load_transfer_presets()
-    assert len(presets) == 4
-    gyo = presets[0]
+    gyo = json.loads((pathlib.Path(__file__).parent / "fixtures" / "transfer_sample.json").read_text(encoding="utf-8"))
     for sid, _, hm, _ in TRANSFER_SLIDES:
         for fmt, (w, h) in TRANSFER_FORMATS.items():
             html_out = render_transfer_radar_html(gyo, slide=sid, header_mode=hm, fmt=fmt)
