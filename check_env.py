@@ -91,9 +91,10 @@ def main() -> int:
           "pip install -e \".[render]\" then: playwright install chromium"
           if missing_render else "", warn_only=True)
     if not missing_render:
-        check("brand fonts (brand/fonts/Vazirmatn-*.woff2)",
-              (root / "brand" / "fonts" / "Vazirmatn-Regular.woff2").exists(),
-              "re-extract the package - woff2 files must sit in brand/fonts/", warn_only=True)
+        has_font = (root / "brand" / "fonts" / "Vazirmatn-Regular.woff2").exists()
+        check("brand fonts (brand/fonts/Vazirmatn-*.woff2)", has_font,
+              "" if has_font else "re-extract the package - woff2 files must sit in brand/fonts/",
+              warn_only=True)
 
     check_raqm()
 
