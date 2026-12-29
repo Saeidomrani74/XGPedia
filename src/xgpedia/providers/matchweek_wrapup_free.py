@@ -102,15 +102,18 @@ def build_fpl_matchweek_wrapup(
             "code": info[1] if info else short_n[:3].upper(),
             "color": info[2] if info else "#38BDF8",
             "mp": 0, "w": 0, "d": 0, "l": 0, "gf": 0, "ga": 0, "pts": 0, "cs": 0,
-            "xg": 0.0,
+            "xg": None,
             "results": [],
         }
 
-    # جمع xG واقعی هر تیم از بازیکنان FPL
+    # جمع xG تیم فقط وقتی معتبر است که مقدار همهٔ بازیکنانش معلوم باشد (D214).
+    xg_vals: dict[int, list[Any]] = {}
     for el in elements:
-        tid = int(el.get("team") or 0)
-        if tid in tstats:
-            tstats[tid]["xg"] += float(el.get("expected_goals") or 0.0)
+        xg_vals.setdefault(int(el.get("team") or 0), []).append(el.get("expected_goals"))
+    for tid, stats in tstats.items():
+        vals = xg_vals.get(tid) or []
+        if vals and not any(v in (None, "") for v in vals):
+            stats["xg"] = sum(float(v) for v in vals)
 
     for fx in fixtures:
         if not isinstance(fx, dict) or not fx.get("finished"):
@@ -152,7 +155,7 @@ def build_fpl_matchweek_wrapup(
         t["form"] = [r[1] for r in last5]
         t["formPts"] = sum(r[2] for r in last5)
         t["formGd"] = sum(r[3] for r in last5)
-        t["xg"] = round(t["xg"], 1) if t["xg"] > 0 else None
+        t["xg"] = round(t["xg"], 1) if t["xg"] is not None else None
         t["xgDiff"] = round(t["gf"] - t["xg"], 1) if t["xg"] is not None else None
 
     # رتبه‌بندی قدرت فرم ۵ بازی اخیر
@@ -177,7 +180,8 @@ def build_fpl_matchweek_wrapup(
     ]
 
     # بیش‌عملکردها و بدشانس‌ترین تیم‌ها بر اساس G - xG
-    with_xg = [t for t in played if t["xgDiff"] is not None]
+    # رتبه‌بندی G − xG ادعای کل لیگ است؛ با xG ناقص ساخته نمی‌شود (D214).
+    with_xg = played if all(t["xgDiff"] is not None for t in played) else []
     overperf = sorted([t for t in with_xg if t["xgDiff"] > 0], key=lambda t: t["xgDiff"], reverse=True)[:3]
     underperf = sorted([t for t in with_xg if t["xgDiff"] < 0], key=lambda t: t["xgDiff"])[:3]
 
