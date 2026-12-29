@@ -255,6 +255,10 @@ TEMPLATE_BY_ID: dict[str, VideoTemplateInfo] = {t.id: t for t in VIDEO_TEMPLATES
 SECTION_BY_ID: dict[str, VideoSectionInfo] = {s.id: s for s in VIDEO_SECTIONS}
 
 
+class MissingVideoData(ValueError):
+    """قالب بدون دادهٔ واقعی ساخته نمی‌شود."""
+
+
 def _find_player_photo(*candidates: str) -> Path | None:
     for c in candidates:
         p = resolve_player_photo_path(c)
@@ -728,15 +732,18 @@ def _build_storyboard_for_template_impl(
         )
 
     if template_id == "transfer_radar_flash":
-        player_fa = str(data.get("player_fa") or "ویکتور گیوکرش")
-        from_fa = str(data.get("from_fa") or "اسپورتینگ")
-        to_fa = str(data.get("to_fa") or "آرسنال")
-        from_en = str(data.get("from_en") or "Sporting CP")
-        to_en = str(data.get("to_en") or "Arsenal")
+        player_fa = str(data.get("player_fa") or "").strip()
+        from_fa = str(data.get("from_fa") or "").strip()
+        to_fa = str(data.get("to_fa") or "").strip()
+        # D221: بدون دادهٔ واقعی ویدیوی نمونه ساخته نمی‌شود
+        if not (player_fa and from_fa and to_fa):
+            raise MissingVideoData("دادهٔ انتقال برای ویدیو نیست: نام بازیکن، باشگاه مبدأ و مقصد لازم است.")
+        from_en = str(data.get("from_en") or from_fa)
+        to_en = str(data.get("to_en") or to_fa)
         # گارد پیشنهاد ۲۹: هرگز مبدأ == مقصد نباشد
         if from_fa.strip().lower() == to_fa.strip().lower() or from_en.strip().lower() == to_en.strip().lower():
             raise ValueError("گارد transfer_radar: باشگاه مبدأ و مقصد نمی‌توانند یکسان باشند.")
-        ph = _pick_photo_or_fallback([str(data.get("player_en") or "Viktor Gyokeres")], pool, 0)
+        ph = _pick_photo_or_fallback([str(data.get("player_en") or player_fa)], pool, 0)
         c_from = _find_crest(from_en)
         c_to = _find_crest(to_en)
         slides = [
@@ -950,14 +957,17 @@ async def render_studio_template_async(
         from src.xgpedia.media.video_live_feeder import fetch_live_payload_for_template
 
         eff_payload = await asyncio.to_thread(fetch_live_payload_for_template, template_id)
-    sb = build_storyboard_for_template(
-        template_id,
-        payload=eff_payload,
-        music_style=music_style,
-        aspect=aspect,
-        narration_text=narration_text,
-        fps=fps,
-    )
+    try:
+        sb = build_storyboard_for_template(
+            template_id,
+            payload=eff_payload,
+            music_style=music_style,
+            aspect=aspect,
+            narration_text=narration_text,
+            fps=fps,
+        )
+    except MissingVideoData as exc:
+        return VideoRenderResult(ok=False, template_id=template_id, error=str(exc))
     if sb.custom_audio_path is None:
         custom_bed = find_custom_audio_track(sb.music_style)
         if custom_bed is not None:

@@ -111,8 +111,10 @@ def build_live_payload_from_transfers(items: list[dict[str, Any]]) -> dict[str, 
     for it in live:
         frm = it.get("from") or {}
         dst = it.get("to") or {}
-        p_fa = str(it.get("player_fa") or it.get("player") or "").strip()
-        p_en = str(it.get("player_en") or p_fa).strip()
+        player = it.get("player")
+        p_name = player.get("name") if isinstance(player, dict) else player
+        p_fa = str(it.get("player_fa") or p_name or "").strip()
+        p_en = str(it.get("player_en") or (player.get("nameEn") if isinstance(player, dict) else "") or p_fa).strip()
         f_fa = str(frm.get("name") or it.get("from_fa") or "").strip()
         t_fa = str(dst.get("name") or it.get("to_fa") or "").strip()
         if p_fa and f_fa and t_fa and f_fa != t_fa:
@@ -249,7 +251,7 @@ def fetch_live_payload_for_template(template_id: str) -> dict[str, Any] | None:
         if template_id == "transfer_radar_flash":
             from src.xgpedia.providers.transfer_radar_free import list_transfer_items
 
-            return build_live_payload_from_transfers(list_transfer_items(include_live=True) or [])
+            return build_live_payload_from_transfers(list_transfer_items(include_live=True).get("live") or [])
 
         if template_id in ("top5_countdown_beat", "player_spotlight_epic", "player_vs_player_beat"):
             from src.xgpedia.providers.top_scorers_free import fetch_live_top_scorers_items

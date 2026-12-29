@@ -62,7 +62,9 @@ class TestVideoStudioV2(unittest.TestCase):
             wav = Path(td) / "g.wav"
             grid = synthesize_epic_drum_track(wav, num_beat_cuts=4, style="epic_taiko", slowmo_duration_sec=3.0)
             for tpl in VIDEO_TEMPLATES:
-                sb = build_storyboard_for_template(tpl.id)
+                # D221: قالب انتقال بدون داده ساخته نمی‌شود
+                data = {"player_fa": "بازیکن", "from_fa": "مبدأ", "to_fa": "مقصد"} if tpl.id == "transfer_radar_flash" else None
+                sb = build_storyboard_for_template(tpl.id, payload=data)
                 self.assertGreaterEqual(len(sb.beat_slides), 3, tpl.id)
                 self.assertGreaterEqual(len(sb.climax_layers), 1, tpl.id)
                 html_doc = build_beat_motion_html(sb, grid)
@@ -73,7 +75,7 @@ class TestVideoStudioV2(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_storyboard_for_template(
                 "transfer_radar_flash",
-                payload={"from_fa": "چلسی", "to_fa": "چلسی", "from_en": "Chelsea", "to_en": "Chelsea"},
+                payload={"player_fa": "بازیکن", "from_fa": "چلسی", "to_fa": "چلسی", "from_en": "Chelsea", "to_en": "Chelsea"},
             )
 
     def test_ai_video_router_status_and_offline_graceful(self) -> None:
