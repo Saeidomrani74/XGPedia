@@ -12,6 +12,7 @@ import hashlib
 import json
 import logging
 import re
+from datetime import date
 from typing import Any
 
 from src.xgpedia.config import ROOT
@@ -114,6 +115,27 @@ def _apply_side_line(side: dict[str, Any], line: str, default_code: str) -> None
         side["tags"] = [t.strip() for t in re.split(r"[،,]", pts[3]) if t.strip()][:3]
 
 
+_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫٬", "01234567890123456789.,")
+_SEASON_RE = re.compile(r"((?:19|20)\d\d)\s*[/\-–]\s*\d\d(?!\d)")
+
+
+def _numbers(text: str) -> set[str]:
+    """توکن‌های عددی متن با ارقام لاتین؛ فصل «2011/12» فقط سال شروع را می‌دهد."""
+    t = _SEASON_RE.sub(r"\1", text.translate(_DIGITS))
+    return {m.replace(",", "") for m in re.findall(r"\d+(?:[.,]\d+)*", t)}
+
+
+def _has_unbacked_number(text: str, allowed: set[str], names: tuple[str, ...]) -> bool:
+    """آیا متن مدل عددی بی‌پشتوانه دارد؟ (نام طرفین، سال و عددهای `topic_hint` مجازند)."""
+    for name in names:
+        text = text.replace(name, " ")
+    last_year = date.today().year + 1
+    return any(
+        n not in allowed and not (len(n) == 4 and n.isdigit() and 1870 <= int(n) <= last_year)
+        for n in _numbers(text)
+    )
+
+
 def generate_ai_debate_proposal(
     *,
     topic_hint: str = "",
@@ -131,52 +153,49 @@ def generate_ai_debate_proposal(
         "تو سردبیر خلاق رسانه فوتبال XGPedia هستی. یک دوئل فوق‌العاده جدال‌انگیز، حساس و جذاب «این یا اون؟» منحصراً دربارهٔ فوتبال (Soccer — اروپا یا ایران) بساز.\n"
         "قوانین اجباری:\n"
         "1) خروجی را فقط به‌صورت JSON معتبر با دقیقاً همین کلیدها برگردان:\n"
-        '{"status": "ok", "title": "...", "caption": "...", "bullets": ["...", "...", "..."], "source_note": "...", "uncertainties": []}\n'
+        '{"status": "ok", "title": "...", "caption": "...", "bullets": ["...", "..."], "source_note": "...", "uncertainties": []}\n'
         "- `status`: حتماً `\"ok\"` باشد.\n"
         "- `title`: سؤال اصلی و جدالی کارت (حداکثر ۶۸ کاراکتر، بدون ستاره `*`).\n"
         "- `caption`: متن دعوت به کامنت (CTA) جذاب در ۱ جمله کوتاه.\n"
-        "- `bullets`: دقیقاً ۳ خط با فرمت مشخص:\n"
+        "- `bullets`: دقیقاً ۲ خط با فرمت مشخص:\n"
         "  خط ۱: `A: <نام کوتاه فارسی گزینه اول> | <توضیح ۴ کلمه‌ای> | <کد ۳ حرفی انگلیسی> | <تگ۱، تگ۲، تگ۳>`\n"
         "  خط ۲: `B: <نام کوتاه فارسی گزینه دوم> | <توضیح ۴ کلمه‌ای> | <کد ۳ حرفی انگلیسی> | <تگ۱، تگ۲، تگ۳>`\n"
-        "  خط ۳: `STATS: <شاخص۱>:<عددA>:<عددB> | <شاخص۲>:<عددA>:<عددB> | <شاخص۳>:<عددA>:<عددB>` (اعداد بین 75 تا 99)\n"
         "- `source_note`: دسته‌بندی کوتاه ۳ کلمه‌ای (مثلاً «دوئل اسطوره‌های اروپا»).\n"
-        "- `uncertainties`: آرایهٔ خالی `[]`."
+        "- `uncertainties`: آرایهٔ خالی `[]`.\n"
+        "2) هیچ آمار، امتیاز، درصد، رکورد یا تعداد (گل، جام و …) ننویس؛ دادهٔ تأییدشده‌ای در اختیار تو نیست."
     )
     draft = llm_provider.generate(
         sys_prompt,
         {"topic_hint": topic_hint or "یکی از جدال‌انگیزترین مقایسه‌های تاریخ یا روز فوتبال اروپا یا ایران"},
     )
     clean = lambda s: re.sub(r"\*([^*]+)\*", r"\1", str(s or "")).replace("*", "").strip()
-    question = clean(getattr(draft, "title", "")) or "کدام ستاره را برای تیم رویایی‌ات انتخاب می‌کنی؟"
-    cta = clean(getattr(draft, "caption", "")) or "انتخاب تو کدومه؟ A یا B رو کامنت کن!"
-    cat = clean(getattr(draft, "source_note", "")) or "دوئل ویژه XGPedia"
+    title = clean(getattr(draft, "title", ""))
+    caption = clean(getattr(draft, "caption", ""))
+    note = clean(getattr(draft, "source_note", ""))
     buls = [clean(b) for b in (getattr(draft, "bullets", None) or []) if clean(b)]
 
-    side_a = {"name": "گزینه A", "sub": "ستاره اول", "code": "A", "num": "10", "rating": 94, "color": "#E62E45", "secondary": "#FFFFFF", "art": "jersey", "tags": ["تأثیرگذار", "بازی بزرگ", "ثبات"]}
-    side_b = {"name": "گزینه B", "sub": "ستاره دوم", "code": "B", "num": "07", "rating": 94, "color": "#38BDF8", "secondary": "#F59E0B", "art": "jersey", "tags": ["خلاقیت", "سرعت", "دریبل"]}
-    stats = [
-        {"l": "تأثیر در بازی‌های بزرگ", "a": 94, "b": 92},
-        {"l": "خلاقیت و خلق موقعیت", "a": 90, "b": 95},
-        {"l": "ثبات در طول فصل", "a": 93, "b": 91},
-    ]
+    # D204 (null != 0): امتیاز، شمارهٔ پیراهن و آمار منبعی ندارند؛ خالی می‌مانند و کارت پنهانشان می‌کند
+    side_a = {"name": "گزینه A", "sub": "ستاره اول", "code": "A", "num": None, "rating": None, "color": "#E62E45", "secondary": "#FFFFFF", "art": "jersey", "tags": ["تأثیرگذار", "بازی بزرگ", "ثبات"]}
+    side_b = {"name": "گزینه B", "sub": "ستاره دوم", "code": "B", "num": None, "rating": None, "color": "#38BDF8", "secondary": "#F59E0B", "art": "jersey", "tags": ["خلاقیت", "سرعت", "دریبل"]}
 
     for line in buls:
         if line.upper().startswith("A:"):
             _apply_side_line(side_a, line, "A")
         elif line.upper().startswith("B:"):
             _apply_side_line(side_b, line, "B")
-        elif line.upper().startswith("STATS:"):
-            parsed_st = []
-            for seg in line.split(":", 1)[1].split("|"):
-                parts = [x.strip() for x in seg.split(":")]
-                if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
-                    parsed_st.append({
-                        "l": parts[0],
-                        "a": max(50, min(99, int(parts[1]))),
-                        "b": max(50, min(99, int(parts[2]))),
-                    })
-            if parsed_st:
-                stats = parsed_st[:3]
+
+    allowed = _numbers(topic_hint)
+    names = (side_a["name"], side_b["name"])
+
+    def backed(text: str, fallback: str) -> str:
+        return fallback if not text or _has_unbacked_number(text, allowed, names) else text
+
+    question = backed(title, "کدام ستاره را برای تیم رویایی‌ات انتخاب می‌کنی؟")
+    cta = backed(caption, "انتخاب تو کدومه؟ A یا B رو کامنت کن!")
+    cat = backed(note, "دوئل ویژه XGPedia")
+    for side, default_sub in ((side_a, "ستاره اول"), (side_b, "ستاره دوم")):
+        side["sub"] = backed(side["sub"], default_sub)
+        side["tags"] = [t for t in side["tags"] if not _has_unbacked_number(t, allowed, names)]
 
     hid = hashlib.sha1(f"tot_ai:{side_a['name']}:{side_b['name']}".encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
     return {
@@ -192,6 +211,6 @@ def generate_ai_debate_proposal(
         "pollA": None,
         "a": side_a,
         "b": side_b,
-        "stats": stats,
+        "stats": [],
         "source": "XGPedia Editorial",
     }

@@ -54,7 +54,7 @@ def test_tot_suggestions_and_ai_debate_generator_with_telegram_hashtags():
     ai_item = generate_ai_debate_proposal(llm_provider=_FakeLLM())
     assert ai_item["a"]["name"] == "علیرضا بیرانوند"
     assert ai_item["b"]["name"] == "احمدرضا عابدزاده"
-    assert len(ai_item["stats"]) == 3
+    assert ai_item["stats"] == []  # D204: آمار ساختهٔ مدل پذیرفته نمی‌شود
 
     cap = build_this_or_that_caption(ai_item)
     post = {

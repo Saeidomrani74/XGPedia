@@ -58,11 +58,21 @@ def get_tot_modules(item: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _num_of(side: dict[str, Any]) -> str:
+    """شمارهٔ پیراهن؛ نبودنش خالی است، نه عدد پیش‌فرض (D204)."""
+    v = side.get("num")
+    return "" if v is None else str(v)
+
+
+def _has_rating(side: dict[str, Any]) -> bool:
+    return side.get("rating") not in (None, "")
+
+
 def _jersey_svg(side: dict[str, Any], uid: str, size: int) -> str:
     """پیراهن تاکتیکی SVG دقیقاً مطابق This or that.html (با شاین، سرآستین، دو نوار مورب و نشان سینه)."""
     p = ensure_dark_bg_contrast(str(side.get("color") or "#E62E45"), bg="#0D1730", min_ratio=4.2)
     c2 = str(side.get("secondary") or "#FFFFFF")
-    num = esc(str(side.get("num") or "10")[:3])
+    num = esc(_num_of(side)[:3])
     jp = "M74 28C84 40 136 40 146 28L178 44L204 92L170 112L158 92V194C158 199 154 202 149 202H71C66 202 62 199 62 194V92L50 112L16 92L42 44L74 28Z"
     return (
         f'<svg width="{size}" height="{size}" viewBox="0 0 220 220" fill="none" style="filter:drop-shadow(0 18px 28px rgba(0,0,0,.6));display:block">'
@@ -259,7 +269,7 @@ def render_this_or_that_html(
 
         def _dcol(s: dict[str, Any], k: str) -> str:
             lb = f'<span class="fd tt-opt-pill" style="background:{s["color"]};color:{_ctr(s["color"])}">{k.upper()}</span>'
-            rt = f'<span class="fm tt-rat-pill">{esc(fa(s.get("rating", 92)))} XGP</span>'
+            rt = f'<span class="fm tt-rat-pill">{esc(fa(s["rating"]))} XGP</span>' if _has_rating(s) else ""
             return (
                 f'<div class="tt-dcol {_pick_cls(pick, k)}">{_pick_badge(pick, k)}'
                 f'<div class="fi tt-gap-8" style="margin-bottom:12px">{lb + rt if k == "a" else rt + lb}</div>'
@@ -294,12 +304,12 @@ def render_this_or_that_html(
                 f'<div class="xm foil tt-scard {_pick_cls(pick, k)}" style="border-top:6px solid {s["color"]};background:radial-gradient(circle at 50% 18%,{s["color"]}30,transparent 62%),linear-gradient(165deg,#101d3be6,#080f22f7)">'
                 f'{_pick_badge(pick, k)}'
                 f'<div class="fbw"><span class="fd tt-opt-pill" style="background:{s["color"]};color:{_ctr(s["color"])}">{k.upper()}</span>'
-                f'<span class="fm tt-code-s">{esc(str(s.get("code", "")))} #{esc(str(s.get("num", "")))}</span>'
-                f'<span class="fm tt-rat-pill">{esc(fa(s.get("rating", 92)))}</span></div>'
+                f'<span class="fm tt-code-s">{esc(str(s.get("code", "")))}{esc(" #" + _num_of(s) if _num_of(s) else "")}</span>'
+                + (f'<span class="fm tt-rat-pill">{esc(fa(s["rating"]))}</span>' if _has_rating(s) else "") + '</div>'
                 f'<div class="fcol tt-ai-center tt-my-auto" style="padding:10px 0">{_side_visual(s, "s" + k, vsz)}'
                 f'<h2 class="tt-sname" style="font-size:{36 if is_wide else 42}px">{esc(fa(s.get("name", "")))}</h2>'
                 f'<p class="tt-ssub" style="font-size:{18 if is_wide else 20}px">{esc(fa(s.get("sub", "")))}</p>{_tags_html(s, "tags" in mods, True)}</div>'
-                f'<div class="tt-sfoot"><span>شاخص XGPedia</span><span style="color:{s["color"]};font-size:22px;font-weight:900">{esc(fa(s.get("rating", 92)))} / ۱۰۰</span></div></div>'
+                + (f'<div class="tt-sfoot"><span>شاخص XGPedia</span><span style="color:{s["color"]};font-size:22px;font-weight:900">{esc(fa(s["rating"]))} / ۱۰۰</span></div>' if _has_rating(s) else "") + '</div>'
             )
 
         main_html = (
@@ -319,10 +329,11 @@ def render_this_or_that_html(
                 f'<div class="foil tt-fcard-out {_pick_cls(pick, k)}" style="transform:rotate({rot}deg);background:linear-gradient(145deg,{s["color"]},#ffffff40 48%,{s.get("secondary") or s["color"]});box-shadow:0 26px 60px -14px rgba(0,0,0,.86),0 0 40px {s["color"]}38">'
                 f'<div class="tt-fcard-in" style="background:radial-gradient(circle at 50% 24%,{s["color"]}38,transparent 60%),#091228">'
                 f'{_pick_badge(pick, k)}'
-                f'<div class="fbw" style="align-items:flex-start"><div class="tt-fc-rat"><span class="fd" style="font-size:38px;font-weight:900;color:{s["color"]};line-height:1">{esc(fa(s.get("rating", 92)))}</span>'
-                f'<span class="fm" style="font-size:13px;color:#CBD5E1;margin-top:2px">{esc(str(s.get("code", "")))}</span></div>'
+                f'<div class="fbw" style="align-items:flex-start"><div class="tt-fc-rat">'
+                + (f'<span class="fd" style="font-size:38px;font-weight:900;color:{s["color"]};line-height:1">{esc(fa(s["rating"]))}</span>' if _has_rating(s) else "")
+                + f'<span class="fm" style="font-size:13px;color:#CBD5E1;margin-top:2px">{esc(str(s.get("code", "")))}</span></div>'
                 f'<div class="fcol" style="align-items:flex-end"><span class="fd tt-opt-pill" style="background:{s["color"]};color:{_ctr(s["color"])}">OPTION {k.upper()}</span>'
-                f'<span class="fm" style="font-size:15px;font-weight:700;color:#94A3B8;margin-top:4px">#{esc(str(s.get("num", "")))}</span></div></div>'
+                f'<span class="fm" style="font-size:15px;font-weight:700;color:#94A3B8;margin-top:4px">{esc("#" + _num_of(s) if _num_of(s) else "")}</span></div></div>'
                 f'<div class="fcol tt-ai-center tt-my-auto">{_side_visual(s, "f" + k, vsz)}'
                 f'<h2 class="tt-sname" style="font-size:{34 if is_wide else 40}px">{esc(fa(s.get("name", "")))}</h2>'
                 f'<p class="tt-ssub" style="font-size:18px">{esc(fa(s.get("sub", "")))}</p></div>'
