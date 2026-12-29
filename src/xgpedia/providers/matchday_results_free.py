@@ -407,6 +407,14 @@ def _fetch_league_24h(slug: str, league_fa: str, league_en: str, dates_param: st
     return parse_espn_finished_24h_matches(payload, slug=slug, league_fa=league_fa, league_en=league_en, now_utc=now_utc)
 
 
+_FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+
+
+def _fa_num(v: int | str) -> str:
+    """رقم فارسی فقط برای عددهای متن؛ نام تیم‌ها دست نمی‌خورد."""
+    return str(v).translate(_FA_DIGITS)
+
+
 def _pack_matchday_card(
     card_id: str,
     competition: str,
@@ -433,8 +441,8 @@ def _pack_matchday_card(
         "featuredIdx": feat_idx,
         "motm": None,  # قانون null != 0: بدون داده رسمی ستاره روز اختراع نمی‌شود
         "editorialNote": _clean_fa_text(
-            f"در ۲۴ ساعت گذشته {len(matches)} مسابقه رسمی در {competition} به پایان رسید که در مجموع {total_goals} گل به ثمر رسید؛ "
-            f"بازی شاخص این بسته تقابل {feat['home']['name']} ({feat['home']['score']}-{feat['away']['score']}) {feat['away']['name']} بود."
+            f"در ۲۴ ساعت گذشته {_fa_num(len(matches))} مسابقه رسمی در {competition} به پایان رسید که در مجموع {_fa_num(total_goals)} گل به ثمر رسید؛ "
+            f"بازی شاخص این بسته تقابل {feat['home']['name']} ({_fa_num(feat['home']['score'])}-{_fa_num(feat['away']['score'])}) {feat['away']['name']} بود."
         ),
         "matches": matches[:8],
     }
@@ -952,20 +960,22 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
         if fpl_motm and "eng.1" in shown_slugs:
             pkg["motm"] = fpl_motm if shown_slugs == {"eng.1"} else {**fpl_motm, "scope_fa": "لیگ برتر"}
         shown_matches = all_matches[:8]
-        tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in all_matches)
+        tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in shown_matches)
         f0 = shown_matches[0]
         h0_s = int((f0.get("home") or {}).get("score") or 0)
         a0_s = int((f0.get("away") or {}).get("score") or 0)
         h0_n = str((f0.get("home") or {}).get("name") or "")
         a0_n = str((f0.get("away") or {}).get("name") or "")
         if h0_s > a0_s:
-            feat_res_txt = f"برتری {h0_n} ({h0_s}-{a0_s}) مقابل {a0_n}"
+            feat_res_txt = f"برتری {h0_n} ({_fa_num(h0_s)}-{_fa_num(a0_s)}) مقابل {a0_n}"
         elif a0_s > h0_s:
-            feat_res_txt = f"برتری {a0_n} ({a0_s}-{h0_s}) مقابل {h0_n}"
+            feat_res_txt = f"برتری {a0_n} ({_fa_num(a0_s)}-{_fa_num(h0_s)}) مقابل {h0_n}"
         else:
-            feat_res_txt = f"تساوی {h0_s}-{a0_s} میان {h0_n} و {a0_n}"
+            feat_res_txt = f"تساوی {_fa_num(h0_s)}-{_fa_num(a0_s)} میان {h0_n} و {a0_n}"
+        # D228: عددها و نام لیگ‌ها هر دو از بازی‌های روی کارت
+        where_fa = "چند لیگ" if comp_lbl == "روز شلوغ فوتبال" else comp_lbl
         pkg["editorialNote"] = (
-            f"در {len(all_matches)} مسابقهٔ اخیر {comp_lbl} مجموعاً {tot_g_p} گل به ثمر رسید؛ "
+            f"در {_fa_num(len(shown_matches))} مسابقهٔ اخیر {where_fa} مجموعاً {_fa_num(tot_g_p)} گل به ثمر رسید؛ "
             f"نبرد شاخص روز با {feat_res_txt} همراه بود."
         )
         pkg["source"] = "Premier League / Opta FPL" if comp_lbl == "لیگ برتر انگلیس" else "ESPN Soccer API (24H Live)"
