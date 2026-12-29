@@ -961,17 +961,18 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
             pkg["motm"] = fpl_motm if shown_slugs == {"eng.1"} else {**fpl_motm, "scope_fa": "لیگ برتر"}
         shown_matches = all_matches[:8]
         tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in shown_matches)
-        f0 = shown_matches[0]
-        h0_s = int((f0.get("home") or {}).get("score") or 0)
-        a0_s = int((f0.get("away") or {}).get("score") or 0)
-        h0_n = str((f0.get("home") or {}).get("name") or "")
-        a0_n = str((f0.get("away") or {}).get("name") or "")
-        if h0_s > a0_s:
-            feat_res_txt = f"برتری {h0_n} ({_fa_num(h0_s)}-{_fa_num(a0_s)}) مقابل {a0_n}"
-        elif a0_s > h0_s:
-            feat_res_txt = f"برتری {a0_n} ({_fa_num(a0_s)}-{_fa_num(h0_s)}) مقابل {h0_n}"
+        # D229: متن و کارت باید یک بازی شاخص داشته باشند
+        feat = shown_matches[pkg["featuredIdx"]]
+        feat_h_s = int((feat.get("home") or {}).get("score") or 0)
+        feat_a_s = int((feat.get("away") or {}).get("score") or 0)
+        feat_h_n = str((feat.get("home") or {}).get("name") or "")
+        feat_a_n = str((feat.get("away") or {}).get("name") or "")
+        if feat_h_s > feat_a_s:
+            feat_res_txt = f"برتری {feat_h_n} ({_fa_num(feat_h_s)}-{_fa_num(feat_a_s)}) مقابل {feat_a_n}"
+        elif feat_a_s > feat_h_s:
+            feat_res_txt = f"برتری {feat_a_n} ({_fa_num(feat_a_s)}-{_fa_num(feat_h_s)}) مقابل {feat_h_n}"
         else:
-            feat_res_txt = f"تساوی {_fa_num(h0_s)}-{_fa_num(a0_s)} میان {h0_n} و {a0_n}"
+            feat_res_txt = f"تساوی {_fa_num(feat_h_s)}-{_fa_num(feat_a_s)} میان {feat_h_n} و {feat_a_n}"
         # D228: عددها و نام لیگ‌ها هر دو از بازی‌های روی کارت
         where_fa = "چند لیگ" if comp_lbl == "روز شلوغ فوتبال" else comp_lbl
         pkg["editorialNote"] = (
