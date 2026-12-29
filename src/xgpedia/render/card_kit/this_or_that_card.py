@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
+from src.xgpedia.render.card_kit.helpers import EDITORIAL_LABEL, is_sample_preset, with_sample_badge, ensure_dark_bg_contrast, esc, fa
 from src.xgpedia.render.card_kit.unified_shell import (
     build_unified_footer,
     build_unified_header,
@@ -367,6 +367,12 @@ def render_this_or_that_html(
         stage_body = f'<div class="tt-wide-grid" style="grid-template-columns:{cols}"><div class="tt-w-main">{main_html}</div><div class="tt-w-rail">{rail_html}</div></div>'
     else:
         stage_body = main_html + rail_html
+
+    # D218: امتیاز و آمار پرست‌ها دست‌ساز است
+    shows_numbers = ly != "rapid" and (_has_rating(a) or _has_rating(b) or bool(stats_html))
+    if shows_numbers and is_sample_preset(item):
+        stage_body = (f'<div class="tt-ed" style="align-self:center;flex-shrink:0;padding:2px 14px;border-radius:999px;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.5);color:#FCD34D;font-size:16px;font-weight:800">'
+                      f'{EDITORIAL_LABEL}</div>') + stage_body
 
     ambient_css = (
         f"radial-gradient(circle at 84% 34%,{ca}38,transparent 50%),"
