@@ -86,6 +86,11 @@
 ## ۱۳) باز (دیده شد در D228)
 - ✅ D229: «نبرد شاخص روز» در `editorialNote` کارت `live_24h_all` تازه‌ترین بازی است، ولی بازی برجستهٔ کارت (`featuredIdx`) پرگل‌ترین؛ دو بازی متفاوت می‌شوند.
 
-## ۱۴) باز (دیده شد در D229) — `matchday_results_free.parse_espn_finished_24h_matches`
-- باز (اولویت بالا): رویداد `state=post` و `completed=False` (مثلاً Postponed) به‌صورت «0-0 FT» وارد کارت می‌شود؛ با payload ساختگی بازتولید شد.
-- باز: امتیاز نبوده در ESPN با `or 0` صفر می‌شود.
+## ۱۴) `matchday_results_free.parse_espn_finished_24h_matches` (D230، اصلاح شد)
+- رویداد `state=post` و `completed=False` دیگر «0-0 FT» نمی‌شود.
+- امتیاز نبوده صفر نمی‌شود؛ بازی بی‌امتیاز وارد کارت نمی‌شود.
+
+## ۱۵) باز (دیده شد در D230؛ فقط از روی کد، بازتولید نشده)
+- `providers/espn_free.py` (حلقهٔ آمار تیم، نزدیک خط ۵۶۰) و `providers/players_rating_free.py` (نزدیک خط ۲۱۴): رویداد «post» ناتمام پذیرفته می‌شود.
+- `providers/live_ticker_free.py` (نزدیک خط ۱۸۰): «post» ناتمام «پایان بازی» نام می‌گیرد.
+- `parse_espn_finished_24h_matches`: برچسب ضربات پنالتی احتمالاً «FT» می‌شود (`FT-Pens` در ۶ نویسه می‌شود `FT-PEN`)؛ شکل `shortDetail` با payload واقعی تأیید نشده.

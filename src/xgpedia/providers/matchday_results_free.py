@@ -323,7 +323,8 @@ def parse_espn_finished_24h_matches(
             continue
         comp = comps[0]
         st = (comp.get("status") or {}).get("type") or (ev.get("status") or {}).get("type") or {}
-        if str(st.get("state") or "").lower() != "post" and not st.get("completed"):
+        # D230: «post» بدون completed یعنی به‌تعویق‌افتاده/لغو/نیمه‌کاره، نه نتیجه.
+        if not st.get("completed"):
             continue
         kickoff_iso = str(comp.get("date") or ev.get("date") or "")
         ok_24h, elapsed_sec = is_finished_within_24h(kickoff_iso, now_utc=ref_now)
@@ -350,8 +351,9 @@ def parse_espn_finished_24h_matches(
         if h_col.upper() == a_col.upper():
             a_col = "#38BDF8"
         try:
-            hs = int(home_c.get("score") or 0)
-            as_ = int(away_c.get("score") or 0)
+            # D230: امتیاز نبوده صفر نمی‌شود (null ≠ 0)؛ بازی بی‌امتیاز وارد کارت نمی‌شود.
+            hs = int(home_c.get("score"))
+            as_ = int(away_c.get("score"))
         except (TypeError, ValueError):
             continue
 
