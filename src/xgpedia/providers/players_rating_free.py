@@ -211,7 +211,7 @@ def parse_espn_scoreboard_finished_24h(
             continue
         comp = comps[0]
         st_type = (comp.get("status") or {}).get("type") or (ev.get("status") or {}).get("type") or {}
-        if str(st_type.get("state") or "").lower() != "post" and not st_type.get("completed"):
+        if not st_type.get("completed"):
             continue
         ko_str = str(comp.get("date") or ev.get("date") or "")
         ok_24h, elapsed = is_finished_within_24h(ko_str, now_utc=now)

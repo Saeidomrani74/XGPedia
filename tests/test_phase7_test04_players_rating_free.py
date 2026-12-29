@@ -29,7 +29,7 @@ def side(where: str, name: str, score="1", **team) -> dict:
 def event(eid="1", *, home="Arsenal", away="Chelsea", ko=None, state="post", hg="2", ag="1") -> dict:
     return {"id": eid, "competitions": [{
         "date": ko or iso(NOW - timedelta(hours=3)),
-        "status": {"type": {"state": state}},
+        "status": {"type": {"state": state, "completed": state == "post"}},
         "venue": {"fullName": "Emirates"},
         "competitors": [side("home", home, hg), side("away", away, ag)],
     }]}

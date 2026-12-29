@@ -174,10 +174,14 @@ def build_live_ticker_item(
     st_name = str(st_type.get("name") or "").upper()
     clock_disp = str((comp.get("status") or event_obj.get("status") or {}).get("displayClock") or st_type.get("shortDetail") or "").strip()
 
+    # D231: «post» ناتمام (تعویق/لغو/نیمه‌کاره) نه زنده است و نه «پایان بازی».
+    if state == "post" and not st_type.get("completed"):
+        return None
+
     if "HALFTIME" in st_name or clock_disp.upper() == "HT":
         phase = "HT"
         clock_fa = "بین دو نیمه"
-    elif state == "post" or st_type.get("completed"):
+    elif st_type.get("completed"):
         phase = "FT"
         clock_fa = "پایان بازی"
     else:

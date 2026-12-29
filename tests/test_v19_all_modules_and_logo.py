@@ -62,7 +62,7 @@ def test_espn_free_parses_odds_keyplayers_and_timing_wave():
         "events": [
             {
                 "competitions": [{
-                    "status": {"type": {"state": "post"}},
+                    "status": {"type": {"state": "post", "completed": True}},
                     "competitors": [{"team": {"id": "364", "displayName": "Liverpool"}}, {"team": {"id": "360", "displayName": "Manchester United"}}],
                     "details": [
                         {"scoringPlay": True, "team": {"id": "364"}, "clock": {"value": 600}},
@@ -73,7 +73,7 @@ def test_espn_free_parses_odds_keyplayers_and_timing_wave():
             },
             {
                 "competitions": [{
-                    "status": {"type": {"state": "post"}},
+                    "status": {"type": {"state": "post", "completed": True}},
                     "competitors": [{"team": {"id": "364", "displayName": "Liverpool"}}, {"team": {"id": "360", "displayName": "Manchester United"}}],
                     "details": [
                         {"scoringPlay": True, "team": {"id": "364"}, "clock": {"value": 3000}},

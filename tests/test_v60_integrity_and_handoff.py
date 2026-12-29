@@ -20,7 +20,7 @@ def test_espn_timing_wave_has_no_artificial_006_offset() -> None:
     ev = {
                 "competitions": [
                     {
-                        "status": {"type": {"state": "post"}},
+                        "status": {"type": {"state": "post", "completed": True}},
                         "competitors": [
                             {"homeAway": "home", "team": {"id": "1", "displayName": "Arsenal"}},
                             {"homeAway": "away", "team": {"id": "2", "displayName": "Chelsea"}},

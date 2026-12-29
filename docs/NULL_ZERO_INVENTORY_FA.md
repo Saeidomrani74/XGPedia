@@ -90,7 +90,9 @@
 - رویداد `state=post` و `completed=False` دیگر «0-0 FT» نمی‌شود.
 - امتیاز نبوده صفر نمی‌شود؛ بازی بی‌امتیاز وارد کارت نمی‌شود.
 
-## ۱۵) باز (دیده شد در D230؛ فقط از روی کد، بازتولید نشده)
-- `providers/espn_free.py` (حلقهٔ آمار تیم، نزدیک خط ۵۶۰) و `providers/players_rating_free.py` (نزدیک خط ۲۱۴): رویداد «post» ناتمام پذیرفته می‌شود.
-- `providers/live_ticker_free.py` (نزدیک خط ۱۸۰): «post» ناتمام «پایان بازی» نام می‌گیرد.
+## ۱۵) دیده‌شده در D230
+- اصلاح شد (D231، بازتولیدشده): رویداد «post» ناتمام در `espn_free`، `players_rating_free` و `live_ticker_free` دیگر نتیجه حساب نمی‌شود.
+- تأیید نشده: آینهٔ worldcup26.ir کلید `completed` می‌فرستد یا نه.
+
+باز (فقط از روی کد):
 - `parse_espn_finished_24h_matches`: برچسب ضربات پنالتی احتمالاً «FT» می‌شود (`FT-Pens` در ۶ نویسه می‌شود `FT-PEN`)؛ شکل `shortDetail` با payload واقعی تأیید نشده.

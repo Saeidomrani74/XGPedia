@@ -55,7 +55,7 @@ def test_espn_urls_and_multileague_finished_matches() -> None:
                 "competitions": [
                     {
                         "date": ko_recent,
-                        "status": {"type": {"state": "post"}},
+                        "status": {"type": {"state": "post", "completed": True}},
                         "competitors": [
                             {"homeAway": "home", "score": "2", "team": {"displayName": "Real Madrid"}},
                             {"homeAway": "away", "score": "1", "team": {"displayName": "Bayern Munich"}},

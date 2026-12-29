@@ -198,7 +198,8 @@ def parse_espn_timing_wave(payload: dict[str, Any]) -> dict[str, list[float]]:
         st_obj = comp.get("status") if isinstance(comp.get("status"), dict) else {}
         st_type = st_obj.get("type") if isinstance(st_obj.get("type"), dict) else {}
         status_state = str(st_type.get("state") or "").lower()
-        if status_state != "post":
+        # D231: «post» بدون completed (تعویق/لغو/نیمه‌کاره) بازی برگزارشده نیست.
+        if status_state != "post" or not st_type.get("completed"):
             continue
         id_to_team: dict[str, str] = {}
         for c in comp.get("competitors") or []:
@@ -276,7 +277,7 @@ def parse_espn_finished_summary(
     st_obj = comp.get("status") if isinstance(comp.get("status"), dict) else {}
     st_type = st_obj.get("type") if isinstance(st_obj.get("type"), dict) else {}
     state = str(st_type.get("state") or "").lower()
-    if state and state != "post":
+    if state and (state != "post" or not st_type.get("completed")):
         return None
 
     competitors = [c for c in (comp.get("competitors") or []) if isinstance(c, dict)]
@@ -557,7 +558,7 @@ def parse_espn_scoreboard_finished(
         comps = ev.get("competitions") or []
         comp = comps[0] if comps and isinstance(comps[0], dict) else {}
         st_type = ((comp.get("status") or ev.get("status") or {}).get("type") or {})
-        if not st_type.get("completed") and str(st_type.get("state") or "").lower() != "post":
+        if not st_type.get("completed"):
             continue
         competitors = comp.get("competitors") or []
         home_c = next((c for c in competitors if c.get("homeAway") == "home"), None)
@@ -749,7 +750,7 @@ class ESPNFreeProvider:
                         continue
                     st_obj = comps[0].get("status") if isinstance(comps[0].get("status"), dict) else {}
                     st_type = st_obj.get("type") if isinstance(st_obj.get("type"), dict) else {}
-                    if str(st_type.get("state") or "").lower() != "post":
+                    if str(st_type.get("state") or "").lower() != "post" or not st_type.get("completed"):
                         continue
                     ko_raw = str(comps[0].get("date") or ev.get("date") or "")
                     try:

@@ -19,7 +19,7 @@ def test_parse_espn_finished_summary_real_stats_scorers_momentum_and_gk():
             "competitions": [
                 {
                     "date": "2026-11-22T17:30:00Z",
-                    "status": {"type": {"state": "post"}},
+                    "status": {"type": {"state": "post", "completed": True}},
                     "competitors": [
                         {"homeAway": "home", "score": "2", "team": {"id": "367", "displayName": "Tottenham Hotspur"}},
                         {"homeAway": "away", "score": "1", "team": {"id": "361", "displayName": "Newcastle United"}},

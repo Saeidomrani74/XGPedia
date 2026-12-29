@@ -48,7 +48,7 @@ def test_wrapup_is_not_built_from_an_incomplete_table() -> None:
 def _event(state: str, home_score, away_score) -> dict:
     side = lambda where, score: {"homeAway": where, "team": {"displayName": where}, "score": score}  # noqa: E731
     return {
-        "status": {"type": {"state": state}},
+        "status": {"type": {"state": state, "completed": state == "post"}},
         "competitions": [{"competitors": [side("home", home_score), side("away", away_score)]}],
     }
 
