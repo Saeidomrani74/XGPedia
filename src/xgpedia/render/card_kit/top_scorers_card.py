@@ -252,7 +252,7 @@ def _render_leader_hero(L: dict[str, Any], theme: str, sort_by: str, fmt: str) -
         f'<div class="xh-left">{_jersey_avatar_svg(L, 142 if b9 else 118, True, theme, "h1")}'
         '<div class="xh-info">'
         f'<div class="xh-badges"><span class="xh-crown {bc}">{_crown_svg(16, "#FBBF24" if gd else "#FF6B7F")}<span>{st}</span></span>'
-        f'<span class="xh-pos">{esc(L.get("pos") or "مهاجم")}</span></div>'
+        f'<span class="xh-pos">{esc(L.get("pos") or "گلزن")}</span></div>'
         f'<h1 class="xh-name">{esc(L["name"])}</h1>'
         f'<div class="xh-club">{_crest_svg(L, 32, "hc1")}<span>{esc(L["club"])}</span>{streak_pill}</div>'
         "</div></div>"

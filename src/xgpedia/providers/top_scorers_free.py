@@ -493,7 +493,20 @@ def _build_league_scorer_entry(
     real_shots = int(u_hit["shots"]) if (u_hit and int(u_hit.get("shots") or 0) > 0) else None
 
     pos_low = str(pos_raw or "").lower()
-    pos_fa = "هافبک" if "mid" in pos_low else ("مدافع" if "def" in pos_low else ("دروازه‌بان" if "keep" in pos_low else "مهاجم"))
+    # پست فقط از متن منبع می‌آید؛ نامعلوم «گلزن» است، نه «مهاجم» (D207).
+    pos_fa = next(
+        (
+            fa_label
+            for keys, fa_label in (
+                (("mid",), "هافبک"),
+                (("def", "back"), "مدافع"),
+                (("keep",), "دروازه‌بان"),
+                (("forward", "offen", "attack", "striker", "wing"), "مهاجم"),
+            )
+            if any(k in pos_low for k in keys)
+        ),
+        "گلزن",
+    )
     photo_uri = None
     try:
         from src.xgpedia.providers.player_photos_offline import player_photo_data_uri
@@ -562,7 +575,7 @@ def _fetch_fd_scorers(
                 int(row.get("goals") or 0),
                 row.get("penalties"),
                 played * 90 if played > 0 else None,
-                str(pl.get("section") or "مهاجم"),
+                str(pl.get("section") or ""),
                 understat_map=u_map,
             )
         )
@@ -599,7 +612,7 @@ def _fetch_goal_api_league_scorers(
     u_map = _fetch_understat_league_player_stats(understat_slug) if understat_slug else {}
     players = [
         _build_league_scorer_entry(
-            r["name"], r.get("team") or "", "", r["goals"], r.get("pen"), r.get("mins"), "مهاجم", understat_map=u_map
+            r["name"], r.get("team") or "", "", r["goals"], r.get("pen"), r.get("mins"), "", understat_map=u_map
         )
         for r in rows[:8]
     ]

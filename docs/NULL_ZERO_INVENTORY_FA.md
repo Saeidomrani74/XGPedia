@@ -54,7 +54,11 @@
 - مصرف‌کننده‌ها: `standings_card` و کپشن، `matchweek_wrapup_free` (جدول ناقص → خلاصه ندارد)، `form_power_free`.
 - گلزنان OpenLigaDB: ردیف بی‌گل از فهرست حذف می‌شود و عددی ساخته نمی‌شود (مشکلی نبود).
 
-## ۷) باز (دیده شد، خارج از D206)
+## ۷) پست بازیکن حدسی (D207، اصلاح شد)
+- `espn_free`، `sync_fdo_scorers`، `open_football_hub`، `top_scorers_free`، `understat` (`S`)، `top_scorers_card`.
+
+## ۸) باز (دیده شد، خارج از D206 و D207)
 - `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد.
 - `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد.
 - `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد.
+- `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود.

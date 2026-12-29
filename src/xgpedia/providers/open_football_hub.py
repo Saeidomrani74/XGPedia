@@ -234,7 +234,7 @@ def parse_openligadb_top_scorers(raw: Any, season: int = 2026, top_n: int = 8) -
             "enName": en_name,
             "club": "بوندس‌لیگا",
             "code": "BL1",
-            "pos": "مهاجم",
+            "pos": "گلزن",
             "num": None,
             "color": "#DC052D" if idx == 1 else "#38BDF8",
             "secondary": "#FFFFFF",

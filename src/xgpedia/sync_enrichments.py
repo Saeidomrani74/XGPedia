@@ -173,7 +173,7 @@ def sync_fdo_scorers(raw: RawResponse, season_start: int = CURRENT_SEASON_START)
         s2 = f"{assists} پاس گل" if assists is not None else (f"{played} بازی" if played else "مهره کلیدی تیم" if goals is None else "گلزن برتر")
         best_by_team[t_canon] = {
             "name": pname,
-            "pos": "مهاجم / گلزن",
+            "pos": "گلزن",
             "s1": s1,
             "s2": s2,
         }

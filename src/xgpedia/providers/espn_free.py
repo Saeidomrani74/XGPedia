@@ -145,7 +145,7 @@ def parse_espn_upcoming(payload: dict[str, Any], *, competition_name: str = "Pre
             leaders = [cat for cat in (c_obj.get("leaders") or []) if isinstance(cat, dict)]
             scorer_cat = next(
                 (cat for cat in leaders if "goal" in str(cat.get("name") or "").lower()),
-                leaders[0] if leaders else None,
+                None,  # دستهٔ دیگر (مثلاً شوت) «گل» نیست (D207).
             )
             assist_cat = next(
                 (cat for cat in leaders if "assist" in str(cat.get("name") or "").lower()),
@@ -158,7 +158,10 @@ def parse_espn_upcoming(payload: dict[str, Any], *, competition_name: str = "Pre
                 pname = str(ath.get("displayName") or ath.get("shortName") or "").strip()
                 val = str(top.get("displayValue") or top.get("value") or "").strip()
                 pos = str((ath.get("position") or {}).get("abbreviation") or "").upper()
-                pos_fa = {"F": "مهاجم", "FW": "مهاجم", "M": "هافبک", "MF": "هافبک", "D": "مدافع"}.get(pos, "مهاجم")
+                pos_fa = {
+                    "F": "مهاجم", "FW": "مهاجم", "M": "هافبک", "MF": "هافبک", "D": "مدافع",
+                    "G": "دروازه‌بان", "GK": "دروازه‌بان",
+                }.get(pos, "گلزن")  # پستِ نامعلوم حدس زده نمی‌شود
                 s2 = "مهره کلیدی تیم"
                 as_leaders = [x for x in (assist_cat.get("leaders") or []) if isinstance(x, dict)] if assist_cat else []
                 if as_leaders:
