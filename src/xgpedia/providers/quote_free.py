@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from src.xgpedia.config import ROOT
+from src.xgpedia.providers.stat_values import int_or_none
 from src.xgpedia.providers.breaking_news_free import (
     _format_pub_jalali,
     _looks_mostly_english,
@@ -750,6 +751,14 @@ _CLUB_CODE_TO_LEAGUE_HINT: dict[str, tuple[str, str]] = {
 }
 
 
+def _float_or_none(value: Any) -> float | None:
+    """عدد اعشاری منبع (FPL رشته می‌دهد)؛ نبوده یا نامعتبر `None` است."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
     """افزودن ۳ شاخص آماری واقعی زنده از FPL یا جدول رسمی لیگ‌های معتبر (با رعایت دقیق null ≠ 0)."""
     if item.get("stats"):
@@ -767,17 +776,17 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
                     full = f"{el.get('first_name', '')} {el.get('second_name', '')}".lower().strip()
                     web = str(el.get("web_name") or "").lower().strip()
                     if sp_en == full or (len(sp_en) >= 4 and (sp_en in full or sp_en == web)):
-                        xg = float(el.get("expected_goals") or 0.0)
-                        goals = int(el.get("goals_scored") or 0)
-                        assists = int(el.get("assists") or 0)
-                        mins = int(el.get("minutes") or 0)
-                        if mins > 0:
-                            stat2 = {"label": "پاس گل فصل", "val": str(assists)} if (goals == 0 and assists > 0) else {"label": "گل فصل", "val": str(goals)}
-                            item["stats"] = [
-                                {"label": "امید گل (xG)", "val": f"{xg:.2f}"},
-                                stat2,
-                                {"label": "دقایق بازی", "val": str(mins)},
-                            ]
+                        xg = _float_or_none(el.get("expected_goals"))
+                        goals = int_or_none(el.get("goals_scored"))
+                        assists = int_or_none(el.get("assists"))
+                        mins = int_or_none(el.get("minutes"))
+                        if mins is not None and mins > 0:
+                            stats = [] if xg is None else [{"label": "امید گل (xG)", "val": f"{xg:.2f}"}]
+                            if assists and not goals:
+                                stats.append({"label": "پاس گل فصل", "val": str(assists)})
+                            elif goals is not None:
+                                stats.append({"label": "گل فصل", "val": str(goals)})
+                            item["stats"] = [*stats, {"label": "دقایق بازی", "val": str(mins)}]
                             if not item.get("photoSrc") and el.get("code"):
                                 item["photoSrc"] = f"https://resources.premierleague.com/premierleague/photos/players/250x250/p{el['code']}.png"
                             return
@@ -786,15 +795,20 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
                 if team_obj:
                     tid = team_obj.get("id")
                     t_els = [e for e in (boot.get("elements") or []) if e.get("team") == tid]
-                    t_goals = sum(int(e.get("goals_scored") or 0) for e in t_els)
-                    t_xg = sum(float(e.get("expected_goals") or 0.0) for e in t_els)
-                    t_cs = max((int(e.get("clean_sheets") or 0) for e in t_els), default=0)
-                    if t_goals > 0 or t_xg > 0:
-                        item["stats"] = [
-                            {"label": "گل زده فصل", "val": str(t_goals)},
-                            {"label": "امید گل تیم", "val": f"{t_xg:.1f}"},
-                            {"label": "کلین‌شیت", "val": str(t_cs)},
-                        ]
+                    # جمع تیم فقط وقتی معتبر است که مقدار همهٔ بازیکنان معلوم باشد.
+                    g_vals = [int_or_none(e.get("goals_scored")) for e in t_els]
+                    xg_vals = [_float_or_none(e.get("expected_goals")) for e in t_els]
+                    cs_vals = [int_or_none(e.get("clean_sheets")) for e in t_els]
+                    t_goals = None if None in g_vals else sum(g_vals)
+                    t_xg = None if None in xg_vals else sum(xg_vals)
+                    t_cs = None if None in cs_vals else max(cs_vals, default=None)
+                    if (t_goals or 0) > 0 or (t_xg or 0) > 0:
+                        rows = (
+                            ("گل زده فصل", None if t_goals is None else str(t_goals)),
+                            ("امید گل تیم", None if t_xg is None else f"{t_xg:.1f}"),
+                            ("کلین‌شیت", None if t_cs is None else str(t_cs)),
+                        )
+                        item["stats"] = [{"label": k, "val": v} for k, v in rows if v is not None]
                         return
     except Exception as _em_exc:
         from src.xgpedia.core.error_metrics import record_error as _rec_err
