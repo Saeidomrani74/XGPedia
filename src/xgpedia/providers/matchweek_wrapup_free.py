@@ -309,20 +309,21 @@ def _build_standings_based_wrapup(tbl: dict[str, Any], card_id: str, league_en: 
             "code": str(t.get("code") or "FC")[:3].upper(),
             "color": str(t.get("color") or "#38BDF8"),
             "tableRank": idx,
-            "formRank": idx,
+            "formRank": None,  # بدون نتایج ۵ بازی، رتبهٔ فرم نداریم
             "pts": int(t["pts"]),
             "formPts": None,
             "form": list(t.get("form") or [])[:5],
             "xgDiff": None,
         })
+    competition = str(tbl.get("competition") or tbl.get("name") or "فوتبال اروپا")
     return {
         "id": card_id,
         "is_live": True,
-        "competition": str(tbl.get("competition") or "فوتبال اروپا"),
+        "competition": competition,
         "leagueEn": league_en,
         "season": current_season_label(),
         "week": 0,
-        "round": f"خلاصهٔ هفته • {tbl.get('competition', '')}",
+        "round": f"خلاصهٔ هفته • {competition}",
         "source": str(tbl.get("source") or "Open Football Hub"),
         "editorialVerdict": (
             f"{teams[0].get('name')} با {teams[0].get('pts')} امتیاز صدرنشین است؛ "

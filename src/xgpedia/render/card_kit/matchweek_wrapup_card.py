@@ -54,6 +54,11 @@ def _club_crest_html(name: str, code: str, color: str, size: int = 40) -> str:
     )
 
 
+def _has_form_rank(item: dict[str, Any]) -> bool:
+    rows = item.get("formVsTable") or []
+    return bool(rows) and all(r.get("formRank") is not None for r in rows)
+
+
 def get_matchweek_wrapup_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list[dict[str, Any]], list[str]]:
     """فهرست ماژول‌های مستقل کارت خلاصهٔ هفته (هر ماژول قابل فعال/غیرفعال و ترکیب مجزا است)."""
     awards = item.get("awards") or {}
@@ -67,7 +72,11 @@ def get_matchweek_wrapup_modules(item: dict[str, Any], slide: str = "slide1") ->
     def_set = set(next((mids for sid, _, _, mids in WRAPUP_SLIDES if sid == slide), WRAPUP_SLIDES[0][3]))
     specs = [
         ("awards_trio", "تالار ۳ عنوان برتر هفته (حمله، بدشانس، دفاع)", has_awards),
-        ("form_vs_table", "جدول قدرت فرم ۵ بازی در برابر جایگاه", has_form),
+        (
+            "form_vs_table",
+            "جدول قدرت فرم ۵ بازی در برابر جایگاه" if _has_form_rank(item) else "جدول رده‌بندی (صدر جدول)",
+            has_form,
+        ),
         ("xg_overunder", "رادار بیش‌عملکردها و بدشانس‌ها (G − xG)", has_ou),
         ("attack_defense", "مقایسهٔ برترین خط حمله و دژ دفاعی", has_att_def),
         ("totw_pitch", "تیم منتخب هفته روی زمین تاکتیکی (XI)", has_totw),
@@ -119,12 +128,15 @@ def render_mod_form_vs_table(item: dict[str, Any]) -> str:
     rows = (item.get("formVsTable") or [])[:8]
     if not rows:
         return ""
+    has_rank = _has_form_rank(item)
     body = []
     for r in rows:
         t_rk = int(r.get("tableRank") or 0)
-        f_rk = int(r.get("formRank") or t_rk)
+        f_rk = int(r["formRank"]) if has_rank else t_rk
         delta = t_rk - f_rk  # مثبت یعنی فرم بهتر از جایگاه جدول (صعودی)
-        if delta > 0:
+        if not has_rank:
+            d_badge = ""
+        elif delta > 0:
             d_badge = f'<span class="rk-d up">▲ +{fa(delta)}</span>'
         elif delta < 0:
             d_badge = f'<span class="rk-d dn">▼ −{fa(abs(delta))}</span>'
@@ -147,11 +159,16 @@ def render_mod_form_vs_table(item: dict[str, Any]) -> str:
             f'<div class="ft-end"><span class="ft-fpts">{pts_txt}</span>{d_badge}</div>'
             '</div>'
         )
+    title, tag = (
+        ("رتبه‌بندی قدرت فرم (۵ بازی اخیر) در برابر جدول", "مقایسه فرم و رتبه")
+        if has_rank
+        else ("جدول رده‌بندی (صدر جدول)", "جدول لیگ")
+    )
     return (
         '<div class="xm" style="flex:1">'
         '<div class="mh"><div class="fi gap10"><span class="mh-bar" style="background:#E62E45"></span>'
-        '<h3 class="mt">رتبه‌بندی قدرت فرم (۵ بازی اخیر) در برابر جدول</h3></div>'
-        '<span class="mh-tag">مقایسه فرم و رتبه</span></div>'
+        f'<h3 class="mt">{title}</h3></div>'
+        f'<span class="mh-tag">{tag}</span></div>'
         f'<div class="ft-list">{"".join(body)}</div></div>'
     )
 
@@ -308,6 +325,8 @@ def render_matchweek_wrapup_html(
 
     acc = "#F5C451" if theme == "gold" else ("#38BDF8" if theme == "ucl" else "#E62E45")
     sl_lbl = next((sub for sid, _, sub, _ in WRAPUP_SLIDES if sid == slide), "خلاصهٔ هفته")
+    if slide == "slide2" and not _has_form_rank(item):
+        sl_lbl = "جدول رده‌بندی"
     comp_raw = str(item.get("competition") or "لیگ برتر انگلیس")
     rnd_txt = fa(str(item.get("round") or "خلاصهٔ هفته و قدرت فرم"))
     src_txt = str(item.get("source") or "XGPedia")
