@@ -676,7 +676,10 @@ def render_transfer_radar_html(
         fit_sc = (item.get("tacticalFit") or {}).get("score")
         cred_sc = (item.get("credibility") or {}).get("score")
         heat = fit_sc or item.get("hotness")
-        heat_box = "" if heat is None else f'<div class="tr-qbox"><div class="tr-ql">{"انطباق تاکتیکی" if fit_sc else "داغ بودن شایعه"}</div><div class="tr-qv" style="color:#34D399">{esc(fa(heat))}٪</div></div>'
+        # D219: داغ بودن شاخص کلیدواژه‌ای خودمان است، نه درصد احتمال
+        heat_lbl = "انطباق تاکتیکی" if fit_sc else "شاخص XGPedia"
+        heat_val = "" if heat is None else (f"{fa(heat)}٪" if fit_sc else f"{fa(heat)} از {fa(100)}")
+        heat_box = "" if heat is None else f'<div class="tr-qbox"><div class="tr-ql">{heat_lbl}</div><div class="tr-qv" style="color:#34D399">{esc(heat_val)}</div></div>'
         cred_box = "" if cred_sc is None else f'<div class="tr-qbox"><div class="tr-ql">اعتبار منابع</div><div class="tr-qv" style="color:#7DD3FC">{esc(fa(cred_sc))}/۱۰۰</div></div>'
         legend_parts = "" if prob is None else f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:{to_c}"></span>انتقال به {esc(fa(to.get("name") or "مقصد"))}: <b>{esc(fa(prob))}٪</b></span>'
         if other_p is not None:

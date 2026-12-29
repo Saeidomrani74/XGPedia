@@ -506,6 +506,7 @@ def _format_transfer_list_message(
     lines = [
         f"📡 <b>رادار نقل‌وانتقالات — شایعات داغ امروز (صفحه {page} از {total_pages} | مجموع {total} شایعه)</b>",
         "منابع رایگان (Soccer): <b>Guardian + BBC Sport + Sky Sports + CaughtOffside + 90min</b>",
+        "عدد هر دکمه «شاخص XGPedia» از ۱۰۰ است (از کلیدواژه‌های خبر)، نه احتمال انتقال.",
         "شایعه را انتخاب کنید تا اطلاعات کامل، عکس بازیکن و تحلیل فارسی استخراج شود:",
     ]
     for idx, it in enumerate(live_items[start:end], start + 1):
