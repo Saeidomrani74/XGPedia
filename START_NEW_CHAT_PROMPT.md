@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از Stage Two، بخش ۴: انتقال
+# XGPedia v0.99.23 — پس از D219
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,19 +8,22 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D202.
-اول بررسی کن ردیف `| D202 |` در docs/decisions.md هست و `tests/test_d202_check_env_font_hint.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D217 تا D220.
+اول بررسی کن ردیف `| D220 |` در docs/decisions.md هست و `tests/test_d219_transfer_hotness_index.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-D193 تا D202 تمام شد (D200: بدون `voteA` نوار مناظره کشیده نمی‌شود؛ D201: `check_env.py` نبود raqm را هشدار می‌دهد؛ سیستم مالک با نصب FriBiDi `raqm=True`؛ D202: راهنمای فونت فقط هنگام نبود فونت). سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
-سندباکس (3.12): 1591 passed، 51 skipped؛ ruff و check_layers سبز. انتظار ویندوز: 1642 passed (آخرین اجرای مالک پیش از D202: 1640).
+D193 تا D220 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md؛ تصمیم مالکِ بازی نمانده (D217 حذف نمونه‌های انتقال، D218 «این یا اون»، D219 شاخص داغی).
+انتظار ویندوز: 1744 passed (پیش از D217: 1723) و visual-qa 7/7. سندباکس D217–D220 شبکه و pytest/ruff/pydantic نداشت؛ اجرای کامل فقط روی ویندوز معتبر است.
 
 ## کار این بخش
-سیاهه §۳ انتقال. سپس در پاسخ‌های جدا: §۴ دوئل AI، §۵ ESPN و football-data.
-هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` فقط پس از اثبات علت. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد (کپی مخزن در آن نباشد).
+اگر مالک کار دیگری ننوشته:
+1. سیاهه §۹: قالب ویدیوی `transfer_radar_flash` در `media/video_studio.py` بدون داده نمونهٔ «گیوکرش ← آرسنال» نسازد؛ خطا بدهد.
+2. تطبیق نام کوتاه «Man City» در `compute_openfootball_h2h` (providers/open_football_hub.py).
+
+هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
 
 ## محیط
-pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH.
+pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH. پیوست .git ندارد؛ یک کامیت مبنا بساز.
 مالک: ویندوز، PowerShell 5.1 («;»)، Python 3.14: python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
 پس از تغییر سند: `python tools/check_doc_links.py` ؛ پس از تغییر CLI: `python tools/gen_cli_reference.py --write`
 
@@ -28,4 +31,4 @@ pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium 
 فقط فوتبال؛ null ≠ 0 و هرگز عدد ساختگی؛ رندر ۱۰۰٪ آفلاین؛ صفر import requests؛ استودیو جام جهانی ۲۰۲۶ حذف شده؛ نام‌ها طبق دایرةالمعارف فارسی. امضای عمومی، اسکیما و خروجی کارت‌ها بی‌دلیل تغییر نکند.
 
 ## معوق (خارج از دامنه)
-SEC-05/06، REL-10، D117، D116، DEBT-06/07، PERF-10، D78، U11 (D191)؛ post_id در خطای کارت ماژولار؛ بکاپ روزانهٔ خودکار (D185)؛ `BoundedTTLCache.update/setdefault` بدون انقضا؛ تطبیق «Man City» در `compute_openfootball_h2h`.
+SEC-05/06، REL-10، D117، D116، DEBT-06/07، PERF-10، D78، U11 (D191)؛ post_id در خطای کارت ماژولار؛ بکاپ روزانهٔ خودکار (D185)؛ `BoundedTTLCache.update/setdefault` بدون انقضا.
