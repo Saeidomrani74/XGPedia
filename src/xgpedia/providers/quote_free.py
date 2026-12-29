@@ -746,7 +746,7 @@ _CLUB_CODE_TO_LEAGUE_HINT: dict[str, tuple[str, str]] = {
     "MIL": ("ita.1", "milan"),
     "JUV": ("ita.1", "juventus"),
     "NAP": ("ita.1", "napoli"),
-    "PSG": ("fra.1", "paris"),
+    "PSG": ("fra.1", "paris saint"),  # «Paris FC» هم در همین لیگ است
 }
 
 
@@ -804,32 +804,34 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
     if code in _CLUB_CODE_TO_LEAGUE_HINT:
         lg_slug, kw = _CLUB_CODE_TO_LEAGUE_HINT[code]
         try:
-            rows = []
             if lg_slug == "ger.1":
                 from src.xgpedia.providers.open_football_hub import fetch_openligadb_bundesliga_standings
-                rows = fetch_openligadb_bundesliga_standings() or []
+                table = fetch_openligadb_bundesliga_standings()
             else:
                 from src.xgpedia.providers.open_football_hub import fetch_wc26_standings
-                rows = fetch_wc26_standings(lg_slug) or []
-            for r in rows:
-                nm = str(r.get("team") or r.get("team_name") or r.get("name") or "").lower()
-                if kw in nm:
-                    rank = r.get("rank") or r.get("position")
-                    pts = r.get("points")
-                    gf = r.get("goals_for") or r.get("gf") or r.get("goals")
-                    gd = r.get("goal_diff") or r.get("gd")
-                    stats_out: list[dict[str, str]] = []
-                    if rank is not None:
-                        stats_out.append({"label": "رتبه لیگ", "val": f"#{rank}"})
-                    if pts is not None:
-                        stats_out.append({"label": "امتیاز فصل", "val": str(pts)})
-                    if gf is not None:
-                        stats_out.append({"label": "گل زده", "val": str(gf)})
-                    elif gd is not None:
-                        stats_out.append({"label": "تفاضل گل", "val": f"{int(gd):+d}" if str(gd).lstrip("+-").isdigit() else str(gd)})
-                    if len(stats_out) >= 2:
-                        item["stats"] = stats_out[:3]
-                        return
+                table = fetch_wc26_standings(lg_slug)
+            rows = (table or {}).get("teams") or []
+            # نام باشگاه‌های اسپانیا/آلمان در جدول فارسی است؛ کد پایدار است (لورکوزن: B04).
+            row_code = {"LEV": "B04"}.get(code, code)
+            found = [r for r in rows if r.get("code") == row_code] or [
+                r for r in rows if kw in str(r.get("name") or "").lower()
+            ]
+            if len(found) == 1:
+                r = found[0]
+                rank, pts, gf, gd = (r.get(k) for k in ("rank", "pts", "gf", "gd"))
+                stats_out: list[dict[str, str]] = []
+                if rank is not None:
+                    stats_out.append({"label": "رتبه لیگ", "val": f"#{rank}"})
+                if pts is not None:
+                    stats_out.append({"label": "امتیاز فصل", "val": str(pts)})
+                if gf is not None:
+                    stats_out.append({"label": "گل زده", "val": str(gf)})
+                elif gd is not None:
+                    stats_out.append({"label": "تفاضل گل", "val": f"{int(gd):+d}"})
+                # رتبهٔ تنها (بدون امتیاز/گل) از جدول ناقص است و نمایش داده نمی‌شود.
+                if len(stats_out) >= 2:
+                    item["stats"] = stats_out[:3]
+                    return
         except Exception as _em_exc:
             from src.xgpedia.core.error_metrics import record_error as _rec_err
             _rec_err("provider.quote", _em_exc)

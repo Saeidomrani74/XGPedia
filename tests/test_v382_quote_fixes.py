@@ -108,9 +108,9 @@ def test_structured_llm_translation_used_for_quote() -> None:
 def test_attach_real_stats_supports_european_clubs() -> None:
     """باشگاه‌های غیرانگلیسی (مثل رئال مادرید) هم از جدول زنده ۳ شاخص واقعی بگیرند."""
     item = {"speaker_en": "Carlo Ancelotti", "clubCode": "RMA", "stats": []}
-    fake_rows = [{"team": "Real Madrid", "rank": 1, "points": 68, "goals_for": 61}]
+    fake_table = {"teams": [{"name": "رئال مادرید", "code": "RMA", "rank": 1, "pts": 68, "gf": 61}]}
     with patch("src.xgpedia.providers.fpl_free.fetch_fpl_bootstrap", return_value=None), patch(
-        "src.xgpedia.providers.open_football_hub.fetch_wc26_standings", return_value=fake_rows
+        "src.xgpedia.providers.open_football_hub.fetch_wc26_standings", return_value=fake_table
     ):
         _attach_real_fpl_stats(item)
     assert len(item["stats"]) == 3
