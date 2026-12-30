@@ -65,12 +65,18 @@ def _known_int(value: Any, lo: int, hi: int) -> int | None:
     return n if lo <= n <= hi else None
 
 
+def _known_zone(value: Any) -> str | None:
+    """ناحیهٔ شناخته‌شدهٔ بدن، وگرنه None (اسکن پنهان؛ D242)."""
+    key = str(value or "").lower()
+    return key if key in INJURY_ZONES else None
+
+
 def get_injury_modules(
     item: dict[str, Any], slide: str = INJURY_DEFAULT_SLIDE
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """استخراج ۷ ماژول مستقل آزمایشگاه مصدومیت بر اساس دیتای واقعی (قانون null ≠ 0)."""
     inj = item.get("injury") or {}
-    has_anat = bool(inj.get("zone") or inj.get("mechanism") or inj.get("diagnosis"))
+    has_anat = bool(_known_zone(inj.get("zone")) or inj.get("mechanism") or inj.get("diagnosis"))
     has_missed = bool(isinstance(item.get("fixtures"), list) and len(item["fixtures"]) > 0)
     has_timeline = _known_int(inj.get("stage"), 1, 5) is not None
     imp = item.get("impact") if isinstance(item.get("impact"), dict) else None
@@ -310,24 +316,34 @@ def render_injury_html(
         mid = m["id"]
         is_half = sc == "in-span-half"
         if mid == "anatomical":
+            zone_k = _known_zone(inj.get("zone"))
+            scan_html = "" if zone_k is None else f'<div class="fc" dir="ltr">{_body_scanner_svg(zone_k, sev["color"], is_half)}</div>'
+            anat_title = "اسکنر آناتومی مصدومیت" if zone_k else "تشخیص و مکانیسم آسیب"
+            anat_tag = '<span class="fm" style="font-size:15px;font-weight:800;color:#7DD3FC">BIOMECHANICAL SCAN</span>' if zone_k else ""
+            anat_cols = "1fr" if is_half or zone_k is None else "5fr 7fr"
             mods_html += (
                 f'<div class="xm {sc}">'
-                + _mod_hdr("اسکنر آناتومی مصدومیت", '<span class="fm" style="font-size:15px;font-weight:800;color:#7DD3FC">BIOMECHANICAL SCAN</span>', "#38BDF8")
-                + f'<div class="in-anat-grid" style="grid-template-columns:{"1fr" if is_half else "5fr 7fr"}">'
-                f'<div class="fc" dir="ltr">{_body_scanner_svg(str(inj.get("zone") or "hamstring"), sev["color"], is_half)}</div>'
+                + _mod_hdr(anat_title, anat_tag, "#38BDF8")
+                + f'<div class="in-anat-grid" style="grid-template-columns:{anat_cols}">'
+                f'{scan_html}'
                 f'<div class="in-mech-box" style="border-right:4px solid {sev["color"]}"><div style="font-size:14px;font-weight:700;color:#FCD34D;margin-bottom:4px">مکانیسم آسیب‌دیدگی</div>'
                 f'<p style="font-size:17px;font-weight:600;color:#E2E8F0;line-height:1.45">{esc(fa(inj.get("mechanism") or inj.get("diagnosis") or "—"))}</p></div></div></div>'
             )
         elif mid == "missed":
             fxs = item.get("fixtures") or []
-            avg_d = sum(float(fx.get("diff") or 3) for fx in fxs) / len(fxs) if fxs else 0.0
+            known_d = [d for d in (_known_int(fx.get("diff"), 1, 5) for fx in fxs) if d is not None]
+            avg_html = ""
+            if known_d:
+                avg_d = sum(known_d) / len(known_d)
+                avg_html = f'<span style="font-size:15px;font-weight:800;color:#FCD34D">سختی {fa(f"{avg_d:.1f}")}/۵</span>'
             rows = []
             for fx in fxs[:4]:
                 st_t = str(fx.get("status") or "")
                 is_out = "غایب" in st_t
                 is_ok = "آماده" in st_t or "بازگشت" in st_t
                 b_cls = "in-fx-out" if is_out else ("in-fx-ok" if is_ok else "in-fx-dbt")
-                pips = "".join(f'<span class="in-pip {"on" if i < int(fx.get("diff") or 3) else ""}"></span>' for i in range(5))
+                diff = _known_int(fx.get("diff"), 1, 5)
+                pips = "" if diff is None else "".join(f'<span class="in-pip {"on" if i < diff else ""}"></span>' for i in range(5))
                 rows.append(
                     f'<div class="in-fx-row"><div class="fi in-g10 in-minw-0"><div class="fd in-fx-code">{esc(fx.get("code", "FC"))}</div>'
                     f'<div class="in-minw-0"><div class="in-fx-opp">{esc(fx.get("opp", ""))}</div>'
@@ -336,7 +352,7 @@ def render_injury_html(
                 )
             mods_html += (
                 f'<div class="xm {sc}">'
-                + _mod_hdr("بازی‌های حساس پیش‌رو", f'<span style="font-size:15px;font-weight:800;color:#FCD34D">سختی {fa(f"{avg_d:.1f}")}/۵</span>', "#E62E45")
+                + _mod_hdr("بازی‌های حساس پیش‌رو", avg_html, "#E62E45")
                 + f'<div class="fcol in-g8">{"".join(rows)}</div></div>'
             )
         elif mid == "timeline":
@@ -383,12 +399,14 @@ def render_injury_html(
             rcards = []
             for rp in reps[:2]:
                 rc = str(rp.get("color") or "#38BDF8")
-                fit_v = max(0, min(100, int(rp.get("fit") or 75)))
+                fit_v = _known_int(rp.get("fit"), 0, 100)
+                fit_pill = "" if fit_v is None else f'<span class="in-rep-fit" style="color:{rc}">تطابق {fa(fit_v)}٪</span>'
+                fit_bar = "" if fit_v is None else f'<div class="in-pbar" style="height:8px"><div style="width:{fit_v}%;background:{rc};height:100%"></div></div>'
                 rcards.append(
                     f'<div class="in-rep-card" style="border-right:5px solid {rc}">'
                     f'<div class="fbw"><div><div style="font-size:22px;font-weight:900;color:#fff">{esc(rp.get("name", ""))}</div><div style="font-size:15px;font-weight:700;color:#94A3B8">{esc(rp.get("role", ""))}</div></div>'
-                    f'<div style="text-align:left"><span class="in-rep-fit" style="color:{rc}">تطابق {fa(fit_v)}٪</span><div style="font-size:14px;font-weight:800;color:#CBD5E1;margin-top:4px">{esc(fa(rp.get("stat", "")))}</div></div></div>'
-                    f'<div class="in-pbar" style="height:8px"><div style="width:{fit_v}%;background:{rc};height:100%"></div></div>'
+                    f'<div style="text-align:left">{fit_pill}<div style="font-size:14px;font-weight:800;color:#CBD5E1;margin-top:4px">{esc(fa(rp.get("stat", "")))}</div></div></div>'
+                    f'{fit_bar}'
                     f'<div style="font-size:16px;font-weight:600;color:#E2E8F0">{esc(fa(rp.get("note", "")))}</div></div>'
                 )
             mods_html += (

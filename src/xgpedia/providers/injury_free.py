@@ -175,6 +175,15 @@ def detect_injury_zone(news_text: str) -> str:
     return "unspecified"
 
 
+def _fpl_difficulty(value: Any) -> int | None:
+    """سختی بازی FPL (۱..۵)؛ نبوده یا نامعتبر = None (D242)."""
+    try:
+        n = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if 1 <= n <= 5 else None
+
+
 def load_injury_presets() -> list[dict[str, Any]]:
     if not PRESETS_PATH.exists():
         return []
@@ -398,8 +407,8 @@ def parse_fpl_injuries(
             h_obj, a_obj = teams_by_id[int(ht)], teams_by_id[int(at)]
             h_meta = _FPL_CLUBS.get(str(h_obj.get("name")), (str(h_obj.get("name")), str(h_obj.get("short_name", "FC")), "#38BDF8", "#FFFFFF"))
             a_meta = _FPL_CLUBS.get(str(a_obj.get("name")), (str(a_obj.get("name")), str(a_obj.get("short_name", "FC")), "#38BDF8", "#FFFFFF"))
-            team_next_fix.setdefault(int(ht), []).append({"opp": a_meta[0], "code": a_meta[1], "comp": "لیگ برتر", "loc": "میزبان", "date": ko or "هفته پیش‌رو", "diff": int(fx.get("team_h_difficulty") or 3)})
-            team_next_fix.setdefault(int(at), []).append({"opp": h_meta[0], "code": h_meta[1], "comp": "لیگ برتر", "loc": "میهمان", "date": ko or "هفته پیش‌رو", "diff": int(fx.get("team_a_difficulty") or 3)})
+            team_next_fix.setdefault(int(ht), []).append({"opp": a_meta[0], "code": a_meta[1], "comp": "لیگ برتر", "loc": "میزبان", "date": ko or "هفته پیش‌رو", "diff": _fpl_difficulty(fx.get("team_h_difficulty"))})
+            team_next_fix.setdefault(int(at), []).append({"opp": h_meta[0], "code": h_meta[1], "comp": "لیگ برتر", "loc": "میهمان", "date": ko or "هفته پیش‌رو", "diff": _fpl_difficulty(fx.get("team_a_difficulty"))})
 
     fit_by_team_pos: dict[tuple[int, int], list[dict[str, Any]]] = {}
     for el in elements:
@@ -465,13 +474,13 @@ def parse_fpl_injuries(
         for r_idx, rep_el in enumerate((fit_by_team_pos.get((tid, pos_id)) or [])[:2]):
             mins = max(1, int(rep_el.get("minutes") or 1))
             xgi90 = float(rep_el.get("expected_goal_involvements") or 0.0) * 90.0 / mins
-            fit_score = min(92, max(68, int(72 + xgi90 * 24)))
+            goals, assists = rep_el.get("goals_scored"), rep_el.get("assists")
+            tally = [f"{int(v)} {lbl}" for v, lbl in ((goals, "گل"), (assists, "پاس گل")) if v is not None]
             reps.append({
                 "name": transliterate_player_name_fa(str(rep_el.get("web_name") or rep_el.get("second_name") or "")),
                 "role": f"{_FPL_POS_FA.get(pos_id, 'بازیکن')} آماده {c_fa}",
-                "fit": fit_score,
                 "stat": f"{xgi90:.2f} xG+xA/90" if xgi90 > 0 else f"{mins} دقیقه بازی",
-                "note": f"{int(rep_el.get('goals_scored') or 0)} گل و {int(rep_el.get('assists') or 0)} پاس گل در فصل جاری",
+                "note": f"{' و '.join(tally)} در فصل جاری" if tally else "",
                 "color": rep_colors[r_idx % len(rep_colors)],
             })
 
