@@ -387,7 +387,8 @@ def render_modular_customizer_view(card_kind: str, st: dict[str, Any]) -> tuple[
     elif card_kind == "standings":
         extra_info = f"🔎 لنز: <b>{st.get('lens', 'classic')}</b> | برش: <b>{st.get('table_slice', 'top10')}</b>"
     elif card_kind == "injury_lab":
-        extra_info = f"🚨 وضعیت: <b>{st.get('severity', (it.get('injury') or {}).get('severity', 'out'))}</b>"
+        sv_now = st.get("severity") or (it.get("injury") or {}).get("severity")
+        extra_info = f"🚨 وضعیت: <b>{sv_now}</b>" if sv_now else ""
     elif card_kind == "player_profile":
         extra_info = f"🎨 استایل: <b>{st.get('theme', 'classic')}</b>"
     elif card_kind == "h2h_teams":
@@ -466,7 +467,7 @@ def render_modular_customizer_view(card_kind: str, st: dict[str, Any]) -> tuple[
             for k, lbl in (("top6", "۶ برتر"), ("top10", "۱۰ برتر"), ("full", "کل لیگ"), ("bottom", "سقوط"))
         ])
     elif card_kind == "injury_lab":
-        sv = st.get("severity", (it.get("injury") or {}).get("severity", "out"))
+        sv = st.get("severity") or (it.get("injury") or {}).get("severity")
         rows.append([
             InlineKeyboardButton(text=("✅ " if sv == k else "") + lbl, callback_data=f"{cpref}:opt:sv:{k}")
             for k, lbl in (("out", "غیبت"), ("long", "سنگین"), ("doubt", "مشکوک"), ("fit", "بازگشت"))
@@ -930,7 +931,7 @@ def _register_card_handlers(card_kind: str) -> None:
         elif card_kind == "standings":
             st.update({"lens": "classic", "table_slice": "top10", "spotlight": None})
         elif card_kind == "injury_lab":
-            st["severity"] = (it.get("injury") or {}).get("severity", "out")
+            st["severity"] = (it.get("injury") or {}).get("severity")
         elif card_kind == "player_profile":
             st["theme"] = "classic"
         elif card_kind == "player_fc27":

@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از D243
+# XGPedia v0.99.23 — پس از D244
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,16 +8,16 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D243.
-اول بررسی کن ردیف `| D243 |` در docs/decisions.md هست و `tests/test_d243_injury_studio_no_defaults.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D244.
+اول بررسی کن ردیف `| D244 |` در docs/decisions.md هست و `tests/test_d244_injury_missing_is_hidden.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-D193 تا D243 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
-انتظار ویندوز: 1936 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+D193 تا D244 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+انتظار ویندوز: 1958 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
 
 ## کار این بخش
 اگر مالک کار دیگری ننوشته:
-1. سیاهه §۲۲: `injury_card` (`severity`/`grade` نبوده، `0` ساختگی در `impact`/`history`، نشانگر `unspecified`) و دو مورد هم‌خانوادهٔ `injury_lab.html` در انتهای همان بخش. نبوده = پنهان.
+1. سیاهه §۲۳: `severity` حدسی و `grade` ساختگی در `injury_free` (RSS)، و «—» برای `diagnosis`/`eta`/`returnDate` نبوده در `injury_card`. نبوده = پنهان.
 
 هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
 

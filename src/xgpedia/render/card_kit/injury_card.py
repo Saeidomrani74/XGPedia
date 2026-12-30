@@ -14,6 +14,8 @@
 """
 from __future__ import annotations
 
+import math
+
 from src.xgpedia.config import current_season_label
 
 from typing import Any
@@ -45,6 +47,14 @@ INJURY_SEVERITIES: dict[str, dict[str, str]] = {
     "fit": {"fa": "در آستانه بازگشت", "en": "BACK IN TRAINING", "color": "#10B981", "bg": "rgba(16,185,129,.16)", "bd": "rgba(52,211,153,.48)", "tx": "#6EE7B7"},
 }
 
+# وضعیت نبوده/ناشناخته: بدون برچسب، رنگ خنثی (D244)
+_NO_SEVERITY: dict[str, str] = {"fa": "", "en": "", "color": "#94A3B8", "bg": "rgba(148,163,184,.14)", "bd": "rgba(148,163,184,.42)", "tx": "#CBD5E1"}
+
+
+def _severity(value: Any) -> dict[str, str]:
+    return INJURY_SEVERITIES.get(str(value or "").lower(), _NO_SEVERITY)
+
+
 # (id, label_fa, header_mode, default_mods)
 INJURY_SLIDES: list[tuple[str, str, str, list[str]]] = [
     ("slide1", "اسلاید ۱: خبر فوری و اسکن آناتومی (پیشنهادی)", "full", ["anatomical", "missed", "timeline"]),
@@ -66,9 +76,38 @@ def _known_int(value: Any, lo: int, hi: int) -> int | None:
 
 
 def _known_zone(value: Any) -> str | None:
-    """ناحیهٔ شناخته‌شدهٔ بدن، وگرنه None (اسکن پنهان؛ D242)."""
+    """ناحیهٔ مشخص بدن، وگرنه None (اسکن پنهان؛ D242/D244)."""
     key = str(value or "").lower()
-    return key if key in INJURY_ZONES else None
+    return key if key in INJURY_ZONES and key != "unspecified" else None
+
+
+def _known_num(value: Any) -> float | None:
+    """عدد متناهی، وگرنه None (D244)."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        n = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if math.isfinite(n) else None
+
+
+def _impact_rows(item: dict[str, Any]) -> list[tuple[dict[str, Any], float, float]]:
+    """فقط ردیف‌هایی که هر دو طرف مقایسه را دارند."""
+    imp = item.get("impact") if isinstance(item.get("impact"), dict) else {}
+    out = []
+    for r in imp.get("rows") or []:
+        wv, wov = _known_num(r.get("w")), _known_num(r.get("wo"))
+        if wv is not None and wov is not None:
+            out.append((r, wv, wov))
+    return out
+
+
+def _history_seasons(item: dict[str, Any]) -> list[tuple[dict[str, Any], int]]:
+    """فقط فصل‌هایی که تعداد روز دوری‌شان معلوم است."""
+    hist = item.get("history") if isinstance(item.get("history"), dict) else {}
+    pairs = [(s, _known_int(s.get("days"), 0, 100_000)) for s in hist.get("seasons") or []]
+    return [(s, d) for s, d in pairs if d is not None]
 
 
 def get_injury_modules(
@@ -79,11 +118,9 @@ def get_injury_modules(
     has_anat = bool(_known_zone(inj.get("zone")) or inj.get("mechanism") or inj.get("diagnosis"))
     has_missed = bool(isinstance(item.get("fixtures"), list) and len(item["fixtures"]) > 0)
     has_timeline = _known_int(inj.get("stage"), 1, 5) is not None
-    imp = item.get("impact") if isinstance(item.get("impact"), dict) else None
-    has_impact = bool(imp and imp.get("rows"))
+    has_impact = bool(_impact_rows(item))
     has_reps = bool(isinstance(item.get("replacements"), list) and len(item["replacements"]) > 0)
-    hist = item.get("history") if isinstance(item.get("history"), dict) else None
-    has_hist = bool(hist and hist.get("seasons"))
+    has_hist = bool(_history_seasons(item))
     verd = item.get("verdict") if isinstance(item.get("verdict"), dict) else None
     has_verd = bool(verd and verd.get("body"))
 
@@ -223,6 +260,7 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
     prob = _known_int(inj.get("nextProb"), 0, 100)
 
     if header_mode == "compact":
+        sev_pill = "" if not sev["fa"] else f'<span class="in-sev-pill" style="background:{sev["bg"]};border-color:{sev["bd"]};color:#fff">{esc(sev["fa"])}</span>'
         return (
             f'<div class="in-hero-compact" style="border-right:6px solid {sev["color"]}">'
             f'<div class="fi in-g14 in-minw-0">{_crest_svg(pl, 68)}'
@@ -230,7 +268,7 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
             f'' + (f'<span class="fm in-hc-num">#{fa(pl.get("number"))}</span>' if pl.get("number") not in (None, "", "None") else '') + '</div>'
             f'<div class="in-hc-sub">{esc(pl.get("club", ""))} • {esc(fa(inj.get("diagnosis", "")))}</div></div></div>'
             f'<div class="fcol" style="align-items:flex-end;gap:6px;flex-shrink:0">'
-            f'<span class="in-sev-pill" style="background:{sev["bg"]};border-color:{sev["bd"]};color:#fff">{esc(sev["fa"])}</span>'
+            f'{sev_pill}'
             f'<span style="font-size:16px;font-weight:800;color:#CBD5E1">بازگشت: <b style="color:#fff">{esc(fa(inj.get("eta", "—")))}</b></span></div></div>'
         )
 
@@ -240,14 +278,17 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
     chance_box = "" if prob is None else (
         f'<div class="in-kbox"><div class="in-klbl">شانس بازی بعد</div><div class="fi in-g8" style="margin-top:2px"><span class="in-kval" style="color:{sev["color"]}">{fa(prob)}٪</span><div class="in-pbar"><div style="width:{prob}%;background:{sev["color"]};height:100%"></div></div></div></div>'
     )
+    grade = str(inj.get("grade") or "").strip()
+    sev_big = "" if not sev["fa"] else f'<div class="fi in-g8 in-sev-big" style="background:{sev["bg"]};border-color:{sev["bd"]}"><span class="in-dot" style="background:{sev["color"]}"></span><span>{esc(sev["fa"])}</span><span class="fm" style="font-size:14px;opacity:.85">{esc(sev["en"])}</span></div>'
+    grade_pill = "" if not grade else f'<span class="fm in-grade-pill">{esc(grade)}</span>'
+    status_row = f'<div class="fbw">{sev_big}{grade_pill}</div>' if sev_big or grade_pill else ""
     return (
         f'<div class="in-hero-full" style="background:linear-gradient(135deg,#112042eb 0%,#081024f5 62%,{col}2b 100%)">'
         f'' + (f'<div class="fd in-hero-wm" style="color:{col}">{esc(pl.get("number"))}</div>' if pl.get("number") not in (None, "", "None") else '') + ''
         f'<div class="in-hero-grid">'
         f'<div class="fc" style="position:relative">{_avatar_html(pl, sev, av_sz)}<div style="position:absolute;bottom:-6px;right:4px">{_crest_svg(pl, 66)}</div></div>'
         f'<div class="fcol" style="gap:12px;min-width:0">'
-        f'<div class="fbw"><div class="fi in-g8 in-sev-big" style="background:{sev["bg"]};border-color:{sev["bd"]}"><span class="in-dot" style="background:{sev["color"]}"></span><span>{esc(sev["fa"])}</span><span class="fm" style="font-size:14px;opacity:.85">{esc(sev["en"])}</span></div>'
-        f'<span class="fm in-grade-pill">{esc(inj.get("grade", "MEDICAL"))}</span></div>'
+        f'{status_row}'
         f'<div><h1 class="in-h-name">{esc(pl.get("name", ""))}</h1><div class="in-h-club"><span>{esc(pl.get("club", ""))}</span> · <span>{esc(pl.get("pos", ""))}</span></div></div>'
         f'<div class="in-diag-box"><div class="in-minw-0"><div style="font-size:13.5px;font-weight:700;color:#94A3B8">تشخیص کادر پزشکی</div>'
         f'<div class="in-diag-txt">{esc(fa(inj.get("diagnosis", "—")))}</div></div>'
@@ -279,8 +320,7 @@ def render_injury_html(
 
     pl = item.get("player") or {}
     inj = item.get("injury") or {}
-    sev_k = (severity_override or str(inj.get("severity") or "out")).lower()
-    sev = INJURY_SEVERITIES.get(sev_k, INJURY_SEVERITIES["out"])
+    sev = _severity(severity_override or inj.get("severity"))
 
     if custom_modules is not None:
         mods = [dict(m) for m in custom_modules if m.get("enabled")]
@@ -293,8 +333,14 @@ def render_injury_html(
             mods = [m for m in all_mods if m["enabled"]]
 
     stage_n = _known_int(inj.get("stage"), 1, 5)
-    if stage_n is None:
-        mods = [m for m in mods if m["id"] != "timeline"]
+    empty = {
+        mid for mid, known in (
+            ("timeline", stage_n is not None),
+            ("impact", bool(_impact_rows(item))),
+            ("history", bool(_history_seasons(item))),
+        ) if not known
+    }
+    mods = [m for m in mods if m["id"] not in empty]
 
     spans: list[str] = []
     half_run = 0
@@ -376,8 +422,7 @@ def render_injury_html(
         elif mid == "impact":
             imp = item.get("impact") or {}
             irows = []
-            for r in imp.get("rows") or []:
-                wv, wov = float(r.get("w") or 0), float(r.get("wo") or 0)
+            for r, wv, wov in _impact_rows(item):
                 mx = max(wv, wov, 0.01)
                 d_dec = int(r.get("d") or 0)
                 unit = str(r.get("unit") or "")
@@ -416,26 +461,39 @@ def render_injury_html(
             )
         elif mid == "history":
             hist = item.get("history") or {}
-            seasons = hist.get("seasons") or []
-            mx_d = max([int(s.get("days") or 0) for s in seasons] + [30])
+            seasons = _history_seasons(item)
+            mx_d = max([d for _, d in seasons] + [30])
             bars = []
-            for s in seasons[:3]:
-                dy = int(s.get("days") or 0)
+            for s, dy in seasons[:3]:
                 bh = max(18, round(dy / mx_d * 90))
                 bars.append(
                     f'<div class="in-hcol"><span style="font-size:20px;font-weight:900;color:#fff">{fa(dy)} <small style="font-size:12px;color:#94A3B8">روز</small></span>'
                     f'<div class="in-hbar-wrap"><div style="width:36px;height:{bh}px;border-radius:10px 10px 0 0;background:linear-gradient(to top,rgba(230,46,69,.26),#E62E45)"></div></div>'
                     f'<span class="fm" style="font-size:14px;font-weight:800;color:#CBD5E1">{esc(s.get("yr", ""))}</span></div>'
                 )
-            rk_v = inj.get("reinjuryRisk")
-            rk_txt = f"{inj.get('reinjuryLabel', '')} ({fa(rk_v)}٪)" if rk_v is not None else "—"
-            rk_col = "#F43F5E" if (rk_v or 0) >= 55 else ("#F59E0B" if (rk_v or 0) >= 35 else "#10B981")
+            rk_v = _known_int(inj.get("reinjuryRisk"), 0, 100)
+            risk_html = "<div></div>"
+            if rk_v is not None:
+                rk_label = str(inj.get("reinjuryLabel") or "").strip()
+                rk_txt = f"{rk_label} ({fa(rk_v)}٪)" if rk_label else f"{fa(rk_v)}٪"
+                rk_col = "#F43F5E" if rk_v >= 55 else ("#F59E0B" if rk_v >= 35 else "#10B981")
+                risk_html = f'<div><div style="font-size:14px;font-weight:700;color:#94A3B8">ریسک عود مجدد</div><div style="font-size:20px;font-weight:900;color:{rk_col}">{esc(fa(rk_txt))}</div></div>'
+            totals = " • ".join(
+                f"{fa(n)} {unit}"
+                for n, unit in (
+                    (_known_int(hist.get("totalDays"), 0, 100_000), "روز"),
+                    (_known_int(hist.get("missedGames"), 0, 10_000), "بازی"),
+                )
+                if n is not None
+            )
+            totals_html = "" if not totals else f'<div style="text-align:left"><div style="font-size:14px;font-weight:700;color:#94A3B8">کل ۳ فصل اخیر</div><div style="font-size:19px;font-weight:900;color:#fff">{totals}</div></div>'
+            foot_html = f'<div class="in-hfoot">{risk_html}{totals_html}</div>' if rk_v is not None or totals else ""
+            hist_title = "سابقه مصدومیت" if rk_v is None else "سابقه مصدومیت و ریسک عود"
             mods_html += (
                 f'<div class="xm {sc}">'
-                + _mod_hdr("سابقه مصدومیت و ریسک عود", '<span class="fm" style="font-size:15px;font-weight:800;color:#CBD5E1">3-SEASON LOG</span>', "#FBBF24")
+                + _mod_hdr(hist_title, '<span class="fm" style="font-size:15px;font-weight:800;color:#CBD5E1">3-SEASON LOG</span>', "#FBBF24")
                 + f'<div class="in-hgrid">{"".join(bars)}</div>'
-                f'<div class="in-hfoot"><div><div style="font-size:14px;font-weight:700;color:#94A3B8">ریسک عود مجدد</div><div style="font-size:20px;font-weight:900;color:{rk_col}">{esc(fa(rk_txt))}</div></div>'
-                f'<div style="text-align:left"><div style="font-size:14px;font-weight:700;color:#94A3B8">کل ۳ فصل اخیر</div><div style="font-size:19px;font-weight:900;color:#fff">{fa(hist.get("totalDays", 0))} روز • {fa(hist.get("missedGames", 0))} بازی</div></div></div></div>'
+                f'{foot_html}</div>'
             )
         elif mid == "verdict":
             v = item.get("verdict") if isinstance(item.get("verdict"), dict) else {}
@@ -560,11 +618,12 @@ def build_injury_caption(item: dict[str, Any]) -> str:
     """تولید کپشن فارسی تمیز برای کارت آزمایشگاه مصدومیت."""
     pl = item.get("player") or {}
     inj = item.get("injury") or {}
-    sev = INJURY_SEVERITIES.get(str(inj.get("severity") or "out").lower(), INJURY_SEVERITIES["out"])
+    sev = _severity(inj.get("severity"))
+    status = f"وضعیت: {sev['fa']} | " if sev["fa"] else ""
     v = item.get("verdict") if isinstance(item.get("verdict"), dict) else {}
     parts = [
         f"🏥 گزارش پزشکی | {pl.get('name', '')} ({pl.get('club', '')})",
-        f"🚨 وضعیت: {sev['fa']} | تشخیص: {fa(inj.get('diagnosis', '—'))} | مدت دوری: {fa(inj.get('eta', '—'))}",
+        f"🚨 {status}تشخیص: {fa(inj.get('diagnosis', '—'))} | مدت دوری: {fa(inj.get('eta', '—'))}",
     ]
     if v.get("body"):
         parts.append(fa(str(v["body"]).strip()))
