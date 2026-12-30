@@ -69,6 +69,32 @@ def _smooth_path(pts: list[tuple[float, float]], tension: float = 0.22) -> str:
     return " ".join(segs)
 
 
+def _mv_series(fin: Any) -> list[tuple[float, str]]:
+    """نقاط معتبر روند ارزش بازار به‌صورت (عدد، برچسب)؛ برچسب فقط از خود داده می‌آید (D238)."""
+    if not isinstance(fin, dict):
+        return []
+    hist = fin.get("mvHistory")
+    if isinstance(hist, dict) and isinstance(hist.get("vals"), list):
+        vals, labs = hist["vals"], hist.get("labels")
+    else:
+        vals, labs = fin.get("mv"), None
+    if not isinstance(vals, list):
+        return []
+    if not isinstance(labs, list) or len(labs) != len(vals):
+        labs = [None] * len(vals)
+    out: list[tuple[float, str]] = []
+    for v, lab in zip(vals, labs):
+        if v is None or isinstance(v, bool):
+            continue
+        try:
+            num = float(v)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(num) and num >= 0:
+            out.append((num, "" if lab is None else str(lab).strip()))
+    return out
+
+
 def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLIDE) -> tuple[list[dict[str, Any]], list[str]]:
     """استخراج ماژول‌های دارای دیتای واقعی شایعه (قانون null ≠ 0 + استاندارد ماژولار کامل)."""
     fin = item.get("finance") if isinstance(item.get("finance"), dict) else {}
@@ -82,7 +108,7 @@ def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLI
     has_tfit = bool(tf and isinstance(tf.get("player"), list) and len(tf["player"]) == 6)
     has_pitch = bool(tf and tf.get("hotspots"))
     has_val = bool(isinstance(item.get("valuation"), list) and len(item["valuation"]) > 0)
-    has_mv = bool(isinstance(fin.get("mv"), list) and len(fin["mv"]) >= 2)
+    has_mv = len(_mv_series(fin)) >= 2
     has_stats = bool(isinstance(item.get("stats"), list) and len(item["stats"]) > 0)
     has_rivals = bool(isinstance(item.get("rivals"), list) and len(item["rivals"]) > 0)
     has_verdict = bool(verd and verd.get("body"))
@@ -512,13 +538,14 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         return f'<div class="xm {span_cls}">{_mod_hdr("ارزش‌گذاری هوشمند انتقال", "<span dir=ltr class=fm style=font-size:15px;font-weight:700;color:#94A3B8>TRANSFER VALUE // MODEL VS MARKET</span>", "#34D399")}<div class="el">{rows}</div></div>'
 
     if mid == "mvtrend":
-        vals = (item.get("finance") or {}).get("mv") or []
-        if len(vals) < 2:
+        series = _mv_series(item.get("finance"))
+        if len(series) < 2:
             return ""
-        labs = ("۲۰۲۱", "۲۰۲۲", "۲۰۲۳", "۲۰۲۴", "۲۰۲۵", "۲۰۲۶")
-        fvals = [float(x) for x in vals]
-        first, last = max(0.1, fvals[0]), fvals[-1]
-        chg = round(((last - first) / first) * 100)
+        fvals = [v for v, _ in series]
+        labs = [lab for _, lab in series]
+        first, last = fvals[0], fvals[-1]
+        chg = round(((last - first) / first) * 100) if first > 0 else None
+        svg_h = 249 if any(labs) else 205
         mx = max(max(fvals) * 1.18, 1.0)
         w_svg, h_svg, px, py = 900.0, 205.0, 52.0, 34.0
         pw, ph = w_svg - px * 2, h_svg - py * 2
@@ -529,13 +556,14 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
         dots = "".join(
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{8.5 if i == len(pts) - 1 else 6}" fill="{to_c if i == len(pts) - 1 else "#38BDF8"}" stroke="#fff" stroke-width="{2.8 if i == len(pts) - 1 else 2}"/>'
             f'<text x="{x:.1f}" y="{y - 15:.1f}" text-anchor="middle" fill="{"#FFF" if i == len(pts) - 1 else "#CBD5E1"}" font-family="Space Grotesk,sans-serif" font-weight="800" font-size="{21 if i == len(pts) - 1 else 18}">€{fvals[i]:g}M</text>'
-            f'<text x="{x:.1f}" y="{h_svg + 30:.1f}" text-anchor="middle" fill="#94A3B8" font-family="Vazirmatn" font-weight="800" font-size="21">{labs[i] if i < len(labs) else ""}</text>'
+            + (f'<text x="{x:.1f}" y="{h_svg + 30:.1f}" text-anchor="middle" fill="#94A3B8" font-family="Vazirmatn" font-weight="800" font-size="21">{esc(fa(labs[i]))}</text>' if labs[i] else "")
             for i, (x, y) in enumerate(pts)
         )
-        rt = f'<div class="fi tr-gap-8"><span dir="ltr" class="fm tr-pill-w">€{last:g}M</span><span class="tr-pill-em">{"+" if chg >= 0 else ""}{esc(fa(chg))}٪ رشد</span></div>'
+        growth = "" if chg is None else f'<span class="tr-pill-em">{"+" if chg >= 0 else ""}{esc(fa(chg))}٪ رشد</span>'
+        rt = f'<div class="fi tr-gap-8"><span dir="ltr" class="fm tr-pill-w">€{last:g}M</span>{growth}</div>'
         return (
             f'<div class="xm {span_cls}">{_mod_hdr("روند ارزش‌گذاری در بازار", rt, "#38BDF8")}'
-            f'<div class="fc tr-flex-1" dir="ltr"><svg class="psv" viewBox="0 0 900 249" fill="none">'
+            f'<div class="fc tr-flex-1" dir="ltr"><svg class="psv" viewBox="0 0 900 {svg_h}" fill="none">'
             f'<defs><linearGradient id="mvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{to_c}" stop-opacity=".44"/><stop offset=".75" stop-color="#38BDF8" stop-opacity=".12"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></linearGradient>'
             f'<linearGradient id="mvl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="{to_c}"/></linearGradient></defs>'
             f'<g stroke="#ffffff1a" stroke-width="1.5" stroke-dasharray="6 6">{grid}</g>'
