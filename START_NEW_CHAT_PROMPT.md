@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از D248
+# XGPedia v0.99.23 — پس از D249
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,21 +8,21 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D246–D248.
-اول بررسی کن ردیف `| D248 |` در docs/decisions.md هست و `tests/test_d248_fpl_unknown_return_is_none.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D249.
+اول بررسی کن ردیف `| D249 |` در docs/decisions.md هست و `tests/test_d249_injury_zone_no_fake_shoulder_or_side.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-D193 تا D248 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
-انتظار ویندوز: 2001 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+D193 تا D249 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+انتظار ویندوز: 2011 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
 
 ## کار این بخش
 اگر مالک کار دیگری ننوشته:
-1. سیاهه §۲۵، دو مورد اول: کمر/دنده/بازو/دست نباید ناحیهٔ شانه شود؛ سمت «راست» ساختگی در برچسب ناحیه‌ها (کارت و `injury_lab.html`). نبوده = پنهان.
+1. سیاهه §۲۵، دو مورد باقی‌مانده: تشخیص ناشناخته «آسیب‌دیدگی پزشکی» می‌شود و `mechanism` تکرار تشخیص است؛ `enrich_injury_item` (LLM) برای خبر RSS تشخیص و حکم می‌سازد. نبوده = پنهان.
 
 هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
 
 ## محیط
-pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH. فونت برند در handoff نیست؛ visual-qa اینجا 0/7 می‌شود (روی مبنا هم). pytest را در ۴ دسته اجرا کن. پیوست .git ندارد؛ یک کامیت مبنا بساز.
+pip از requirements.lock (اگر شبکه نبود و pytest/ruff نصب نشد، در تحویل صریح بگو). Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH. فونت برند در handoff نیست؛ visual-qa اینجا 0/7 می‌شود (روی مبنا هم). pytest را در ۴ دسته اجرا کن. پیوست .git ندارد؛ یک کامیت مبنا بساز.
 مالک: ویندوز، PowerShell 5.1 («;»)، Python 3.14: python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
 پس از تغییر سند: `python tools/check_doc_links.py` ؛ پس از تغییر CLI: `python tools/gen_cli_reference.py --write`
 

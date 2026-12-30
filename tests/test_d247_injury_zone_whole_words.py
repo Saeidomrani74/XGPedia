@@ -18,8 +18,8 @@ def test_no_zone_from_unrelated_words(news):
 @pytest.mark.parametrize("news,zone", [
     ("Knee injury - Unknown return date", "knee"), ("Meniscus surgery", "knee"),
     ("ACL knee surgery", "acl"), ("Cruciate ligament injury", "acl"),
-    ("Back injury - Unknown return date", "shoulder"), ("Lower back strain", "shoulder"),
-    ("Broken hand", "shoulder"), ("Head injury - 75% chance of playing", "head"),
+    ("Back injury - Unknown return date", "unspecified"), ("Lower back strain", "unspecified"),
+    ("Broken hand", "unspecified"), ("Head injury - 75% chance of playing", "head"),
     ("Facial injury", "head"), ("Calves tightness", "calf"), ("Hamstrings", "hamstring"),
     ("Abdominal problem", "groin"),
 ])

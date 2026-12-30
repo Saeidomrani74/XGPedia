@@ -183,7 +183,7 @@ _ZONE_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ankle", ("ankle", "foot", "toe", "metatarsal")),
     ("groin", ("groin", "hip", "adductor", "pelvis", "abdomen", "abdominal")),
     ("calf", ("calf", "calves", "achilles", "shin", "soleus")),
-    ("shoulder", ("shoulder", "collarbone", "arm", "wrist", "hand", "rib", "back")),
+    ("shoulder", ("shoulder", "collarbone")),  # کمر/دنده/بازو/دست ناحیه ندارند (D249)
     ("head", ("head", "concussion", "face", "facial", "jaw", "eye")),
 )
 
