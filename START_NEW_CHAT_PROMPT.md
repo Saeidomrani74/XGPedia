@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از D233
+# XGPedia v0.99.23 — پس از D234
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,16 +8,16 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D233.
-اول بررسی کن ردیف `| D233 |` در docs/decisions.md هست و `tests/test_d233_players_rating_penalty_label.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D234.
+اول بررسی کن ردیف `| D234 |` در docs/decisions.md هست و `tests/test_d234_24h_shootout_score.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-D193 تا D233 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
-انتظار ویندوز: 1811 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+D193 تا D234 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+انتظار ویندوز: 1826 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
 
 ## کار این بخش
 اگر مالک کار دیگری ننوشته:
-1. سیاهه §۱۶ (مورد باقی‌مانده): کارت نتایج ۲۴ ساعت (`matchday_results_free.parse_espn_finished_24h_matches`) `shootoutScore` را نمی‌خواند و «۱–۱ PEN» برنده را نشان نمی‌دهد. بازتولید و اصلاح؛ اگر عدد پنالتی نبود، چیزی نساز (null ≠ 0). تغییر ظاهر کارت عمدی است و فقط برای بازیِ پنالتی.
+1. سیاهه §۱۷: کارت نمرات بازیکنان (`players_rating_free`) برچسب «PEN» می‌زند ولی `shootoutScore` را نمی‌خواند. بازتولید و اصلاح مثل D234 (فقط بازیِ پنالتی؛ عدد نبوده یا برابر = چیزی نساز). تابع `_shootout_score` در `matchday_results_free` هست؛ اگر مشترک شد به `providers/shared` ببر.
 
 هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
 

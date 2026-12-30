@@ -302,6 +302,18 @@ def _extract_scorers_and_ht(comp: dict[str, Any], home_tid: str, away_tid: str) 
     return " • ".join(h_parts[:4]), " • ".join(a_parts[:4]), ht_str
 
 
+def _shootout_score(competitor: dict[str, Any]) -> int | None:
+    """``shootoutScore`` رویداد ESPN؛ نبوده یا نامعتبر = ``None`` (D234)."""
+    raw = competitor.get("shootoutScore")
+    if isinstance(raw, bool):
+        return None
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return int(val) if val >= 0 and val.is_integer() else None
+
+
 def parse_espn_finished_24h_matches(
     payload: dict[str, Any],
     *,
@@ -394,6 +406,12 @@ def parse_espn_finished_24h_matches(
             "ht": ht_str,
             "tag": league_fa if league_fa != "فوتبال جهان" else ev_league,
         })
+        # D234: فقط برای بازیِ پنالتی و وقتی عدد هر دو تیم معتبر و نابرابر است.
+        if matches[-1]["status"] == "PEN":
+            h_so, a_so = _shootout_score(home_c), _shootout_score(away_c)
+            if h_so is not None and a_so is not None and h_so != a_so:
+                matches[-1]["home"]["shootout"] = h_so
+                matches[-1]["away"]["shootout"] = a_so
     matches.sort(key=lambda m: int(m.get("finished_elapsed_sec") or 0))
     return matches
 
