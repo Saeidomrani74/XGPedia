@@ -1,0 +1,219 @@
+From 66b122325ad7317deebc65f01935c30ff7742b69 Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 11:03:23 +0000
+Subject: [PATCH] D228: live 24h summary counts the matches on the card, with
+ Persian digits
+
+---
+ HANDOFF_D228.md                               | 20 +++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  7 ++-
+ docs/decisions.md                             |  1 +
+ .../providers/matchday_results_free.py        | 24 ++++++---
+ tests/test_d228_live_note_scope.py            | 53 +++++++++++++++++++
+ 6 files changed, 102 insertions(+), 15 deletions(-)
+ create mode 100644 HANDOFF_D228.md
+ create mode 100644 tests/test_d228_live_note_scope.py
+
+diff --git a/HANDOFF_D228.md b/HANDOFF_D228.md
+new file mode 100644
+index 0000000..2873363
+--- /dev/null
++++ b/HANDOFF_D228.md
+@@ -0,0 +1,20 @@
++# Handoff D228
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D228.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1776 passed و visual-qa 7/7. پین HTML تغییر نکرده؛ `pixel_gate.py --write` لازم نیست.
++
++## تغییرات
++- کارت تجمیعی `live_24h_all`: متن خلاصه تعداد و گل همان بازی‌های روی کارت را می‌گوید؛ بیش از دو لیگ «چند لیگ».
++- عددهای متن خلاصهٔ کارت‌های `live_24h_*` (روی کارت و در کپشن) فارسی شد.
++- سیاهه §۱۳: یک مورد باز تازه.
++
++## بررسی‌شده در این محیط (Linux)
++- pytest: 1725 passed، 51 skipped. ruff، لایه‌ها و لینک سندها سبز.
++- visual-qa اجرا نشد (فونت برند در handoff نیست). کارت با دادهٔ زنده دیده نشده.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index b9b1c08..b40e2ed 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D227
++# XGPedia v0.99.23 — پس از D228
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D227.
+-اول بررسی کن ردیف `| D227 |` در docs/decisions.md هست و `tests/test_d227_live_all_star_scope.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D228.
++اول بررسی کن ردیف `| D228 |` در docs/decisions.md هست و `tests/test_d228_live_note_scope.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D227 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1773 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D228 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1776 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۲: کارت `live_24h_all` — `editorialNote` همهٔ بازی‌ها را می‌شمارد ولی نام لیگ‌ها را از ۸ بازی روی کارت می‌گیرد، و اعدادش لاتین رندر می‌شوند.
++1. سیاهه §۱۳: کارت `live_24h_all` — «نبرد شاخص روز» در `editorialNote` تازه‌ترین بازی است ولی بازی برجستهٔ کارت (`featuredIdx`) پرگل‌ترین؛ باید یک بازی باشند.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 16116b4..42b85bf 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -80,5 +80,8 @@
+ - ✅ D227: کارت تجمیعی چندلیگی (`live_24h_all`) ستاره را «ستاره روز لیگ برتر» می‌نامد.
+ 
+ ## ۱۲) باز (دیده شد در D227)
+-- باز: `editorialNote` کارت `live_24h_all` گل و تعداد **همهٔ** بازی‌ها را می‌شمارد ولی نام لیگ‌ها را فقط از ۸ بازی روی کارت می‌گیرد.
+-- باز: اعداد `editorialNote` همین کارت لاتین رندر می‌شوند (دیده شد در رندر آزمایشی).
++- ✅ D228: `editorialNote` کارت `live_24h_all` گل و تعداد **همهٔ** بازی‌ها را می‌شمارد ولی نام لیگ‌ها را فقط از ۸ بازی روی کارت می‌گیرد.
++- ✅ D228: اعداد `editorialNote` همین کارت لاتین رندر می‌شوند (دیده شد در رندر آزمایشی).
++
++## ۱۳) باز (دیده شد در D228)
++- باز: «نبرد شاخص روز» در `editorialNote` کارت `live_24h_all` تازه‌ترین بازی است، ولی بازی برجستهٔ کارت (`featuredIdx`) پرگل‌ترین؛ دو بازی متفاوت می‌شوند.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index ed679ed..19fa010 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -569,3 +569,4 @@
+ | D225 | هفتهٔ دوبل FPL: آمار هر بازی با `providers/fpl_fixture_stats.py` جدا می‌شود (دقیقه از `explain`، شمارش‌ها و BPS از `fixtures[].stats`)؛ xG/xA بازیکن دو-بازی و xG تیمش خالی می‌ماند (صفرِ هفته صفر می‌ماند). بدون `fixtures[].stats` نمرات و جزئیات پس‌ازبازی ساخته نمی‌شوند و «ستارهٔ روز» اعلام نمی‌شود. xG تیمِ بی‌داده در نتایج روز دیگر 0.0 نیست. `tests/test_d225_fpl_double_gameweek.py` | `live.stats` جمع کل هفته است و گل و نمرهٔ بازی دیگر روی کارت این بازی می‌آمد | برگشت‌پذیر |
+ | D226 | نتایج روز (FPL): `motm` هر بازی مال همان بازی است؛ ستارهٔ روز بیشترین BPS روز است و اگر دادهٔ یک بازی نامعلوم باشد اعلام نمی‌شود (ستارهٔ بازی‌های معلوم می‌ماند). کف 6.5 حذف شد و نمره «برآورد XGPedia» دارد (D198). کارت دیگر ستارهٔ یک بازی را «ستاره روز» نمی‌کند و پیش‌فرض 8.8 حذف شد (بی‌نمره «—»). کارت لیگ برتر ESPN هم ستارهٔ روز را می‌گیرد. پین HTML تغییری نکرد. `tests/test_d226_matchday_star.py` | null ≠ 0 و عدد ساختگی ممنوع | برگشت‌پذیر |
+ | D227 | کارت `live_24h_all`: اگر روی کارت بازی غیر لیگ برتر هم باشد، ستارهٔ FPL «ستاره روز لیگ برتر» نام می‌گیرد؛ اگر هیچ بازی لیگ برتر روی کارت نباشد ستاره حذف می‌شود. کارت فقط لیگ برتر و کارت `eng.1` تغییری ندارند. پین HTML تغییری نکرد. `tests/test_d227_live_all_star_scope.py` | ادعای ستاره نباید از دامنهٔ داده‌اش بزرگ‌تر باشد | برگشت‌پذیر |
++| D228 | `editorialNote` کارت‌های `live_24h_*`: کارت تجمیعی تعداد و گل **بازی‌های روی کارت** (حداکثر ۸) را می‌گوید نه همهٔ بازی‌ها؛ بیش از دو لیگ «چند لیگ»؛ عددهای متن (کارت تجمیعی و تک‌لیگی، کارت و کپشن) فارسی‌اند. ظاهر و پین HTML تغییری نکرد. `tests/test_d228_live_note_scope.py` | متن باید با سرجمع و فهرست همان کارت بخواند؛ شمردن همه و نام بردن از ۸ بازی لیگ‌ها را جا می‌انداخت | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/matchday_results_free.py b/src/xgpedia/providers/matchday_results_free.py
+index a3f3497..7de42aa 100644
+--- a/src/xgpedia/providers/matchday_results_free.py
++++ b/src/xgpedia/providers/matchday_results_free.py
+@@ -407,6 +407,14 @@ def _fetch_league_24h(slug: str, league_fa: str, league_en: str, dates_param: st
+     return parse_espn_finished_24h_matches(payload, slug=slug, league_fa=league_fa, league_en=league_en, now_utc=now_utc)
+ 
+ 
++_FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
++
++
++def _fa_num(v: int | str) -> str:
++    """رقم فارسی فقط برای عددهای متن؛ نام تیم‌ها دست نمی‌خورد."""
++    return str(v).translate(_FA_DIGITS)
++
++
+ def _pack_matchday_card(
+     card_id: str,
+     competition: str,
+@@ -433,8 +441,8 @@ def _pack_matchday_card(
+         "featuredIdx": feat_idx,
+         "motm": None,  # قانون null != 0: بدون داده رسمی ستاره روز اختراع نمی‌شود
+         "editorialNote": _clean_fa_text(
+-            f"در ۲۴ ساعت گذشته {len(matches)} مسابقه رسمی در {competition} به پایان رسید که در مجموع {total_goals} گل به ثمر رسید؛ "
+-            f"بازی شاخص این بسته تقابل {feat['home']['name']} ({feat['home']['score']}-{feat['away']['score']}) {feat['away']['name']} بود."
++            f"در ۲۴ ساعت گذشته {_fa_num(len(matches))} مسابقه رسمی در {competition} به پایان رسید که در مجموع {_fa_num(total_goals)} گل به ثمر رسید؛ "
++            f"بازی شاخص این بسته تقابل {feat['home']['name']} ({_fa_num(feat['home']['score'])}-{_fa_num(feat['away']['score'])}) {feat['away']['name']} بود."
+         ),
+         "matches": matches[:8],
+     }
+@@ -952,20 +960,22 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
+         if fpl_motm and "eng.1" in shown_slugs:
+             pkg["motm"] = fpl_motm if shown_slugs == {"eng.1"} else {**fpl_motm, "scope_fa": "لیگ برتر"}
+         shown_matches = all_matches[:8]
+-        tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in all_matches)
++        tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in shown_matches)
+         f0 = shown_matches[0]
+         h0_s = int((f0.get("home") or {}).get("score") or 0)
+         a0_s = int((f0.get("away") or {}).get("score") or 0)
+         h0_n = str((f0.get("home") or {}).get("name") or "")
+         a0_n = str((f0.get("away") or {}).get("name") or "")
+         if h0_s > a0_s:
+-            feat_res_txt = f"برتری {h0_n} ({h0_s}-{a0_s}) مقابل {a0_n}"
++            feat_res_txt = f"برتری {h0_n} ({_fa_num(h0_s)}-{_fa_num(a0_s)}) مقابل {a0_n}"
+         elif a0_s > h0_s:
+-            feat_res_txt = f"برتری {a0_n} ({a0_s}-{h0_s}) مقابل {h0_n}"
++            feat_res_txt = f"برتری {a0_n} ({_fa_num(a0_s)}-{_fa_num(h0_s)}) مقابل {h0_n}"
+         else:
+-            feat_res_txt = f"تساوی {h0_s}-{a0_s} میان {h0_n} و {a0_n}"
++            feat_res_txt = f"تساوی {_fa_num(h0_s)}-{_fa_num(a0_s)} میان {h0_n} و {a0_n}"
++        # D228: عددها و نام لیگ‌ها هر دو از بازی‌های روی کارت
++        where_fa = "چند لیگ" if comp_lbl == "روز شلوغ فوتبال" else comp_lbl
+         pkg["editorialNote"] = (
+-            f"در {len(all_matches)} مسابقهٔ اخیر {comp_lbl} مجموعاً {tot_g_p} گل به ثمر رسید؛ "
++            f"در {_fa_num(len(shown_matches))} مسابقهٔ اخیر {where_fa} مجموعاً {_fa_num(tot_g_p)} گل به ثمر رسید؛ "
+             f"نبرد شاخص روز با {feat_res_txt} همراه بود."
+         )
+         pkg["source"] = "Premier League / Opta FPL" if comp_lbl == "لیگ برتر انگلیس" else "ESPN Soccer API (24H Live)"
+diff --git a/tests/test_d228_live_note_scope.py b/tests/test_d228_live_note_scope.py
+new file mode 100644
+index 0000000..0e6468c
+--- /dev/null
++++ b/tests/test_d228_live_note_scope.py
+@@ -0,0 +1,53 @@
++"""D228: متن خلاصهٔ کارت ۲۴ ساعته همان بازی‌های روی کارت را می‌شمارد، با رقم فارسی."""
++from __future__ import annotations
++
++import re
++
++from src.xgpedia.providers import matchday_results_free as md
++from src.xgpedia.providers import open_football_hub, opta_hub
++
++LEAGUES = [
++    ("eng.1", "لیگ برتر انگلیس", "PREMIER LEAGUE"),
++    ("esp.1", "لالیگا اسپانیا", "LA LIGA"),
++    ("ita.1", "سری آ ایتالیا", "SERIE A"),
++]
++
++
++def _match(slug: str, league: str, n: int, elapsed: int) -> dict:
++    return {
++        "home": {"name": "میزبان", "code": f"H{n}", "score": 2},
++        "away": {"name": "مهمان", "code": f"A{n}", "score": 1},
++        "league_slug": slug, "league": league, "event_id": f"{slug}-{n}",
++        "finished_elapsed_sec": elapsed,
++    }
++
++
++def _cards(monkeypatch, pl: int, liga: int, seria: int = 0) -> dict[str, dict]:
++    def build(idx: int, count: int) -> list[dict]:
++        slug, fa, _ = LEAGUES[idx]
++        return [_match(slug, fa, idx * 50 + i, 100 * (idx + 1)) for i in range(count)]
++
++    by_slug = {"esp.1": build(1, liga), "ita.1": build(2, seria)}
++    monkeypatch.setattr(md, "ESPN_SOCCER_LEAGUES", LEAGUES)
++    monkeypatch.setattr(md, "_fetch_fpl_finished_24h_matches", lambda now: (build(0, pl), None))
++    monkeypatch.setattr(md, "_fetch_league_24h", lambda slug, *a: by_slug.get(slug, []))
++    monkeypatch.setattr(md, "enrich_matches_with_real_xg", lambda *a, **k: None)
++    monkeypatch.setattr(md, "_LIVE_CACHE", {"ts": 0.0, "items": None})
++    monkeypatch.setattr(opta_hub, "lookup_db_match_opta", lambda h, a: None)
++    monkeypatch.setattr(open_football_hub, "fetch_openligadb_bundesliga_matchday", lambda: [])
++    return {c["id"]: c for c in md.fetch_live_matchday_results_items(force_refresh=True)}
++
++
++def test_note_counts_only_the_matches_on_the_card(monkeypatch) -> None:
++    note = _cards(monkeypatch, pl=8, liga=3)["live_24h_all"]["editorialNote"]
++    assert "در ۸ مسابقهٔ اخیر لیگ برتر انگلیس مجموعاً ۲۴ گل" in note
++
++
++def test_note_digits_are_persian(monkeypatch) -> None:
++    for card in _cards(monkeypatch, pl=2, liga=3).values():
++        assert not re.search(r"[0-9]", card["editorialNote"]), card["id"]
++
++
++def test_note_reads_naturally_for_more_than_two_leagues(monkeypatch) -> None:
++    note = _cards(monkeypatch, pl=2, liga=2, seria=2)["live_24h_all"]["editorialNote"]
++    assert "در ۶ مسابقهٔ اخیر چند لیگ مجموعاً ۱۸ گل" in note
+-- 
+2.43.0
+

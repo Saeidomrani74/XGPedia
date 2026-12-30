@@ -1,0 +1,196 @@
+From 0f193fdf5674e5a5a2b733fb0ae0464347e0e4d4 Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 10:50:05 +0000
+Subject: [PATCH] D227: multi-league card names the league of the day star
+
+---
+ HANDOFF_D227.md                               | 21 ++++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  6 ++-
+ docs/decisions.md                             |  1 +
+ .../providers/matchday_results_free.py        |  6 ++-
+ .../render/card_kit/matchday_results_card.py  |  5 +-
+ tests/test_d227_live_all_star_scope.py        | 49 +++++++++++++++++++
+ 7 files changed, 89 insertions(+), 11 deletions(-)
+ create mode 100644 HANDOFF_D227.md
+ create mode 100644 tests/test_d227_live_all_star_scope.py
+
+diff --git a/HANDOFF_D227.md b/HANDOFF_D227.md
+new file mode 100644
+index 0000000..c0e12f9
+--- /dev/null
++++ b/HANDOFF_D227.md
+@@ -0,0 +1,21 @@
++# Handoff D227
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D227.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1773 passed و visual-qa 7/7. پین HTML تغییر نکرده؛ `pixel_gate.py --write` لازم نیست.
++
++## تغییرات
++- کارت چندلیگی `live_24h_all`: «ستاره روز لیگ برتر»؛ اگر هیچ بازی لیگ برتر روی کارت نباشد، ستاره نمی‌آید.
++- برچسب «(برآورد XGPedia)» دیگر از وسط نمی‌شکند.
++- سیاهه §۱۲: دو مورد باز تازه.
++
++## بررسی‌شده در این محیط (Linux، Python 3.12)
++- pytest (۴ دسته): 1722 passed، 51 skipped. ruff، لایه‌ها و لینک سندها سبز.
++- visual-qa اجرا نشد (فونت برند در handoff نیست).
++- داک ستاره با فونت جایگزین رندر شد: برچسب دو خط می‌شود و بیرون نمی‌زند؛ با فونت برند و دادهٔ زنده دیده نشده.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index a1999e4..b9b1c08 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D226
++# XGPedia v0.99.23 — پس از D227
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D226.
+-اول بررسی کن ردیف `| D226 |` در docs/decisions.md هست و `tests/test_d226_matchday_star.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D227.
++اول بررسی کن ردیف `| D227 |` در docs/decisions.md هست و `tests/test_d227_live_all_star_scope.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D226 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1770 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D227 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1773 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۱: کارت `live_24h_all` — ستارهٔ لیگ برتر با عنوان «ستاره روز» روی کارت چندلیگی می‌آید.
++1. سیاهه §۱۲: کارت `live_24h_all` — `editorialNote` همهٔ بازی‌ها را می‌شمارد ولی نام لیگ‌ها را از ۸ بازی روی کارت می‌گیرد، و اعدادش لاتین رندر می‌شوند.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 6f2aba0..16116b4 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -77,4 +77,8 @@
+ - ✅ D226: کف ساختگی 6.5 و پیش‌فرض 8.8 کارت حذف شد؛ نمره برچسب «برآورد XGPedia» دارد.
+ 
+ ## ۱۱) باز (دیده شد در D226)
+-- باز: کارت تجمیعی چندلیگی (`live_24h_all`) ستارهٔ فقط لیگ برتر را «ستاره روز» کل بازی‌ها نشان می‌دهد.
++- ✅ D227: کارت تجمیعی چندلیگی (`live_24h_all`) ستاره را «ستاره روز لیگ برتر» می‌نامد.
++
++## ۱۲) باز (دیده شد در D227)
++- باز: `editorialNote` کارت `live_24h_all` گل و تعداد **همهٔ** بازی‌ها را می‌شمارد ولی نام لیگ‌ها را فقط از ۸ بازی روی کارت می‌گیرد.
++- باز: اعداد `editorialNote` همین کارت لاتین رندر می‌شوند (دیده شد در رندر آزمایشی).
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 4b27b67..ed679ed 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -568,3 +568,4 @@
+ | D224 | پشتیبان «متن لینک» FotMob متن را به تکه‌های نام می‌شکند و هر تکه را با `_teams_match` می‌سنجد (`_match_fotmob_link_text`)؛ ترتیب نام‌ها جابه‌جایی میزبان/میهمان را می‌دهد؛ `href` دیگر جزو متن تطبیق نیست (اسلاگ «-vs-» در مرحلهٔ قبل بررسی می‌شود). `tests/test_d224_fotmob_link_text_fallback.py` | کل متن لینک با هویت یک تیم مقایسه می‌شد و هرگز تطبیق نمی‌داد؛ تطبیق زیررشته‌ای تیم اشتباه می‌گرفت | برگشت‌پذیر |
+ | D225 | هفتهٔ دوبل FPL: آمار هر بازی با `providers/fpl_fixture_stats.py` جدا می‌شود (دقیقه از `explain`، شمارش‌ها و BPS از `fixtures[].stats`)؛ xG/xA بازیکن دو-بازی و xG تیمش خالی می‌ماند (صفرِ هفته صفر می‌ماند). بدون `fixtures[].stats` نمرات و جزئیات پس‌ازبازی ساخته نمی‌شوند و «ستارهٔ روز» اعلام نمی‌شود. xG تیمِ بی‌داده در نتایج روز دیگر 0.0 نیست. `tests/test_d225_fpl_double_gameweek.py` | `live.stats` جمع کل هفته است و گل و نمرهٔ بازی دیگر روی کارت این بازی می‌آمد | برگشت‌پذیر |
+ | D226 | نتایج روز (FPL): `motm` هر بازی مال همان بازی است؛ ستارهٔ روز بیشترین BPS روز است و اگر دادهٔ یک بازی نامعلوم باشد اعلام نمی‌شود (ستارهٔ بازی‌های معلوم می‌ماند). کف 6.5 حذف شد و نمره «برآورد XGPedia» دارد (D198). کارت دیگر ستارهٔ یک بازی را «ستاره روز» نمی‌کند و پیش‌فرض 8.8 حذف شد (بی‌نمره «—»). کارت لیگ برتر ESPN هم ستارهٔ روز را می‌گیرد. پین HTML تغییری نکرد. `tests/test_d226_matchday_star.py` | null ≠ 0 و عدد ساختگی ممنوع | برگشت‌پذیر |
++| D227 | کارت `live_24h_all`: اگر روی کارت بازی غیر لیگ برتر هم باشد، ستارهٔ FPL «ستاره روز لیگ برتر» نام می‌گیرد؛ اگر هیچ بازی لیگ برتر روی کارت نباشد ستاره حذف می‌شود. کارت فقط لیگ برتر و کارت `eng.1` تغییری ندارند. پین HTML تغییری نکرد. `tests/test_d227_live_all_star_scope.py` | ادعای ستاره نباید از دامنهٔ داده‌اش بزرگ‌تر باشد | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/matchday_results_free.py b/src/xgpedia/providers/matchday_results_free.py
+index 59949bc..a3f3497 100644
+--- a/src/xgpedia/providers/matchday_results_free.py
++++ b/src/xgpedia/providers/matchday_results_free.py
+@@ -947,8 +947,10 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
+         pkg["day"] = gregorian_to_jalali_fa(now_utc)
+         pkg["title"] = _build_dynamic_day_title(all_matches[:8], comp_lbl)
+         pkg["wmText"] = "MATCHDAY"
+-        if fpl_motm:
+-            pkg["motm"] = fpl_motm
++        # D227: ستارهٔ FPL فقط مال لیگ برتر است؛ روی کارت چندلیگی باید نام لیگ بیاید
++        shown_slugs = {m.get("league_slug") for m in all_matches[:8]}
++        if fpl_motm and "eng.1" in shown_slugs:
++            pkg["motm"] = fpl_motm if shown_slugs == {"eng.1"} else {**fpl_motm, "scope_fa": "لیگ برتر"}
+         shown_matches = all_matches[:8]
+         tot_g_p = sum(int((m.get("home") or {}).get("score") or 0) + int((m.get("away") or {}).get("score") or 0) for m in all_matches)
+         f0 = shown_matches[0]
+diff --git a/src/xgpedia/render/card_kit/matchday_results_card.py b/src/xgpedia/render/card_kit/matchday_results_card.py
+index 2c7faa3..9a7ebca 100644
+--- a/src/xgpedia/render/card_kit/matchday_results_card.py
++++ b/src/xgpedia/render/card_kit/matchday_results_card.py
+@@ -567,14 +567,15 @@ def _footer_dock(item: dict[str, Any], st: dict[str, Any]) -> str:
+     ed_note = str(item.get("editorialNote") or f"ثبت {_fa(st['totalGoals'])} گل در مسابقات رسمی روز با رصد زنده XGPedia.")
+ 
+     if isinstance(motm, dict) and motm.get("name"):
+-        est = " (برآورد XGPedia)" if motm.get("rating_estimated") else ""
++        est = ' <span style="white-space:nowrap">(برآورد XGPedia)</span>' if motm.get("rating_estimated") else ""
++        scope = f' {esc(motm["scope_fa"])}' if motm.get("scope_fa") else ""
+         motm_html = (
+             f'<div class="fi" style="grid-column:span 5;border-radius:16px;background:rgba(9,19,42,.95);border:1px solid rgba(251,191,36,.35);padding:10px 14px;gap:11px;position:relative;overflow:hidden">'
+             f'<div style="position:absolute;right:0;top:0;bottom:0;width:4px;background:#FBBF24"></div>'
+             f'<div class="fc" style="position:relative;width:46px;height:50px;flex-shrink:0">'
+             f'<svg width="46" height="50" viewBox="0 0 48 52" fill="none"><polygon points="24,2 45,14 45,38 24,50 3,38 3,14" fill="#F59E0B28" stroke="#FBBF24" stroke-width="2.2"/></svg>'
+             f'<span style="position:absolute;font-size:16px;font-weight:900;color:#FDE68A">{_fa(motm.get("rating") or "—")}</span></div>'
+-            f'<div style="min-width:0"><div style="font-size:14.5px;font-weight:800;color:#FCD34D">⭐ ستاره روز • {esc(motm.get("team", ""))}{est}</div>'
++            f'<div style="min-width:0"><div style="font-size:14.5px;font-weight:800;color:#FCD34D">⭐ ستاره روز{scope} • {esc(motm.get("team", ""))}{est}</div>'
+             f'<div style="font-size:26px;font-weight:900;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(motm.get("name", ""))}</div>'
+             f'<div style="font-size:17px;font-weight:800;color:#E2E8F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{_fa(motm.get("stat", ""))}</div></div></div>'
+         )
+diff --git a/tests/test_d227_live_all_star_scope.py b/tests/test_d227_live_all_star_scope.py
+new file mode 100644
+index 0000000..72735ec
+--- /dev/null
++++ b/tests/test_d227_live_all_star_scope.py
+@@ -0,0 +1,49 @@
++"""D227: روی کارت چندلیگی، ستارهٔ لیگ برتر «ستاره روز» کل بازی‌ها نیست."""
++from __future__ import annotations
++
++from src.xgpedia.providers import matchday_results_free as md
++from src.xgpedia.providers import open_football_hub, opta_hub
++from src.xgpedia.render.card_kit.matchday_results_card import render_matchday_results_html
++
++STAR = {"name": "نام", "team": "تیم", "rating": "9.0"}
++
++
++def _match(slug: str, league: str, n: int, elapsed: int) -> dict:
++    return {
++        "home": {"name": f"H{n}", "code": f"H{n}", "score": 1},
++        "away": {"name": f"A{n}", "code": f"A{n}", "score": 0},
++        "league_slug": slug, "league": league, "event_id": f"{slug}-{n}",
++        "finished_elapsed_sec": elapsed,
++    }
++
++
++def _cards(monkeypatch, pl: int, liga: int, pl_elapsed: int = 100) -> dict[str, dict]:
++    pl_ms = [_match("eng.1", "لیگ برتر انگلیس", i, pl_elapsed) for i in range(pl)]
++    liga_ms = [_match("esp.1", "لالیگا اسپانیا", 50 + i, 200) for i in range(liga)]
++    monkeypatch.setattr(md, "ESPN_SOCCER_LEAGUES", [
++        ("eng.1", "لیگ برتر انگلیس", "PREMIER LEAGUE"), ("esp.1", "لالیگا اسپانیا", "LA LIGA")])
++    monkeypatch.setattr(md, "_fetch_fpl_finished_24h_matches", lambda now: (pl_ms, dict(STAR)))
++    monkeypatch.setattr(md, "_fetch_league_24h",
++                        lambda slug, *a: liga_ms if slug == "esp.1" else [])
++    monkeypatch.setattr(md, "enrich_matches_with_real_xg", lambda *a, **k: None)
++    monkeypatch.setattr(md, "_LIVE_CACHE", {"ts": 0.0, "items": None})
++    monkeypatch.setattr(opta_hub, "lookup_db_match_opta", lambda h, a: None)
++    monkeypatch.setattr(open_football_hub, "fetch_openligadb_bundesliga_matchday", lambda: [])
++    return {c["id"]: c for c in md.fetch_live_matchday_results_items(force_refresh=True)}
++
++
++def test_mixed_card_names_the_league_of_the_star(monkeypatch) -> None:
++    cards = _cards(monkeypatch, pl=2, liga=3)
++    assert "ستاره روز لیگ برتر •" in render_matchday_results_html(cards["live_24h_all"])
++    html = render_matchday_results_html(cards["live_24h_eng_1"])
++    assert "ستاره روز •" in html and "ستاره روز لیگ برتر" not in html
++
++
++def test_premier_league_only_card_is_unchanged(monkeypatch) -> None:
++    cards = _cards(monkeypatch, pl=5, liga=0)
++    assert "ستاره روز •" in render_matchday_results_html(cards["live_24h_all"])
++
++
++def test_no_star_when_card_shows_no_premier_league_match(monkeypatch) -> None:
++    cards = _cards(monkeypatch, pl=2, liga=8, pl_elapsed=900)
++    assert cards["live_24h_all"]["motm"] is None
+-- 
+2.43.0
+

@@ -1,0 +1,116 @@
+From dc9195694b7c5c3079f19198684788001aa8400b Mon Sep 17 00:00:00 2001
+From: xgpedia <dev@xgpedia.local>
+Date: Mon, 28 Dec 2026 10:57:10 +0000
+Subject: [PATCH 5/5] =?UTF-8?q?docs:=20null=E2=89=A00=20inventory,=20D193/?=
+ =?UTF-8?q?D194,=20next-chat=20prompt?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ START_NEW_CHAT_PROMPT.md       | 13 ++++++++-----
+ docs/FINAL_VALIDATION_FA.md    |  2 +-
+ docs/NULL_ZERO_INVENTORY_FA.md | 35 ++++++++++++++++++++++++++++++++++
+ docs/decisions.md              |  2 ++
+ 4 files changed, 46 insertions(+), 6 deletions(-)
+ create mode 100644 docs/NULL_ZERO_INVENTORY_FA.md
+
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 98057be..87463bd 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از Stage Two، بخش ۱: حذف عدد ساختگی
++# XGPedia v0.99.23 — پس از Stage Two، بخش ۲: رادار مناظره
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,14 +8,17 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-XGPedia_v0.99.23_phase8_part5_handoff.zip
++XGPedia_v0.99.23_post_stage2_part1_handoff.zip
+ 
+ ## وضعیت
+-Stage Two تمام شد؛ G8 بسته (D190–D192). گزارش و موارد باز: docs/FINAL_VALIDATION_FA.md.
+-ویندوز (مالک، `8489a1f`): 1609 passed، visual-qa 7/7، CI سبز. سندباکس (3.12): 1558 passed، 51 skipped (دارایی غایب).
++بخش ۱ تمام شد (D193، D194): players_rating دیگر عدد ساختگی ندارد و چیدمان FPL درست شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++سندباکس (3.12): 1563 passed، 51 skipped؛ ruff و check_layers سبز؛ visual-qa در سندباکس به‌خاطر نبود فونت Vazirmatn رد می‌شود (ویندوز بررسی شود).
+ 
+ ## کار این بخش
+-موارد `null≠0` و عدد ساختگی را سیاهه کن و اولی را اصلاح کن: `players_rating` (D171). سپس به‌ترتیب رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data (هر کدام بخش جدا در صورت نیاز). هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md.
++سیاهه §۲ (رادار مناظره، debate_free.py). سپس در بخش‌های جدا: §۳ انتقال، §۴ دوئل AI، §۵ ESPN و football-data. هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` فقط پس از اثبات علت.
++
++## باز، منتظر مالک
++نمرهٔ ESPN/FPL نمرهٔ رسمی نیست (برآورد XGPedia)؛ برچسب بخورد، حذف شود یا بماند؟ تا پاسخ، تغییر نده.
+ 
+ ## محیط
+ pip از requirements.lock. Playwright بیلد 1260: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH.
+diff --git a/docs/FINAL_VALIDATION_FA.md b/docs/FINAL_VALIDATION_FA.md
+index ecbb8d5..c6d8d4f 100644
+--- a/docs/FINAL_VALIDATION_FA.md
++++ b/docs/FINAL_VALIDATION_FA.md
+@@ -78,7 +78,7 @@
+ - **جزئی:** DEBT-06 (حدود ۱۶۰ `except: pass` قضاوت نشده)، PERF-10.
+ - **معوق:** DEBT-07، SEC-05، SEC-06، REL-10، D78، D116، D117، D171، inline تلگرام (D72)، پورت «لغو، OAuth، سقف HTTP» (D189).
+ - **آزموده‌نشده:** انتشار واقعی و payload واقعی ارائه‌دهنده (U11)، macOS، VPS.
+-- **دادهٔ ساختگی یا `null≠0` باز:** `players_rating` (D171)، رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data.
++- **دادهٔ ساختگی یا `null≠0` باز** (D171 در D193 بسته شد؛ جزئیات: `NULL_ZERO_INVENTORY_FA.md`): رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data.
+   این‌ها با قانون محصول تعارض دارند و اولویت اول کار بعدی‌اند.
+ - **ایرادهای شناخته‌شده:** بکاپ روزانهٔ خودکار وجود ندارد (D185)؛ `BoundedTTLCache.update/setdefault` بدون انقضا؛
+   تطبیق «Man City» در `compute_openfootball_h2h`؛ `post_id` در خطای کارت ماژولار.
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+new file mode 100644
+index 0000000..c4c5b7b
+--- /dev/null
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -0,0 +1,35 @@
++# سیاههٔ `null ≠ 0` و عدد ساختگی
++
++وضعیت پس از بخش ۱. شماره‌خط‌ها تقریبی‌اند. مواردِ «ثبت‌شده» هنوز تست ندارند و باید پیش از اصلاح تأیید شوند.
++
++## ۱) players_rating — D171
++| مورد | وضعیت |
++|---|---|
++| نتیجهٔ نبوده → 0 | اصلاح شد (بازی کنار گذاشته می‌شود) |
++| شمارهٔ نبوده → 1 ؛ دقیقهٔ تعویض → «۷۰'» | اصلاح شد (خالی) |
++| xG تیم بی‌داده → 0.0 ؛ ردیف تکراری FPL دوبار جمع می‌شد | اصلاح شد |
++| خط‌های پاس ثابت برای بازی‌های ESPN | حذف شد |
++| جمع‌بندی «ستارهٔ میدان» بدون هیچ نمره | ساخته نمی‌شود |
++| رندر: نمرهٔ 6.5 / میانگین 0.0 / نتیجهٔ 0 پیش‌فرض؛ هفتهٔ 1 و فصل 2026 پیش‌فرض | اصلاح شد |
++| **تصمیم مالک:** نمرهٔ ESPN از فرمول رخدادها و نمرهٔ FPL از BPS است (نمرهٔ رسمی نیست) | باز |
++| ۱۱ نفر اول و آرایش FPL از «بیشترین دقیقه» حدس زده می‌شود | باز |
++| هفتهٔ دوبل FPL: `stats` جمع کل هفته است، نه یک بازی | باز |
++| پشتیبان «متن لینک» FotMob هرگز تطبیق نمی‌دهد (باگ، نه عدد ساختگی) | باز |
++
++## ۲) رادار مناظره — `providers/debate_free.py` (ثبت‌شده)
++- `_norm_score` (~110): کف 48 و در نبود داده 70 رسم می‌شود.
++- آمار FPL غایب با `or 0` / `or 0.0` عدد واقعی فرض می‌شود (~160–180، ~310، ~413)؛ درصد رأی `v_a` از آمار مشتق می‌شود.
++
++## ۳) انتقال — `providers/transfer_radar_free.py` و `render/card_kit/transfer_radar_card.py` (ثبت‌شده)
++- `prob` از وضعیت خبر ساخته می‌شود (88/74/62/55/42) و `stayProb` از آن (~207، ~224، ~550).
++- پیش‌فرض‌های کارت: prob=50، stayProb=15، conf=80، tier=2، شمارهٔ پیراهن 9، ارزش 75 (~284–475).
++- `bot_studio_bday_transfer_tot.py`: hotness=60 (~507)، pollA=50 (~1132).
++
++## ۴) دوئل AI — `providers/this_or_that_free.py::generate_ai_debate_proposal` (بررسی نشده)
++- `pollA` خالی است (درست)؛ باید عددهای داخل متن تولیدی LLM بررسی شود.
++
++## ۵) ESPN و football-data (ثبت‌شده)
++- `providers/espn_league_live.py` ~79–85 (آمار جدول `or 0`) و ~131–132 (نتیجه `or 0`).
++- `providers/espn_free.py` ~409: دقیقهٔ گلِ نبوده 99 (فقط ترتیب؟ بررسی شود).
++- `providers/football_data_couk.py`: `_to_int/_to_float` مقدار None می‌دهند (درست به نظر می‌رسد).
++- `providers/football_data_org.py`: الگوی ساده `or 0` دیده نشد؛ بازبینی کامل لازم است.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index d21217d..52f69f4 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -533,3 +533,5 @@
+ | D190 | **U8 بسته شد** (فاز ۸، بخش ۵): مالک قطعی‌شدن حذف‌های موقت (D93–D97، D108، D115) را تأیید کرد؛ کدی تغییر نکرد | شرط U8 (تست و کار واقعی) را مالک تأیید کرد | از تاریخچهٔ git |
+ | D191 | U11 صریحاً **معوق** بسته شد: runner و فونت‌ها فراهم شد، کانال تست تلگرام و payload واقعی تحویل نشد | پیش‌نیاز G8 بستن صریح دفتر تصمیم است | با رسیدن کانال تست و payload |
+ | D192 | **G8 بسته شد** با استثناهای `docs/FINAL_VALIDATION_FA.md` بخش ۶. G4 و G5 هم با اجرای کامل سبز مالک (۱۶۰۹ موفق، `8489a1f`) بسته شدند. «checkout تمیز» = CI سبز (گزارش مالک) و clone تمیز سندباکس. پین HTML فاز ۷ جای پیکرهٔ فاز ۳ نشست. CVE-2026-137940 (Pillow) ثبت شد؛ `ImageMath` استفاده نمی‌شود و قفل تغییر نکرد | همهٔ معیارهای طرح سنجیده یا استثنا ثبت شده | با شکست CI یا drill روی کلون واقعی |
++| D193 | D171 اصلاح شد: برای نتیجه، شماره، دقیقه، xG و نمرهٔ نبوده عدد ساخته نمی‌شود؛ بازیِ بی‌نتیجه کنار می‌رود؛ خط‌های پاس ثابت ESPN و جمع‌بندی بدون نمره حذف شد. خروجی کارت با دادهٔ کامل تغییر نکرد؛ snapshot عنوان `arch01` برای آیتم بی‌نتیجه آگاهانه به‌روز شد | `null ≠ 0` | سیاهه: `docs/NULL_ZERO_INVENTORY_FA.md` |
++| D194 | باگ خارج از D171: ترکیب FPL کلیدهای `line/col/g/a/yc/rc` را نداشت و ۱۱ بازیکن در کارت روی هم می‌افتادند؛ اضافه شد (`x/y` حفظ شد) | کارت لیگ برتر قابل‌استفاده نبود | کامیت جدا، تست قرمز→سبز |
+-- 
+2.43.0
+

@@ -1,0 +1,192 @@
+From c250eeb56ca67b92e67f0707de52c9e2f88ab599 Mon Sep 17 00:00:00 2001
+From: XGPedia AI <ai@xgpedia.local>
+Date: Tue, 29 Dec 2026 11:55:23 +0000
+Subject: [PATCH] D232: label ESPN penalty and extra-time finals PEN/AET, not
+ FT
+
+---
+ HANDOFF_D232.md                               | 18 +++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  6 ++-
+ docs/decisions.md                             |  1 +
+ .../providers/matchday_results_free.py        | 14 +++++-
+ tests/test_d232_espn_24h_penalty_label.py     | 47 +++++++++++++++++++
+ 6 files changed, 88 insertions(+), 10 deletions(-)
+ create mode 100644 HANDOFF_D232.md
+ create mode 100644 tests/test_d232_espn_24h_penalty_label.py
+
+diff --git a/HANDOFF_D232.md b/HANDOFF_D232.md
+new file mode 100644
+index 0000000..590c893
+--- /dev/null
++++ b/HANDOFF_D232.md
+@@ -0,0 +1,18 @@
++# Handoff D232
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D232.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1802 passed و visual-qa 7/7. پین HTML تغییر نکرده؛ `pixel_gate.py --write` لازم نیست.
++
++## تغییرات
++- کارت نتایج ۲۴ ساعت: بازیِ تمام‌شده با پنالتی «PEN» و با وقت اضافه «AET» می‌خورد (قبلاً پنالتی «FT» بود).
++
++## تأیید نشده
++- شکل وضعیت ESPN از مخزن‌ها و صفحه‌های عمومی تأیید شد، نه از درخواست زنده.
++- باز: سیاهه §۱۶.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index fe631d6..66caba3 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D231
++# XGPedia v0.99.23 — پس از D232
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D231.
+-اول بررسی کن ردیف `| D231 |` در docs/decisions.md هست و `tests/test_d231_post_without_completed_is_not_a_result.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D232.
++اول بررسی کن ردیف `| D232 |` در docs/decisions.md هست و `tests/test_d232_espn_24h_penalty_label.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D231 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1796 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D232 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1802 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۵ (مورد باز): در `parse_espn_finished_24h_matches` برچسب بازیِ تمام‌شده با پنالتی احتمالاً «FT» یا `FT-PEN` بریده می‌شود. اول شکل `status.type` (`name`/`shortDetail`) را از payload یا fixture واقعی تأیید کن، بعد بازتولید و اصلاح.
++1. سیاهه §۱۶ (مورد اول): `players_rating_free.parse_espn_scoreboard_finished_24h` برای بازیِ پنالتی و وقت اضافه هم «پایان مسابقه • FT» می‌نویسد. شکل وضعیت همان D232 است (`STATUS_FINAL_PEN`/`FT-Pens`، `STATUS_FINAL_AET`/`AET`). بازتولید و اصلاح.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 22a2c6e..568adc0 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -93,6 +93,8 @@
+ ## ۱۵) دیده‌شده در D230
+ - اصلاح شد (D231، بازتولیدشده): رویداد «post» ناتمام در `espn_free`، `players_rating_free` و `live_ticker_free` دیگر نتیجه حساب نمی‌شود.
+ - تأیید نشده: آینهٔ worldcup26.ir کلید `completed` می‌فرستد یا نه.
++- اصلاح شد (D232، بازتولیدشده): `parse_espn_finished_24h_matches` بازیِ پنالتی را «PEN» و وقت اضافه را «AET» می‌زند. شکل وضعیت (`STATUS_FINAL_PEN` / `FT-Pens`) از منابع عمومیِ مبتنی بر payload واقعی تأیید شد، نه از درخواست زنده.
+ 
+-باز (فقط از روی کد):
+-- `parse_espn_finished_24h_matches`: برچسب ضربات پنالتی احتمالاً «FT» می‌شود (`FT-Pens` در ۶ نویسه می‌شود `FT-PEN`)؛ شکل `shortDetail` با payload واقعی تأیید نشده.
++## ۱۶) دیده‌شده در D232 (باز، فقط از روی کد)
++- `players_rating_free.parse_espn_scoreboard_finished_24h`: `statusTag` همیشه «پایان مسابقه • FT» است، حتی برای پنالتی و وقت اضافه.
++- کارت ۲۴ ساعته `shootoutScore` را نمی‌خواند؛ «۱–۱ PEN» برنده را نشان نمی‌دهد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 4b8d07f..967496d 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -574,3 +574,4 @@
+ 
+ | D230 | `parse_espn_finished_24h_matches`: فقط رویداد `completed=True` با امتیاز هر دو تیم وارد کارت ۲۴ ساعته می‌شود؛ «post» تنها (Postponed/Canceled/Abandoned) و امتیاز نبوده رد می‌شود. AET/PEN با `completed=True` می‌ماند. پین HTML تغییری نکرد. `tests/test_d230_espn_24h_only_played_matches.py` | null ≠ 0؛ بازی برگزارنشده نباید «0-0 FT» منتشر شود | برگشت‌پذیر |
+ | D231 | رویداد ESPN بدون `completed=True` نتیجه نیست: در `espn_free` (آمار تیم، خلاصهٔ بازی، دریافت ۲۴ ساعت، موج زمانی)، `players_rating_free` و `live_ticker_free` رد می‌شود؛ تیکر برای «post» ناتمام کارتی نمی‌سازد. کلید غایب هم مثل D230 «ناتمام» است. fixtureهای بازی تمام‌شده `completed` گرفتند. پین HTML تغییری نکرد. `tests/test_d231_post_without_completed_is_not_a_result.py` | null ≠ 0؛ بازی Postponed به شکل «۰–۰ پایان بازی» بیرون می‌آمد و مخرج موج زمانی را بزرگ می‌کرد. ریسک: اگر آینهٔ worldcup26.ir کلید `completed` نفرستد، بازی تمام‌شده‌اش در تیکر دیده نمی‌شود (payload تأیید نشده) | برگشت‌پذیر |
++| D232 | برچسب کارت ۲۴ ساعته از `status.type` ساخته می‌شود: `STATUS_FINAL_PEN` یا `FT-Pens` ← «PEN»، `STATUS_FINAL_AET` یا `AET` ← «AET»، وگرنه «FT». برش ۶ نویسه‌ای `shortDetail` حذف شد. نتیجهٔ ضربات پنالتی (`shootoutScore`) روی کارت نیامد (افزودن محتوا، جدا). پین HTML تغییری نکرد. `tests/test_d232_espn_24h_penalty_label.py` | برچسب «FT» برای بازیِ تمام‌شده با پنالتی نادرست است |
+diff --git a/src/xgpedia/providers/matchday_results_free.py b/src/xgpedia/providers/matchday_results_free.py
+index e37c878..885379f 100644
+--- a/src/xgpedia/providers/matchday_results_free.py
++++ b/src/xgpedia/providers/matchday_results_free.py
+@@ -301,6 +301,17 @@ def _extract_scorers_and_ht(comp: dict[str, Any], home_tid: str, away_tid: str)
+     return " • ".join(h_parts[:4]), " • ".join(a_parts[:4]), ht_str
+ 
+ 
++def _espn_final_label(status_type: dict[str, Any]) -> str:
++    """برچسب پایان بازی: PEN (پنالتی)، AET (وقت اضافه) یا FT."""
++    name = str(status_type.get("name") or "").upper()
++    short = str(status_type.get("shortDetail") or "").strip().upper()
++    if name == "STATUS_FINAL_PEN" or short in ("FT-PENS", "PEN"):
++        return "PEN"
++    if name == "STATUS_FINAL_AET" or short == "AET":
++        return "AET"
++    return "FT"
++
++
+ def parse_espn_finished_24h_matches(
+     payload: dict[str, Any],
+     *,
+@@ -358,7 +369,6 @@ def parse_espn_finished_24h_matches(
+             continue
+ 
+         h_sc, a_sc, ht_str = _extract_scorers_and_ht(comp, str(ht.get("id") or ""), str(at.get("id") or ""))
+-        status_short = str(st.get("shortDetail") or "FT").upper()[:6]
+         ev_league = str(((ev.get("season") or {}).get("slug")) or league_fa)
+         matches.append({
+             "event_id": str(ev.get("id") or ""),
+@@ -390,7 +400,7 @@ def parse_espn_finished_24h_matches(
+                 "xg": _extract_competitor_xg(away_c),
+                 "scorers": a_sc,
+             },
+-            "status": status_short if status_short in ("FT", "AET", "PEN") else "FT",
++            "status": _espn_final_label(st),
+             "ht": ht_str,
+             "tag": league_fa if league_fa != "فوتبال جهان" else ev_league,
+         })
+diff --git a/tests/test_d232_espn_24h_penalty_label.py b/tests/test_d232_espn_24h_penalty_label.py
+new file mode 100644
+index 0000000..a577cc1
+--- /dev/null
++++ b/tests/test_d232_espn_24h_penalty_label.py
+@@ -0,0 +1,47 @@
++"""D232: بازی تمام‌شده با پنالتی یا وقت اضافه برچسب «FT» نمی‌گیرد.
++
++شکل وضعیت ESPN: ``STATUS_FINAL_PEN`` / ``STATUS_FINAL_AET`` و shortDetail
++``FT-Pens`` / ``AET`` (ثبت‌شده در payloadهای واقعی scoreboard).
++"""
++
++from __future__ import annotations
++
++from datetime import datetime, timezone
++
++import pytest
++
++from src.xgpedia.providers.matchday_results_free import parse_espn_finished_24h_matches
++
++
++def _label(**status_type: str) -> str:
++    def side(where: str, name: str) -> dict:
++        return {"homeAway": where, "score": "1", "team": {"id": where, "displayName": name}}
++
++    payload = {"events": [{
++        "id": "1", "date": "2026-12-20T18:00Z",
++        "competitions": [{
++            "status": {"type": {"state": "post", "completed": True, **status_type}},
++            "competitors": [side("home", "Arsenal"), side("away", "Chelsea")],
++        }],
++    }]}
++    matches = parse_espn_finished_24h_matches(
++        payload, slug="eng.1", league_fa="لیگ برتر انگلیس", league_en="PREMIER LEAGUE",
++        now_utc=datetime(2026, 12, 20, 22, 0, tzinfo=timezone.utc),
++    )
++    assert len(matches) == 1
++    return matches[0]["status"]
++
++
++@pytest.mark.parametrize(
++    ("status_type", "expected"),
++    [
++        ({"name": "STATUS_FINAL_PEN", "shortDetail": "FT-Pens"}, "PEN"),
++        ({"shortDetail": "FT-Pens"}, "PEN"),
++        ({"name": "STATUS_FINAL_PEN"}, "PEN"),
++        ({"name": "STATUS_FINAL_AET", "shortDetail": "AET"}, "AET"),
++        ({"name": "STATUS_FINAL_AET"}, "AET"),
++        ({"name": "STATUS_FULL_TIME", "shortDetail": "FT"}, "FT"),
++    ],
++)
++def test_finished_label_follows_espn_status(status_type: dict, expected: str) -> None:
++    assert _label(**status_type) == expected
+-- 
+2.43.0
+

@@ -1,0 +1,192 @@
+From f65297ecc5ff09908afb18da3c1daabb8f5aa562 Mon Sep 17 00:00:00 2001
+From: XGPedia <a@b>
+Date: Wed, 30 Dec 2026 04:47:51 +0000
+Subject: [PATCH] D236: players rating verdict names the penalty shootout
+ winner
+
+---
+ HANDOFF_D236.md                               | 18 ++++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  2 +-
+ docs/decisions.md                             |  1 +
+ src/xgpedia/providers/players_rating_free.py  | 14 +++++-
+ ...st_d236_players_rating_verdict_shootout.py | 45 +++++++++++++++++++
+ 6 files changed, 84 insertions(+), 8 deletions(-)
+ create mode 100644 HANDOFF_D236.md
+ create mode 100644 tests/test_d236_players_rating_verdict_shootout.py
+
+diff --git a/HANDOFF_D236.md b/HANDOFF_D236.md
+new file mode 100644
+index 0000000..17d3093
+--- /dev/null
++++ b/HANDOFF_D236.md
+@@ -0,0 +1,18 @@
++# Handoff D236
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D236.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1858 passed و visual-qa 7/7. قالب HTML کارت تغییر نکرده؛ `card_html_pins` و `pixel_gate --write` لازم نیست.
++
++## تغییرات
++- تحلیل کارت نمرات (متن جایگزین و پرامپت LLM) در بازیِ پنالتی برنده را می‌گوید. بازی‌های دیگر مثل قبل.
++
++## تأیید نشده
++- پاسخ LLM واقعی آزمایش نشده؛ فقط پرامپت بررسی شد.
++- نام فیلد `shootoutScore` هنوز با درخواست زندهٔ ESPN تأیید نشده (از D234/D235).
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index b331d24..1fdc9f1 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D235
++# XGPedia v0.99.23 — پس از D236
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D235.
+-اول بررسی کن ردیف `| D235 |` در docs/decisions.md هست و `tests/test_d235_players_rating_shootout.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D236.
++اول بررسی کن ردیف `| D236 |` در docs/decisions.md هست و `tests/test_d236_players_rating_verdict_shootout.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D235 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1852 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D236 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1858 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۸: تحلیل کارت نمرات (`players_rating_free.enrich_players_rating_match`، پرامپت LLM و متن جایگزین) برای بازیِ پنالتی از برنده خبر ندارد. وقتی `home.shootout`/`away.shootout` هست برنده را بگو؛ وگرنه متن مثل قبل.
++1. سیاهه §۱ (باز): ۱۱ نفر اول FPL در `hydrate_fpl_match_ratings` از «بیشترین دقیقه» حدس زده می‌شود. اگر `stats.starts` موجود است از آن استفاده کن؛ وگرنه مثل قبل. هفتهٔ دوبل را جدا بررسی کن (`starts` جمع کل هفته است). نام فیلد تأیید نشده.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index f96cf69..093f837 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -103,4 +103,4 @@
+ - ✅ D235: کارت نمرات بازیکنان «PEN» می‌زند ولی `shootoutScore` را نمی‌خواند و برنده را نشان نمی‌دهد.
+ 
+ ## ۱۸) دیده‌شده در D235 (باز، فقط از روی کد)
+-- `players_rating_free.enrich_players_rating_match`: تحلیل (پرامپت LLM و متن جایگزین) فقط نتیجهٔ مساوی را می‌گیرد و از برندهٔ پنالتی خبر ندارد.
++- ✅ D236: `players_rating_free.enrich_players_rating_match`: تحلیل (پرامپت LLM و متن جایگزین) فقط نتیجهٔ مساوی را می‌گیرد و از برندهٔ پنالتی خبر ندارد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index c35fb3a..58fcd2e 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -578,3 +578,4 @@
+ | D233 | برچسب کارت نمرات بازیکنان (scoreboard و summary در ESPN) مثل D232 از `status.type` ساخته می‌شود: PEN، AET یا FT. تابع به `providers/shared.espn_final_label` رفت تا هر دو کارت یک منبع داشته باشند. اگر summary وضعیت نداشته باشد، برچسب scoreboard می‌ماند. مسیر FPL (لیگ برتر) «FT» ماند. پین HTML تغییری نکرد. `tests/test_d233_players_rating_penalty_label.py` | «پایان مسابقه • FT» برای بازیِ پنالتی و وقت اضافه نادرست است |
+ | D234 | کارت ۲۴ ساعته `shootoutScore` را می‌خواند و زیر نتیجه «پنالتی X — Y» می‌نویسد؛ در تساوی، بازندهٔ پنالتی کم‌رنگ می‌شود (بازی شاخص و بنتو). فقط وقتی برچسب «PEN» است و هر دو عدد معتبر و نابرابرند؛ وگرنه کلید ساخته نمی‌شود. تغییر ظاهر عمدی و فقط برای بازیِ پنالتی؛ پین HTML تغییری نکرد. `tests/test_d234_24h_shootout_score.py` | «۱–۱ PEN» برنده را نشان نمی‌داد؛ null ≠ 0 |
+ | D235 | کارت نمرات بازیکنان برای بازیِ پنالتی `shootoutScore` را از scoreboard و summary می‌خواند: زیر نتیجه «پنالتی X — Y»، کم‌رنگی بازنده در تساوی، و خط پنالتی با نام برنده در کپشن. اگر summary عدد نداشت، عدد scoreboard حفظ می‌شود. عدد نبوده، نامعتبر یا برابر = هیچ. توابع مشترک به `providers/shared` (`espn_shootout`) و `card_kit/helpers` رفت؛ خروجی D234 و پین HTML تغییر نکرد. `tests/test_d235_players_rating_shootout.py` | ادامهٔ D234؛ null ≠ 0 |
++| D236 | تحلیل کارت نمرات برای بازیِ پنالتی برنده را می‌گوید: متن جایگزین جملهٔ «X در ضربات پنالتی N بر M برنده شد» را اضافه می‌کند و همین جمله به پرامپت LLM می‌رود. عدد نبوده یا برابر = متن و پرامپت مثل قبل. خروجی LLM پس‌پردازش نمی‌شود (کارت و کپشن خط پنالتی قطعی دارند). کمک‌تابع در خود provider ماند تا وابستگی تازه به render ساخته نشود. `tests/test_d236_players_rating_verdict_shootout.py` | ادامهٔ D235؛ null ≠ 0 |
+diff --git a/src/xgpedia/providers/players_rating_free.py b/src/xgpedia/providers/players_rating_free.py
+index 147aa7d..bce1121 100644
+--- a/src/xgpedia/providers/players_rating_free.py
++++ b/src/xgpedia/providers/players_rating_free.py
+@@ -818,6 +818,15 @@ def list_players_rating_items(
+     return {"live": live, "presets": presets}
+ 
+ 
++def _shootout_sentence(h: dict[str, Any], a: dict[str, Any]) -> str:
++    """«X در ضربات پنالتی ۴ بر ۳ برنده شد»؛ بدون عدد هر دو تیم یا با عدد برابر، رشتهٔ خالی (D236)."""
++    hp, ap = h.get("shootout"), a.get("shootout")
++    if hp is None or ap is None or int(hp) == int(ap):
++        return ""
++    winner, won, lost = (h, hp, ap) if int(hp) > int(ap) else (a, ap, hp)
++    return f"{winner.get('name', '')} در ضربات پنالتی {won} بر {lost} برنده شد"
++
++
+ def enrich_players_rating_match(
+     item: dict[str, Any],
+     *,
+@@ -841,6 +850,7 @@ def enrich_players_rating_match(
+     motm = max(rated, key=lambda x: float(x["rating"]))
+     hg = "—" if out.get("homeGoals") is None else out["homeGoals"]
+     ag = "—" if out.get("awayGoals") is None else out["awayGoals"]
++    so_text = _shootout_sentence(h, a)
+ 
+     if fetch_network:
+         try:
+@@ -851,7 +861,8 @@ def enrich_players_rating_match(
+                 f"مسابقه: {h.get('name')} {hg}-{ag} {a.get('name')} ({out.get('competition')})\n"
+                 f"بهترین بازیکن زمین: {motm.get('name', '—')} با نمره {motm.get('rating', '—')}\n"
+                 f"گلزنان میزبان: {out.get('homeScorers', '—')} | گلزنان میهمان: {out.get('awayScorers', '—')}\n"
+-                'فقط JSON خالص با کلیدهای {"title": "تیتر کوتاه زیر ۵۵ کاراکتر", "body": "تحلیل دو جمله‌ای دقیق فارسی بدون ستاره و بدون حروف غیرفارسی", "tag": "برچسب کوتاه پایانی"}'
++                + (f"ضربات پنالتی: {so_text} (برنده را در تحلیل بگو)\n" if so_text else "")
++                + 'فقط JSON خالص با کلیدهای {"title": "تیتر کوتاه زیر ۵۵ کاراکتر", "body": "تحلیل دو جمله‌ای دقیق فارسی بدون ستاره و بدون حروف غیرفارسی", "tag": "برچسب کوتاه پایانی"}'
+             )
+             raw = generate_text(prompt, max_tokens=260, cancel_event=cancel_event)
+             if raw:
+@@ -873,6 +884,7 @@ def enrich_players_rating_match(
+         "body": (
+             f"در تقابل {h.get('name', '')} و {a.get('name', '')} با نتیجه {hg}-{ag}، "
+             f"{motm.get('name', '—')} با نمره {motm.get('rating', '—')} بالاترین اثرگذاری فنی را در زمین ثبت کرد."
++            + (f" {so_text}." if so_text else "")
+         ),
+         "tag": f"ستاره زمین (MOTM): {motm.get('name', '—')} ({motm.get('rating', '—')})",
+     }
+diff --git a/tests/test_d236_players_rating_verdict_shootout.py b/tests/test_d236_players_rating_verdict_shootout.py
+new file mode 100644
+index 0000000..2bf2ea5
+--- /dev/null
++++ b/tests/test_d236_players_rating_verdict_shootout.py
+@@ -0,0 +1,45 @@
++"""D236: تحلیل کارت نمرات (پرامپت LLM و متن جایگزین) برندهٔ پنالتی را می‌گوید."""
++from __future__ import annotations
++
++import pytest
++
++from src.xgpedia.editorial import llm_provider
++from src.xgpedia.providers import players_rating_free as pr
++
++
++def _item(home_so=None, away_so=None) -> dict:
++    home = {"name": "آرسنال", "xi": [{"name": "ساکا", "rating": 8.1}]}
++    away = {"name": "چلسی", "xi": [{"name": "پالمر", "rating": 7.4}]}
++    if home_so is not None:
++        home["shootout"] = home_so
++    if away_so is not None:
++        away["shootout"] = away_so
++    return {"home": home, "away": away, "homeGoals": 1, "awayGoals": 1, "competition": "جام"}
++
++
++def _body(item: dict) -> str:
++    return pr.enrich_players_rating_match(item, fetch_network=False)["verdict"]["body"]
++
++
++def _prompt(monkeypatch: pytest.MonkeyPatch, item: dict) -> str:
++    seen: list[str] = []
++    monkeypatch.setattr(llm_provider, "generate_text", lambda prompt, **kw: seen.append(prompt) or "")
++    pr.enrich_players_rating_match(item, fetch_network=True)
++    return seen[0]
++
++
++@pytest.mark.parametrize(("so", "line"), [
++    ((4, 3), "آرسنال در ضربات پنالتی 4 بر 3 برنده شد"),
++    ((3, 5), "چلسی در ضربات پنالتی 5 بر 3 برنده شد"),
++])
++def test_fallback_and_prompt_name_the_winner(monkeypatch: pytest.MonkeyPatch, so, line: str) -> None:
++    assert _body(_item(*so)).endswith(f" {line}.")
++    assert line in _prompt(monkeypatch, _item(*so))
++
++
++@pytest.mark.parametrize("so", [(None, None), (4, None), (None, 3), (4, 4)])
++def test_without_valid_shootout_text_is_unchanged(monkeypatch: pytest.MonkeyPatch, so) -> None:
++    assert _body(_item(*so)) == (
++        "در تقابل آرسنال و چلسی با نتیجه 1-1، ساکا با نمره 8.1 بالاترین اثرگذاری فنی را در زمین ثبت کرد."
++    )
++    assert "پنالتی" not in _prompt(monkeypatch, _item(*so))
+-- 
+2.43.0
+

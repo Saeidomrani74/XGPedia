@@ -1,0 +1,697 @@
+From 735dc956a7f9881abd17dd7385274c9158ba186b Mon Sep 17 00:00:00 2001
+From: Claude <claude@anthropic.com>
+Date: Tue, 29 Dec 2026 06:19:51 +0000
+Subject: [PATCH] D205: ESPN and football-data keep missing values as null, not
+ zero
+
+Standings stats and scores stay None; incomplete tables build no wrapup; goal without minute sorts last; no '0 goals' for scorers without a count.
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  16 +-
+ docs/decisions.md                             |   1 +
+ src/xgpedia/providers/espn_free.py            |  13 +-
+ src/xgpedia/providers/espn_league_live.py     |  48 ++++--
+ src/xgpedia/sync_enrichments.py               |   6 +-
+ tests/fixtures/arch04/expected.json           | 150 +++++++++---------
+ ...t_d205_espn_football_data_null_not_zero.py | 105 ++++++++++++
+ tests/test_stage2_arch04_league_parity.py     |  14 +-
+ 8 files changed, 244 insertions(+), 109 deletions(-)
+ create mode 100644 tests/test_d205_espn_football_data_null_not_zero.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 978a082..ed7b75b 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -42,8 +42,14 @@
+ | عدد حروفی («هشت توپ طلا») و ادعای متنی بدون عدد | باز (فیلتر تشخیص نمی‌دهد) |
+ | **تصمیم مالک:** `config/this_or_that_presets.json` امتیاز و آمار دست‌ساز دارد | باز |
+ 
+-## ۵) ESPN و football-data (ثبت‌شده)
+-- `providers/espn_league_live.py` ~79–85 (آمار جدول `or 0`) و ~131–132 (نتیجه `or 0`).
+-- `providers/espn_free.py` ~409: دقیقهٔ گلِ نبوده 99 (فقط ترتیب؟ بررسی شود).
+-- `providers/football_data_couk.py`: `_to_int/_to_float` مقدار None می‌دهند (درست به نظر می‌رسد).
+-- `providers/football_data_org.py`: الگوی ساده `or 0` دیده نشد؛ بازبینی کامل لازم است.
++## ۵) ESPN و football-data — قسمت ۱ (D205، اصلاح شد)
++- `providers/espn_league_live.py`: آمار و نتیجهٔ نبوده `None`؛ نتیجهٔ بازی `pre` هم `None`؛ خلاصهٔ هفته از جدول ناقص ساخته نمی‌شود.
++- `providers/espn_free.py`: 99 فقط کلید ترتیب بود؛ گلِ بی‌دقیقه حالا بعد از وقت اضافه می‌آید. «None پاس گل» حذف شد.
++- `providers/football_data_org.py`: فقط آداپتر HTTP است و پارس ندارد (مشکلی نیست).
++- `sync_enrichments.py::sync_fdo_scorers`: گلِ نبوده «0 گل» نمی‌شود.
++- `providers/football_data_couk.py`: `None` می‌دهد (درست).
++
++## ۶) جدول لیگ — قسمت ۲ (باز)
++- `providers/standings_free.py`: پارس football-data (~۳۰۳) و ESPN (~۳۸۰) با `or 0`؛ امتیاز نبوده `w*3+d`. کارت باید `None` را بپذیرد.
++- `providers/open_football_hub.py` (~۱۳۸–۱۴۴ و ~۲۱۲–۲۳۰): آمار جدول و گل `or 0`.
++- پست بازیکن حدسی: «مهاجم» برای پست ناشناخته (`espn_free.py`) و «مهاجم / گلزن» (`sync_fdo_scorers`).
+diff --git a/docs/decisions.md b/docs/decisions.md
+index b7601ff..185bfbb 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -546,3 +546,4 @@
+ | D203 | انتقال زنده (سیاهه §۳): درصد احتمال/ماندن دیگر از وضعیت خبر یا LLM ساخته نمی‌شود؛ امتیاز اعتبار ۸۸/۷۲ و پاداش ۰ حذف شد. کارت، کپشن و ربات مقدار غایب (احتمال، اعتبار، داغی، شمارهٔ پیراهن، نیاز تیم، پیکان حرکت، آرایش، میله‌های ارزش و EV) را پنهان می‌کنند؛ ماژول رقبای خودکار دیگر ساخته نمی‌شود. «⇄» دوئل رأی خالی را ۵۰ نمی‌کند. تست `tests/test_d203_transfer_no_invented_numbers.py`؛ پرست‌ها و pin کارت‌ها بدون تغییر | null ≠ 0 | برگشت‌پذیر |
+ 
+ | D204 | دوئل AI (سیاهه §۴): امتیاز ۹۴، آمارهای پیش‌فرض و آمار ۷۵–۹۹ درخواستی از LLM و شمارهٔ پیراهن ۱۰/۰۷ حذف شد. متن مدلِ دارای عدد بی‌پشتوانه (جز سال/فصل، نام طرفین و `topic_hint`) با پیش‌فرض جایگزین یا حذف می‌شود؛ عدد حروفی («هشت») تشخیص داده نمی‌شود. کارت امتیاز/شمارهٔ غایب را پنهان می‌کند (شامل دوئل بازی‌های امروز که «XGP» و «/ ۱۰۰» خالی داشت). `tests/test_d204_ai_debate_no_invented_numbers.py` | null ≠ 0 | برگشت‌پذیر |
++| D205 | ESPN و football-data (سیاهه §۵): آمار جدول و نتیجهٔ نبوده (و نتیجهٔ بازی شروع‌نشده) `None` است؛ خلاصهٔ هفتهٔ ۵ لیگ از جدول ناقص ساخته نمی‌شود (اسنپ‌شات قبلی تیمِ بی‌آمار را «بهترین دفاع با ۰ گل خورده» می‌نامید، پس `arch04/expected.json` بازتولید شد و تست برابری خلاصهٔ هفته را از جدول کامل می‌سازد). گلِ بی‌دقیقه بعد از وقت اضافه مرتب می‌شود؛ «None پاس گل» و «۰ گل»ِ football-data حذف شد. جدول `standings_free`/`open_football_hub` قسمت ۲ است. `tests/test_d205_espn_football_data_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/espn_free.py b/src/xgpedia/providers/espn_free.py
+index 4e65068..5596e00 100644
+--- a/src/xgpedia/providers/espn_free.py
++++ b/src/xgpedia/providers/espn_free.py
+@@ -164,8 +164,9 @@ def parse_espn_upcoming(payload: dict[str, Any], *, competition_name: str = "Pre
+                 if as_leaders:
+                     a_top = as_leaders[0]
+                     a_ath = a_top.get("athlete") if isinstance(a_top.get("athlete"), dict) else {}
+-                    if str(a_ath.get("displayName") or "").strip() == pname:
+-                        s2 = f"{a_top.get('displayValue') or a_top.get('value')} پاس گل"
++                    a_val = a_top.get("displayValue") or a_top.get("value")
++                    if a_val is not None and str(a_ath.get("displayName") or "").strip() == pname:
++                        s2 = f"{a_val} پاس گل"
+                 if pname:
+                     key_players[t_canon] = {
+                         "name": pname,
+@@ -359,8 +360,8 @@ def parse_espn_finished_summary(
+ 
+     key_events = [k for k in (summary.get("keyEvents") or []) if isinstance(k, dict)]
+     commentary = [c for c in (summary.get("commentary") or []) if isinstance(c, dict)]
+-    scorers_h_raw: list[tuple[int, str]] = []
+-    scorers_a_raw: list[tuple[int, str]] = []
++    scorers_h_raw: list[tuple[tuple[bool, int], str]] = []
++    scorers_a_raw: list[tuple[tuple[bool, int], str]] = []
+     mom_buckets = [0.0] * 18
+     timed_events = 0
+ 
+@@ -406,9 +407,9 @@ def parse_espn_finished_summary(
+                 m_lbl = f" {minute}′" if minute is not None else ""
+                 entry = f"{scorer_name}{m_lbl}"
+                 if side == "home":
+-                    scorers_h_raw.append((minute or 99, entry))
++                    scorers_h_raw.append(((minute is None, minute or 0), entry))
+                 elif side == "away":
+-                    scorers_a_raw.append((minute or 99, entry))
++                    scorers_a_raw.append(((minute is None, minute or 0), entry))
+ 
+         # رویدادهای کلیدی (فقط اگر commentary خالی بود یا به‌عنوان مکمل)
+         if not commentary and side and minute is not None:
+diff --git a/src/xgpedia/providers/espn_league_live.py b/src/xgpedia/providers/espn_league_live.py
+index 84e839f..cb4852a 100644
+--- a/src/xgpedia/providers/espn_league_live.py
++++ b/src/xgpedia/providers/espn_league_live.py
+@@ -59,6 +59,18 @@ def resolve_club(name_en: str, tla: str, fallback_color: str) -> tuple[str, str,
+     return name_en, (tla or name_en[:3]).upper()[:3], fallback_color
+ 
+ 
++def _int_or_none(value: Any) -> int | None:
++    """عدد ESPN (۳۰.۰ یا "2")؛ نبوده یا نامعتبر `None` است نه صفر (D205)."""
++    try:
++        return int(float(value))
++    except (TypeError, ValueError, OverflowError):
++        return None
++
++
++def _desc(value: int | None) -> tuple[bool, int]:
++    return (value is None, -(value or 0))
++
++
+ def parse_standings(data: Any, resolve: ClubResolver) -> list[dict[str, Any]]:
+     """ردیف‌های جدول؛ فقط نخستین گروه دارای داده خوانده می‌شود."""
+     if not isinstance(data, dict):
+@@ -76,15 +88,17 @@ def parse_standings(data: Any, resolve: ClubResolver) -> list[dict[str, Any]]:
+         tla_raw = str(team.get("abbreviation") or "")
+         nm_fa, code, col = resolve(nm_en, tla_raw)
+         stats_map = {str(s.get("name") or ""): s.get("value") for s in (ent.get("stats") or []) if isinstance(s, dict)}
+-        pts = int(stats_map.get("points") or 0)
+-        mp = int(stats_map.get("gamesPlayed") or 0)
+-        won = int(stats_map.get("wins") or 0)
+-        drw = int(stats_map.get("ties") or 0)
+-        lst = int(stats_map.get("losses") or 0)
+-        gf = int(stats_map.get("pointsFor") or 0)
+-        ga = int(stats_map.get("pointsAgainst") or 0)
+-        gd = int(stats_map.get("pointDifferential") or (gf - ga))
+-        rank = int(stats_map.get("rank") or idx)
++        pts = _int_or_none(stats_map.get("points"))
++        mp = _int_or_none(stats_map.get("gamesPlayed"))
++        won = _int_or_none(stats_map.get("wins"))
++        drw = _int_or_none(stats_map.get("ties"))
++        lst = _int_or_none(stats_map.get("losses"))
++        gf = _int_or_none(stats_map.get("pointsFor"))
++        ga = _int_or_none(stats_map.get("pointsAgainst"))
++        gd = _int_or_none(stats_map.get("pointDifferential"))
++        if gd is None and gf is not None and ga is not None:
++            gd = gf - ga
++        rank = _int_or_none(stats_map.get("rank")) or idx
+         rows.append({
+             "rank": rank,
+             "name": nm_fa,
+@@ -100,7 +114,7 @@ def parse_standings(data: Any, resolve: ClubResolver) -> list[dict[str, Any]]:
+             "gd": gd,
+             "points": pts,
+         })
+-    rows.sort(key=lambda r: (r["rank"], -r["points"], -r["gd"]))
++    rows.sort(key=lambda r: (r["rank"], _desc(r["points"]), _desc(r["gd"])))
+     return rows
+ 
+ 
+@@ -123,13 +137,17 @@ def parse_scoreboard(data: Any, resolve: ClubResolver) -> list[dict[str, Any]]:
+         h_fa, h_cd, h_col = resolve(str(ht.get("displayName") or ""), str(ht.get("abbreviation") or ""))
+         a_fa, a_cd, a_col = resolve(str(at.get("displayName") or ""), str(at.get("abbreviation") or ""))
+         st_type = ((ev.get("status") or {}).get("type") or {})
++        # ESPN برای بازی شروع‌نشده "0" می‌فرستد؛ آن نتیجه نیست.
++        not_started = str(st_type.get("state") or "").lower() == "pre"
++        h_score = None if not_started else _int_or_none(h_raw.get("score"))
++        a_score = None if not_started else _int_or_none(a_raw.get("score"))
+         matches.append({
+             "id": str(ev.get("id") or f"{h_cd}_{a_cd}"),
+             "date": str(ev.get("date") or ""),
+             "completed": bool(st_type.get("completed")),
+             "status_desc": str(st_type.get("shortDetail") or st_type.get("description") or ""),
+-            "home": {"name": h_fa, "name_en": str(ht.get("displayName") or ""), "code": h_cd, "color": h_col, "score": int(h_raw.get("score") or 0)},
+-            "away": {"name": a_fa, "name_en": str(at.get("displayName") or ""), "code": a_cd, "color": a_col, "score": int(a_raw.get("score") or 0)},
++            "home": {"name": h_fa, "name_en": str(ht.get("displayName") or ""), "code": h_cd, "color": h_col, "score": h_score},
++            "away": {"name": a_fa, "name_en": str(at.get("displayName") or ""), "code": a_cd, "color": a_col, "score": a_score},
+         })
+     return matches
+ 
+@@ -143,8 +161,10 @@ def build_wrapup(
+     source: str,
+     verdict: Callable[[dict[str, Any], dict[str, Any], dict[str, Any]], str],
+ ) -> dict[str, Any] | None:
+-    """دادهٔ کارت `matchweek_wrapup`؛ با کمتر از ۶ ردیف جدول `None`."""
+-    if len(rows) < 6:
++    """دادهٔ کارت `matchweek_wrapup`؛ با کمتر از ۶ ردیف یا جدول ناقص `None`."""
++    needed = ("points", "played", "gf", "ga", "gd")
++    # «بهترین خط حمله/دفاع» ادعایی دربارهٔ کل جدول است؛ با ردیف ناقص قابل اثبات نیست (D205).
++    if len(rows) < 6 or any(r[key] is None for r in rows for key in needed):
+         return None
+     top_att = max(rows, key=lambda r: (r["gf"], r["gd"]))
+     top_def = min(rows, key=lambda r: (r["ga"], -r["points"]))
+diff --git a/src/xgpedia/sync_enrichments.py b/src/xgpedia/sync_enrichments.py
+index b15dcb3..faca2d3 100644
+--- a/src/xgpedia/sync_enrichments.py
++++ b/src/xgpedia/sync_enrichments.py
+@@ -166,11 +166,11 @@ def sync_fdo_scorers(raw: RawResponse, season_start: int = CURRENT_SEASON_START)
+         pname = str(player.get("name") or "").strip()
+         if not pname:
+             continue
+-        goals = item.get("goals") or 0
++        goals = item.get("goals")
+         assists = item.get("assists")
+         played = item.get("playedMatches")
+-        s1 = f"{goals} گل"
+-        s2 = f"{assists} پاس گل" if assists is not None else (f"{played} بازی" if played else "گلزن برتر")
++        s1 = f"{goals} گل" if goals is not None else "گلزن برتر"
++        s2 = f"{assists} پاس گل" if assists is not None else (f"{played} بازی" if played else "مهره کلیدی تیم" if goals is None else "گلزن برتر")
+         best_by_team[t_canon] = {
+             "name": pname,
+             "pos": "مهاجم / گلزن",
+diff --git a/tests/fixtures/arch04/expected.json b/tests/fixtures/arch04/expected.json
+index 7d8846d..b63c136 100644
+--- a/tests/fixtures/arch04/expected.json
++++ b/tests/fixtures/arch04/expected.json
+@@ -157,14 +157,14 @@
+     "name_en": "Nowhere FC",
+     "code": "NOW",
+     "color": "#38BDF8",
+-    "played": 0,
+-    "won": 0,
+-    "drawn": 0,
+-    "lost": 0,
+-    "gf": 0,
+-    "ga": 0,
+-    "gd": 0,
+-    "points": 0
++    "played": null,
++    "won": null,
++    "drawn": null,
++    "lost": null,
++    "gf": null,
++    "ga": null,
++    "gd": null,
++    "points": null
+    }
+   ],
+   "scoreboard": [
+@@ -198,14 +198,14 @@
+      "name_en": "Real Madrid",
+      "code": "RMA",
+      "color": "#F59E0B",
+-     "score": 0
++     "score": null
+     },
+     "away": {
+      "name": "Nowhere FC",
+      "name_en": "Nowhere FC",
+      "code": "NOW",
+      "color": "#38BDF8",
+-     "score": 0
++     "score": null
+     }
+    }
+   ],
+@@ -215,7 +215,7 @@
+    "competition": "لیگ قهرمانان اروپا",
+    "round": "خلاصهٔ مرحلهٔ لیگ چمپیونزلیگ",
+    "source": "ESPN UEFA Champions League / XGPedia",
+-   "editorialVerdict": "آرسنال با 30 امتیاز صدرنشین مرحلهٔ لیگ چمپیونزلیگ است؛ آرسنال با 25 گل زده زهردارترین خط حمله و Nowhere FC با تنها 0 گل خورده مستحکم‌ترین دفاع را در اختیار دارند.",
++   "editorialVerdict": "آرسنال با 30 امتیاز صدرنشین مرحلهٔ لیگ چمپیونزلیگ است؛ آرسنال با 25 گل زده زهردارترین خط حمله و آرسنال با تنها 8 گل خورده مستحکم‌ترین دفاع را در اختیار دارند.",
+    "bestAttack": {
+     "team": "آرسنال",
+     "code": "ARS",
+@@ -223,10 +223,10 @@
+     "sub": "در 12 بازی"
+    },
+    "bestDefense": {
+-    "team": "Nowhere FC",
+-    "code": "NOW",
+-    "val": "0 گل خورده",
+-    "sub": "تفاضل +0"
++    "team": "آرسنال",
++    "code": "ARS",
++    "val": "8 گل خورده",
++    "sub": "تفاضل +17"
+    },
+    "rows": [
+     {
+@@ -552,14 +552,14 @@
+     "name_en": "Nowhere FC",
+     "code": "NOW",
+     "color": "#F59E0B",
+-    "played": 0,
+-    "won": 0,
+-    "drawn": 0,
+-    "lost": 0,
+-    "gf": 0,
+-    "ga": 0,
+-    "gd": 0,
+-    "points": 0
++    "played": null,
++    "won": null,
++    "drawn": null,
++    "lost": null,
++    "gf": null,
++    "ga": null,
++    "gd": null,
++    "points": null
+    }
+   ],
+   "scoreboard": [
+@@ -593,14 +593,14 @@
+      "name_en": "Real Madrid",
+      "code": "RMA",
+      "color": "#F59E0B",
+-     "score": 0
++     "score": null
+     },
+     "away": {
+      "name": "Nowhere FC",
+      "name_en": "Nowhere FC",
+      "code": "NOW",
+      "color": "#F59E0B",
+-     "score": 0
++     "score": null
+     }
+    }
+   ],
+@@ -610,7 +610,7 @@
+    "competition": "لالیگا اسپانیا",
+    "round": "خلاصهٔ هفتهٔ لالیگا اسپانیا",
+    "source": "ESPN La Liga / XGPedia",
+-   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین لالیگا است؛ Arsenal با 25 گل زده بهترین خط حمله و Nowhere FC با 0 گل خورده مستحکم‌ترین خط دفاعی را دارند.",
++   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین لالیگا است؛ Arsenal با 25 گل زده بهترین خط حمله و Arsenal با 8 گل خورده مستحکم‌ترین خط دفاعی را دارند.",
+    "bestAttack": {
+     "team": "Arsenal",
+     "code": "ARS",
+@@ -618,10 +618,10 @@
+     "sub": "در 12 بازی"
+    },
+    "bestDefense": {
+-    "team": "Nowhere FC",
+-    "code": "NOW",
+-    "val": "0 گل خورده",
+-    "sub": "تفاضل +0"
++    "team": "Arsenal",
++    "code": "ARS",
++    "val": "8 گل خورده",
++    "sub": "تفاضل +17"
+    },
+    "rows": [
+     {
+@@ -947,14 +947,14 @@
+     "name_en": "Nowhere FC",
+     "code": "NOW",
+     "color": "#38BDF8",
+-    "played": 0,
+-    "won": 0,
+-    "drawn": 0,
+-    "lost": 0,
+-    "gf": 0,
+-    "ga": 0,
+-    "gd": 0,
+-    "points": 0
++    "played": null,
++    "won": null,
++    "drawn": null,
++    "lost": null,
++    "gf": null,
++    "ga": null,
++    "gd": null,
++    "points": null
+    }
+   ],
+   "scoreboard": [
+@@ -988,14 +988,14 @@
+      "name_en": "Real Madrid",
+      "code": "RMA",
+      "color": "#F59E0B",
+-     "score": 0
++     "score": null
+     },
+     "away": {
+      "name": "Nowhere FC",
+      "name_en": "Nowhere FC",
+      "code": "NOW",
+      "color": "#38BDF8",
+-     "score": 0
++     "score": null
+     }
+    }
+   ],
+@@ -1005,7 +1005,7 @@
+    "competition": "سری آ ایتالیا",
+    "round": "خلاصهٔ هفتهٔ سری آ ایتالیا",
+    "source": "ESPN Serie A / XGPedia",
+-   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین سری آ است؛ Arsenal با 25 گل زده زهردارترین حمله و Nowhere FC با تنها 0 گل خورده بهترین خط دفاعی ایتالیا را در اختیار دارند.",
++   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین سری آ است؛ Arsenal با 25 گل زده زهردارترین حمله و Arsenal با تنها 8 گل خورده بهترین خط دفاعی ایتالیا را در اختیار دارند.",
+    "bestAttack": {
+     "team": "Arsenal",
+     "code": "ARS",
+@@ -1013,10 +1013,10 @@
+     "sub": "در 12 بازی"
+    },
+    "bestDefense": {
+-    "team": "Nowhere FC",
+-    "code": "NOW",
+-    "val": "0 گل خورده",
+-    "sub": "تفاضل +0"
++    "team": "Arsenal",
++    "code": "ARS",
++    "val": "8 گل خورده",
++    "sub": "تفاضل +17"
+    },
+    "rows": [
+     {
+@@ -1342,14 +1342,14 @@
+     "name_en": "Nowhere FC",
+     "code": "NOW",
+     "color": "#DC052D",
+-    "played": 0,
+-    "won": 0,
+-    "drawn": 0,
+-    "lost": 0,
+-    "gf": 0,
+-    "ga": 0,
+-    "gd": 0,
+-    "points": 0
++    "played": null,
++    "won": null,
++    "drawn": null,
++    "lost": null,
++    "gf": null,
++    "ga": null,
++    "gd": null,
++    "points": null
+    }
+   ],
+   "scoreboard": [
+@@ -1383,14 +1383,14 @@
+      "name_en": "Real Madrid",
+      "code": "RMA",
+      "color": "#F59E0B",
+-     "score": 0
++     "score": null
+     },
+     "away": {
+      "name": "Nowhere FC",
+      "name_en": "Nowhere FC",
+      "code": "NOW",
+      "color": "#DC052D",
+-     "score": 0
++     "score": null
+     }
+    }
+   ],
+@@ -1400,7 +1400,7 @@
+    "competition": "بوندس‌لیگا آلمان",
+    "round": "خلاصهٔ هفتهٔ بوندس‌لیگا آلمان",
+    "source": "ESPN Bundesliga / XGPedia",
+-   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین بوندس‌لیگا است؛ Arsenal با 25 گل زده بهترین خط حمله و Nowhere FC با 0 گل خورده مستحکم‌ترین خط دفاعی آلمان را دارند.",
++   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین بوندس‌لیگا است؛ Arsenal با 25 گل زده بهترین خط حمله و Arsenal با 8 گل خورده مستحکم‌ترین خط دفاعی آلمان را دارند.",
+    "bestAttack": {
+     "team": "Arsenal",
+     "code": "ARS",
+@@ -1408,10 +1408,10 @@
+     "sub": "در 12 بازی"
+    },
+    "bestDefense": {
+-    "team": "Nowhere FC",
+-    "code": "NOW",
+-    "val": "0 گل خورده",
+-    "sub": "تفاضل +0"
++    "team": "Arsenal",
++    "code": "ARS",
++    "val": "8 گل خورده",
++    "sub": "تفاضل +17"
+    },
+    "rows": [
+     {
+@@ -1737,14 +1737,14 @@
+     "name_en": "Nowhere FC",
+     "code": "NOW",
+     "color": "#004170",
+-    "played": 0,
+-    "won": 0,
+-    "drawn": 0,
+-    "lost": 0,
+-    "gf": 0,
+-    "ga": 0,
+-    "gd": 0,
+-    "points": 0
++    "played": null,
++    "won": null,
++    "drawn": null,
++    "lost": null,
++    "gf": null,
++    "ga": null,
++    "gd": null,
++    "points": null
+    }
+   ],
+   "scoreboard": [
+@@ -1778,14 +1778,14 @@
+      "name_en": "Real Madrid",
+      "code": "RMA",
+      "color": "#F59E0B",
+-     "score": 0
++     "score": null
+     },
+     "away": {
+      "name": "Nowhere FC",
+      "name_en": "Nowhere FC",
+      "code": "NOW",
+      "color": "#004170",
+-     "score": 0
++     "score": null
+     }
+    }
+   ],
+@@ -1795,7 +1795,7 @@
+    "competition": "لیگ ۱ فرانسه",
+    "round": "خلاصهٔ هفتهٔ لیگ ۱ فرانسه",
+    "source": "ESPN Ligue 1 / XGPedia",
+-   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین لیگ ۱ فرانسه است؛ Arsenal با 25 گل زده زهردارترین خط حمله و Nowhere FC با 0 گل خورده مستحکم‌ترین خط دفاعی فرانسه را دارند.",
++   "editorialVerdict": "Arsenal با 30 امتیاز صدرنشین لیگ ۱ فرانسه است؛ Arsenal با 25 گل زده زهردارترین خط حمله و Arsenal با 8 گل خورده مستحکم‌ترین خط دفاعی فرانسه را دارند.",
+    "bestAttack": {
+     "team": "Arsenal",
+     "code": "ARS",
+@@ -1803,10 +1803,10 @@
+     "sub": "در 12 بازی"
+    },
+    "bestDefense": {
+-    "team": "Nowhere FC",
+-    "code": "NOW",
+-    "val": "0 گل خورده",
+-    "sub": "تفاضل +0"
++    "team": "Arsenal",
++    "code": "ARS",
++    "val": "8 گل خورده",
++    "sub": "تفاضل +17"
+    },
+    "rows": [
+     {
+diff --git a/tests/test_d205_espn_football_data_null_not_zero.py b/tests/test_d205_espn_football_data_null_not_zero.py
+new file mode 100644
+index 0000000..73e0059
+--- /dev/null
++++ b/tests/test_d205_espn_football_data_null_not_zero.py
+@@ -0,0 +1,105 @@
++"""D205 — سیاهه §۵: آمار/نتیجهٔ نبودهٔ ESPN و گلِ نبودهٔ football-data صفر نمی‌شود."""
++from __future__ import annotations
++
++from contextlib import contextmanager
++from types import SimpleNamespace
++
++from src.xgpedia.providers import espn_league_live
++from src.xgpedia.providers.espn_free import parse_espn_finished_summary, parse_espn_upcoming
++
++_FULL = {"points": 30, "gamesPlayed": 12, "wins": 9, "ties": 3, "losses": 0, "pointsFor": 25, "pointsAgainst": 8}
++
++
++def _resolve(name: str, tla: str) -> tuple[str, str, str]:
++    return name, tla or "XXX", "#000000"
++
++
++def _table(*stats_list: dict) -> list[dict]:
++    entries = [
++        {"team": {"displayName": f"T{i}"}, "stats": [{"name": k, "value": v} for k, v in st.items()]}
++        for i, st in enumerate(stats_list, 1)
++    ]
++    return espn_league_live.parse_standings({"standings": {"entries": entries}}, _resolve)
++
++
++def test_missing_standing_stats_are_none_and_real_zero_is_kept() -> None:
++    full, empty = _table(_FULL, {})
++    assert (full["lost"], full["gd"]) == (0, 17)
++    for key in ("points", "played", "won", "drawn", "lost", "gf", "ga", "gd"):
++        assert empty[key] is None, key
++
++
++def test_rows_with_missing_points_still_sort() -> None:
++    rows = _table({"rank": 1}, {**_FULL, "rank": 1})
++    assert [r["name"] for r in rows] == ["T2", "T1"]
++
++
++def _wrapup(rows: list[dict]) -> dict | None:
++    return espn_league_live.build_wrapup(
++        rows, wrapup_id="x", competition="c", round_label="r", source="s", verdict=lambda *a: "v"
++    )
++
++
++def test_wrapup_is_not_built_from_an_incomplete_table() -> None:
++    assert _wrapup(_table(*[_FULL] * 6)) is not None
++    assert _wrapup(_table(*[_FULL] * 6, {})) is None
++
++
++def _event(state: str, home_score, away_score) -> dict:
++    side = lambda where, score: {"homeAway": where, "team": {"displayName": where}, "score": score}  # noqa: E731
++    return {
++        "status": {"type": {"state": state}},
++        "competitions": [{"competitors": [side("home", home_score), side("away", away_score)]}],
++    }
++
++
++def test_scoreboard_has_no_score_when_missing_or_not_started() -> None:
++    events = [_event("pre", "0", "0"), _event("in", None, ""), _event("post", "0", "2")]
++    got = espn_league_live.parse_scoreboard({"events": events}, _resolve)
++    assert [(m["home"]["score"], m["away"]["score"]) for m in got] == [(None, None), (None, None), (0, 2)]
++
++
++def test_goal_without_minute_sorts_after_extra_time_goals() -> None:
++    def goal(name: str, clock: dict | None) -> dict:
++        return {
++            "scoringPlay": True, "team": {"id": "1"}, "clock": clock,
++            "participants": [{"athlete": {"shortName": name}}],
++        }
++
++    side = lambda where, tid: {"homeAway": where, "team": {"id": tid, "displayName": where}, "score": "1"}  # noqa: E731
++    summary = {
++        "header": {"competitions": [{"competitors": [side("home", "1"), side("away", "2")]}]},
++        "keyEvents": [goal("NoClock", None), goal("Extra", {"value": 105 * 60})],
++    }
++    got = parse_espn_finished_summary(summary)
++    assert got["details"]["scorers_home"] == "Extra 105′، NoClock"
++
++
++def test_missing_assist_count_is_not_printed_as_none() -> None:
++    def leaders(name: str, **value) -> dict:
++        return {"name": name, "leaders": [{"athlete": {"displayName": "P"}, **value}]}
++
++    home = {"homeAway": "home", "team": {"displayName": "A FC"},
++            "leaders": [leaders("goals", value=3), leaders("assists")]}
++    away = {"homeAway": "away", "team": {"displayName": "B FC"}}
++    got = parse_espn_upcoming({"events": [{"competitions": [{"competitors": [home, away]}]}]})
++    (player,) = got["key_players"].values()
++    assert "None" not in player["s2"]
++
++
++def test_fdo_scorer_without_goal_count_is_not_zero_goals(monkeypatch) -> None:
++    from src.xgpedia import sync_enrichments
++
++    saved: list[str] = []
++
++    @contextmanager
++    def fake_db():
++        yield SimpleNamespace(execute=lambda sql, args: saved.append(args[2]))
++
++    monkeypatch.setattr(sync_enrichments, "_sync_db", fake_db)
++    raw = SimpleNamespace(
++        payload={"scorers": [{"team": {"name": "Arsenal FC"}, "player": {"name": "P"}, "goals": None}]},
++        provider="football-data-org", collected_at="2026-12-29T00:00:00Z",
++    )
++    sync_enrichments.sync_fdo_scorers(raw)
++    assert "0 گل" not in saved[0]
+diff --git a/tests/test_stage2_arch04_league_parity.py b/tests/test_stage2_arch04_league_parity.py
+index e82bb32..adfc2d8 100644
+--- a/tests/test_stage2_arch04_league_parity.py
++++ b/tests/test_stage2_arch04_league_parity.py
+@@ -29,7 +29,7 @@ CLUBS = [
+ ]
+ 
+ 
+-def _entry(i: int, name: str, tla: str) -> dict:
++def _entry(i: int, name: str, tla: str, complete: bool = False) -> dict:
+     stats = {
+         "points": 30 - 2 * i, "gamesPlayed": 12, "wins": 9 - i // 2, "ties": i % 3,
+         "losses": i // 2, "pointsFor": 25 - i, "pointsAgainst": 8 + i, "rank": i + 1,
+@@ -38,7 +38,7 @@ def _entry(i: int, name: str, tla: str) -> dict:
+         stats["pointDifferential"] = stats["pointsFor"] - stats["pointsAgainst"]
+     if i == 9:
+         stats.pop("rank")
+-    if i == 10:
++    if i == 10 and not complete:
+         stats = {}
+     return {
+         "team": {"displayName": name, "abbreviation": tla},
+@@ -46,8 +46,8 @@ def _entry(i: int, name: str, tla: str) -> dict:
+     }
+ 
+ 
+-def _standings() -> dict:
+-    first = [_entry(i, n, t) for i, (n, t) in enumerate(CLUBS)]
++def _standings(complete: bool = False) -> dict:
++    first = [_entry(i, n, t, complete) for i, (n, t) in enumerate(CLUBS)]
+     second = [_entry(0, "Second Group FC", "SGF")]
+     return {"children": [{}, {"standings": {"entries": first}}, {"standings": {"entries": second}}]}
+ 
+@@ -74,10 +74,11 @@ def _snapshot(league: str) -> dict:
+     slug = LEAGUES[league][0]
+     module = importlib.import_module(f"src.xgpedia.providers.{league}_live_free")
+     calls: list[tuple] = []
++    complete = [False]
+ 
+     def fake(url, health_key, *, force_refresh=False, timeout=6.5):
+         calls.append((url, health_key, force_refresh))
+-        return _standings() if url.endswith("standings") else _scoreboard()
++        return _standings(complete[0]) if url.endswith("standings") else _scoreboard()
+ 
+     original = module._espn_get_json
+     module._espn_get_json = fake
+@@ -85,8 +86,9 @@ def _snapshot(league: str) -> dict:
+         out = {
+             "standings": getattr(module, f"fetch_{league}_standings")(),
+             "scoreboard": getattr(module, f"fetch_{league}_scoreboard")(force_refresh=True),
+-            "wrapup": getattr(module, f"build_{league}_matchweek_wrapup")(),
+         }
++        complete[0] = True
++        out["wrapup"] = getattr(module, f"build_{league}_matchweek_wrapup")()
+         module._espn_get_json = lambda *a, **k: None
+         out["no_data"] = [
+             getattr(module, f"fetch_{league}_standings")(),
+-- 
+2.43.0
+

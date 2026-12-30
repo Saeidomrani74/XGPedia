@@ -1,0 +1,519 @@
+From 749bce51bf0aff452c61ed2b73fa34ae020dba82 Mon Sep 17 00:00:00 2001
+From: Claude <claude@anthropic.com>
+Date: Tue, 29 Dec 2026 10:25:34 +0000
+Subject: [PATCH] D225: FPL double gameweek - use per-fixture player stats, not
+ the weekly total
+
+---
+ HANDOFF_D225.md                               |  20 ++++
+ START_NEW_CHAT_PROMPT.md                      |  12 +--
+ docs/NULL_ZERO_INVENTORY_FA.md                |   8 +-
+ docs/decisions.md                             |   1 +
+ src/xgpedia/providers/fpl_fixture_stats.py    |  73 +++++++++++++
+ src/xgpedia/providers/fpl_free.py             |  14 +--
+ .../providers/matchday_results_free.py        |  47 +++++---
+ src/xgpedia/providers/players_rating_free.py  |  34 ++++--
+ tests/test_d225_fpl_double_gameweek.py        | 101 ++++++++++++++++++
+ 9 files changed, 269 insertions(+), 41 deletions(-)
+ create mode 100644 HANDOFF_D225.md
+ create mode 100644 src/xgpedia/providers/fpl_fixture_stats.py
+ create mode 100644 tests/test_d225_fpl_double_gameweek.py
+
+diff --git a/HANDOFF_D225.md b/HANDOFF_D225.md
+new file mode 100644
+index 0000000..929f7a6
+--- /dev/null
++++ b/HANDOFF_D225.md
+@@ -0,0 +1,20 @@
++# Handoff D225
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D225.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1765 passed و visual-qa 7/7. قالب کارت‌ها تغییر نکرده؛ `pixel_gate.py --write` لازم نیست.
++
++## تغییرات
++- D225: در هفتهٔ دوبل FPL، نمرات بازیکنان، جزئیات پس‌ازبازی و نتایج روز فقط آمار همان بازی را می‌گیرند.
++- xG بازیکنِ دو-بازی و xG تیمش خالی می‌ماند، چون FPL فقط جمع هفته را می‌دهد. نتایج روز ممکن است آن را از Understat/ESPN پر کند (مسیر موجود).
++
++## بررسی‌شده در این محیط (Linux)
++- pytest (در ۴ دسته): 1714 passed، 51 skipped (دارایی‌های حذف‌شده از handoff). ruff، لایه‌ها و لینک سندها سبز.
++- visual-qa اجرا نشد (فونت برند در handoff نیست)؛ روی ویندوز تأیید شود.
++- FPL زنده آزموده نشد: ساختار `explain` و `fixtures[].stats` با دادهٔ ساختگی تست شده. پس از اولین هفتهٔ دوبل یک کارت را با سایت FPL مقایسه کن.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 04e6c92..5aefdfa 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D224
++# XGPedia v0.99.23 — پس از D225
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D224.
+-اول بررسی کن ردیف `| D224 |` در docs/decisions.md هست و `tests/test_d224_fotmob_link_text_fallback.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D225.
++اول بررسی کن ردیف `| D225 |` در docs/decisions.md هست و `tests/test_d225_fpl_double_gameweek.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D224 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1761 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D225 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1765 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱: هفتهٔ دوبل FPL — `stats` جمع کل هفته است، نه یک بازی.
++1. سیاهه §۱۰: نتایج روز (مسیر FPL) — `motm` هر بازی «بهترینِ تا این لحظه» است (شاید از بازی دیگر) و نمره کف ساختگی 6.5 دارد.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 59c9b4f..eefc629 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -1,6 +1,6 @@
+ # سیاههٔ `null ≠ 0` و عدد ساختگی
+ 
+-وضعیت پس از D224. شماره‌خط‌ها تقریبی‌اند. مواردِ «ثبت‌شده» هنوز تست ندارند و باید پیش از اصلاح تأیید شوند. تصمیم مالکِ بازی در §۱ تا §۴ نمانده است.
++وضعیت پس از D225. شماره‌خط‌ها تقریبی‌اند. مواردِ «ثبت‌شده» هنوز تست ندارند و باید پیش از اصلاح تأیید شوند. تصمیم مالکِ بازی در §۱ تا §۴ نمانده است.
+ 
+ ## ۱) players_rating — D171
+ | مورد | وضعیت |
+@@ -13,7 +13,7 @@
+ | رندر: نمرهٔ 6.5 / میانگین 0.0 / نتیجهٔ 0 پیش‌فرض؛ هفتهٔ 1 و فصل 2026 پیش‌فرض | اصلاح شد |
+ | نمرهٔ ESPN از فرمول رخدادها و نمرهٔ FPL از BPS است (نمرهٔ رسمی نیست) | برچسب «برآورد XGPedia» دارد (D198) |
+ | ۱۱ نفر اول و آرایش FPL از «بیشترین دقیقه» حدس زده می‌شود | باز |
+-| هفتهٔ دوبل FPL: `stats` جمع کل هفته است، نه یک بازی | باز |
++| هفتهٔ دوبل FPL: `stats` جمع کل هفته است، نه یک بازی (نمرات، پس‌ازبازی، نتایج روز) | اصلاح شد (D225) |
+ | پشتیبان «متن لینک» FotMob هرگز تطبیق نمی‌دهد (باگ، نه عدد ساختگی) | اصلاح شد (D224) |
+ 
+ ## ۲) رادار مناظره — `providers/debate_free.py` (D195)
+@@ -71,3 +71,7 @@
+ ## ۹) باز (دیده شد در D217)
+ - ✅ D221: `transfer_radar_flash` بدون داده خطا می‌دهد.
+ - باز: فیدهای RSS انتقال نام مبدأ و مقصد ندارند؛ پس این قالب از ربات و CLI فعلاً دادهٔ زنده ندارد.
++
++## ۱۰) باز (دیده شد در D225) — `providers/matchday_results_free.py`، مسیر FPL
++- باز: هر بازی `motm` را «بهترینِ تا این لحظه» می‌گیرد؛ پس ممکن است ستارهٔ بازی قبلی روی آن بنشیند.
++- باز: نمرهٔ «ستاره» کف ساختگی 6.5 دارد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index a9b8fbd..e79f6d9 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -566,3 +566,4 @@
+ | D222 | `compute_openfootball_h2h` نام‌ها را با `canonical_team_name` تطبیق می‌دهد («Man City» = «Manchester City FC»)؛ نام خارج از نگاشت مثل قبل زیررشته‌ای است. `tests/test_d222_openfootball_short_names.py` | تقابل نام کوتاه صفر می‌شد و «Milan» با «Internazionale Milano» قاطی می‌شد | برگشت‌پذیر |
+ | D223 | شکست گیت پیکسلی `transfer_radar` پس از D217 از مرجع محلی کهنه بود (جای‌نگهدار بدون عدد)، نه از کد؛ پس از هر تغییر عمدی ظاهر، مالک `pixel_gate.py --write` می‌زند. پرامپت چت بعد به‌روز شد | مرجع پیکسلی در مخزن و handoff نیست | — |
+ | D224 | پشتیبان «متن لینک» FotMob متن را به تکه‌های نام می‌شکند و هر تکه را با `_teams_match` می‌سنجد (`_match_fotmob_link_text`)؛ ترتیب نام‌ها جابه‌جایی میزبان/میهمان را می‌دهد؛ `href` دیگر جزو متن تطبیق نیست (اسلاگ «-vs-» در مرحلهٔ قبل بررسی می‌شود). `tests/test_d224_fotmob_link_text_fallback.py` | کل متن لینک با هویت یک تیم مقایسه می‌شد و هرگز تطبیق نمی‌داد؛ تطبیق زیررشته‌ای تیم اشتباه می‌گرفت | برگشت‌پذیر |
++| D225 | هفتهٔ دوبل FPL: آمار هر بازی با `providers/fpl_fixture_stats.py` جدا می‌شود (دقیقه از `explain`، شمارش‌ها و BPS از `fixtures[].stats`)؛ xG/xA بازیکن دو-بازی و xG تیمش خالی می‌ماند (صفرِ هفته صفر می‌ماند). بدون `fixtures[].stats` نمرات و جزئیات پس‌ازبازی ساخته نمی‌شوند و «ستارهٔ روز» اعلام نمی‌شود. xG تیمِ بی‌داده در نتایج روز دیگر 0.0 نیست. `tests/test_d225_fpl_double_gameweek.py` | `live.stats` جمع کل هفته است و گل و نمرهٔ بازی دیگر روی کارت این بازی می‌آمد | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/fpl_fixture_stats.py b/src/xgpedia/providers/fpl_fixture_stats.py
+new file mode 100644
+index 0000000..15ae143
+--- /dev/null
++++ b/src/xgpedia/providers/fpl_fixture_stats.py
+@@ -0,0 +1,73 @@
++"""آمار بازیکن FPL برای یک fixture؛ `live.stats` جمع کل هفته است (D225)."""
++from __future__ import annotations
++
++from typing import Any
++
++# شمارش‌هایی که `fixtures[].stats` برای هر بازی جدا می‌دهد؛ نبودن بازیکن در فهرست یعنی صفر واقعی
++_PER_FIXTURE = ("goals_scored", "assists", "yellow_cards", "red_cards", "own_goals", "saves", "bonus", "bps")
++# فقط جمع هفته منتشر می‌شوند و همگی نامنفی‌اند؛ پس تنها صفرِ هفته برای تک بازی معلوم است
++_WEEKLY_ONLY = (
++    "expected_goals", "expected_assists", "expected_goals_conceded", "threat", "creativity", "influence",
++)
++
++
++class SplitUnavailable(Exception):
++    """بازیکن در دو بازی آمار دارد و `fixtures[].stats` این بازی در دست نیست."""
++
++
++def _explain_values(entries: list[dict[str, Any]]) -> dict[str, Any]:
++    return {
++        str(s.get("identifier")): s.get("value")
++        for ex in entries
++        for s in ex.get("stats") or []
++        if isinstance(s, dict)
++    }
++
++
++def fixture_stats(
++    element: dict[str, Any],
++    fixture_id: int,
++    fixture: dict[str, Any] | None = None,
++    *,
++    conceded: int | None = None,
++) -> dict[str, Any] | None:
++    """`stats` بازیکن در همین بازی؛ `None` یعنی در آن حضور نداشته.
++
++    وقتی کل آمار هفته از همین بازی است همان `stats` برمی‌گردد. وگرنه دقیقه از `explain`
++    و شمارش‌ها از `fixtures[].stats` می‌آیند و xG بازی نامعلوم (`None`) است.
++    """
++    weekly = element.get("stats") if isinstance(element.get("stats"), dict) else {}
++    explain = [ex for ex in element.get("explain") or [] if isinstance(ex, dict)]
++    if not (fixture_id and explain):
++        return dict(weekly)
++    mine = [ex for ex in explain if int(ex.get("fixture") or 0) == int(fixture_id)]
++    if not mine:
++        return None
++    others = [ex for ex in explain if int(ex.get("fixture") or 0) != int(fixture_id)]
++    if not any(_explain_values(others).values()):
++        return dict(weekly)
++
++    here = _explain_values(mine)
++    minutes = int(here.get("minutes") or 0)
++    if minutes <= 0:
++        return None
++    blocks = {
++        str(b.get("identifier")): b for b in (fixture or {}).get("stats") or [] if isinstance(b, dict)
++    }
++    if "bps" not in blocks:
++        raise SplitUnavailable(f"element {element.get('id')} fixture {fixture_id}")
++
++    pid = int(element.get("id") or 0)
++
++    def _count(name: str) -> int:
++        block = blocks.get(name) or {}
++        rows = [*(block.get("h") or []), *(block.get("a") or [])]
++        return sum(int(r.get("value") or 0) for r in rows if int(r.get("element") or 0) == pid)
++
++    out: dict[str, Any] = {name: _count(name) for name in _PER_FIXTURE}
++    out["minutes"] = minutes
++    out["clean_sheets"] = int(bool(here.get("clean_sheets")) or (conceded == 0 and minutes >= 60))
++    for name in _WEEKLY_ONLY:
++        raw = weekly.get(name)
++        out[name] = 0.0 if raw not in (None, "") and float(raw) == 0.0 else None
++    return out
+diff --git a/src/xgpedia/providers/fpl_free.py b/src/xgpedia/providers/fpl_free.py
+index 0595e23..d7d75c8 100644
+--- a/src/xgpedia/providers/fpl_free.py
++++ b/src/xgpedia/providers/fpl_free.py
+@@ -14,6 +14,7 @@ from typing import Any
+ 
+ import httpx
+ 
++from src.xgpedia.providers.fpl_fixture_stats import SplitUnavailable, fixture_stats
+ from src.xgpedia.config import canonical_team_name
+ from src.xgpedia.providers.shared import days_apart
+ 
+@@ -171,12 +172,13 @@ def parse_fpl_match_post_details(
+         if tid not in (team_h_id, team_a_id):
+             continue
+         side = "home" if tid == team_h_id else "away"
+-        # بررسی اینکه این بازیکن واقعاً در همین fixture بازی کرده (از explain)
+-        explains = item.get("explain") or []
+-        if fx_id and explains:
+-            if not any(isinstance(ex, dict) and int(ex.get("fixture") or 0) == fx_id for ex in explains):
+-                continue
+-        st = item.get("stats") if isinstance(item.get("stats"), dict) else {}
++        # آمار همین fixture؛ در هفتهٔ دوبل `stats` جمع دو بازی است (D225)
++        try:
++            st = fixture_stats(item, fx_id, target_fx)
++        except SplitUnavailable:
++            return None
++        if st is None:
++            continue
+         mins = int(st.get("minutes") or 0)
+         if mins <= 0:
+             continue
+diff --git a/src/xgpedia/providers/matchday_results_free.py b/src/xgpedia/providers/matchday_results_free.py
+index 9db07b6..05197e9 100644
+--- a/src/xgpedia/providers/matchday_results_free.py
++++ b/src/xgpedia/providers/matchday_results_free.py
+@@ -12,6 +12,7 @@
+ """
+ from __future__ import annotations
+ 
++from src.xgpedia.providers.fpl_fixture_stats import SplitUnavailable, fixture_stats
+ from src.xgpedia.config import current_season_label
+ 
+ import concurrent.futures
+@@ -669,6 +670,7 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+     out: list[dict[str, Any]] = []
+     best_motm: dict[str, Any] | None = None
+     best_bps = -1
++    motm_unknown = False  # نامزدی که قابل سنجش نیست؛ «ستارهٔ روز» اعلام نمی‌شود
+ 
+     for fx, elapsed_sec in matched_fx:
+         ht, at = fx.get("team_h"), fx.get("team_a")
+@@ -685,9 +687,9 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+         # Compute REAL team xG & MOTM from event/{gw}/live/
+         gw = int(fx.get("event") or 0)
+         fx_id = int(fx.get("id") or 0)
+-        h_xg_sum = 0.0
+-        a_xg_sum = 0.0
+-        has_live_xg = False
++        h_xg_sum: float | None = None
++        a_xg_sum: float | None = None
++        xg_split: set[int] = set()  # تیم‌هایی که سهم xG یک بازیکنِ دو-بازی‌شان نامعلوم است
+         live_gw = live_by_gw.get(gw) or {}
+         for le in live_gw.get("elements") or []:
+             if not isinstance(le, dict):
+@@ -699,21 +701,27 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+             tid = int(meta.get("team") or 0)
+             if tid not in (int(ht), int(at)):
+                 continue
+-            explains = le.get("explain") or []
+-            if fx_id and explains:
+-                if not any(int(ex.get("fixture") or 0) == fx_id for ex in explains if isinstance(ex, dict)):
+-                    continue
+-            st = le.get("stats") or {}
++            try:
++                st = fixture_stats(le, fx_id, fx)
++            except SplitUnavailable:
++                xg_split.add(tid)
++                motm_unknown = True
++                continue
++            if st is None:
++                continue
+             mins = int(st.get("minutes") or 0)
+             if mins <= 0:
+                 continue
+-            has_live_xg = True
+-            xg_v = float(st.get("expected_goals") or 0.0)
+-            xa_v = float(st.get("expected_assists") or 0.0)
+-            if tid == int(ht):
+-                h_xg_sum += xg_v
++            raw_xg, raw_xa = st.get("expected_goals"), st.get("expected_assists")
++            xg_v = None if raw_xg in (None, "") else float(raw_xg)
++            xa_v = None if raw_xa in (None, "") else float(raw_xa)
++            if xg_v is None:
++                if len(le.get("explain") or []) > 1:
++                    xg_split.add(tid)
++            elif tid == int(ht):
++                h_xg_sum = (h_xg_sum or 0.0) + xg_v
+             else:
+-                a_xg_sum += xg_v
++                a_xg_sum = (a_xg_sum or 0.0) + xg_v
+             bps = int(st.get("bps") or 0)
+             if bps > best_bps:
+                 best_bps = bps
+@@ -726,7 +734,8 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+                     stat_parts.append(f"{g_p} گل")
+                 if a_p:
+                     stat_parts.append(f"{a_p} پاس گل")
+-                stat_parts.append(f"{xg_v + xa_v:.2f} xG+xA")
++                if xg_v is not None and xa_v is not None:
++                    stat_parts.append(f"{xg_v + xa_v:.2f} xG+xA")
+                 best_motm = {
+                     "name": pname_fa,
+                     "team": h_fa if tid == int(ht) else a_fa,
+@@ -735,8 +744,8 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+                     "stat": " • ".join(stat_parts),
+                 }
+ 
+-        h_xg = round(h_xg_sum, 2) if has_live_xg else None
+-        a_xg = round(a_xg_sum, 2) if has_live_xg else None
++        h_xg = None if int(ht) in xg_split or h_xg_sum is None else round(h_xg_sum, 2)
++        a_xg = None if int(at) in xg_split or a_xg_sum is None else round(a_xg_sum, 2)
+ 
+         # Extract real goal scorers in Persian
+         h_scorers_list: list[str] = []
+@@ -812,6 +821,10 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+             "vLabel": vlabel,
+             "source_url": "https://fantasy.premierleague.com/",
+         })
++    if motm_unknown:
++        best_motm = None
++        for match in out:
++            match["motm"] = None
+     return out, best_motm
+ 
+ 
+diff --git a/src/xgpedia/providers/players_rating_free.py b/src/xgpedia/providers/players_rating_free.py
+index 2767591..439cb1b 100644
+--- a/src/xgpedia/providers/players_rating_free.py
++++ b/src/xgpedia/providers/players_rating_free.py
+@@ -592,7 +592,8 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
+     if not (gw and ht and at):
+         return item
+     try:
+-        from src.xgpedia.providers.fpl_free import fetch_fpl_bootstrap, fetch_fpl_live_event
++        from src.xgpedia.providers.fpl_fixture_stats import SplitUnavailable, fixture_stats
++        from src.xgpedia.providers.fpl_free import fetch_fpl_bootstrap, fetch_fpl_fixtures, fetch_fpl_live_event
+ 
+         boot = fetch_fpl_bootstrap(timeout=9.0)
+         live = fetch_fpl_live_event(int(gw), timeout=9.0)
+@@ -604,9 +605,20 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
+     el_meta = {int(e["id"]): e for e in (boot.get("elements") or []) if isinstance(e, dict) and e.get("id") is not None}
+     pos_code_map = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
+ 
++    # هفتهٔ دوبل: تفکیک آمار هر بازی `fixtures[].stats` می‌خواهد (D225)
++    fixture: dict[str, Any] = {}
++    if any(len(le.get("explain") or []) > 1 for le in live.get("elements") or [] if isinstance(le, dict)):
++        try:
++            fixtures = fetch_fpl_fixtures(force_refresh=True, timeout=9.0)
++        except Exception:
++            return item
++        fixture = next((x for x in fixtures or [] if int(x.get("id") or 0) == int(fx_id or 0)), {})
++
+     def _build_team_squad(team_id: int, is_home: bool) -> tuple[list[dict[str, Any]], list[dict[str, Any]], float | None]:
+         played = []
+         tot_xg: float | None = None  # None تا وقتی هیچ ردیفی xG ندارد
++        xg_split = False  # سهم xG یک بازیکنِ دو-بازی نامعلوم است، پس جمع تیم هم
++        conceded = fixture.get("team_a_score" if is_home else "team_h_score")
+         for le in live.get("elements") or []:
+             if not isinstance(le, dict):
+                 continue
+@@ -614,12 +626,9 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
+             meta = el_meta.get(eid)
+             if not meta or int(meta.get("team") or 0) != int(team_id):
+                 continue
+-            # Check if element played in this specific fixture (when explain is present)
+-            explains = le.get("explain") or []
+-            if fx_id and explains:
+-                if not any(int(ex.get("fixture") or 0) == int(fx_id) for ex in explains if isinstance(ex, dict)):
+-                    continue
+-            st = le.get("stats") or {}
++            st = fixture_stats(le, int(fx_id or 0), fixture, conceded=conceded)
++            if st is None:
++                continue
+             mins = int(st.get("minutes") or 0)
+             if mins <= 0:
+                 continue
+@@ -639,6 +648,8 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
+                 continue
+             if xg_v is not None:
+                 tot_xg = (tot_xg or 0.0) + xg_v
++            elif len(le.get("explain") or []) > 1:
++                xg_split = True
+             played.append({
+                 "player_id": eid,
+                 "fixture_id": int(fx_id or 0),
+@@ -686,10 +697,13 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
+             for p in subs
+         ]
+         form_str = f"{len(by_pos[2])}-{len(by_pos[3])}-{len(by_pos[4])}" if len(starters) >= 10 else ""
+-        return xi_out, subs_out, None if tot_xg is None else round(tot_xg, 2), form_str
++        return xi_out, subs_out, None if xg_split or tot_xg is None else round(tot_xg, 2), form_str
+ 
+-    h_xi, h_subs, h_xg, h_form = _build_team_squad(int(ht), True)
+-    a_xi, a_subs, a_xg, a_form = _build_team_squad(int(at), False)
++    try:
++        h_xi, h_subs, h_xg, h_form = _build_team_squad(int(ht), True)
++        a_xi, a_subs, a_xg, a_form = _build_team_squad(int(at), False)
++    except SplitUnavailable:
++        return item
+     out = json.loads(json.dumps(item))
+     out["needs_summary_fetch"] = False
+     if h_xi:
+diff --git a/tests/test_d225_fpl_double_gameweek.py b/tests/test_d225_fpl_double_gameweek.py
+new file mode 100644
+index 0000000..46e0ca5
+--- /dev/null
++++ b/tests/test_d225_fpl_double_gameweek.py
+@@ -0,0 +1,101 @@
++"""D225: در هفتهٔ دوبل FPL آمار `live.stats` جمع دو بازی است، نه آمار یک بازی."""
++from __future__ import annotations
++
++from datetime import datetime, timedelta, timezone
++
++from src.xgpedia.providers import fpl_free, matchday_results_free as md
++from src.xgpedia.providers import players_rating_free as pr
++
++# بازی ۵۰ (موضوع تست) و بازی ۶۱ (بازی دوم تیم ۱ در همان هفته)
++BOOT = {
++    "teams": [{"id": 1, "name": "Arsenal", "short_name": "ARS"}, {"id": 2, "name": "Chelsea", "short_name": "CHE"}],
++    "elements": [{"id": i, "team": 1 if i <= 6 else 2, "element_type": 3, "web_name": f"P{i}",
++                  "first_name": "", "second_name": f"P{i}"} for i in range(1, 13)],
++}
++
++
++def _stats(**values) -> list[dict]:
++    return [{"identifier": k, "value": v, "points": 0} for k, v in values.items()]
++
++
++def _row(i: int) -> dict:
++    """بازیکن تک‌بازی: جمع هفته همان آمار بازی ۵۰ است."""
++    return {"id": i, "explain": [{"fixture": 50, "stats": _stats(minutes=90)}],
++            "stats": {"minutes": 90, "bps": 10, "expected_goals": "0.10", "expected_assists": "0.00"}}
++
++
++def _live() -> dict:
++    double = {
++        "id": 1,
++        "explain": [{"fixture": 50, "stats": _stats(minutes=90, goals_scored=1)},
++                    {"fixture": 61, "stats": _stats(minutes=45, goals_scored=2)}],
++        "stats": {"minutes": 135, "bps": 90, "goals_scored": 3, "expected_goals": "1.40", "expected_assists": "0.30",
++                  "yellow_cards": 1, "threat": "80.0"},
++    }
++    other_match_only = {
++        "id": 2,
++        "explain": [{"fixture": 50, "stats": _stats(minutes=0)},
++                    {"fixture": 61, "stats": _stats(minutes=90)}],
++        "stats": {"minutes": 90, "bps": 25, "expected_goals": "0.20"},
++    }
++    return {"elements": [double, other_match_only, *[_row(i) for i in range(3, 13)]]}
++
++
++def _fixtures(kickoff: str = "") -> list[dict]:
++    bps = {"identifier": "bps", "h": [{"element": 1, "value": 40}] + [{"element": i, "value": 10} for i in range(3, 7)],
++           "a": [{"element": i, "value": 10} for i in range(7, 13)]}
++    goals = {"identifier": "goals_scored", "h": [{"element": 1, "value": 1}], "a": []}
++    return [{"id": 50, "event": 8, "team_h": 1, "team_a": 2, "team_h_score": 1, "team_a_score": 0,
++             "finished": True, "kickoff_time": kickoff, "stats": [goals, bps]}]
++
++
++def _hydrate(monkeypatch, fixtures: list[dict]) -> dict:
++    monkeypatch.setattr(fpl_free, "fetch_fpl_bootstrap", lambda **kw: BOOT)
++    monkeypatch.setattr(fpl_free, "fetch_fpl_live_event", lambda gw, **kw: _live())
++    monkeypatch.setattr(fpl_free, "fetch_fpl_fixtures", lambda **kw: fixtures)
++    return pr.hydrate_players_rating_match({
++        "provider": "fpl", "needs_summary_fetch": True, "fpl_event": 8, "fpl_team_h": 1, "fpl_team_a": 2,
++        "fpl_fixture_id": 50, "home": {"xi": []}, "away": {"xi": []},
++    })
++
++
++def test_players_rating_uses_this_fixture_only(monkeypatch) -> None:
++    out = _hydrate(monkeypatch, _fixtures())
++    home = {p["name"]: p for p in out["home"]["xi"]}
++    assert "P2" not in home  # فقط در بازی دیگر بازی کرده
++    assert (home["P1"]["mins"], home["P1"]["g"], home["P1"]["yc"]) == (90, 1, 0)
++    assert home["P1"]["rating"] == pr._fpl_bps_to_rating(40, 1, 0, True, 0, 0, 90)
++    assert (out["homeXg"], out["awayXg"]) == (None, 0.6)  # xG بازی از جمع هفته جدا نمی‌شود
++
++
++def test_players_rating_without_fixture_stats_stays_unhydrated(monkeypatch) -> None:
++    out = _hydrate(monkeypatch, [])
++    assert out["needs_summary_fetch"] is True and out["home"]["xi"] == []
++
++
++def test_post_match_details_use_this_fixture_only() -> None:
++    out = fpl_free.parse_fpl_match_post_details(BOOT, _fixtures(), _live(), "Arsenal", "Chelsea")
++    assert out is not None
++    top = out["motm"]
++    assert (top["name"], top["rating"]) == ("P1", fpl_free._bps_to_rating(40, 1, 0))
++    text = repr(out)
++    assert "1.40" not in text and "1.70" not in text and "3 گل" not in text and "P2" not in text
++    assert fpl_free.parse_fpl_match_post_details(
++        BOOT, [{**_fixtures()[0], "stats": []}], _live(), "Arsenal", "Chelsea") is None
++
++
++def test_matchday_results_use_this_fixture_only(monkeypatch) -> None:
++    kickoff = (datetime.now(timezone.utc) - timedelta(hours=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++    def fake_get(url: str, *args, **kwargs):
++        if "bootstrap" in url:
++            return BOOT
++        return _live() if "/live/" in url else _fixtures(kickoff)
++
++    monkeypatch.setattr(md, "_http_get_json", fake_get)
++    monkeypatch.setattr(md, "_fetch_thesportsdb_pl_goals_and_ht", lambda *a: (None, []))
++    monkeypatch.setattr(md, "_fetch_understat_match_goals_and_ht", lambda *a: (None, []))
++    matches, motm = md._fetch_fpl_finished_24h_matches(datetime.now(timezone.utc))
++    assert (matches[0]["home"]["xg"], matches[0]["away"]["xg"]) == (None, 0.6)
++    assert motm is not None and motm["rating"] == f"{6.0 + 40 / 15 + 0.45:.1f}"
++    assert "1 گل" in motm["stat"] and "xG" not in motm["stat"]
+-- 
+2.43.0
+

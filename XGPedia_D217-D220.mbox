@@ -1,0 +1,1698 @@
+From cc1d48d78b423ba4da68716feeb05244c4742b84 Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 08:51:31 +0000
+Subject: [PATCH 1/4] D217: remove hand-made transfer samples; design master is
+ a number-free placeholder
+
+---
+ config/transfer_presets.json                  | 825 +-----------------
+ docs/NULL_ZERO_INVENTORY_FA.md                |   2 +-
+ docs/decisions.md                             |   1 +
+ src/xgpedia/design_masters.py                 |  28 +-
+ .../bot_studio_bday_transfer_tot.py           |  17 +-
+ tests/fixtures/phase7/card_html_sha256.json   |   6 +-
+ tests/fixtures/transfer_sample.json           | 210 +++++
+ tests/test_d217_no_transfer_samples.py        |  42 +
+ ..._v291_modular_templates_and_package_fix.py |   4 +-
+ tests/test_v29_transfer_radar.py              |   6 +-
+ 10 files changed, 298 insertions(+), 843 deletions(-)
+ create mode 100644 tests/fixtures/transfer_sample.json
+ create mode 100644 tests/test_d217_no_transfer_samples.py
+
+diff --git a/config/transfer_presets.json b/config/transfer_presets.json
+index f75dd9f..fe51488 100644
+--- a/config/transfer_presets.json
++++ b/config/transfer_presets.json
+@@ -1,824 +1 @@
+-[
+-  {
+-    "id": "preset_gyokeres_ars",
+-    "window": "پنجره تابستانی ۱۴۰۵",
+-    "windowEn": "SUMMER WINDOW 26",
+-    "dealCode": "TR-091",
+-    "updated": "به‌روزرسانی: ۲ ساعت پیش",
+-    "tierBadge": "TIER 1 | بسیار معتبر",
+-    "source": "Ornstein / Romano",
+-    "source_url": "https://www.theguardian.com/football/transfer-window",
+-    "status": "hot",
+-    "hotness": 94,
+-    "prob": 82,
+-    "stayProb": 10,
+-    "stage": 4,
+-    "lang": "fa",
+-    "player": {
+-      "name": "ویکتور گیوکرش",
+-      "nameEn": "VIKTOR GYÖKERES",
+-      "pos": "مهاجم نوک (CF)",
+-      "age": 27,
+-      "nat": "سوئد",
+-      "flag": "🇸🇪",
+-      "num": 9,
+-      "foot": "راست‌پا",
+-      "contractUntil": "۲۰۲۸"
+-    },
+-    "from": {
+-      "name": "اسپورتینگ لیسبون",
+-      "sub": "لیگ پرتغال | بند فسخ ۱۰۰M€",
+-      "code": "SCP",
+-      "color": "#10B981",
+-      "secondary": "#FFFFFF"
+-    },
+-    "to": {
+-      "name": "آرسنال",
+-      "sub": "پروژه آرتتا | اولویت اول شماره ۹",
+-      "code": "ARS",
+-      "color": "#EF0107",
+-      "secondary": "#FFFFFF"
+-    },
+-    "finance": {
+-      "fixed": 75,
+-      "addon": 10,
+-      "salary": "۲۴۰K£ / هفته",
+-      "years": 5,
+-      "marketVal": 78,
+-      "modelVal": 84,
+-      "dealType": "انتقال دائمی",
+-      "mv": [
+-        5,
+-        13,
+-        32,
+-        55,
+-        70,
+-        78
+-      ]
+-    },
+-    "tacticalFit": {
+-      "score": 91,
+-      "formation": "4-3-3 | مهاجم کانال‌رو",
+-      "player": [
+-        95,
+-        88,
+-        94,
+-        82,
+-        86,
+-        78
+-      ],
+-      "need": [
+-        96,
+-        86,
+-        95,
+-        80,
+-        88,
+-        75
+-      ],
+-      "hotspots": [
+-        [
+-          74,
+-          34,
+-          26
+-        ],
+-        [
+-          82,
+-          50,
+-          32
+-        ],
+-        [
+-          74,
+-          66,
+-          22
+-        ]
+-      ],
+-      "arrow": [
+-        56,
+-        36,
+-        84,
+-        48
+-      ]
+-    },
+-    "credibility": {
+-      "score": 92,
+-      "sources": [
+-        {
+-          "name": "دیوید اورنشتاین",
+-          "outlet": "The Athletic",
+-          "tier": 1,
+-          "conf": 95,
+-          "time": "۲ ساعت پیش"
+-        },
+-        {
+-          "name": "فابریزیو رومانو",
+-          "outlet": "Here We Go",
+-          "tier": 1,
+-          "conf": 90,
+-          "time": "۴ ساعت پیش"
+-        },
+-        {
+-          "name": "رکورد پرتغال",
+-          "outlet": "Record PT",
+-          "tier": 2,
+-          "conf": 82,
+-          "time": "دیروز"
+-        }
+-      ]
+-    },
+-    "stats": [
+-      [
+-        "امید گل + پاس گل (xG+xA)",
+-        1.08,
+-        98
+-      ],
+-      [
+-        "حمل پیش‌رونده توپ",
+-        4.9,
+-        94
+-      ],
+-      [
+-        "لمس توپ در محوطه جریمه",
+-        8.6,
+-        96
+-      ],
+-      [
+-        "نبردهای تهاجمی موفق",
+-        5.4,
+-        91
+-      ]
+-    ],
+-    "valuation": [
+-      {
+-        "title": "ارزش کل بسته انتقال",
+-        "sub": "۸۵M€ در برابر ارزش مدل ۸۴M€",
+-        "mPct": 84,
+-        "kPct": 85,
+-        "ev": 6.4,
+-        "cls": "ed",
+-        "lbl": "معامله منصفانه"
+-      },
+-      {
+-        "title": "ارتقای امید گل تیم (+xG/90)",
+-        "sub": "افزایش پیش‌بینی‌شده +۰.۳۱ xG",
+-        "mPct": 91,
+-        "kPct": 74,
+-        "ev": 11.8,
+-        "cls": "eh",
+-        "lbl": "بسیار ارزشمند"
+-      },
+-      {
+-        "title": "ارزش فروش مجدد (Resale)",
+-        "sub": "اوج سن عملکردی (۲۷ تا ۳۱ سال)",
+-        "mPct": 68,
+-        "kPct": 64,
+-        "ev": 3.2,
+-        "cls": "ew",
+-        "lbl": "ارزش متوسط"
+-      }
+-    ],
+-    "rivals": [
+-      {
+-        "name": "آرسنال",
+-        "prob": 82,
+-        "color": "#EF0107",
+-        "tag": "توافق شخصی کامل"
+-      },
+-      {
+-        "name": "ماندن در اسپورتینگ",
+-        "prob": 10,
+-        "color": "#10B981",
+-        "tag": "فقط در صورت رد پیشنهاد"
+-      },
+-      {
+-        "name": "منچستریونایتد",
+-        "prob": 5,
+-        "color": "#F59E0B",
+-        "tag": "محدودیت PSR"
+-      },
+-      {
+-        "name": "پاری‌سن‌ژرمن",
+-        "prob": 3,
+-        "color": "#38BDF8",
+-        "tag": "خارج از اولویت"
+-      }
+-    ],
+-    "verdict": {
+-      "title": "قطعه گمشده خط حمله آرتتا برای فتح لیگ برتر",
+-      "body": "گیوکرش با ترکیب قدرت بدنی در کانال‌های کناری و نرخ تبدیل شوت نخبگان، دقیقاً ضعف آرسنال مقابل دفاع‌های فشرده (Low Block) را پوشش می‌دهد.",
+-      "tag": "نکته کلیدی: توافق ۵ ساله شخصی انجام شده؛ چانه‌زنی فقط روی ساختار اقساط پاداش است."
+-    },
+-    "is_preset": true
+-  },
+-  {
+-    "id": "preset_wirtz_rma",
+-    "window": "پنجره تابستانی ۱۴۰۵",
+-    "windowEn": "SUMMER WINDOW 26",
+-    "dealCode": "TR-104",
+-    "updated": "به‌روزرسانی: ۵ ساعت پیش",
+-    "tierBadge": "TIER 1 | منابع آلمانی",
+-    "source": "Kicker / Marca",
+-    "source_url": "https://www.theguardian.com/football/transfer-window",
+-    "status": "bid",
+-    "hotness": 89,
+-    "prob": 68,
+-    "stayProb": 14,
+-    "stage": 3,
+-    "lang": "fa",
+-    "player": {
+-      "name": "فلوریان ویرتس",
+-      "nameEn": "FLORIAN WIRTZ",
+-      "pos": "هافبک تهاجمی (AM)",
+-      "age": 23,
+-      "nat": "آلمان",
+-      "flag": "🇩🇪",
+-      "num": 10,
+-      "foot": "راست‌پا",
+-      "contractUntil": "۲۰۲۷"
+-    },
+-    "from": {
+-      "name": "بایر لورکوزن",
+-      "sub": "بوندس‌لیگا | مطالبه ۱۳۰M€",
+-      "code": "B04",
+-      "color": "#E32221",
+-      "secondary": "#111827"
+-    },
+-    "to": {
+-      "name": "رئال مادرید",
+-      "sub": "سانتیاگو برنابئو | جانشین خلاقیت",
+-      "code": "RMA",
+-      "color": "#F59E0B",
+-      "secondary": "#FFFFFF"
+-    },
+-    "finance": {
+-      "fixed": 115,
+-      "addon": 15,
+-      "salary": "۳۱۰K€ / هفته",
+-      "years": 6,
+-      "marketVal": 130,
+-      "modelVal": 138,
+-      "dealType": "انتقال رکوردشکن",
+-      "mv": [
+-        45,
+-        70,
+-        85,
+-        110,
+-        125,
+-        130
+-      ]
+-    },
+-    "tacticalFit": {
+-      "score": 95,
+-      "formation": "4-2-3-1 | شماره ۱۰ آزاد",
+-      "player": [
+-        90,
+-        96,
+-        86,
+-        98,
+-        64,
+-        97
+-      ],
+-      "need": [
+-        88,
+-        95,
+-        84,
+-        97,
+-        68,
+-        96
+-      ],
+-      "hotspots": [
+-        [
+-          66,
+-          35,
+-          30
+-        ],
+-        [
+-          70,
+-          54,
+-          28
+-        ],
+-        [
+-          60,
+-          44,
+-          24
+-        ]
+-      ],
+-      "arrow": [
+-        48,
+-        44,
+-        76,
+-        34
+-      ]
+-    },
+-    "credibility": {
+-      "score": 86,
+-      "sources": [
+-        {
+-          "name": "کیکر آلمان",
+-          "outlet": "Kicker DE",
+-          "tier": 1,
+-          "conf": 91,
+-          "time": "۵ ساعت پیش"
+-        },
+-        {
+-          "name": "خوزه فلیکس دیاز",
+-          "outlet": "Marca",
+-          "tier": 2,
+-          "conf": 82,
+-          "time": "۸ ساعت پیش"
+-        },
+-        {
+-          "name": "فلوریان پلتنبرگ",
+-          "outlet": "Sky Sport DE",
+-          "tier": 1,
+-          "conf": 85,
+-          "time": "دیروز"
+-        }
+-      ]
+-    },
+-    "stats": [
+-      [
+-        "تهدید پاس در جریان بازی (xT)",
+-        0.44,
+-        99
+-      ],
+-      [
+-        "پاس کلیدی در ۹۰ دقیقه",
+-        3.8,
+-        97
+-      ],
+-      [
+-        "دریبل موفق در نیم‌فضا",
+-        4.1,
+-        95
+-      ],
+-      [
+-        "امید پاس گل (xA)",
+-        0.48,
+-        98
+-      ]
+-    ],
+-    "valuation": [
+-      {
+-        "title": "ارزش کل بسته انتقال",
+-        "sub": "۱۳۰M€ در برابر ارزش مدل ۱۳۸M€",
+-        "mPct": 89,
+-        "kPct": 83,
+-        "ev": 6.2,
+-        "cls": "ed",
+-        "lbl": "ارزشمند"
+-      },
+-      {
+-        "title": "خلق موقعیت در نیم‌فضا",
+-        "sub": "بهترین بازی‌ساز زیر ۲۴ سال اروپا",
+-        "mPct": 97,
+-        "kPct": 82,
+-        "ev": 14.1,
+-        "cls": "eh",
+-        "lbl": "بسیار ارزشمند"
+-      },
+-      {
+-        "title": "ارزش فروش مجدد (Resale)",
+-        "sub": "۲۳ ساله با قرارداد ۶ ساله",
+-        "mPct": 95,
+-        "kPct": 84,
+-        "ev": 9.5,
+-        "cls": "eh",
+-        "lbl": "سرمایه بلندمدت"
+-      }
+-    ],
+-    "rivals": [
+-      {
+-        "name": "رئال مادرید",
+-        "prob": 68,
+-        "color": "#F59E0B",
+-        "tag": "پیشنهاد اولیه ارسال شد"
+-      },
+-      {
+-        "name": "بایرن مونیخ",
+-        "prob": 18,
+-        "color": "#E62E45",
+-        "tag": "رقیب جدی داخلی"
+-      },
+-      {
+-        "name": "ماندن در لورکوزن",
+-        "prob": 14,
+-        "color": "#38BDF8",
+-        "tag": "تمدید با بند خروج"
+-      }
+-    ],
+-    "verdict": {
+-      "title": "معمار نسل بعدی خط میانی کهکشانی‌ها",
+-      "body": "اضافه شدن ویرتس در نیم‌فضای چپ و مرکز، گره بازی‌سازی رئال را باز کرده و با پاس‌های خط‌شکن سرعت امباپه و وینیسیوس را به حداکثر می‌رساند.",
+-      "tag": "نکته کلیدی: بایرن مونیخ همچنان در کورس است، اما تمایل بازیکن به پروژه مادرید کفه ترازو را سنگین کرده."
+-    },
+-    "is_preset": true
+-  },
+-  {
+-    "id": "preset_ghayedi_est",
+-    "window": "نقل‌وانتقالات لیگ برتر",
+-    "windowEn": "PGPL TRANSFER 26",
+-    "dealCode": "TR-010",
+-    "updated": "به‌روزرسانی: ۳۰ دقیقه پیش",
+-    "tierBadge": "TIER 1 | تأیید نهایی",
+-    "source": "XGPedia Insider",
+-    "source_url": "https://www.theguardian.com/football/transfer-window",
+-    "status": "done",
+-    "hotness": 97,
+-    "prob": 94,
+-    "stayProb": 4,
+-    "stage": 5,
+-    "lang": "fa",
+-    "player": {
+-      "name": "مهدی قایدی",
+-      "nameEn": "MEHDI GHAYEDI",
+-      "pos": "وینگر چپ (LW)",
+-      "age": 27,
+-      "nat": "ایران",
+-      "flag": "🇮🇷",
+-      "num": 10,
+-      "foot": "راست‌پا",
+-      "contractUntil": "۲۰۲۶"
+-    },
+-    "from": {
+-      "name": "اتحاد کلباء",
+-      "sub": "لیگ امارات | پایان همکاری",
+-      "code": "KAL",
+-      "color": "#F59E0B",
+-      "secondary": "#111827"
+-    },
+-    "to": {
+-      "name": "استقلال تهران",
+-      "sub": "ورزشگاه آزادی | بازگشت ستاره",
+-      "code": "EST",
+-      "color": "#3B82F6",
+-      "secondary": "#F8FAFC"
+-    },
+-    "finance": {
+-      "fixed": 2.1,
+-      "addon": 0.3,
+-      "salary": "توافق ویژه سقف",
+-      "years": 3,
+-      "marketVal": 3.2,
+-      "modelVal": 3.5,
+-      "dealType": "بازگشت دائمی",
+-      "mv": [
+-        1.8,
+-        2.2,
+-        1.9,
+-        2.4,
+-        2.8,
+-        3.2
+-      ]
+-    },
+-    "tacticalFit": {
+-      "score": 96,
+-      "formation": "4-3-3 | وینگر معکوس چپ",
+-      "player": [
+-        88,
+-        97,
+-        91,
+-        94,
+-        58,
+-        92
+-      ],
+-      "need": [
+-        85,
+-        96,
+-        92,
+-        95,
+-        62,
+-        90
+-      ],
+-      "hotspots": [
+-        [
+-          72,
+-          22,
+-          32
+-        ],
+-        [
+-          80,
+-          34,
+-          26
+-        ],
+-        [
+-          64,
+-          28,
+-          22
+-        ]
+-      ],
+-      "arrow": [
+-        52,
+-        20,
+-        82,
+-        42
+-      ]
+-    },
+-    "credibility": {
+-      "score": 96,
+-      "sources": [
+-        {
+-          "name": "تحریریه اختصاصی XGPedia",
+-          "outlet": "XGPedia Desk",
+-          "tier": 1,
+-          "conf": 97,
+-          "time": "۳۰ دقیقه پیش"
+-        },
+-        {
+-          "name": "رسانه‌های رسمی امارات",
+-          "outlet": "UAE Pro Press",
+-          "tier": 1,
+-          "conf": 94,
+-          "time": "۲ ساعت پیش"
+-        },
+-        {
+-          "name": "خبرگزاری‌های داخلی",
+-          "outlet": "تأییدیه باشگاه",
+-          "tier": 1,
+-          "conf": 95,
+-          "time": "۱ ساعت پیش"
+-        }
+-      ]
+-    },
+-    "stats": [
+-      [
+-        "دریبل موفق در ۹۰ دقیقه",
+-        4.6,
+-        99
+-      ],
+-      [
+-        "امید گل + پاس گل (xG+xA)",
+-        0.86,
+-        97
+-      ],
+-      [
+-        "خطای گرفته در یک‌سوم هجومی",
+-        3.4,
+-        96
+-      ],
+-      [
+-        "پاس کلیدی در جریان بازی",
+-        2.9,
+-        94
+-      ]
+-    ],
+-    "valuation": [
+-      {
+-        "title": "هزینه انتقال نسبت به کیفیت",
+-        "sub": "۲.۴M€ در برابر ارزش مدل ۳.۵M€",
+-        "mPct": 93,
+-        "kPct": 71,
+-        "ev": 15.4,
+-        "cls": "eh",
+-        "lbl": "شکار طلایی"
+-      },
+-      {
+-        "title": "تأثیر فوری روی خط حمله",
+-        "sub": "تضمین خلق موقعیت در بازی‌های بسته",
+-        "mPct": 95,
+-        "kPct": 79,
+-        "ev": 12.2,
+-        "cls": "eh",
+-        "lbl": "بسیار ارزشمند"
+-      },
+-      {
+-        "title": "ریسک تطبیق با لیگ و تیم",
+-        "sub": "شناخت کامل از فضا و هواداران",
+-        "mPct": 96,
+-        "kPct": 85,
+-        "ev": 8.9,
+-        "cls": "eh",
+-        "lbl": "بدون ریسک"
+-      }
+-    ],
+-    "rivals": [
+-      {
+-        "name": "استقلال تهران",
+-        "prob": 94,
+-        "color": "#3B82F6",
+-        "tag": "تست پزشکی و امضای قرارداد"
+-      },
+-      {
+-        "name": "ماندن در امارات",
+-        "prob": 4,
+-        "color": "#F59E0B",
+-        "tag": "پیشنهاد تمدید رد شد"
+-      },
+-      {
+-        "name": "سایر باشگاه‌های حاشیه خلیج فارس",
+-        "prob": 2,
+-        "color": "#94A3B8",
+-        "tag": "خارج از کورس"
+-      }
+-    ],
+-    "verdict": {
+-      "title": "بمب نقل‌وانتقالاتی آبی‌ها برای تغییر معادلات قهرمانی",
+-      "body": "قایدی با توانایی بی‌رقیب در برداشتن یار مستقیم در فضاهای بسته، بزرگ‌ترین گره تاکتیکی استقلال مقابل تیم‌های دفاعی لیگ برتر را باز می‌کند.",
+-      "tag": "نکته کلیدی: تمام بندهای مالی نهایی شده و رونمایی رسمی در ۲۴ ساعت آینده انجام می‌شود."
+-    },
+-    "is_preset": true
+-  },
+-  {
+-    "id": "preset_nico_bar",
+-    "window": "پنجره تابستانی ۱۴۰۵",
+-    "windowEn": "SUMMER WINDOW 26",
+-    "dealCode": "TR-058",
+-    "updated": "به‌روزرسانی: ۶ ساعت پیش",
+-    "tierBadge": "TIER 2 | در حال رصد",
+-    "source": "Romero / Relevo",
+-    "source_url": "https://www.theguardian.com/football/transfer-window",
+-    "status": "radar",
+-    "hotness": 81,
+-    "prob": 56,
+-    "stayProb": 26,
+-    "stage": 2,
+-    "lang": "fa",
+-    "player": {
+-      "name": "نیکو ویلیامز",
+-      "nameEn": "NICO WILLIAMS",
+-      "pos": "وینگر چپ (LW)",
+-      "age": 24,
+-      "nat": "اسپانیا",
+-      "flag": "🇪🇸",
+-      "num": 11,
+-      "foot": "دوپا",
+-      "contractUntil": "۲۰۲۷"
+-    },
+-    "from": {
+-      "name": "اتلتیک بیلبائو",
+-      "sub": "لالیگا | بند فسخ ۵۸M€",
+-      "code": "ATH",
+-      "color": "#EF4444",
+-      "secondary": "#FFFFFF"
+-    },
+-    "to": {
+-      "name": "بارسلونا",
+-      "sub": "پروژه هانسی فلیک | زوج یامال",
+-      "code": "BAR",
+-      "color": "#E62E45",
+-      "secondary": "#004D98"
+-    },
+-    "finance": {
+-      "fixed": 58,
+-      "addon": 0,
+-      "salary": "۱۹۰K€ / هفته",
+-      "years": 5,
+-      "marketVal": 70,
+-      "modelVal": 74,
+-      "dealType": "فعال‌سازی بند فسخ",
+-      "mv": [
+-        12,
+-        25,
+-        35,
+-        60,
+-        70,
+-        70
+-      ]
+-    },
+-    "tacticalFit": {
+-      "score": 93,
+-      "formation": "4-2-3-1 | وینگر سرعتی چپ",
+-      "player": [
+-        92,
+-        97,
+-        79,
+-        89,
+-        62,
+-        86
+-      ],
+-      "need": [
+-        94,
+-        96,
+-        82,
+-        90,
+-        65,
+-        88
+-      ],
+-      "hotspots": [
+-        [
+-          70,
+-          18,
+-          32
+-        ],
+-        [
+-          82,
+-          24,
+-          26
+-        ],
+-        [
+-          60,
+-          22,
+-          22
+-        ]
+-      ],
+-      "arrow": [
+-        46,
+-        18,
+-        84,
+-        26
+-      ]
+-    },
+-    "credibility": {
+-      "score": 76,
+-      "sources": [
+-        {
+-          "name": "جرارد رومرو",
+-          "outlet": "Jijantes",
+-          "tier": 2,
+-          "conf": 78,
+-          "time": "۶ ساعت پیش"
+-        },
+-        {
+-          "name": "متئو مورتو",
+-          "outlet": "Relevo",
+-          "tier": 1,
+-          "conf": 79,
+-          "time": "دیروز"
+-        },
+-        {
+-          "name": "موندو دپورتیوو",
+-          "outlet": "Mundo Deportivo",
+-          "tier": 2,
+-          "conf": 71,
+-          "time": "دیروز"
+-        }
+-      ]
+-    },
+-    "stats": [
+-      [
+-        "حمل توپ به محوطه جریمه",
+-        3.9,
+-        98
+-      ],
+-      [
+-        "دریبل موفق در ۱ به ۱",
+-        4.3,
+-        96
+-      ],
+-      [
+-        "سرعت اسپرینت (km/h)",
+-        35.4,
+-        97
+-      ],
+-      [
+-        "پاس عرضی خطرناک",
+-        2.4,
+-        91
+-      ]
+-    ],
+-    "valuation": [
+-      {
+-        "title": "بند فسخ نسبت به ارزش مدل",
+-        "sub": "۵۸M€ در برابر ارزش مدل ۷۴M€",
+-        "mPct": 94,
+-        "kPct": 74,
+-        "ev": 16.8,
+-        "cls": "eh",
+-        "lbl": "ارزش فوق‌العاده"
+-      },
+-      {
+-        "title": "هم‌افزایی با لامین یامال",
+-        "sub": "توازن کامل حملات در هر دو جناح",
+-        "mPct": 93,
+-        "kPct": 80,
+-        "ev": 10.4,
+-        "cls": "eh",
+-        "lbl": "بسیار ارزشمند"
+-      },
+-      {
+-        "title": "ریسک ثبت قرارداد (FFP)",
+-        "sub": "وابسته به فروش و قانون ۱:۱ لالیگا",
+-        "mPct": 52,
+-        "kPct": 68,
+-        "ev": -4.5,
+-        "cls": "erisk",
+-        "lbl": "ریسک مالی"
+-      }
+-    ],
+-    "rivals": [
+-      {
+-        "name": "بارسلونا",
+-        "prob": 56,
+-        "color": "#E62E45",
+-        "tag": "تماس مجدد با ایجنت"
+-      },
+-      {
+-        "name": "ماندن در بیلبائو",
+-        "prob": 26,
+-        "color": "#94A3B8",
+-        "tag": "ارزش عاطفی باشگاه"
+-      },
+-      {
+-        "name": "چلسی / آرسنال",
+-        "prob": 18,
+-        "color": "#38BDF8",
+-        "tag": "آماده پرداخت بند فسخ"
+-      }
+-    ],
+-    "verdict": {
+-      "title": "تکمیل مرگبارترین زوج وینگرهای فوتبال اروپا",
+-      "body": "بند فسخ ۵۸ میلیون یورویی نیکو در بازار فعلی یک شکار آماری است؛ اما مانع اصلی نه رضایت بیلبائو، بلکه فضای سقف دستمزد بارسلونا برای ثبت فوری قرارداد است.",
+-      "tag": "نکته کلیدی: پرداخت بند فسخ باید به‌صورت یکجا انجام شود که چالش نقدینگی ایجاد می‌کند."
+-    },
+-    "is_preset": true
+-  }
+-]
++[]
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 77e35a4..91c40c8 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -31,7 +31,7 @@
+ | پیش‌فرض‌های کارت و ربات (۵۰، ۱۵، ۸۰، tier 2، پیراهن ۹، ۷۵/۷۰، نیاز تیم ۸۰، آرایش 4-3-3) | اصلاح شد (پنهان) |
+ | `pollA=50` هنگام جابه‌جایی طرفین دوئل | اصلاح شد |
+ | **تصمیم مالک:** امتیاز «داغ بودن» شاخص کلیدواژه‌ای خود ماست ولی با ٪ نمایش داده می‌شود | باز |
+-| **تصمیم مالک:** پرست‌های `config/transfer_presets.json` عددهای دست‌ساز دارند | باز |
++| پرست‌های `config/transfer_presets.json` عددهای دست‌ساز داشتند | حذف شدند (D217) |
+ | سال‌های محور `mvtrend` ثابت‌اند (۲۰۲۱–۲۰۲۶)؛ فقط دادهٔ دستی `mv` دارد | باز |
+ 
+ ## ۴) دوئل AI — `providers/this_or_that_free.py::generate_ai_debate_proposal` (D204)
+diff --git a/docs/decisions.md b/docs/decisions.md
+index ad5ba23..238580c 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -558,3 +558,4 @@
+ | D214 | سیاهه §۸: `matchweek_wrapup_free` «بدشانس‌ترین» و سه‌تایی‌های G − xG را فقط وقتی می‌سازد که xG همهٔ تیم‌های بازی‌کرده کامل باشد؛ xG تیم فقط با مقدار معلومِ همهٔ بازیکنانش جمع می‌شود. تغییر عمدی ظاهر فقط با دادهٔ ناقص. `tests/test_d214_wrapup_unluckiest_needs_full_xg.py` | null ≠ 0 | برگشت‌پذیر |
+ | D215 | سیاهه §۸: «کلین‌شیت» تیم در `quote_free` مسیر FPL از بازی‌های تمام‌شدهٔ `fixtures` شمرده می‌شود، نه بیشینهٔ بازیکنان؛ بدون بازی یا با نتیجهٔ نامعلوم حذف می‌شود. تست D213 مطابق آن به‌روز شد. `tests/test_d215_quote_fpl_team_clean_sheets_from_fixtures.py` | عدد درست | برگشت‌پذیر |
+ | D216 | سیاهه §۸: «گل زده فصل» تیم در `quote_free` مسیر FPL از نتایج بازی‌های تمام‌شدهٔ `fixtures` شمرده می‌شود (با گل‌به‌خودی حریف)، نه جمع گل بازیکنان؛ بدون بازی، با نتیجهٔ نامعلوم یا خطای دریافت حذف می‌شود و به جمع بازیکنان برنمی‌گردد. تست‌های D213 و D215 مطابق آن به‌روز شدند. دو سطر خالیِ شکنندهٔ جدول پیش از D214 و D215 حذف شد. `tests/test_d216_quote_fpl_team_goals_from_fixtures.py` | عدد درست | برگشت‌پذیر |
++| D217 | مالک: چهار نمونهٔ `config/transfer_presets.json` حذف شدند (فایل `[]`؛ بارگذار می‌ماند). مرجع طراحی `transfer_radar` جای‌نگهدار بی‌نام و بی‌عدد است؛ ربات دکمهٔ پریست را فقط با وجود پریست نشان می‌دهد و بدون خبر زنده همین را می‌گوید. تست‌های کارت از `tests/fixtures/transfer_sample.json` می‌خوانند. `studio_templates/transfer_radar.html` (مرجع طراحی) تغییر نکرد. `tests/test_d217_no_transfer_samples.py` | عدد ساختگی و خبر کهنه کنار نام خبرنگار واقعی | از تاریخچهٔ git |
+diff --git a/src/xgpedia/design_masters.py b/src/xgpedia/design_masters.py
+index 17d78a1..5da0345 100644
+--- a/src/xgpedia/design_masters.py
++++ b/src/xgpedia/design_masters.py
+@@ -279,13 +279,31 @@ def _render_master_value_radar(fmt: str) -> str:
+     return render_value_radar_html(item, fmt=fmt)
+ 
+ 
++# D217: مرجع طراحی فقط جای‌نگهدار است؛ نه نام واقعی، نه عدد
++_TRANSFER_MASTER_ITEM: dict[str, Any] = {
++    "id": "master_transfer_radar",
++    "window": "پنجرهٔ نقل‌وانتقالات",
++    "source": "نام منبع",
++    "status": "radar",
++    "stage": 2,
++    "lang": "fa",
++    "player": {"name": "نام بازیکن"},
++    "from": {"name": "باشگاه مبدأ", "code": "FRM"},
++    "to": {"name": "باشگاه مقصد", "code": "DST"},
++    "finance": {},
++    "credibility": {"sources": [{"name": "نام منبع", "outlet": "نام رسانه"}]},
++    "verdict": {
++        "title": "تیتر تحلیل",
++        "body": "متن جمع‌بندی تحریریه در این بخش قرار می‌گیرد.",
++        "tag": "نکتهٔ کلیدی",
++    },
++}
++
++
+ def _render_master_transfer_radar(fmt: str) -> str:
+-    from src.xgpedia.providers.transfer_radar_free import load_transfer_presets
+     from src.xgpedia.render.card_kit.transfer_radar_card import render_transfer_radar_html
+ 
+-    item = dict(load_transfer_presets()[0])
+-    item["is_preset"] = False
+-    item["id"] = "master_transfer_radar"
++    item = dict(_TRANSFER_MASTER_ITEM)
+     return render_transfer_radar_html(item, fmt=fmt)
+ 
+ 
+@@ -593,6 +611,8 @@ def _build_showcase_variants(card_id: str, default_html_4x5: str) -> tuple[list[
+             presets_cnt = max(1, len(ps))
+             for i, p in enumerate(ps):
+                 _add(f"p{i}", "preset", _preset_label(p, i), "4:5", default_html_4x5 if i == 0 else rfn(_prep(p, i), fmt="4:5"))
++            if not ps:
++                _add("p0", "preset", "۱. جای‌نگهدار", "4:5", default_html_4x5)
+         else:
+             _add("p0", "preset", "۱. نمونهٔ اصلی", "4:5", default_html_4x5)
+ 
+diff --git a/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py b/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
+index b930a84..4076113 100644
+--- a/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
++++ b/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
+@@ -464,7 +464,7 @@ def _format_transfer_list_message(
+     presets = _TR_LAST_DATA["presets"]
+     rows: list[list[InlineKeyboardButton]] = []
+ 
+-    if show_presets or not live_items:
++    if presets and (show_presets or not live_items):
+         lines = [
+             "📡 <b>رادار نقل‌وانتقالات XGPedia — پریست‌های آماده (حالت ماژولار)</b>",
+             "۵ اسلاید آماده + ۲ سبک هدر (کامل/فشرده) + ۱۰ ماژول تحلیلی مستقل",
+@@ -490,6 +490,13 @@ def _format_transfer_list_message(
+         ])
+         return "\n".join(lines), InlineKeyboardMarkup(inline_keyboard=rows)
+ 
++    if not live_items:
++        rows.append([
++            InlineKeyboardButton(text="🔄 بروزرسانی شایعات زنده", callback_data="tr:refresh"),
++            InlineKeyboardButton(text="🎨 استودیو کارت‌ها", callback_data="nav:cards"),
++        ])
++        return "📡 <b>رادار نقل‌وانتقالات</b>\nℹ️ شایعهٔ زنده‌ای دریافت نشد.", InlineKeyboardMarkup(inline_keyboard=rows)
++
+     total = len(live_items)
+     total_pages = max(1, (total + page_size - 1) // page_size)
+     page = max(1, min(page, total_pages))
+@@ -519,10 +526,10 @@ def _format_transfer_list_message(
+             nav_p.append(InlineKeyboardButton(text="➡️ صفحه بعد", callback_data=f"tr:list:{page + 1}"))
+         rows.append(nav_p)
+ 
+-    rows.append([
+-        InlineKeyboardButton(text="⭐ پریست‌های آماده (۴)", callback_data="tr:presets"),
+-        InlineKeyboardButton(text="🔄 بروزرسانی زنده", callback_data="tr:refresh"),
+-    ])
++    tail = [InlineKeyboardButton(text="🔄 بروزرسانی زنده", callback_data="tr:refresh")]
++    if presets:
++        tail.insert(0, InlineKeyboardButton(text=f"⭐ پریست‌های آماده ({len(presets)})", callback_data="tr:presets"))
++    rows.append(tail)
+     rows.append([InlineKeyboardButton(text="🎨 استودیو کارت‌ها", callback_data="nav:cards")])
+     return "\n".join(lines), InlineKeyboardMarkup(inline_keyboard=rows)
+ 
+diff --git a/tests/fixtures/phase7/card_html_sha256.json b/tests/fixtures/phase7/card_html_sha256.json
+index 30d7ff6..0f28d3b 100644
+--- a/tests/fixtures/phase7/card_html_sha256.json
++++ b/tests/fixtures/phase7/card_html_sha256.json
+@@ -71,9 +71,9 @@
+  "top_scorers|16:9": "c4fb5b18a43461c72b923c58b7963c79693dea582513e89d9c9411d0177d4311",
+  "top_scorers|4:5": "7d98812bd56257b8baf99cf2594861d189d38e7327a85c3f7997f77f9b3a580b",
+  "top_scorers|9:16": "89f5d337041d2d23f0a4066a55341cd23f59df189e93146d38315109c4d0e680",
+- "transfer_radar|16:9": "14172661b04eaf223d486faf4d5941d348fde531da369f3d029a2e7641f51868",
+- "transfer_radar|4:5": "f173a105f53f5a3b6c5a7c5bb9a899e9ab6170bf320fe578cab5938146cb9428",
+- "transfer_radar|9:16": "cbbeade4e0d3db669cc7ea4edf8d31e990d768cbc4ea26a24df1fe6d00e5b67e",
++ "transfer_radar|16:9": "db69052d8b4327f8b91a24c8553a92c802ef4c46cd63bf1c2fe8a394337de1aa",
++ "transfer_radar|4:5": "702c735c93d881bd409dc0d12457f3ee6f9fd8d6c0c79a72b6a487c03916553d",
++ "transfer_radar|9:16": "9adf669e869e413ff9994cb772f35603df56420201ede5f71444e81c3fbf9c67",
+  "value_radar|16:9": "e3d0804b47e4d24eb45fad8041026ceaa2129437c3566450c0ba498e3e28a9c4",
+  "value_radar|4:5": "05b18624731daaf82ef65c37e339c08553a81cc45b9ea5062ae9e5046ef51007",
+  "value_radar|9:16": "b5fa859a817e1c56c304fa275926d6ad212d06d4853d97a582330bc28d7031a5"
+diff --git a/tests/fixtures/transfer_sample.json b/tests/fixtures/transfer_sample.json
+new file mode 100644
+index 0000000..bb4a685
+--- /dev/null
++++ b/tests/fixtures/transfer_sample.json
+@@ -0,0 +1,210 @@
++{
++  "id": "fixture_transfer",
++  "window": "پنجره تابستانی ۱۴۰۵",
++  "windowEn": "SUMMER WINDOW 26",
++  "dealCode": "TR-091",
++  "updated": "به‌روزرسانی: ۲ ساعت پیش",
++  "tierBadge": "TIER 1 | بسیار معتبر",
++  "source": "Test Source",
++  "source_url": "https://www.theguardian.com/football/transfer-window",
++  "status": "hot",
++  "hotness": 94,
++  "prob": 82,
++  "stayProb": 10,
++  "stage": 4,
++  "lang": "fa",
++  "player": {
++    "name": "بازیکن آزمون",
++    "nameEn": "TEST PLAYER",
++    "pos": "مهاجم نوک (CF)",
++    "age": 27,
++    "nat": "سوئد",
++    "flag": "🇸🇪",
++    "num": 9,
++    "foot": "راست‌پا",
++    "contractUntil": "۲۰۲۸"
++  },
++  "from": {
++    "name": "باشگاه مبدأ",
++    "sub": "لیگ پرتغال | بند فسخ ۱۰۰M€",
++    "code": "SCP",
++    "color": "#10B981",
++    "secondary": "#FFFFFF"
++  },
++  "to": {
++    "name": "باشگاه مقصد",
++    "sub": "پروژه سرمربی | اولویت اول شماره ۹",
++    "code": "ARS",
++    "color": "#EF0107",
++    "secondary": "#FFFFFF"
++  },
++  "finance": {
++    "fixed": 75,
++    "addon": 10,
++    "salary": "۲۴۰K£ / هفته",
++    "years": 5,
++    "marketVal": 78,
++    "modelVal": 84,
++    "dealType": "انتقال دائمی",
++    "mv": [
++      5,
++      13,
++      32,
++      55,
++      70,
++      78
++    ]
++  },
++  "tacticalFit": {
++    "score": 91,
++    "formation": "4-3-3 | مهاجم کانال‌رو",
++    "player": [
++      95,
++      88,
++      94,
++      82,
++      86,
++      78
++    ],
++    "need": [
++      96,
++      86,
++      95,
++      80,
++      88,
++      75
++    ],
++    "hotspots": [
++      [
++        74,
++        34,
++        26
++      ],
++      [
++        82,
++        50,
++        32
++      ],
++      [
++        74,
++        66,
++        22
++      ]
++    ],
++    "arrow": [
++      56,
++      36,
++      84,
++      48
++    ]
++  },
++  "credibility": {
++    "score": 92,
++    "sources": [
++      {
++        "name": "خبرنگار آزمون ۱",
++        "outlet": "Outlet A",
++        "tier": 1,
++        "conf": 95,
++        "time": "۲ ساعت پیش"
++      },
++      {
++        "name": "خبرنگار آزمون ۲",
++        "outlet": "Outlet B",
++        "tier": 1,
++        "conf": 90,
++        "time": "۴ ساعت پیش"
++      },
++      {
++        "name": "رسانهٔ آزمون",
++        "outlet": "Outlet C",
++        "tier": 2,
++        "conf": 82,
++        "time": "دیروز"
++      }
++    ]
++  },
++  "stats": [
++    [
++      "امید گل + پاس گل (xG+xA)",
++      1.08,
++      98
++    ],
++    [
++      "حمل پیش‌رونده توپ",
++      4.9,
++      94
++    ],
++    [
++      "لمس توپ در محوطه جریمه",
++      8.6,
++      96
++    ],
++    [
++      "نبردهای تهاجمی موفق",
++      5.4,
++      91
++    ]
++  ],
++  "valuation": [
++    {
++      "title": "ارزش کل بسته انتقال",
++      "sub": "۸۵M€ در برابر ارزش مدل ۸۴M€",
++      "mPct": 84,
++      "kPct": 85,
++      "ev": 6.4,
++      "cls": "ed",
++      "lbl": "معامله منصفانه"
++    },
++    {
++      "title": "ارتقای امید گل تیم (+xG/90)",
++      "sub": "افزایش پیش‌بینی‌شده +۰.۳۱ xG",
++      "mPct": 91,
++      "kPct": 74,
++      "ev": 11.8,
++      "cls": "eh",
++      "lbl": "بسیار ارزشمند"
++    },
++    {
++      "title": "ارزش فروش مجدد (Resale)",
++      "sub": "اوج سن عملکردی (۲۷ تا ۳۱ سال)",
++      "mPct": 68,
++      "kPct": 64,
++      "ev": 3.2,
++      "cls": "ew",
++      "lbl": "ارزش متوسط"
++    }
++  ],
++  "rivals": [
++    {
++      "name": "باشگاه مقصد",
++      "prob": 82,
++      "color": "#EF0107",
++      "tag": "توافق شخصی کامل"
++    },
++    {
++      "name": "ماندن در مبدأ",
++      "prob": 10,
++      "color": "#10B981",
++      "tag": "فقط در صورت رد پیشنهاد"
++    },
++    {
++      "name": "رقیب یک",
++      "prob": 5,
++      "color": "#F59E0B",
++      "tag": "محدودیت PSR"
++    },
++    {
++      "name": "رقیب دو",
++      "prob": 3,
++      "color": "#38BDF8",
++      "tag": "خارج از اولویت"
++    }
++  ],
++  "verdict": {
++    "title": "قطعه گمشده خط حمله سرمربی برای فتح لیگ برتر",
++    "body": "بازیکن آزمون با ترکیب قدرت بدنی در کانال‌های کناری و نرخ تبدیل شوت نخبگان، دقیقاً ضعف باشگاه مقصد مقابل دفاع‌های فشرده (Low Block) را پوشش می‌دهد.",
++    "tag": "نکته کلیدی: توافق ۵ ساله شخصی انجام شده؛ چانه‌زنی فقط روی ساختار اقساط پاداش است."
++  },
++  "is_preset": true
++}
+diff --git a/tests/test_d217_no_transfer_samples.py b/tests/test_d217_no_transfer_samples.py
+new file mode 100644
+index 0000000..6811e7e
+--- /dev/null
++++ b/tests/test_d217_no_transfer_samples.py
+@@ -0,0 +1,42 @@
++"""D217: نمونه‌های دست‌ساز انتقال (عدد ساختگی کنار نام خبرنگار واقعی) حذف شدند."""
++
++import ast
++from pathlib import Path
++
++from src.xgpedia import design_masters
++from src.xgpedia.providers.transfer_radar_free import load_transfer_presets
++
++
++def test_no_transfer_presets_ship() -> None:
++    assert load_transfer_presets() == []
++
++
++def test_transfer_design_master_is_a_placeholder_without_numbers() -> None:
++    html = design_masters._render_master_transfer_radar("4:5")
++    assert "نام بازیکن" in html and "باشگاه مقصد" in html
++    for fake in ("گیوکرش", "Ornstein", "Romano", "احتمال انجام", "داغ بودن"):
++        assert fake not in html
++
++
++def test_transfer_showcase_keeps_a_variant_without_presets() -> None:
++    variants, presets_cnt, _, _ = design_masters._build_showcase_variants("transfer_radar", "<html></html>")
++    assert presets_cnt == 1
++    assert any(v["id"] == "p0" for v in variants)
++
++
++def test_bot_list_without_live_or_presets_says_so() -> None:
++    """تابع فهرست ربات بدون aiogram اجرا می‌شود (فقط دو کلاس دکمه جایگزین می‌شوند)."""
++    source = Path("src/xgpedia/publishers/bot_studio_bday_transfer_tot.py").read_text(encoding="utf-8")
++    node = next(n for n in ast.parse(source).body if getattr(n, "name", "") == "_format_transfer_list_message")
++    scope = {
++        "Any": object,
++        "InlineKeyboardButton": lambda text, callback_data: callback_data,
++        "InlineKeyboardMarkup": lambda inline_keyboard: inline_keyboard,
++        "_TR_LAST_DATA": {},
++        "_TR_ITEM_MAP": {},
++        "short_callback_id": str,
++    }
++    exec("from __future__ import annotations\n" + ast.get_source_segment(source, node), scope)
++    text, rows = scope["_format_transfer_list_message"]({"live": [], "presets": []})
++    assert "شایعهٔ زنده‌ای دریافت نشد" in text and "پریست" not in text
++    assert rows == [["tr:refresh", "nav:cards"]]
+diff --git a/tests/test_v291_modular_templates_and_package_fix.py b/tests/test_v291_modular_templates_and_package_fix.py
+index 784e1e6..ec282c6 100644
+--- a/tests/test_v291_modular_templates_and_package_fix.py
++++ b/tests/test_v291_modular_templates_and_package_fix.py
+@@ -1,6 +1,7 @@
+ """آزمون‌های نسخهٔ 0.29.1 و 0.30.1 — ماژولار کامل، ذخیره تا ۵ قالب، تطابق ۱:۱ این یا اون و رادار نقل‌وانتقالات، کد باشگاه و پاک‌سازی سیریلیک."""
+ from __future__ import annotations
+ 
++import json
+ import pathlib
+ import pytest
+ 
+@@ -9,7 +10,6 @@ from src.xgpedia.providers.this_or_that_free import load_this_or_that_presets
+ from src.xgpedia.providers.transfer_radar_free import (
+     _clean_fa_llm_text,
+     _club_code,
+-    load_transfer_presets,
+ )
+ from src.xgpedia.render.card_kit.this_or_that_card import render_this_or_that_html
+ from src.xgpedia.render.card_kit.transfer_radar_card import (
+@@ -56,7 +56,7 @@ def test_saved_named_templates_crud_cap_5_and_apply():
+ 
+ 
+ def test_transfer_radar_custom_order_half_width_and_exact_1to1_fidelity():
+-    gyo = load_transfer_presets()[0]
++    gyo = json.loads((pathlib.Path(__file__).parent / "fixtures" / "transfer_sample.json").read_text(encoding="utf-8"))
+     mods, _ = get_transfer_modules(gyo, "slide1")
+     pkg = next(m for m in mods if m["id"] == "package")
+     assert pkg["can_half"] is True
+diff --git a/tests/test_v29_transfer_radar.py b/tests/test_v29_transfer_radar.py
+index fb5f6ff..ce91385 100644
+--- a/tests/test_v29_transfer_radar.py
++++ b/tests/test_v29_transfer_radar.py
+@@ -2,12 +2,12 @@
+ from __future__ import annotations
+ 
+ import json
++import pathlib
+ from types import SimpleNamespace
+ 
+ from src.xgpedia.providers.transfer_radar_free import (
+     compute_rumor_hotness,
+     enrich_transfer_rumor,
+-    load_transfer_presets,
+     parse_transfer_rss_xml,
+ )
+ from src.xgpedia.publishers import telegram_publish as tp
+@@ -23,9 +23,7 @@ from src.xgpedia.render.card_kit.transfer_radar_card import (
+ 
+ def test_transfer_presets_and_all_5_slides_3_formats_render_offline():
+     assert TRANSFER_DEFAULT_SLIDE == "slide1"
+-    presets = load_transfer_presets()
+-    assert len(presets) == 4
+-    gyo = presets[0]
++    gyo = json.loads((pathlib.Path(__file__).parent / "fixtures" / "transfer_sample.json").read_text(encoding="utf-8"))
+     for sid, _, hm, _ in TRANSFER_SLIDES:
+         for fmt, (w, h) in TRANSFER_FORMATS.items():
+             html_out = render_transfer_radar_html(gyo, slide=sid, header_mode=hm, fmt=fmt)
+-- 
+2.43.0
+
+
+From 4ff55619a7a51ddfa9c8d6a6bf55d2ecc454beb1 Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 08:51:54 +0000
+Subject: [PATCH 2/4] D218: drop hand-made vote share from this-or-that
+ presets; label editorial numbers
+
+---
+ config/this_or_that_presets.json              | 10 -------
+ docs/NULL_ZERO_INVENTORY_FA.md                |  2 +-
+ docs/decisions.md                             |  1 +
+ .../render/card_kit/this_or_that_card.py      |  8 +++++-
+ .../test_d218_this_or_that_editorial_label.py | 26 +++++++++++++++++++
+ 5 files changed, 35 insertions(+), 12 deletions(-)
+ create mode 100644 tests/test_d218_this_or_that_editorial_label.py
+
+diff --git a/config/this_or_that_presets.json b/config/this_or_that_presets.json
+index 1cbb982..eacf755 100644
+--- a/config/this_or_that_presets.json
++++ b/config/this_or_that_presets.json
+@@ -9,7 +9,6 @@
+     "question": "برای فینال لیگ قهرمانان کدام وینگر راست را انتخاب می‌کنی؟",
+     "cta": "انتخاب تو کدومه؟ A یا B رو کامنت کن و دلیلت رو بنویس",
+     "footer": "XGPEDIA DEBATE // RIGHT WINGER SHOWDOWN // 26-27",
+-    "pollA": 47,
+     "a": {
+       "name": "بوکایو ساکا",
+       "sub": "آرسنال | استمرار و تصمیم‌گیری بی‌نقص",
+@@ -69,7 +68,6 @@
+     "question": "کدام فلسفه فوتبالی را برای ساختن تیم رویایی‌ات انتخاب می‌کنی؟",
+     "cta": "پوزیشنالِ پپ یا هوی‌متالِ کلوپ؟ تیمِ کدوم مکتبی؟",
+     "footer": "XGPEDIA TACTICS // POSITIONAL VS GEGENPRESS",
+-    "pollA": 54,
+     "a": {
+       "name": "پپ گواردیولا",
+       "sub": "فوتبال پوزیشنال | کنترل مطلق فضا و توپ",
+@@ -129,7 +127,6 @@
+     "question": "اوج کدام اسطوره را برای یک فصل کامل در تیمت می‌خواهی؟",
+     "cta": "فصل ۲۰۱۲ مسی (A) یا ۲۰۱۴ رونالدو (B)؟ انتخاب سختیه!",
+     "footer": "XGPEDIA ARCHIVE // PRIME ERA EDITION",
+-    "pollA": 52,
+     "a": {
+       "name": "لیونل مسی ۲۰۱۲",
+       "sub": "۹۱ گل در سال تقویمی | نابغه مطلق",
+@@ -189,7 +186,6 @@
+     "question": "کدام تیمِ قهرمانِ دهه اخیر فوتبال ایران کامل‌تر بود؟",
+     "cta": "پرسپولیسِ برانکو (A) یا استقلالِ بی‌شکست فرهاد (B)؟",
+     "footer": "XGPEDIA IRAN // PERSIAN GULF PRO LEAGUE",
+-    "pollA": 51,
+     "a": {
+       "name": "پرسپولیسِ برانکو",
+       "sub": "تسلط تاکتیکی | دو فینال آسیا و پوکر",
+@@ -249,7 +245,6 @@
+     "question": "کدام تیم را به‌عنوان بزرگ‌ترین تیم تاریخ لیگ برتر انتخاب می‌کنی؟",
+     "cta": "شکست‌ناپذیرهای ونگر یا سه‌گانه پپ؟ کدومش ماندگارتره؟",
+     "footer": "XGPEDIA LEGENDS // PREMIER LEAGUE ICONS",
+-    "pollA": 44,
+     "a": {
+       "name": "آرسنال ۰۴-۲۰۰۳",
+       "sub": "شکست‌ناپذیرها | ۳۸ بازی بدون باخت",
+@@ -309,7 +304,6 @@
+     "question": "اسکرین‌شات بگیر و انتخاب‌های خودت رو تیک بزن!",
+     "cta": "نتیجه انتخاب‌هات رو استوری کن و @XGPedia رو منشن کن",
+     "footer": "XGPEDIA INTERACTIVE // SCREENSHOT & PICK",
+-    "pollA": 50,
+     "a": {
+       "name": "گزینه A",
+       "sub": "انتخاب اول",
+@@ -402,7 +396,6 @@
+     "question": "اگر فقط یک اسطوره را برای تیم ملی تاریخ ایران انتخاب کنی، کدام؟",
+     "cta": "شهریار فوتبال ایران (A) یا جادوگر آسیا (B)؟ منطقی جواب بده!",
+     "footer": "XGPEDIA IRAN LEGENDS // DAEI VS KARIMI",
+-    "pollA": 51,
+     "a": {
+       "name": "علی دایی",
+       "sub": "شهریار | آقای گل سابق تاریخ ملی جهان",
+@@ -462,7 +455,6 @@
+     "question": "برای یک بازی حذفی حساس جام جهانی، کدام مهاجم را در ترکیب اصلی می‌گذاری؟",
+     "cta": "طارمی (A) یا سردار (B)؟ کدومشون تو بازی بزرگ‌تر تعیین‌کننده‌تره؟",
+     "footer": "XGPEDIA TEAM MELLI // TAREMI VS AZMOUN",
+-    "pollA": 55,
+     "a": {
+       "name": "مهدی طارمی",
+       "sub": "هوش فضایی | پنالتی‌گیر و بازی‌ساز خط حمله",
+@@ -522,7 +514,6 @@
+     "question": "برای ساختن تیم قهرمان ۵ سال آینده، کدام فوق‌ستاره را محور تیمت می‌کنی؟",
+     "cta": "صاعقه فرانسوی (A) یا وایکینگ نروژی (B)؟ انتخابت رو بنویس!",
+     "footer": "XGPEDIA ELITE // MBAPPE VS HAALAND",
+-    "pollA": 53,
+     "a": {
+       "name": "کیلیان امباپه",
+       "sub": "رئال مادرید | سرعت ویرانگر و خلق فردی",
+@@ -582,7 +573,6 @@
+     "question": "کنترل خط میانی تیم رویایی‌ات را به کدام جادوگر می‌سپاری؟",
+     "cta": "زیزو (A) یا دون آندرس (B)؟ سخت‌ترین انتخاب فوتبالی!",
+     "footer": "XGPEDIA ICONS // ZIDANE VS INIESTA",
+-    "pollA": 52,
+     "a": {
+       "name": "زین‌الدین زیدان",
+       "sub": "فرمانده فینال‌ها | زیبایی، تعادل و کاریزما",
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 91c40c8..ecf737d 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -40,7 +40,7 @@
+ | امتیاز ۹۴، آمار پیش‌فرض/ساختهٔ LLM، شمارهٔ پیراهن | اصلاح شد (خالی و پنهان) |
+ | عدد رقمی در سؤال، CTA، دسته، توضیح و تگ | اصلاح شد (فیلتر) |
+ | عدد حروفی («هشت توپ طلا») و ادعای متنی بدون عدد | باز (فیلتر تشخیص نمی‌دهد) |
+-| **تصمیم مالک:** `config/this_or_that_presets.json` امتیاز و آمار دست‌ساز دارد | باز |
++| پرست‌های `config/this_or_that_presets.json` امتیاز، آمار و درصد رأی دست‌ساز داشتند | رأی حذف شد؛ امتیاز و آمار برچسب «ارزیابی تحریریه» دارند (D218) |
+ 
+ ## ۵) ESPN و football-data — قسمت ۱ (D205، اصلاح شد)
+ - `providers/espn_league_live.py`: آمار و نتیجهٔ نبوده `None`؛ نتیجهٔ بازی `pre` هم `None`؛ خلاصهٔ هفته از جدول ناقص ساخته نمی‌شود.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 238580c..7d81b16 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -559,3 +559,4 @@
+ | D215 | سیاهه §۸: «کلین‌شیت» تیم در `quote_free` مسیر FPL از بازی‌های تمام‌شدهٔ `fixtures` شمرده می‌شود، نه بیشینهٔ بازیکنان؛ بدون بازی یا با نتیجهٔ نامعلوم حذف می‌شود. تست D213 مطابق آن به‌روز شد. `tests/test_d215_quote_fpl_team_clean_sheets_from_fixtures.py` | عدد درست | برگشت‌پذیر |
+ | D216 | سیاهه §۸: «گل زده فصل» تیم در `quote_free` مسیر FPL از نتایج بازی‌های تمام‌شدهٔ `fixtures` شمرده می‌شود (با گل‌به‌خودی حریف)، نه جمع گل بازیکنان؛ بدون بازی، با نتیجهٔ نامعلوم یا خطای دریافت حذف می‌شود و به جمع بازیکنان برنمی‌گردد. تست‌های D213 و D215 مطابق آن به‌روز شدند. دو سطر خالیِ شکنندهٔ جدول پیش از D214 و D215 حذف شد. `tests/test_d216_quote_fpl_team_goals_from_fixtures.py` | عدد درست | برگشت‌پذیر |
+ | D217 | مالک: چهار نمونهٔ `config/transfer_presets.json` حذف شدند (فایل `[]`؛ بارگذار می‌ماند). مرجع طراحی `transfer_radar` جای‌نگهدار بی‌نام و بی‌عدد است؛ ربات دکمهٔ پریست را فقط با وجود پریست نشان می‌دهد و بدون خبر زنده همین را می‌گوید. تست‌های کارت از `tests/fixtures/transfer_sample.json` می‌خوانند. `studio_templates/transfer_radar.html` (مرجع طراحی) تغییر نکرد. `tests/test_d217_no_transfer_samples.py` | عدد ساختگی و خبر کهنه کنار نام خبرنگار واقعی | از تاریخچهٔ git |
++| D218 | مالک: `pollA` دست‌ساز از ده پرست `config/this_or_that_presets.json` حذف شد. امتیاز و آمار ماندند و کارت پرست، وقتی عددی نشان می‌دهد، برچسب «ارزیابی تحریریه» دارد (مانند D199). چیدمان `rapid` و دوئل غیرپرست برچسب ندارند. `studio_templates/this_or_that.html` (مرجع طراحی) تغییر نکرد. `tests/test_d218_this_or_that_editorial_label.py` | رأی ساختگی؛ عدد دست‌ساز نباید داده دیده شود | از تاریخچهٔ git |
+diff --git a/src/xgpedia/render/card_kit/this_or_that_card.py b/src/xgpedia/render/card_kit/this_or_that_card.py
+index 54de3d2..78aede9 100644
+--- a/src/xgpedia/render/card_kit/this_or_that_card.py
++++ b/src/xgpedia/render/card_kit/this_or_that_card.py
+@@ -9,7 +9,7 @@ from __future__ import annotations
+ 
+ from typing import Any
+ 
+-from src.xgpedia.render.card_kit.helpers import with_sample_badge, ensure_dark_bg_contrast, esc, fa
++from src.xgpedia.render.card_kit.helpers import EDITORIAL_LABEL, is_sample_preset, with_sample_badge, ensure_dark_bg_contrast, esc, fa
+ from src.xgpedia.render.card_kit.unified_shell import (
+     build_unified_footer,
+     build_unified_header,
+@@ -368,6 +368,12 @@ def render_this_or_that_html(
+     else:
+         stage_body = main_html + rail_html
+ 
++    # D218: امتیاز و آمار پرست‌ها دست‌ساز است
++    shows_numbers = ly != "rapid" and (_has_rating(a) or _has_rating(b) or bool(stats_html))
++    if shows_numbers and is_sample_preset(item):
++        stage_body = (f'<div class="tt-ed" style="align-self:center;flex-shrink:0;padding:2px 14px;border-radius:999px;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.5);color:#FCD34D;font-size:16px;font-weight:800">'
++                      f'{EDITORIAL_LABEL}</div>') + stage_body
++
+     ambient_css = (
+         f"radial-gradient(circle at 84% 34%,{ca}38,transparent 50%),"
+         f"radial-gradient(circle at 16% 62%,{cb}38,transparent 50%),"
+diff --git a/tests/test_d218_this_or_that_editorial_label.py b/tests/test_d218_this_or_that_editorial_label.py
+new file mode 100644
+index 0000000..1d2c127
+--- /dev/null
++++ b/tests/test_d218_this_or_that_editorial_label.py
+@@ -0,0 +1,26 @@
++"""D218: پرست‌های «این یا اون؟» رأی ساختگی ندارند و عددهای دست‌سازشان برچسب دارد."""
++
++import pytest
++
++from src.xgpedia.providers.this_or_that_free import load_this_or_that_presets
++from src.xgpedia.render.card_kit.this_or_that_card import TOT_LAYOUTS, render_this_or_that_html
++
++LABEL = "ارزیابی تحریریه"
++LAYOUTS = [lid for lid, *_ in TOT_LAYOUTS]
++
++
++@pytest.mark.parametrize("item", load_this_or_that_presets(), ids=lambda p: p["id"])
++def test_preset_has_no_vote_share(item) -> None:
++    assert "pollA" not in item
++    assert "COMMUNITY SPLIT" not in render_this_or_that_html(item, enabled_modules=["poll", "stats"])
++
++
++@pytest.mark.parametrize("layout", LAYOUTS)
++def test_numbers_are_labelled_only_where_shown(layout) -> None:
++    html = render_this_or_that_html(load_this_or_that_presets()[0], layout=layout)
++    assert (LABEL in html) is (layout != "rapid")
++
++
++def test_non_preset_duel_is_not_labelled() -> None:
++    item = {**load_this_or_that_presets()[0], "id": "live_1", "is_preset": False}
++    assert LABEL not in render_this_or_that_html(item)
+-- 
+2.43.0
+
+
+From e4084685eacda822c220fdfcfe66e83e08bda44c Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 08:51:55 +0000
+Subject: [PATCH 3/4] D219: show transfer hotness as XGPedia index out of 100
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  2 +-
+ docs/decisions.md                             |  1 +
+ .../bot_studio_bday_transfer_tot.py           |  1 +
+ .../render/card_kit/transfer_radar_card.py    |  5 +++-
+ tests/test_d219_transfer_hotness_index.py     | 23 +++++++++++++++++++
+ 5 files changed, 30 insertions(+), 2 deletions(-)
+ create mode 100644 tests/test_d219_transfer_hotness_index.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index ecf737d..3d5e092 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -30,7 +30,7 @@
+ | `prob`/`stayProb` از وضعیت خبر و LLM ؛ اعتبار ۸۸/۷۲ ؛ پاداش ۰ | اصلاح شد (خالی) |
+ | پیش‌فرض‌های کارت و ربات (۵۰، ۱۵، ۸۰، tier 2، پیراهن ۹، ۷۵/۷۰، نیاز تیم ۸۰، آرایش 4-3-3) | اصلاح شد (پنهان) |
+ | `pollA=50` هنگام جابه‌جایی طرفین دوئل | اصلاح شد |
+-| **تصمیم مالک:** امتیاز «داغ بودن» شاخص کلیدواژه‌ای خود ماست ولی با ٪ نمایش داده می‌شود | باز |
++| امتیاز «داغ بودن» شاخص کلیدواژه‌ای خود ماست ولی با ٪ نمایش داده می‌شد | «از ۱۰۰» با برچسب «شاخص XGPedia» (D219) |
+ | پرست‌های `config/transfer_presets.json` عددهای دست‌ساز داشتند | حذف شدند (D217) |
+ | سال‌های محور `mvtrend` ثابت‌اند (۲۰۲۱–۲۰۲۶)؛ فقط دادهٔ دستی `mv` دارد | باز |
+ 
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 7d81b16..16190cf 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -560,3 +560,4 @@
+ | D216 | سیاهه §۸: «گل زده فصل» تیم در `quote_free` مسیر FPL از نتایج بازی‌های تمام‌شدهٔ `fixtures` شمرده می‌شود (با گل‌به‌خودی حریف)، نه جمع گل بازیکنان؛ بدون بازی، با نتیجهٔ نامعلوم یا خطای دریافت حذف می‌شود و به جمع بازیکنان برنمی‌گردد. تست‌های D213 و D215 مطابق آن به‌روز شدند. دو سطر خالیِ شکنندهٔ جدول پیش از D214 و D215 حذف شد. `tests/test_d216_quote_fpl_team_goals_from_fixtures.py` | عدد درست | برگشت‌پذیر |
+ | D217 | مالک: چهار نمونهٔ `config/transfer_presets.json` حذف شدند (فایل `[]`؛ بارگذار می‌ماند). مرجع طراحی `transfer_radar` جای‌نگهدار بی‌نام و بی‌عدد است؛ ربات دکمهٔ پریست را فقط با وجود پریست نشان می‌دهد و بدون خبر زنده همین را می‌گوید. تست‌های کارت از `tests/fixtures/transfer_sample.json` می‌خوانند. `studio_templates/transfer_radar.html` (مرجع طراحی) تغییر نکرد. `tests/test_d217_no_transfer_samples.py` | عدد ساختگی و خبر کهنه کنار نام خبرنگار واقعی | از تاریخچهٔ git |
+ | D218 | مالک: `pollA` دست‌ساز از ده پرست `config/this_or_that_presets.json` حذف شد. امتیاز و آمار ماندند و کارت پرست، وقتی عددی نشان می‌دهد، برچسب «ارزیابی تحریریه» دارد (مانند D199). چیدمان `rapid` و دوئل غیرپرست برچسب ندارند. `studio_templates/this_or_that.html` (مرجع طراحی) تغییر نکرد. `tests/test_d218_this_or_that_editorial_label.py` | رأی ساختگی؛ عدد دست‌ساز نباید داده دیده شود | از تاریخچهٔ git |
++| D219 | مالک: امتیاز «داغ بودن» خبر زندهٔ انتقال به شکل «۷۸ از ۱۰۰» با برچسب «شاخص XGPedia» نمایش داده می‌شود، نه با ٪؛ سربرگ فهرست ربات هم توضیح می‌دهد. «انطباق تاکتیکی» تغییر نکرد. `tests/test_d219_transfer_hotness_index.py` | شاخص کلیدواژه‌ای نباید احتمال انتقال دیده شود | برگشت‌پذیر |
+diff --git a/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py b/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
+index 4076113..96563f3 100644
+--- a/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
++++ b/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
+@@ -506,6 +506,7 @@ def _format_transfer_list_message(
+     lines = [
+         f"📡 <b>رادار نقل‌وانتقالات — شایعات داغ امروز (صفحه {page} از {total_pages} | مجموع {total} شایعه)</b>",
+         "منابع رایگان (Soccer): <b>Guardian + BBC Sport + Sky Sports + CaughtOffside + 90min</b>",
++        "عدد هر دکمه «شاخص XGPedia» از ۱۰۰ است (از کلیدواژه‌های خبر)، نه احتمال انتقال.",
+         "شایعه را انتخاب کنید تا اطلاعات کامل، عکس بازیکن و تحلیل فارسی استخراج شود:",
+     ]
+     for idx, it in enumerate(live_items[start:end], start + 1):
+diff --git a/src/xgpedia/render/card_kit/transfer_radar_card.py b/src/xgpedia/render/card_kit/transfer_radar_card.py
+index 6a8405b..14712f6 100644
+--- a/src/xgpedia/render/card_kit/transfer_radar_card.py
++++ b/src/xgpedia/render/card_kit/transfer_radar_card.py
+@@ -676,7 +676,10 @@ def render_transfer_radar_html(
+         fit_sc = (item.get("tacticalFit") or {}).get("score")
+         cred_sc = (item.get("credibility") or {}).get("score")
+         heat = fit_sc or item.get("hotness")
+-        heat_box = "" if heat is None else f'<div class="tr-qbox"><div class="tr-ql">{"انطباق تاکتیکی" if fit_sc else "داغ بودن شایعه"}</div><div class="tr-qv" style="color:#34D399">{esc(fa(heat))}٪</div></div>'
++        # D219: داغ بودن شاخص کلیدواژه‌ای خودمان است، نه درصد احتمال
++        heat_lbl = "انطباق تاکتیکی" if fit_sc else "شاخص XGPedia"
++        heat_val = "" if heat is None else (f"{fa(heat)}٪" if fit_sc else f"{fa(heat)} از {fa(100)}")
++        heat_box = "" if heat is None else f'<div class="tr-qbox"><div class="tr-ql">{heat_lbl}</div><div class="tr-qv" style="color:#34D399">{esc(heat_val)}</div></div>'
+         cred_box = "" if cred_sc is None else f'<div class="tr-qbox"><div class="tr-ql">اعتبار منابع</div><div class="tr-qv" style="color:#7DD3FC">{esc(fa(cred_sc))}/۱۰۰</div></div>'
+         legend_parts = "" if prob is None else f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:{to_c}"></span>انتقال به {esc(fa(to.get("name") or "مقصد"))}: <b>{esc(fa(prob))}٪</b></span>'
+         if other_p is not None:
+diff --git a/tests/test_d219_transfer_hotness_index.py b/tests/test_d219_transfer_hotness_index.py
+new file mode 100644
+index 0000000..b69b1ea
+--- /dev/null
++++ b/tests/test_d219_transfer_hotness_index.py
+@@ -0,0 +1,23 @@
++"""D219: «داغ بودن» شاخص کلیدواژه‌ای XGPedia است، نه درصد احتمال انتقال."""
++
++from src.xgpedia.providers.transfer_radar_free import parse_transfer_rss_xml
++from src.xgpedia.render.card_kit.transfer_radar_card import render_transfer_radar_html
++
++XML = (
++    b"<rss><channel><item><title>Club in advanced talks to sign Player</title>"
++    b"<link>https://example.com/a</link></item></channel></rss>"
++)
++
++
++def test_hotness_is_an_index_out_of_100_not_a_percentage() -> None:
++    item = parse_transfer_rss_xml(XML, source_name="Test", tier=1)[0]
++    item["hotness"] = 78
++    html = render_transfer_radar_html(item)
++    assert "شاخص XGPedia" in html and "۷۸ از ۱۰۰" in html
++    assert "۷۸٪" not in html and "داغ بودن شایعه" not in html
++
++
++def test_no_hotness_means_no_index_box() -> None:
++    item = parse_transfer_rss_xml(XML, source_name="Test", tier=1)[0]
++    item["hotness"] = None
++    assert "شاخص XGPedia" not in render_transfer_radar_html(item)
+-- 
+2.43.0
+
+
+From 3a3a1b23fa1882fc7c092d5fe608d4bb2b494a5d Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 09:00:10 +0000
+Subject: [PATCH 4/4] D220: sync null/zero inventory with code and refresh
+ next-chat prompt
+
+---
+ START_NEW_CHAT_PROMPT.md       | 21 ++++++++++++---------
+ docs/NULL_ZERO_INVENTORY_FA.md |  9 ++++++---
+ docs/decisions.md              |  3 ++-
+ 3 files changed, 20 insertions(+), 13 deletions(-)
+
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 08967db..ef858dc 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از Stage Two، بخش ۴: انتقال
++# XGPedia v0.99.23 — پس از D219
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,19 +8,22 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D202.
+-اول بررسی کن ردیف `| D202 |` در docs/decisions.md هست و `tests/test_d202_check_env_font_hint.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D217 تا D220.
++اول بررسی کن ردیف `| D220 |` در docs/decisions.md هست و `tests/test_d219_transfer_hotness_index.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D202 تمام شد (D200: بدون `voteA` نوار مناظره کشیده نمی‌شود؛ D201: `check_env.py` نبود raqm را هشدار می‌دهد؛ سیستم مالک با نصب FriBiDi `raqm=True`؛ D202: راهنمای فونت فقط هنگام نبود فونت). سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-سندباکس (3.12): 1591 passed، 51 skipped؛ ruff و check_layers سبز. انتظار ویندوز: 1642 passed (آخرین اجرای مالک پیش از D202: 1640).
++D193 تا D220 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md؛ تصمیم مالکِ بازی نمانده (D217 حذف نمونه‌های انتقال، D218 «این یا اون»، D219 شاخص داغی).
++انتظار ویندوز: 1744 passed (پیش از D217: 1723) و visual-qa 7/7. سندباکس D217–D220 شبکه و pytest/ruff/pydantic نداشت؛ اجرای کامل فقط روی ویندوز معتبر است.
+ 
+ ## کار این بخش
+-سیاهه §۳ انتقال. سپس در پاسخ‌های جدا: §۴ دوئل AI، §۵ ESPN و football-data.
+-هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` فقط پس از اثبات علت. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد (کپی مخزن در آن نباشد).
++اگر مالک کار دیگری ننوشته:
++1. سیاهه §۹: قالب ویدیوی `transfer_radar_flash` در `media/video_studio.py` بدون داده نمونهٔ «گیوکرش ← آرسنال» نسازد؛ خطا بدهد.
++2. تطبیق نام کوتاه «Man City» در `compute_openfootball_h2h` (providers/open_football_hub.py).
++
++هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+ ## محیط
+-pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH.
++pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH. پیوست .git ندارد؛ یک کامیت مبنا بساز.
+ مالک: ویندوز، PowerShell 5.1 («;»)، Python 3.14: python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
+ پس از تغییر سند: `python tools/check_doc_links.py` ؛ پس از تغییر CLI: `python tools/gen_cli_reference.py --write`
+ 
+@@ -28,4 +31,4 @@ pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium
+ فقط فوتبال؛ null ≠ 0 و هرگز عدد ساختگی؛ رندر ۱۰۰٪ آفلاین؛ صفر import requests؛ استودیو جام جهانی ۲۰۲۶ حذف شده؛ نام‌ها طبق دایرةالمعارف فارسی. امضای عمومی، اسکیما و خروجی کارت‌ها بی‌دلیل تغییر نکند.
+ 
+ ## معوق (خارج از دامنه)
+-SEC-05/06، REL-10، D117، D116، DEBT-06/07، PERF-10، D78، U11 (D191)؛ post_id در خطای کارت ماژولار؛ بکاپ روزانهٔ خودکار (D185)؛ `BoundedTTLCache.update/setdefault` بدون انقضا؛ تطبیق «Man City» در `compute_openfootball_h2h`.
++SEC-05/06، REL-10، D117، D116، DEBT-06/07، PERF-10، D78، U11 (D191)؛ post_id در خطای کارت ماژولار؛ بکاپ روزانهٔ خودکار (D185)؛ `BoundedTTLCache.update/setdefault` بدون انقضا.
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 3d5e092..48deec6 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -1,6 +1,6 @@
+ # سیاههٔ `null ≠ 0` و عدد ساختگی
+ 
+-وضعیت پس از بخش ۱. شماره‌خط‌ها تقریبی‌اند. مواردِ «ثبت‌شده» هنوز تست ندارند و باید پیش از اصلاح تأیید شوند.
++وضعیت پس از D219. شماره‌خط‌ها تقریبی‌اند. مواردِ «ثبت‌شده» هنوز تست ندارند و باید پیش از اصلاح تأیید شوند. تصمیم مالکِ بازی در §۱ تا §۴ نمانده است.
+ 
+ ## ۱) players_rating — D171
+ | مورد | وضعیت |
+@@ -11,7 +11,7 @@
+ | خط‌های پاس ثابت برای بازی‌های ESPN | حذف شد |
+ | جمع‌بندی «ستارهٔ میدان» بدون هیچ نمره | ساخته نمی‌شود |
+ | رندر: نمرهٔ 6.5 / میانگین 0.0 / نتیجهٔ 0 پیش‌فرض؛ هفتهٔ 1 و فصل 2026 پیش‌فرض | اصلاح شد |
+-| **تصمیم مالک:** نمرهٔ ESPN از فرمول رخدادها و نمرهٔ FPL از BPS است (نمرهٔ رسمی نیست) | باز |
++| نمرهٔ ESPN از فرمول رخدادها و نمرهٔ FPL از BPS است (نمرهٔ رسمی نیست) | برچسب «برآورد XGPedia» دارد (D198) |
+ | ۱۱ نفر اول و آرایش FPL از «بیشترین دقیقه» حدس زده می‌شود | باز |
+ | هفتهٔ دوبل FPL: `stats` جمع کل هفته است، نه یک بازی | باز |
+ | پشتیبان «متن لینک» FotMob هرگز تطبیق نمی‌دهد (باگ، نه عدد ساختگی) | باز |
+@@ -22,7 +22,7 @@
+ | کف 48 / مقدار 70 روی رادار و متریک | اصلاح شد |
+ | آمار FPL غایب = 0 (رادار، متن، متریک) | اصلاح شد |
+ | رأی مشتق از آمار یا 53 ؛ `heat` ثابت ؛ هفتهٔ 1 پیش‌فرض ؛ پرکردن 80 در رندر | اصلاح شد |
+-| **تصمیم مالک:** پنج پرست `config/debate_presets.json` درصد رأی، تعداد رأی (مثل ۱۸٬۴۲۰) و `heat` دست‌ساز دارند | باز |
++| پنج پرست `config/debate_presets.json` درصد رأی، تعداد رأی و `heat` دست‌ساز داشتند | حذف شدند (D197، D200)؛ عددهای باقی‌مانده برچسب «ارزیابی تحریریه» دارند (D199) |
+ 
+ ## ۳) انتقال — `providers/transfer_radar_free.py` و `render/card_kit/transfer_radar_card.py` (D203)
+ | مورد | وضعیت |
+@@ -67,3 +67,6 @@
+ - `matchweek_wrapup_free`: «بدشانس‌ترین» (G − xG) فقط بین تیم‌های دارای xG انتخاب می‌شود، حتی اگر بخشی از تیم‌ها xG نداشته باشند. **رفع شد (D214).**
+ - `quote_free` مسیر تیم FPL: «کلین‌شیت» بیشینهٔ بازیکنان است و با چرخش دروازه‌بان کمتر از عدد تیم می‌شود. **رفع شد (D215).**
+ - `quote_free` مسیر تیم FPL: «گل زده فصل» جمع گل بازیکنان است و گل‌به‌خودی حریف را ندارد (نتایج `fixtures` دقیق‌تر است). **رفع شد (D216).**
++
++## ۹) باز (دیده شد در D217)
++- `media/video_studio.py`، قالب `transfer_radar_flash`: بدون داده، پیش‌فرض «گیوکرش، اسپورتینگ ← آرسنال» ویدیو می‌سازد. باید خطا بدهد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 16190cf..3c00674 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -558,6 +558,7 @@
+ | D214 | سیاهه §۸: `matchweek_wrapup_free` «بدشانس‌ترین» و سه‌تایی‌های G − xG را فقط وقتی می‌سازد که xG همهٔ تیم‌های بازی‌کرده کامل باشد؛ xG تیم فقط با مقدار معلومِ همهٔ بازیکنانش جمع می‌شود. تغییر عمدی ظاهر فقط با دادهٔ ناقص. `tests/test_d214_wrapup_unluckiest_needs_full_xg.py` | null ≠ 0 | برگشت‌پذیر |
+ | D215 | سیاهه §۸: «کلین‌شیت» تیم در `quote_free` مسیر FPL از بازی‌های تمام‌شدهٔ `fixtures` شمرده می‌شود، نه بیشینهٔ بازیکنان؛ بدون بازی یا با نتیجهٔ نامعلوم حذف می‌شود. تست D213 مطابق آن به‌روز شد. `tests/test_d215_quote_fpl_team_clean_sheets_from_fixtures.py` | عدد درست | برگشت‌پذیر |
+ | D216 | سیاهه §۸: «گل زده فصل» تیم در `quote_free` مسیر FPL از نتایج بازی‌های تمام‌شدهٔ `fixtures` شمرده می‌شود (با گل‌به‌خودی حریف)، نه جمع گل بازیکنان؛ بدون بازی، با نتیجهٔ نامعلوم یا خطای دریافت حذف می‌شود و به جمع بازیکنان برنمی‌گردد. تست‌های D213 و D215 مطابق آن به‌روز شدند. دو سطر خالیِ شکنندهٔ جدول پیش از D214 و D215 حذف شد. `tests/test_d216_quote_fpl_team_goals_from_fixtures.py` | عدد درست | برگشت‌پذیر |
+-| D217 | مالک: چهار نمونهٔ `config/transfer_presets.json` حذف شدند (فایل `[]`؛ بارگذار می‌ماند). مرجع طراحی `transfer_radar` جای‌نگهدار بی‌نام و بی‌عدد است؛ ربات دکمهٔ پریست را فقط با وجود پریست نشان می‌دهد و بدون خبر زنده همین را می‌گوید. تست‌های کارت از `tests/fixtures/transfer_sample.json` می‌خوانند. `studio_templates/transfer_radar.html` (مرجع طراحی) تغییر نکرد. `tests/test_d217_no_transfer_samples.py` | عدد ساختگی و خبر کهنه کنار نام خبرنگار واقعی | از تاریخچهٔ git |
++| D217 | مالک: چهار نمونهٔ `config/transfer_presets.json` حذف شدند (فایل `[]`؛ بارگذار می‌ماند). مرجع طراحی `transfer_radar` جای‌نگهدار بی‌نام و بی‌عدد است؛ ربات دکمهٔ پریست را فقط با وجود پریست نشان می‌دهد و بدون خبر زنده همین را می‌گوید. تست‌های کارت از `tests/fixtures/transfer_sample.json` می‌خوانند. `studio_templates/transfer_radar.html` (مرجع طراحی) تغییر نکرد. سه pin کارت `transfer_radar` به‌روز شد. `tests/test_d217_no_transfer_samples.py` | عدد ساختگی و خبر کهنه کنار نام خبرنگار واقعی | از تاریخچهٔ git |
+ | D218 | مالک: `pollA` دست‌ساز از ده پرست `config/this_or_that_presets.json` حذف شد. امتیاز و آمار ماندند و کارت پرست، وقتی عددی نشان می‌دهد، برچسب «ارزیابی تحریریه» دارد (مانند D199). چیدمان `rapid` و دوئل غیرپرست برچسب ندارند. `studio_templates/this_or_that.html` (مرجع طراحی) تغییر نکرد. `tests/test_d218_this_or_that_editorial_label.py` | رأی ساختگی؛ عدد دست‌ساز نباید داده دیده شود | از تاریخچهٔ git |
+ | D219 | مالک: امتیاز «داغ بودن» خبر زندهٔ انتقال به شکل «۷۸ از ۱۰۰» با برچسب «شاخص XGPedia» نمایش داده می‌شود، نه با ٪؛ سربرگ فهرست ربات هم توضیح می‌دهد. «انطباق تاکتیکی» تغییر نکرد. `tests/test_d219_transfer_hotness_index.py` | شاخص کلیدواژه‌ای نباید احتمال انتقال دیده شود | برگشت‌پذیر |
++| D220 | ردیف‌های کهنهٔ «تصمیم مالک» در سیاهه §۱ و §۲ با D197–D200 هماهنگ شد؛ مورد تازهٔ §۹ (پیش‌فرض ساختگی ویدیوی انتقال) ثبت و پرامپت چت بعد به‌روز شد | سیاهه باید وضعیت واقعی کد را بگوید | — |
+-- 
+2.43.0
+

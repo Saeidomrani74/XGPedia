@@ -1,0 +1,1194 @@
+From cb967813d9d9ea573145daf48e11ddcee6805926 Mon Sep 17 00:00:00 2001
+From: Saeid <saeid@xgpedia.local>
+Date: Tue, 29 Dec 2026 06:51:14 +0000
+Subject: [PATCH 1/2] D206: league standings keep missing stats as None (null
+ != 0)
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  13 +-
+ docs/decisions.md                             |   1 +
+ src/xgpedia/providers/form_power_free.py      |   4 +-
+ src/xgpedia/providers/iran_pgpl.py            |  21 +--
+ .../providers/matchweek_wrapup_free.py        |   9 +-
+ src/xgpedia/providers/open_football_hub.py    |  46 +++---
+ src/xgpedia/providers/standings_free.py       |  95 +++++++-----
+ src/xgpedia/providers/stat_values.py          |  44 ++++++
+ src/xgpedia/render/card_kit/standings_card.py | 135 +++++++++++------
+ tests/test_d206_standings_null_not_zero.py    | 142 ++++++++++++++++++
+ 10 files changed, 380 insertions(+), 130 deletions(-)
+ create mode 100644 src/xgpedia/providers/stat_values.py
+ create mode 100644 tests/test_d206_standings_null_not_zero.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index ed7b75b..f9afeb0 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -49,7 +49,12 @@
+ - `sync_enrichments.py::sync_fdo_scorers`: گلِ نبوده «0 گل» نمی‌شود.
+ - `providers/football_data_couk.py`: `None` می‌دهد (درست).
+ 
+-## ۶) جدول لیگ — قسمت ۲ (باز)
+-- `providers/standings_free.py`: پارس football-data (~۳۰۳) و ESPN (~۳۸۰) با `or 0`؛ امتیاز نبوده `w*3+d`. کارت باید `None` را بپذیرد.
+-- `providers/open_football_hub.py` (~۱۳۸–۱۴۴ و ~۲۱۲–۲۳۰): آمار جدول و گل `or 0`.
+-- پست بازیکن حدسی: «مهاجم» برای پست ناشناخته (`espn_free.py`) و «مهاجم / گلزن» (`sync_fdo_scorers`).
++## ۶) جدول لیگ — قسمت ۲ (D206، اصلاح شد)
++- `providers/standings_free.py` (football-data، ESPN، لیگ ایران، xG آندراستت)، `providers/open_football_hub.py` (OpenLigaDB جدول و نتیجه، worldcup26)، `providers/iran_pgpl.py`: نبوده `None`؛ کمک‌تابع‌ها در `providers/stat_values.py`.
++- مصرف‌کننده‌ها: `standings_card` و کپشن، `matchweek_wrapup_free` (جدول ناقص → خلاصه ندارد)، `form_power_free`.
++- گلزنان OpenLigaDB: ردیف بی‌گل از فهرست حذف می‌شود و عددی ساخته نمی‌شود (مشکلی نبود).
++
++## ۷) باز (دیده شد، خارج از D206)
++- `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد.
++- `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد.
++- `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 185bfbb..d7346b5 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -547,3 +547,4 @@
+ 
+ | D204 | دوئل AI (سیاهه §۴): امتیاز ۹۴، آمارهای پیش‌فرض و آمار ۷۵–۹۹ درخواستی از LLM و شمارهٔ پیراهن ۱۰/۰۷ حذف شد. متن مدلِ دارای عدد بی‌پشتوانه (جز سال/فصل، نام طرفین و `topic_hint`) با پیش‌فرض جایگزین یا حذف می‌شود؛ عدد حروفی («هشت») تشخیص داده نمی‌شود. کارت امتیاز/شمارهٔ غایب را پنهان می‌کند (شامل دوئل بازی‌های امروز که «XGP» و «/ ۱۰۰» خالی داشت). `tests/test_d204_ai_debate_no_invented_numbers.py` | null ≠ 0 | برگشت‌پذیر |
+ | D205 | ESPN و football-data (سیاهه §۵): آمار جدول و نتیجهٔ نبوده (و نتیجهٔ بازی شروع‌نشده) `None` است؛ خلاصهٔ هفتهٔ ۵ لیگ از جدول ناقص ساخته نمی‌شود (اسنپ‌شات قبلی تیمِ بی‌آمار را «بهترین دفاع با ۰ گل خورده» می‌نامید، پس `arch04/expected.json` بازتولید شد و تست برابری خلاصهٔ هفته را از جدول کامل می‌سازد). گلِ بی‌دقیقه بعد از وقت اضافه مرتب می‌شود؛ «None پاس گل» و «۰ گل»ِ football-data حذف شد. جدول `standings_free`/`open_football_hub` قسمت ۲ است. `tests/test_d205_espn_football_data_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
++| D206 | جدول لیگ (سیاهه §۶): آمار نبودهٔ football-data، ESPN، OpenLigaDB، worldcup26، لیگ ایران و xG آندراستت `None` است؛ امتیاز از `w*3+d` ساخته نمی‌شود و بازی بی‌نتیجهٔ OpenLigaDB «۰-۰» نیست. کارت «—» نشان می‌دهد و «بهترین حمله/دفاع»، نوار ۳ تیم، «فاصله تا بقا» (با خط فرضی ۱۲) و خلاصهٔ هفته را از دادهٔ ناقص نمی‌سازد. دو باگ کنارش: دفاع با ۰ گل خورده از «بهترین دفاع» حذف می‌شد؛ رتبهٔ اعشاری ESPN (۱.۰) رتبهٔ رسمی حساب نمی‌شد. تفاضل گل کارت قدرت فرم از گل‌ها محاسبه می‌شود. `tests/test_d206_standings_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/form_power_free.py b/src/xgpedia/providers/form_power_free.py
+index 3b9a8f2..b43e2f4 100644
+--- a/src/xgpedia/providers/form_power_free.py
++++ b/src/xgpedia/providers/form_power_free.py
+@@ -16,6 +16,7 @@ from pathlib import Path
+ from typing import Any
+ 
+ from src.xgpedia.config import ROOT, canonical_team_name, team_identity, team_name_fa
++from src.xgpedia.providers.stat_values import goal_diff, int_or_none
+ 
+ log = logging.getLogger(__name__)
+ PRESETS_PATH = ROOT / "config" / "form_power_presets.json"
+@@ -151,6 +152,7 @@ def compute_form_power_table(
+         # قانون null ≠ 0 (ممیزی دور ۴): xg_l5 فقط از ۵ بازی اخیر می‌آید و با xg90 کل فصل جایگزین نمی‌شود
+         xg_l5 = xg_map.get(name_en) if name_en else None
+ 
++        gd = int_or_none(t.get("gd"))
+         enriched.append({
+             "name": name_fa,
+             "name_en": name_en or name_fa,
+@@ -165,7 +167,7 @@ def compute_form_power_table(
+             "form_ppg": f_ppg,
+             "ppg_delta": ppg_delta,
+             "xg_l5": xg_l5,
+-            "gd": int(t.get("gd") or 0) if t.get("gd") is not None else 0,
++            "gd": gd if gd is not None else goal_diff(int_or_none(t.get("gf")), int_or_none(t.get("ga"))),
+         })
+ 
+     if len(enriched) < 4:
+diff --git a/src/xgpedia/providers/iran_pgpl.py b/src/xgpedia/providers/iran_pgpl.py
+index a32e1c6..b5a1c7c 100644
+--- a/src/xgpedia/providers/iran_pgpl.py
++++ b/src/xgpedia/providers/iran_pgpl.py
+@@ -19,6 +19,7 @@ from src.xgpedia.config import ROOT, current_season_label
+ from src.xgpedia.core import api_health
+ from src.xgpedia.core.provenance import attach_provenance
+ from src.xgpedia.core.redact import safe_error_text
++from src.xgpedia.providers.stat_values import int_or_none
+ from src.xgpedia.providers.irib_conductor import (
+     ConductorProgram,
+     match_fixture_broadcast,
+@@ -156,22 +157,22 @@ def parse_pgpl_espn_standings(payload: dict[str, Any] | None) -> list[dict[str,
+                 for s in (ent.get("stats") or [])
+                 if isinstance(s, dict) and s.get("name")
+             }
+-            rank = int(stats_map.get("rank") or pos_idx)
++            rank = int_or_none(stats_map.get("rank")) or pos_idx
+             rows.append({
+                 "rank": rank,
+                 "team_id": (mapped or {}).get("id") or str(t_obj.get("abbreviation") or "").upper(),
+                 "name_en": (mapped or {}).get("name_en") or name_en,
+                 "name_fa": (mapped or {}).get("name_fa") or name_en,
+-                "played": int(stats_map.get("gamesPlayed") or 0),
+-                "won": int(stats_map.get("wins") or 0),
+-                "drawn": int(stats_map.get("ties") or 0),
+-                "lost": int(stats_map.get("losses") or 0),
+-                "gf": int(stats_map.get("pointsFor") or 0),
+-                "ga": int(stats_map.get("pointsAgainst") or 0),
+-                "gd": int(stats_map.get("pointDifferential") or 0),
+-                "points": int(stats_map.get("points") or 0),
++                "played": int_or_none(stats_map.get("gamesPlayed")),
++                "won": int_or_none(stats_map.get("wins")),
++                "drawn": int_or_none(stats_map.get("ties")),
++                "lost": int_or_none(stats_map.get("losses")),
++                "gf": int_or_none(stats_map.get("pointsFor")),
++                "ga": int_or_none(stats_map.get("pointsAgainst")),
++                "gd": int_or_none(stats_map.get("pointDifferential")),
++                "points": int_or_none(stats_map.get("points")),
+             })
+-    rows.sort(key=lambda r: (r["rank"], -r["points"], -r["gd"]))
++    rows.sort(key=lambda r: (r["rank"], -(r["points"] or 0), -(r["gd"] or 0)))
+     return rows
+ 
+ 
+diff --git a/src/xgpedia/providers/matchweek_wrapup_free.py b/src/xgpedia/providers/matchweek_wrapup_free.py
+index c077d3f..27ddb21 100644
+--- a/src/xgpedia/providers/matchweek_wrapup_free.py
++++ b/src/xgpedia/providers/matchweek_wrapup_free.py
+@@ -297,10 +297,11 @@ def build_fpl_matchweek_wrapup(
+ def _build_standings_based_wrapup(tbl: dict[str, Any], card_id: str, league_en: str) -> dict[str, Any] | None:
+     """تبدیل جدول زنده لیگ‌های اروپا (بوندس‌لیگا / لالیگا) به خلاصهٔ هفته (با رعایت null != 0)."""
+     teams = tbl.get("teams") or []
+-    if len(teams) < 4:
++    # «بهترین حمله/دفاع» ادعای کل جدول است؛ با ردیف ناقص قابل اثبات نیست (D205/D206).
++    if len(teams) < 4 or any(t.get(k) is None for t in teams for k in ("pts", "mp", "gf", "ga")):
+         return None
+-    best_att = max(teams, key=lambda t: int(t.get("gf") or 0))
+-    best_def = min(teams, key=lambda t: int(t.get("ga") or 999))
++    best_att = max(teams, key=lambda t: int(t["gf"]))
++    best_def = min(teams, key=lambda t: int(t["ga"]))
+     rows = []
+     for idx, t in enumerate(teams[:6], 1):
+         rows.append({
+@@ -309,7 +310,7 @@ def _build_standings_based_wrapup(tbl: dict[str, Any], card_id: str, league_en:
+             "color": str(t.get("color") or "#38BDF8"),
+             "tableRank": idx,
+             "formRank": idx,
+-            "pts": int(t.get("pts") or 0),
++            "pts": int(t["pts"]),
+             "formPts": None,
+             "form": list(t.get("form") or [])[:5],
+             "xgDiff": None,
+diff --git a/src/xgpedia/providers/open_football_hub.py b/src/xgpedia/providers/open_football_hub.py
+index d59ed71..2a23237 100644
+--- a/src/xgpedia/providers/open_football_hub.py
++++ b/src/xgpedia/providers/open_football_hub.py
+@@ -21,6 +21,8 @@ import urllib.request
+ from datetime import datetime, timezone
+ from typing import Any
+ 
++from src.xgpedia.providers.stat_values import goal_diff, int_or_none, table_headline
++
+ log = logging.getLogger(__name__)
+ 
+ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+@@ -135,13 +137,13 @@ def parse_openligadb_standings(raw: Any, season: int = 2026) -> dict[str, Any] |
+         if not t_en:
+             continue
+         name_fa, code, color = _resolve_club(t_en, BUNDESLIGA_CLUBS_FA)
+-        mp = int(row.get("matches") or 0)
+-        w = int(row.get("won") or 0)
+-        d = int(row.get("draw") or 0)
+-        l_cnt = int(row.get("lost") or 0)
+-        gf = int(row.get("goals") or 0)
+-        ga = int(row.get("opponentGoals") or 0)
+-        pts = int(row.get("points") or 0)
++        mp = int_or_none(row.get("matches"))
++        w = int_or_none(row.get("won"))
++        d = int_or_none(row.get("draw"))
++        l_cnt = int_or_none(row.get("lost"))
++        gf = int_or_none(row.get("goals"))
++        ga = int_or_none(row.get("opponentGoals"))
++        pts = int_or_none(row.get("points"))
+         teams.append({
+             "rank": idx,
+             "name": name_fa,
+@@ -155,7 +157,7 @@ def parse_openligadb_standings(raw: Any, season: int = 2026) -> dict[str, Any] |
+             "l": l_cnt,
+             "gf": gf,
+             "ga": ga,
+-            "gd": gf - ga,
++            "gd": goal_diff(gf, ga),
+             "pts": pts,
+             "xpts": None,
+             "xg90": None,
+@@ -169,7 +171,6 @@ def parse_openligadb_standings(raw: Any, season: int = 2026) -> dict[str, Any] |
+         })
+     if not teams:
+         return None
+-    max_mp = max((t["mp"] for t in teams), default=1)
+     now = datetime.now(timezone.utc)
+     season_short = f"{str(season)[-2:]}/{str(season + 1)[-2:]}"
+     return {
+@@ -178,13 +179,11 @@ def parse_openligadb_standings(raw: Any, season: int = 2026) -> dict[str, Any] |
+         "name": "بوندس‌لیگا آلمان",
+         "leagueEn": "BUNDESLIGA",
+         "season": season_short,
+-        "weekCode": f"W{max_mp}",
+-        "round": f"جدول رسمی زنده • هفته {max_mp}",
++        **table_headline(teams, "جدول رسمی زنده"),
+         "date": now.strftime("%Y-%m-%d"),
+         "subtitle": "جدول زنده بوندس‌لیگا (OpenLigaDB)",
+         "source": "OpenLigaDB (Live)",
+         "source_url": f"{OPENLIGADB_BASE}/getbltable/bl1/{season}",
+-        "leaderTag": f"صدرنشین فعلی با {teams[0]['pts']} امتیاز از {teams[0]['mp']} بازی",
+         "zones": {"ucl": [1, 4], "uel": [5, 5], "uecl": [6, 6], "rel": [16, 18]},
+         "zoneLabels": {"ucl": "لیگ قهرمانان اروپا", "uel": "لیگ اروپا", "uecl": "لیگ کنفرانس", "rel": "پلی‌آف / سقوط"},
+         "teams": teams,
+@@ -304,9 +303,9 @@ def parse_openligadb_matchday(raw: Any) -> list[dict[str, Any]]:
+                 continue
+             rt = int(res.get("resultTypeID") or 0)
+             if rt == 1:  # Halbzeit (Half-Time)
+-                ht_h, ht_a = int(res.get("pointsTeam1") or 0), int(res.get("pointsTeam2") or 0)
++                ht_h, ht_a = int_or_none(res.get("pointsTeam1")), int_or_none(res.get("pointsTeam2"))
+             elif rt == 2:  # Endergebnis (Full-Time)
+-                ft_h, ft_a = int(res.get("pointsTeam1") or 0), int(res.get("pointsTeam2") or 0)
++                ft_h, ft_a = int_or_none(res.get("pointsTeam1")), int_or_none(res.get("pointsTeam2"))
+         if ft_h is None or ft_a is None:
+             continue
+ 
+@@ -424,13 +423,13 @@ def parse_wc26_standings(raw: Any, league_slug: str = "esp.1", season: int | Non
+                 if isinstance(s, dict) and s.get("name"):
+                     st_map[str(s["name"]).lower()] = s.get("value")
+ 
+-        def _g(keys: tuple[str, ...], _st_map=st_map, _ent=ent) -> int:
++        def _g(keys: tuple[str, ...], _st_map=st_map, _ent=ent) -> int | None:
+             for k in keys:
+-                if k in _st_map and _st_map[k] is not None:
+-                    return int(float(_st_map[k]))
+-                if k in _ent and _ent[k] is not None:
+-                    return int(float(_ent[k]))
+-            return 0
++                for source in (_st_map, _ent):
++                    found = int_or_none(source.get(k))
++                    if found is not None:
++                        return found
++            return None
+ 
+         mp = _g(("gamesplayed", "played", "mp", "matches"))
+         w = _g(("wins", "won", "w"))
+@@ -451,7 +450,7 @@ def parse_wc26_standings(raw: Any, league_slug: str = "esp.1", season: int | Non
+             "l": l_cnt,
+             "gf": gf,
+             "ga": ga,
+-            "gd": gf - ga,
++            "gd": goal_diff(gf, ga),
+             "pts": pts,
+             "xpts": None,
+             "xg90": None,
+@@ -465,7 +464,6 @@ def parse_wc26_standings(raw: Any, league_slug: str = "esp.1", season: int | Non
+         })
+     if not teams:
+         return None
+-    max_mp = max((t["mp"] for t in teams), default=1)
+     yr = season or _current_eu_season_year()
+     now = datetime.now(timezone.utc)
+     season_short = f"{str(yr)[-2:]}/{str(yr + 1)[-2:]}"
+@@ -475,13 +473,11 @@ def parse_wc26_standings(raw: Any, league_slug: str = "esp.1", season: int | Non
+         "name": "لالیگا اسپانیا" if is_spain else "لیگ برتر انگلیس",
+         "leagueEn": "LALIGA EA SPORTS" if is_spain else "PREMIER LEAGUE",
+         "season": season_short,
+-        "weekCode": f"W{max_mp}",
+-        "round": f"جدول رسمی زنده • هفته {max_mp}",
++        **table_headline(teams, "جدول رسمی زنده"),
+         "date": now.strftime("%Y-%m-%d"),
+         "subtitle": "جدول زنده (worldcup26.ir)",
+         "source": "worldcup26.ir (Live)",
+         "source_url": f"{WC26_BASE}/{league_slug}/standings?season={yr}",
+-        "leaderTag": f"صدرنشین فعلی با {teams[0]['pts']} امتیاز از {teams[0]['mp']} بازی",
+         "zones": {"ucl": [1, 4], "uel": [5, 5], "uecl": [6, 6], "rel": [18, 20]},
+         "zoneLabels": {"ucl": "لیگ قهرمانان اروپا", "uel": "لیگ اروپا", "uecl": "لیگ کنفرانس", "rel": "منطقه سقوط"},
+         "teams": teams,
+diff --git a/src/xgpedia/providers/standings_free.py b/src/xgpedia/providers/standings_free.py
+index 74938e2..7f53a43 100644
+--- a/src/xgpedia/providers/standings_free.py
++++ b/src/xgpedia/providers/standings_free.py
+@@ -24,6 +24,13 @@ from typing import Any
+ 
+ from src.xgpedia.config import ROOT
+ from src.xgpedia.config import football_data_token
++from src.xgpedia.providers.stat_values import (
++    first_int,
++    goal_diff,
++    int_or_none,
++    table_headline,
++    table_sort_key,
++)
+ 
+ PRESETS_PATH = ROOT / "config" / "standings_presets.json"
+ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+@@ -242,10 +249,18 @@ def fetch_understat_league_xg(understat_slug: str, season_year: int) -> dict[str
+             if not title or not hist:
+                 continue
+             mp = len(hist)
++
++            def _total(key: str, _hist=hist) -> float | None:
++                # یک بازیِ بی‌مقدار، جمع و میانگین را ناقص می‌کند.
++                if any(h.get(key) is None for h in _hist):
++                    return None
++                return sum(float(h[key]) for h in _hist)
++
++            xpts, xg, xga = _total("xpts"), _total("xG"), _total("xGA")
+             out[title] = {
+-                "xpts": round(sum(float(h.get("xpts") or 0.0) for h in hist), 1),
+-                "xg90": round(sum(float(h.get("xG") or 0.0) for h in hist) / mp, 2),
+-                "xga90": round(sum(float(h.get("xGA") or 0.0) for h in hist) / mp, 2),
++                "xpts": None if xpts is None else round(xpts, 1),
++                "xg90": None if xg is None else round(xg / mp, 2),
++                "xga90": None if xga is None else round(xga / mp, 2),
+                 "form": [str(h.get("result") or "").upper() for h in hist[-5:] if str(h.get("result") or "").upper() in ("W", "D", "L")],
+             }
+         return out
+@@ -295,18 +310,18 @@ def parse_football_data_standings(
+         raw_form = re.sub(r"[^WDL]", "", str(row.get("form") or "").upper())[-5:]
+         form = list(raw_form) if raw_form else (u_hit.get("form", []) if u_hit else [])
+         teams.append({
+-            "rank": int(row.get("position") or len(teams) + 1),
++            "rank": int_or_none(row.get("position")) or len(teams) + 1,
+             "name": t_fa,
+             "code": t_code,
+             "color": t_col,
+             "sec": t_sec,
+-            "mp": int(row.get("playedGames") or 0),
+-            "w": int(row.get("won") or 0),
+-            "d": int(row.get("draw") or 0),
+-            "l": int(row.get("lost") or 0),
+-            "gf": int(row.get("goalsFor") or 0),
+-            "ga": int(row.get("goalsAgainst") or 0),
+-            "pts": int(row.get("points") or 0),
++            "mp": int_or_none(row.get("playedGames")),
++            "w": int_or_none(row.get("won")),
++            "d": int_or_none(row.get("draw")),
++            "l": int_or_none(row.get("lost")),
++            "gf": int_or_none(row.get("goalsFor")),
++            "ga": int_or_none(row.get("goalsAgainst")),
++            "pts": int_or_none(row.get("points")),
+             "xpts": u_hit["xpts"] if u_hit else None,
+             "xg90": u_hit["xg90"] if u_hit else None,
+             "xga90": u_hit["xga90"] if u_hit else None,
+@@ -319,7 +334,6 @@ def parse_football_data_standings(
+         })
+     if not teams:
+         return None
+-    max_mp = max((t["mp"] for t in teams), default=1)
+     now = datetime.now(timezone.utc)
+     season_yr = now.year if now.month >= 7 else now.year - 1
+     season_str = f"{str(season_yr)[-2:]}/{str(season_yr + 1)[-2:]}"
+@@ -330,13 +344,11 @@ def parse_football_data_standings(
+         "name": spec["name"],
+         "leagueEn": spec["leagueEn"],
+         "season": season_str,
+-        "weekCode": f"W{max_mp}",
+-        "round": f"جدول رسمی • هفته {max_mp}",
++        **table_headline(teams, "جدول رسمی"),
+         "date": now.strftime("%Y-%m-%d"),
+         "subtitle": "جدول زنده و رسمی" + (" + داده‌های واقعی xG/xPTS" if has_xg else ""),
+         "source": "Football-Data.org / Understat" if has_xg else "Football-Data.org",
+         "source_url": "https://www.football-data.org/",
+-        "leaderTag": f"صدرنشین فعلی با {teams[0]['pts']} امتیاز از {teams[0]['mp']} بازی",
+         "zones": spec["zones"],
+         "zoneLabels": spec["zoneLabels"],
+         "teams": teams,
+@@ -380,19 +392,20 @@ def parse_espn_standings(
+                 if st.get("name") in ("form", "lastFive") or st.get("type") == "form":
+                     stats["form_str"] = str(st.get("displayValue") or "")
+ 
+-        mp = int(stats.get("gamesPlayed") or 0)
+-        w = int(stats.get("wins") or 0)
+-        d = int(stats.get("ties") or stats.get("draws") or 0)
+-        l = int(stats.get("losses") or 0)
+-        gf = int(stats.get("pointsFor") or stats.get("goalsFor") or 0)
+-        ga = int(stats.get("pointsAgainst") or stats.get("goalsAgainst") or 0)
+-        pts = int(stats.get("points") or (w * 3 + d))
++        mp = int_or_none(stats.get("gamesPlayed"))
++        w = int_or_none(stats.get("wins"))
++        d = first_int(stats, "ties", "draws")
++        l = int_or_none(stats.get("losses"))
++        gf = first_int(stats, "pointsFor", "goalsFor")
++        ga = first_int(stats, "pointsAgainst", "goalsAgainst")
++        # امتیاز از برد و مساوی ساخته نمی‌شود (کسر امتیاز انضباطی).
++        pts = int_or_none(stats.get("points"))
+         u_hit = _match_understat(umap, raw_name)
+         raw_form = re.sub(r"[^WDL]", "", str(stats.get("form_str") or "").upper())[-5:]
+         form = list(raw_form) if raw_form else (u_hit.get("form", []) if u_hit else [])
+ 
+-        raw_rank = stats.get("rank")
+-        official_rank = int(raw_rank) if raw_rank is not None and str(raw_rank).isdigit() else None
++        # ESPN رتبه را اعشاری می‌فرستد (۱.۰)؛ صفر رتبه نیست.
++        official_rank = int_or_none(stats.get("rank")) or None
+         logo_uri = ""
+         try:
+             import base64
+@@ -443,11 +456,10 @@ def parse_espn_standings(
+         for t in teams:
+             t["rank"] = int(t["official_rank"])
+     else:
+-        teams.sort(key=lambda t: (t["pts"], t["gf"] - t["ga"], t["gf"]), reverse=True)
++        teams.sort(key=table_sort_key, reverse=True)
+         for idx, t in enumerate(teams, 1):
+             t["rank"] = t.get("official_rank") if t.get("official_rank") is not None else idx
+ 
+-    max_mp = max((t["mp"] for t in teams), default=1)
+     now = datetime.now(timezone.utc)
+     season_yr = now.year if now.month >= 7 else now.year - 1
+     season_str = f"{str(season_yr)[-2:]}/{str(season_yr + 1)[-2:]}"
+@@ -459,13 +471,11 @@ def parse_espn_standings(
+         "name": spec["name"],
+         "leagueEn": spec["leagueEn"],
+         "season": season_str,
+-        "weekCode": f"W{max_mp}",
+-        "round": f"جدول زنده • هفته {max_mp}",
++        **table_headline(teams, "جدول زنده"),
+         "date": now.strftime("%Y-%m-%d"),
+         "subtitle": "جدول زنده و رسمی" + (" + داده‌های واقعی xG/xPTS" if has_xg else ""),
+         "source": "ESPN Soccer / Understat" if has_xg else "ESPN Soccer",
+         "source_url": f"https://www.espn.com/soccer/table/_/league/{spec['espn_slug']}",
+-        "leaderTag": f"صدرنشین فعلی با {teams[0]['pts']} امتیاز از {teams[0]['mp']} بازی",
+         "zones": spec["zones"],
+         "zoneLabels": spec["zoneLabels"],
+         "teams": teams,
+@@ -600,25 +610,28 @@ def build_pgpl_standings_card(pgpl_payload: dict[str, Any] | None, spec: dict[st
+     sp = spec or next((s for s in STANDINGS_LEAGUE_SPECS if s.get("fd_code") == "PGPL"), {})
+     teams_out: list[dict[str, Any]] = []
+     for idx, r in enumerate(pgpl_payload["rows"], 1):
+-        gf = int(r.get("gf") or 0)
+-        ga = int(r.get("ga") or 0)
++        gf = int_or_none(r.get("gf"))
++        ga = int_or_none(r.get("ga"))
++        gd = int_or_none(r.get("gd"))
++        played = first_int(r, "played", "mp")
++        rank = int_or_none(r.get("rank")) or idx
+         teams_out.append(
+             {
+-                "rank": int(r.get("rank") or idx),
+-                "pos": int(r.get("rank") or idx),
++                "rank": rank,
++                "pos": rank,
+                 "name": str(r.get("team_fa") or r.get("name_fa") or r.get("team_en") or r.get("name_en") or "تیم"),
+                 "nameEn": str(r.get("team_en") or r.get("name_en") or ""),
+                 "abbr": str(r.get("code") or r.get("team_id") or "")[:4] or "IRN",
+                 "color": str(r.get("color") or "#E62E45"),
+-                "mp": int(r.get("played") if r.get("played") is not None else (r.get("mp") or 0)),
+-                "played": int(r.get("played") if r.get("played") is not None else (r.get("mp") or 0)),
+-                "w": int(r.get("won") or 0),
+-                "d": int(r.get("drawn") or 0),
+-                "l": int(r.get("lost") or 0),
++                "mp": played,
++                "played": played,
++                "w": int_or_none(r.get("won")),
++                "d": int_or_none(r.get("drawn")),
++                "l": int_or_none(r.get("lost")),
+                 "gf": gf,
+                 "ga": ga,
+-                "gd": int(r.get("gd") if r.get("gd") is not None else (gf - ga)),
+-                "pts": int(r.get("points") or 0),
++                "gd": gd if gd is not None else goal_diff(gf, ga),
++                "pts": int_or_none(r.get("points")),
+                 "xgf": None,  # null != 0 (دادهٔ اپتا برای لیگ ایران موجود نیست)
+                 "xga": None,
+                 "form": list(r.get("form") or []),
+@@ -733,7 +746,7 @@ def enrich_standings_league(item: dict[str, Any], *, fetch_network: bool = True)
+         for t in teams:
+             t["rank"] = int(t["official_rank"])
+     else:
+-        teams.sort(key=lambda t: (t.get("pts") or 0, (t.get("gf") or 0) - (t.get("ga") or 0), t.get("gf") or 0), reverse=True)
++        teams.sort(key=table_sort_key, reverse=True)
+         for idx, t in enumerate(teams, 1):
+             t["rank"] = t.get("official_rank") if t.get("official_rank") is not None else idx
+     out["teams"] = teams
+diff --git a/src/xgpedia/providers/stat_values.py b/src/xgpedia/providers/stat_values.py
+new file mode 100644
+index 0000000..e9a7c2c
+--- /dev/null
++++ b/src/xgpedia/providers/stat_values.py
+@@ -0,0 +1,44 @@
++"""مقدارهای آماری جدول لیگ: نبوده یا نامعتبر `None` است، نه صفر (D206)."""
++from __future__ import annotations
++
++from collections.abc import Mapping
++from typing import Any
++
++
++def int_or_none(value: Any) -> int | None:
++    """عدد منبع (۳۰.۰ یا "2")؛ نبوده یا نامعتبر `None` است."""
++    try:
++        return int(float(value))
++    except (TypeError, ValueError, OverflowError):
++        return None
++
++
++def first_int(values: Mapping[str, Any], *keys: str) -> int | None:
++    """نخستین کلید دارای عدد؛ صفر واقعی هم عدد است."""
++    for key in keys:
++        found = int_or_none(values.get(key))
++        if found is not None:
++            return found
++    return None
++
++
++def goal_diff(gf: int | None, ga: int | None) -> int | None:
++    return gf - ga if gf is not None and ga is not None else None
++
++
++def table_sort_key(team: Mapping[str, Any]) -> tuple[tuple[bool, int], ...]:
++    """کلید مرتب‌سازی نزولی (امتیاز، تفاضل، گل زده)؛ نبوده آخر می‌آید."""
++    gf = team.get("gf")
++    values = (team.get("pts"), goal_diff(gf, team.get("ga")), gf)
++    return tuple((v is not None, v or 0) for v in values)
++
++
++def table_headline(teams: list[dict[str, Any]], round_label: str) -> dict[str, str]:
++    """هفته و برچسب صدرنشین؛ بدون عددِ پشتوانه ادعایی ساخته نمی‌شود."""
++    max_mp = max((t["mp"] for t in teams if t["mp"] is not None), default=None)
++    pts, mp = teams[0]["pts"], teams[0]["mp"]
++    return {
++        "weekCode": "" if max_mp is None else f"W{max_mp}",
++        "round": round_label if max_mp is None else f"{round_label} • هفته {max_mp}",
++        "leaderTag": "" if pts is None or mp is None else f"صدرنشین فعلی با {pts} امتیاز از {mp} بازی",
++    }
+diff --git a/src/xgpedia/render/card_kit/standings_card.py b/src/xgpedia/render/card_kit/standings_card.py
+index 4613d14..4abf3d3 100644
+--- a/src/xgpedia/render/card_kit/standings_card.py
++++ b/src/xgpedia/render/card_kit/standings_card.py
+@@ -35,7 +35,22 @@ STANDINGS_SLIDES: list[tuple[str, str, str, str, str, list[str]]] = [
+ ]
+ 
+ 
+-def _sgn(v: int) -> str:
++def _num(v: Any) -> str:
++    """عدد فارسی؛ نبوده «—» است، نه خالی یا صفر."""
++    return "—" if v is None else fa(v)
++
++
++def _gd(t: dict[str, Any]) -> int | None:
++    gf, ga = t.get("gf"), t.get("ga")
++    if gf is not None and ga is not None:
++        return int(gf) - int(ga)
++    gd = t.get("gd")
++    return None if gd is None else int(gd)
++
++
++def _sgn(v: int | None) -> str:
++    if v is None:
++        return "—"
+     return f"+{fa(v)}" if v > 0 else (f"−{fa(abs(v))}" if v < 0 else "۰")
+ 
+ 
+@@ -58,7 +73,7 @@ def get_standings_modules(
+     """استخراج ۵ ماژول مستقل جدول رده‌بندی بر اساس دیتای واقعی موجود (قانون null ≠ 0)."""
+     teams = lg.get("teams") or []
+     has_table = len(teams) >= 2
+-    has_xpts = any(t.get("xpts") is not None for t in teams)
++    has_xpts = any(t.get("xpts") is not None and t.get("pts") is not None for t in teams)
+     has_xg = any(t.get("xg90") is not None and t.get("xga90") is not None for t in teams)
+     has_odds = any((t.get("titleP") or 0) > 0 or (t.get("top4P") or 0) > 0 for t in teams)
+     has_rel = len(teams) >= 5 and any((t.get("relP") or 0) > 0 for t in teams[-5:])
+@@ -172,9 +187,16 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
+         return ""
+     t1, t2, t3 = teams[0], teams[1], teams[2]
+     xg_teams = [t for t in teams if t.get("xg90") is not None and t.get("xga90") is not None]
+-    xpts_teams = [t for t in teams if t.get("xpts") is not None]
+-    best_atk = max(xg_teams, key=lambda t: float(t["xg90"])) if xg_teams else max(teams, key=lambda t: int(t.get("gf") or 0))
+-    best_def = min(xg_teams, key=lambda t: float(t["xga90"])) if xg_teams else min(teams, key=lambda t: int(t.get("ga") or 0))
++    xpts_teams = [t for t in teams if t.get("xpts") is not None and t.get("pts") is not None]
++    # بدون xG، «بهترین» فقط وقتی ادعا می‌شود که گلِ همهٔ تیم‌ها معلوم باشد.
++    if xg_teams:
++        best_atk = max(xg_teams, key=lambda t: float(t["xg90"]))
++        best_def = min(xg_teams, key=lambda t: float(t["xga90"]))
++    else:
++        all_gf = all(t.get("gf") is not None for t in teams)
++        all_ga = all(t.get("ga") is not None for t in teams)
++        best_atk = max(teams, key=lambda t: int(t["gf"])) if all_gf else None
++        best_def = min(teams, key=lambda t: int(t["ga"])) if all_ga else None
+     lk = sorted(xpts_teams, key=lambda t: float(t["pts"]) - float(t["xpts"]), reverse=True) if xpts_teams else teams
+     m_o, m_u = lk[0], lk[-1]
+ 
+@@ -188,29 +210,40 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
+                 f'<span dir="ltr" class="fm st-ckpi-v" style="color:{vc}">{esc(val)}</span></div></div></div>'
+             )
+ 
+-        v_atk = fa(f2(best_atk["xg90"])) if best_atk.get("xg90") is not None else f"{fa(best_atk.get('gf', 0))} گل"
+-        v_def = fa(f2(best_def["xga90"])) if best_def.get("xga90") is not None else f"{fa(best_def.get('ga', 0))} خورده"
+-        v_o = _sgn_f(float(m_o["pts"]) - float(m_o["xpts"])) if m_o.get("xpts") is not None else f"{fa(m_o.get('pts', 0))} امت"
+-        v_u = _sgn_f(float(m_u["pts"]) - float(m_u["xpts"])) if m_u.get("xpts") is not None else f"{fa(m_u.get('pts', 0))} امت"
++        def _xg_or(t: dict[str, Any] | None, xg_key: str, goal_key: str, unit: str) -> str:
++            if t is None:
++                return ""
++            return fa(f2(t[xg_key])) if t.get(xg_key) is not None else f"{_num(t.get(goal_key))} {unit}"
++
++        def _luck(t: dict[str, Any]) -> str:
++            if t.get("xpts") is not None and t.get("pts") is not None:
++                return _sgn_f(float(t["pts"]) - float(t["xpts"]))
++            return f"{_num(t.get('pts'))} امت"
++
++        v_atk = _xg_or(best_atk, "xg90", "gf", "گل")
++        v_def = _xg_or(best_def, "xga90", "ga", "خورده")
++        v_o, v_u = _luck(m_o), _luck(m_u)
++        atk_kpi = _kpi("بهترین حمله", best_atk, v_atk, "#6EE7B7", "#10B981") if best_atk else ""
++        def_kpi = _kpi("بهترین دفاع", best_def, v_def, "#7DD3FC", "#38BDF8") if best_def else ""
+         return (
+             f'<div class="st-ckpi-grid" style="grid-template-columns:repeat({2 if is_wide else 4},1fr)">'
+-            f'{_kpi("بهترین حمله", best_atk, v_atk, "#6EE7B7", "#10B981")}'
+-            f'{_kpi("بهترین دفاع", best_def, v_def, "#7DD3FC", "#38BDF8")}'
++            f'{atk_kpi}'
++            f'{def_kpi}'
+             f'{_kpi("بیشترین بازدهی", m_o, v_o, "#FCD34D", "#F59E0B")}'
+             f'{_kpi("بدشانس‌ترین تیم", m_u, v_u, "#FF7A8C", "#E62E45")}</div>'
+         )
+ 
+     def _cc(t: dict[str, Any], idx: int) -> str:
+-        pts_v = int(t.get("pts") or 0)
+-        mp_v = max(1, int((t.get("mp") if t.get("mp") is not None else t.get("played")) or 1))
+-        ppg = pts_v / mp_v
+-        gd_v = int(t.get("gf") or 0) - int(t.get("ga") or 0)
++        pts_v = t.get("pts")
++        mp_v = t.get("mp") if t.get("mp") is not None else t.get("played")
++        ppg_txt = "—" if pts_v is None or mp_v is None else fa(f2(int(pts_v) / max(1, int(mp_v))))
++        gd_v = _gd(t)
+         return (
+             f'<div class="st-cc" style="border-color:{"rgba(255,255,255,.22)" if idx == 0 else "rgba(255,255,255,.1)"}">'
+             f'<div class="fbw st-g4"><div class="fi st-g6 st-minw-0"><span class="st-cc-dot" style="background:{t.get("color", "#E62E45")}"></span>'
+             f'<span class="st-cc-nm">{esc(t.get("name", ""))}</span></div>'
+-            f'<span class="fm st-cc-p" style="color:{"#FCD34D" if idx == 0 else "#CBD5E1"}">{fa(pts_v)} امت</span></div>'
+-            f'<div class="fbw st-cc-row"><span>امتیاز/بازی</span><span class="fm" style="color:#fff;font-weight:900">{fa(f2(ppg))}</span></div>'
++            f'<span class="fm st-cc-p" style="color:{"#FCD34D" if idx == 0 else "#CBD5E1"}">{_num(pts_v)} امت</span></div>'
++            f'<div class="fbw st-cc-row"><span>امتیاز/بازی</span><span class="fm" style="color:#fff;font-weight:900">{ppg_txt}</span></div>'
+             f'<div class="fbw st-cc-row st-cc-sep"><span>تفاضل گل</span><span dir="ltr" class="fm" style="color:#6EE7B7;font-weight:900">{_sgn(gd_v)}</span></div></div>'
+         )
+ 
+@@ -222,13 +255,21 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
+     if t1.get("xpts") is not None:
+         pills.append(f'<span class="st-hpill st-hp-w">xPTS <b class="fm">{fa(f1(t1["xpts"]))}</b></span>')
+     if not pills:
+-        pills.append(f'<span class="st-hpill st-hp-g">امتیاز <b class="fm">{fa(t1.get("pts", 0))}</b></span>')
+-        pills.append(f'<span class="st-hpill st-hp-b">تفاضل <b class="fm">{_sgn(int(t1.get("gf", 0)) - int(t1.get("ga", 0)))}</b></span>')
+-
+-    tot_pts3 = max(1, int(t1.get("pts") or 0) + int(t2.get("pts") or 0) + int(t3.get("pts") or 0))
+-    w1_p = round(int(t1.get("pts") or 0) * 100.0 / tot_pts3, 1)
+-    w2_p = round(int(t2.get("pts") or 0) * 100.0 / tot_pts3, 1)
+-    w3_p = max(0.0, round(100.0 - w1_p - w2_p, 1))
++        pills.append(f'<span class="st-hpill st-hp-g">امتیاز <b class="fm">{_num(t1.get("pts"))}</b></span>')
++        pills.append(f'<span class="st-hpill st-hp-b">تفاضل <b class="fm">{_sgn(_gd(t1))}</b></span>')
++
++    # نوار سهمِ سه تیم فقط با امتیازِ معلومِ هر سه ساخته می‌شود.
++    bar = ""
++    if all(t.get("pts") is not None for t in (t1, t2, t3)):
++        tot_pts3 = max(1, sum(int(t["pts"]) for t in (t1, t2, t3)))
++        w1_p = round(int(t1["pts"]) * 100.0 / tot_pts3, 1)
++        w2_p = round(int(t2["pts"]) * 100.0 / tot_pts3, 1)
++        w3_p = max(0.0, round(100.0 - w1_p - w2_p, 1))
++        segments = "".join(
++            f'<div class="tps" style="width:{wp}%;background:{t.get("color", col)};color:{contrast_ink(str(t.get("color", col)))}">{esc(t.get("code", ""))} {fa(t["pts"])}</div>'
++            for t, wp, col in ((t1, w1_p, "#E62E45"), (t2, w2_p, "#38BDF8"), (t3, w3_p, "#F59E0B"))
++        )
++        bar = f'<div class="tpc">{segments}</div>'
+ 
+     return (
+         f'<div class="xe st-hero" style="border-color:{t1.get("color", "#E62E45")}48">'
+@@ -240,11 +281,7 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
+         f'<div class="fi st-g8" style="margin-top:10px">{"".join(pills)}</div></div></div>'
+         f'<div class="st-mc-box"><div class="fbw"><span class="st-mc-title"><span class="st-dot-red"></span>کورس واقعی ۳ تیم صدر جدول</span>'
+         f'<span dir="ltr" class="fm st-mc-sub">LIVE TOP 3</span></div>'
+-        '<div class="tpc">'
+-        + f'<div class="tps" style="width:{w1_p}%;background:{t1.get("color", "#E62E45")};color:{contrast_ink(str(t1.get("color", "#E62E45")))}">{esc(t1.get("code", ""))} {fa(t1.get("pts", 0))}</div>'
+-        + f'<div class="tps" style="width:{w2_p}%;background:{t2.get("color", "#38BDF8")};color:{contrast_ink(str(t2.get("color", "#38BDF8")))}">{esc(t2.get("code", ""))} {fa(t2.get("pts", 0))}</div>'
+-        + f'<div class="tps" style="width:{w3_p}%;background:{t3.get("color", "#F59E0B")};color:{contrast_ink(str(t3.get("color", "#F59E0B")))}">{esc(t3.get("code", ""))} {fa(t3.get("pts", 0))}</div>'
+-        + f'</div><div class="st-cc-grid">{_cc(t1, 0)}{_cc(t2, 1)}{_cc(t3, 2)}</div></div></div></div>'
++        f'{bar}<div class="st-cc-grid">{_cc(t1, 0)}{_cc(t2, 1)}{_cc(t3, 2)}</div></div></div></div>'
+     )
+ 
+ 
+@@ -285,7 +322,7 @@ def _render_table_module(
+     rows_html = []
+     for t in teams:
+         rk = int((t.get("rank") if t.get("rank") is not None else t.get("pos")) or 1)
+-        gd = int(t.get("gf") or 0) - int(t.get("ga") or 0)
++        gd = _gd(t)
+         z = _get_zone(lg, rk)
+         ld = rk == 1
+         sp = bool(spotlight and str(t.get("code", "")).upper() == spotlight.upper())
+@@ -306,26 +343,27 @@ def _render_table_module(
+         cc = f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, cr_sz, f"r{rk}")}<span style="font-size:{nm_fs}px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</span></div>'
+ 
+         if lens == "classic":
+-            gc = "st-gd-pos" if gd > 0 else ("st-gd-neg" if gd < 0 else "st-gd-zero")
++            gc = "st-gd-zero" if gd is None or gd == 0 else ("st-gd-pos" if gd > 0 else "st-gd-neg")
+             col6_cell = (
+                 f'<div>{_form_strip(t.get("form") or [], dn)}</div>'
+                 if has_form
+-                else f'<div class="tc fm" dir="ltr" style="font-weight:800;font-size:{13 if ultra else (14 if dn else 16)}px;color:#94A3B8">{fa(t.get("gf", 0))} : {fa(t.get("ga", 0))}</div>'
++                else f'<div class="tc fm" dir="ltr" style="font-weight:800;font-size:{13 if ultra else (14 if dn else 16)}px;color:#94A3B8">{_num(t.get("gf"))} : {_num(t.get("ga"))}</div>'
+             )
+             cells = (
+                 f'{rc}{cc}'
+                 f'<div class="tc" style="font-weight:800;font-size:{14 if ultra else (16 if dn else 19)}px;color:#CBD5E1">{fa(t.get("mp") if t.get("mp") is not None else (t.get("played") if t.get("played") is not None else "—"))}</div>'
+-                f'<div class="tc" style="font-weight:700;font-size:{13 if ultra else (14 if dn else 17)}px;white-space:nowrap"><span style="color:#6EE7B7">{fa(t.get("w", 0))}</span> · <span style="color:#FCD34D">{fa(t.get("d", 0))}</span> · <span style="color:#FB7185">{fa(t.get("l", 0))}</span></div>'
++                f'<div class="tc" style="font-weight:700;font-size:{13 if ultra else (14 if dn else 17)}px;white-space:nowrap"><span style="color:#6EE7B7">{_num(t.get("w"))}</span> · <span style="color:#FCD34D">{_num(t.get("d"))}</span> · <span style="color:#FB7185">{_num(t.get("l"))}</span></div>'
+                 f'<div class="fc"><span dir="ltr" class="st-gd {gc}" style="font-size:{13 if ultra else (14 if dn else 17)}px">{_sgn(gd)}</span></div>'
+                 f'{col6_cell}'
+-                f'<div class="fc"><span style="font-size:{17 if ultra else (20 if dn else 25)}px;font-weight:900;color:{"#FCD34D" if ld else "#FFF"}">{fa(t.get("pts", 0))}</span></div>'
++                f'<div class="fc"><span style="font-size:{17 if ultra else (20 if dn else 25)}px;font-weight:900;color:{"#FCD34D" if ld else "#FFF"}">{_num(t.get("pts"))}</span></div>'
+             )
+         elif lens == "xpts":
+             xpts = t.get("xpts")
+-            if xpts is None:
+-                cells = f'{rc}{cc}<div class="tc" style="font-weight:900">{fa(t.get("pts", 0))}</div><div class="tc">—</div><div class="tc">—</div><div class="tc">—</div>'
++            if xpts is None or t.get("pts") is None:
++                xpts_txt = "—" if xpts is None else fa(f1(xpts))
++                cells = f'{rc}{cc}<div class="tc" style="font-weight:900">{_num(t.get("pts"))}</div><div class="tc">{xpts_txt}</div><div class="tc">—</div><div class="tc">—</div>'
+             else:
+-                df = float(t.get("pts") or 0) - float(xpts)
++                df = float(t["pts"]) - float(xpts)
+                 pc = min(48.0, abs(df) / 5.5 * 48.0)
+                 pos = df >= 0
+                 dc = "#34D399" if pos else "#FB7185"
+@@ -333,7 +371,7 @@ def _render_table_module(
+                 pl = "st-gd-pos" if pos else "st-gd-neg"
+                 cells = (
+                     f'{rc}{cc}'
+-                    f'<div class="tc" style="font-weight:900;font-size:{18 if dn else 22}px">{fa(t.get("pts", 0))}</div>'
++                    f'<div class="tc" style="font-weight:900;font-size:{18 if dn else 22}px">{_num(t.get("pts"))}</div>'
+                     f'<div class="tc" style="font-weight:800;font-size:{16 if dn else 19}px;color:#7DD3FC">{fa(f1(xpts))}</div>'
+                     f'<div style="padding:0 8px"><div class="dtrack"><div class="dmid"></div><div class="dfill" style="{bar_s};background:{dc}"></div></div></div>'
+                     f'<div class="fc"><span dir="ltr" class="st-gd {pl}" style="font-size:{14 if dn else 17}px">{_sgn_f(df)}</span></div>'
+@@ -350,7 +388,7 @@ def _render_table_module(
+                 f'<div class="tc" style="font-weight:800;color:#7DD3FC;font-size:{15 if dn else 18}px">{fa(f2(xga90)) if xga90 is not None else "—"}</div>'
+                 f'<div dir="ltr" class="tc" style="font-weight:900;color:{xc};font-size:{15 if dn else 18}px">{_sgn_f(xd) if xd is not None else "—"}</div>'
+                 f'<div class="fc"><span class="st-gd st-gd-zero" style="font-size:{12 if dn else 14}px">{pv}</span></div>'
+-                f'<div class="tc" style="font-weight:900;font-size:{19 if dn else 23}px;color:{"#FCD34D" if ld else "#FFF"}">{fa(t.get("pts", 0))}</div>'
++                f'<div class="tc" style="font-weight:900;font-size:{19 if dn else 23}px;color:{"#FCD34D" if ld else "#FFF"}">{_num(t.get("pts"))}</div>'
+             )
+         rcls = f"srow {'row-' + z if z != 'none' else ''} {'lead' if ld else ''} {'spot' if sp else ''}"
+         rows_html.append(f'<div class="{rcls}" style="grid-template-columns:{cols};padding:{"2px 6px" if ultra else ("5px 6px" if dn else "9px 8px")};--sc:{t.get("color", "#E62E45")}"><span class="zbar z-{z}"></span>{cells}</div>')
+@@ -377,7 +415,7 @@ def _render_table_module(
+ 
+ 
+ def _render_justice_module(lg: dict[str, Any], span_cls: str) -> str:
+-    teams = [t for t in (lg.get("teams") or []) if t.get("xpts") is not None]
++    teams = [t for t in (lg.get("teams") or []) if t.get("xpts") is not None and t.get("pts") is not None]
+     if len(teams) < 2:
+         return ""
+     sr = sorted(teams, key=lambda t: float(t["pts"]) - float(t["xpts"]), reverse=True)
+@@ -487,7 +525,7 @@ def _render_title_race_module(lg: dict[str, Any], span_cls: str) -> str:
+             f'<span class="zbar" style="background:{"#F5C451" if is_first else "#3B82F6"}"></span>'
+             f'<span class="fm tc" style="font-size:21px;font-weight:900;color:{"#F5C451" if is_first else "#BFDBFE"}">{fa(t.get("rank") if t.get("rank") is not None else (t.get("pos") if t.get("pos") is not None else idx + 1))}</span>'
+             f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, 34, f"tr{idx}")}<div class="st-minw-0"><div style="font-size:19px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</div>'
+-            f'<div style="font-size:13px;font-weight:700;color:#94A3B8">{fa(t.get("pts", 0))} امتیاز · تفاضل {_sgn(int(t.get("gf", 0)) - int(t.get("ga", 0)))}</div></div></div>'
++            f'<div style="font-size:13px;font-weight:700;color:#94A3B8">{_num(t.get("pts"))} امتیاز · تفاضل {_sgn(_gd(t))}</div></div></div>'
+             f'<div class="fcol st-g6"><div class="fbw" style="font-size:13px;font-weight:800"><span style="color:#F5C451">قهرمانی {fa(f1(w1))}٪</span><span style="color:#93C5FD">سهمیه {fa(f1(float(t.get("top4P") or 0)))}٪</span></div>'
+             f'<div class="st-rbar"><div style="width:{f1(w1)}%;background:linear-gradient(90deg,#D97706,#F5C451)"></div><div style="width:{f1(w2)}%;background:linear-gradient(90deg,#1D4ED8,#3B82F6)"></div></div></div>'
+             f'<div class="fcol" style="align-items:flex-end;gap:4px"><span style="font-size:11px;font-weight:700;color:#94A3B8">۳ بازی پیش‌رو</span><div dir="ltr" class="fi st-g4">{fdr_html}</div></div></div>'
+@@ -504,10 +542,14 @@ def _render_relegation_module(lg: dict[str, Any], span_cls: str) -> str:
+     b5 = teams[-5:]
+     rel_start = int((lg.get("zones") or {}).get("rel", [18, 20])[0])
+     safe_idx = max(0, min(len(teams) - 1, rel_start - 2))
+-    safe_pts = int(teams[safe_idx].get("pts") or 12) if teams else 12
++    safe_pts = teams[safe_idx].get("pts") if teams else None
+     rows = []
+     for idx, t in enumerate(b5):
+-        gp = int(t.get("pts") or 0) - safe_pts
++        # فاصله تا بقا بدون امتیازِ هر دو طرف محاسبه نمی‌شود.
++        gap_txt = ""
++        if t.get("pts") is not None and safe_pts is not None:
++            gp = int(t["pts"]) - int(safe_pts)
++            gap_txt = " · در حاشیه امن" if gp >= 0 else f" · {fa(abs(gp))} امتیاز تا بقا"
+         ir = _get_zone(lg, int((t.get("rank") if t.get("rank") is not None else t.get("pos")) or 20)) == "rel"
+         rw = min(100.0, max(6.0, float(t.get("relP") or 0)))
+         rows.append(
+@@ -515,7 +557,7 @@ def _render_relegation_module(lg: dict[str, Any], span_cls: str) -> str:
+             f'<span class="zbar" style="background:{"#E11D48" if ir else "#64748B"}"></span>'
+             f'<span class="fm tc" style="font-size:20px;font-weight:900;color:{"#FB7185" if ir else "#CBD5E1"}">{fa(t.get("rank") if t.get("rank") is not None else (t.get("pos") if t.get("pos") is not None else ""))}</span>'
+             f'<div class="fi st-g10 st-minw-0">{_crest_svg(t, 34, f"br{idx}")}<div class="st-minw-0"><div style="font-size:19px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(t.get("name", ""))}</div>'
+-            f'<div style="font-size:13px;font-weight:700;color:{"#FECDD3" if ir else "#94A3B8"}">{fa(t.get("pts", 0))} امتیاز · {"در حاشیه امن" if gp >= 0 else f"{fa(abs(gp))} امتیاز تا بقا"}</div></div></div>'
++            f'<div style="font-size:13px;font-weight:700;color:{"#FECDD3" if ir else "#94A3B8"}">{_num(t.get("pts"))} امتیاز{gap_txt}</div></div></div>'
+             f'<div class="fcol st-g6"><div class="fbw" style="font-size:13px;font-weight:800"><span style="color:#CBD5E1">احتمال سقوط</span><span style="color:{"#FB7185" if ir else "#E2E8F0"}">{fa(f1(float(t.get("relP") or 0)))}٪</span></div>'
+             f'<div class="st-rbar"><div style="width:{f1(rw)}%;background:{"linear-gradient(90deg,#9F1239,#F43F5E)" if ir else "linear-gradient(90deg,#475569,#94A3B8)"}"></div></div></div>'
+             f'<div class="fc">{_form_strip((t.get("form") or [])[-3:], True)}</div></div>'
+@@ -702,7 +744,10 @@ def build_standings_caption(lg: dict[str, Any]) -> str:
+     teams = lg.get("teams") or []
+     parts = [f"🏆 جدول رده‌بندی {lg.get('name', '')} ({fa(lg.get('round', ''))})"]
+     if len(teams) >= 3:
+-        top3 = " | ".join(f"{fa(t['rank'])}. {t['name']} ({fa(t['pts'])} امتیاز)" for t in teams[:3])
++        top3 = " | ".join(
++            f"{fa(t['rank'])}. {t['name']}" + ("" if t.get("pts") is None else f" ({fa(t['pts'])} امتیاز)")
++            for t in teams[:3]
++        )
+         parts.append(f"🥇 ۳ تیم برتر: {top3}")
+     if lg.get("leaderTag"):
+         parts.append(f"📌 {fa(str(lg['leaderTag']))}")
+diff --git a/tests/test_d206_standings_null_not_zero.py b/tests/test_d206_standings_null_not_zero.py
+new file mode 100644
+index 0000000..03c4f19
+--- /dev/null
++++ b/tests/test_d206_standings_null_not_zero.py
+@@ -0,0 +1,142 @@
++"""D206 — سیاهه §۶: آمار نبودهٔ جدول لیگ نه صفر می‌شود و نه روی کارت ادعا می‌سازد."""
++from __future__ import annotations
++
++from src.xgpedia.providers import iran_pgpl, matchweek_wrapup_free, open_football_hub, standings_free
++from src.xgpedia.providers.form_power_free import compute_form_power_table
++from src.xgpedia.render.card_kit import standings_card
++
++_SPEC = next(s for s in standings_free.STANDINGS_LEAGUE_SPECS if s["id"] == "live_laliga")
++_KEYS = ("mp", "w", "d", "l", "gf", "ga", "pts")
++_ESPN = {"gamesPlayed": 10, "wins": 7, "ties": 0, "losses": 3, "pointsFor": 20, "pointsAgainst": 0, "points": 21}
++
++
++def _espn_entry(name: str, stats: dict) -> dict:
++    return {"team": {"displayName": name}, "stats": [{"name": k, "value": v} for k, v in stats.items()]}
++
++
++def _espn(monkeypatch, *stats: dict) -> dict:
++    monkeypatch.setattr("src.xgpedia.config.team_crest_path", lambda *_a: None)
++    monkeypatch.setattr(
++        "src.xgpedia.providers.dynamic_crests.fetch_and_cache_crest_data_uri", lambda *_a, **_k: ""
++    )
++    entries = [_espn_entry(f"Zz{i}", s) for i, s in enumerate(stats, 1)]
++    return standings_free.parse_espn_standings({"standings": {"entries": entries}}, _SPEC)
++
++
++def _assert_empty_and_real_zero(full: dict, empty: dict) -> None:
++    assert (full["d"], full["ga"]) == (0, 0)
++    for key in _KEYS:
++        assert empty[key] is None, key
++
++
++def test_espn_missing_stats_are_none_and_points_are_not_derived(monkeypatch) -> None:
++    no_points = {k: v for k, v in _ESPN.items() if k != "points"}
++    table = _espn(monkeypatch, _ESPN, {}, no_points)
++    by_name = {t["nameEn"]: t for t in table["teams"]}
++    _assert_empty_and_real_zero(by_name["Zz1"], by_name["Zz2"])
++    assert by_name["Zz3"]["pts"] is None
++
++
++def test_espn_float_rank_is_the_official_rank(monkeypatch) -> None:
++    table = _espn(monkeypatch, {**_ESPN, "rank": 2.0}, {**_ESPN, "points": 9, "rank": 1.0})
++    assert [(t["nameEn"], t["rank"]) for t in table["teams"]] == [("Zz2", 1), ("Zz1", 2)]
++
++
++def test_football_data_missing_stats_are_none() -> None:
++    full = {"position": 1, "team": {"name": "Zz1"}, "playedGames": 10, "won": 7, "draw": 0, "lost": 3,
++            "goalsFor": 20, "goalsAgainst": 0, "points": 21}
++    table = standings_free.parse_football_data_standings(
++        {"standings": [{"type": "TOTAL", "table": [full, {"team": {"name": "Zz2"}}]}]}, _SPEC
++    )
++    _assert_empty_and_real_zero(*table["teams"])
++
++
++def test_table_without_numbers_makes_no_claim_about_week_or_leader(monkeypatch) -> None:
++    table = _espn(monkeypatch, {}, {})
++    assert table["weekCode"] == "" and table["leaderTag"] == ""
++    assert "هفته" not in table["round"]
++
++
++def test_openligadb_and_wc26_missing_stats_are_none() -> None:
++    bl = open_football_hub.parse_openligadb_standings([
++        {"teamName": "Zz1", "matches": 10, "won": 7, "draw": 0, "lost": 3, "goals": 20,
++         "opponentGoals": 0, "points": 21},
++        {"teamName": "Zz2"},
++    ])
++    wc = open_football_hub.parse_wc26_standings({"standings": [_espn_entry("Zz1", _ESPN), {"name": "Zz2"}]})
++    for table in (bl, wc):
++        full, empty = table["teams"]
++        _assert_empty_and_real_zero(full, empty)
++        assert empty["gd"] is None and full["gd"] == 20
++
++
++def test_openligadb_match_without_score_is_not_a_nil_nil_result() -> None:
++    match = {"matchIsFinished": True, "team1": {"teamName": "a"}, "team2": {"teamName": "b"},
++             "matchResults": [{"resultTypeID": 2}]}
++    assert open_football_hub.parse_openligadb_matchday([match]) == []
++
++
++def test_pgpl_missing_stats_are_none() -> None:
++    entries = [_espn_entry("Zz1", _ESPN), _espn_entry("Zz2", {})]
++    rows = iran_pgpl.parse_pgpl_espn_standings({"standings": {"entries": entries}})
++    card = standings_free.build_pgpl_standings_card({"rows": rows})
++    full, empty = card["teams"]
++    _assert_empty_and_real_zero(full, empty)
++    assert empty["gd"] is None and empty["played"] is None
++
++
++def _league(n: int = 8, **broken) -> dict:
++    teams = [
++        {"rank": i, "name": f"تیم{i}", "code": f"T{i}", "color": "#112233", "mp": 10, "w": 5, "d": 2,
++         "l": 3, "gf": 20 - i, "ga": i, "pts": 30 - i, "form": [], "xpts": None, "xg90": None,
++         "xga90": None, "relP": 10}
++        for i in range(1, n + 1)
++    ]
++    teams[1].update(broken)
++    return {"id": "x", "name": "لیگ", "round": "r", "teams": teams,
++            "zones": {"rel": [n - 1, n]}}
++
++
++def test_wrapup_needs_a_complete_table_and_keeps_a_real_zero_defence() -> None:
++    build = matchweek_wrapup_free._build_standings_based_wrapup
++    for key in ("pts", "mp", "gf", "ga"):
++        assert build(_league(**{key: None}), "i", "L") is None, key
++    assert build(_league(ga=0), "i", "L")["awards"]["bestDefense"]["name"] == "تیم2"
++
++
++def test_card_shows_dash_for_missing_values() -> None:
++    empty = dict.fromkeys(_KEYS)
++    lg = _league(**empty)
++    table = standings_card._render_table_module(
++        lg, lens="classic", table_slice="full", spotlight=None, show_mov=False, show_leg=False, span_cls=""
++    )
++    row = table.split('class="srow')[2]
++    assert row.count("—") >= 7 and "۰" not in row
++
++
++def test_card_makes_no_table_wide_claim_from_an_incomplete_table() -> None:
++    hero = standings_card._render_hero(_league(gf=None, ga=None), "compact", False)
++    assert "بهترین حمله" not in hero and "بهترین دفاع" not in hero
++    full = standings_card._render_hero(_league(), "hero", False)
++    partial = standings_card._render_hero(_league(pts=None), "hero", False)
++    assert 'class="tps"' in full and 'class="tps"' not in partial
++
++
++def test_relegation_gap_is_not_computed_from_a_made_up_safe_line() -> None:
++    lg = _league()
++    lg["teams"][-3]["pts"] = None  # آخرین تیم بالای خط سقوط
++    html = standings_card._render_relegation_module(lg, "")
++    assert "تا بقا" not in html and "حاشیه امن" not in html
++
++
++def test_caption_omits_missing_points() -> None:
++    caption = standings_card.build_standings_caption(_league(pts=None))
++    assert "( امتیاز)" not in caption and "تیم2 |" in caption
++
++
++def test_form_power_keeps_unknown_goal_difference_unknown() -> None:
++    lg = _league(gf=None, ga=None)
++    for t in lg["teams"]:
++        t["form"] = ["W", "D", "L", "W", "W"]
++    got = {t["code"]: t for t in compute_form_power_table(lg, db_xg_l5={}, db_form_l5={})["teams"]}
++    assert got["T2"]["gd"] is None and got["T1"]["gd"] == 18
+-- 
+2.43.0
+
+
+From fd5a584f3f9d8076b8d2768427f4732e51adbe2f Mon Sep 17 00:00:00 2001
+From: Saeid <saeid@xgpedia.local>
+Date: Tue, 29 Dec 2026 06:53:33 +0000
+Subject: [PATCH 2/2] D207: never guess a player position; unknown scorer role
+ is not forward
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  6 +-
+ docs/decisions.md                             |  1 +
+ src/xgpedia/providers/espn_free.py            |  7 +-
+ src/xgpedia/providers/open_football_hub.py    |  2 +-
+ src/xgpedia/providers/top_scorers_free.py     | 19 +++++-
+ src/xgpedia/providers/understat.py            |  1 -
+ .../render/card_kit/top_scorers_card.py       |  2 +-
+ src/xgpedia/sync_enrichments.py               |  2 +-
+ tests/test_d207_no_guessed_position.py        | 68 +++++++++++++++++++
+ 9 files changed, 98 insertions(+), 10 deletions(-)
+ create mode 100644 tests/test_d207_no_guessed_position.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index f9afeb0..47affec 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -54,7 +54,11 @@
+ - مصرف‌کننده‌ها: `standings_card` و کپشن، `matchweek_wrapup_free` (جدول ناقص → خلاصه ندارد)، `form_power_free`.
+ - گلزنان OpenLigaDB: ردیف بی‌گل از فهرست حذف می‌شود و عددی ساخته نمی‌شود (مشکلی نبود).
+ 
+-## ۷) باز (دیده شد، خارج از D206)
++## ۷) پست بازیکن حدسی (D207، اصلاح شد)
++- `espn_free`، `sync_fdo_scorers`، `open_football_hub`، `top_scorers_free`، `understat` (`S`)، `top_scorers_card`.
++
++## ۸) باز (دیده شد، خارج از D206 و D207)
+ - `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد.
+ - `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد.
+ - `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد.
++- `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index d7346b5..4a9e9c5 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -548,3 +548,4 @@
+ | D204 | دوئل AI (سیاهه §۴): امتیاز ۹۴، آمارهای پیش‌فرض و آمار ۷۵–۹۹ درخواستی از LLM و شمارهٔ پیراهن ۱۰/۰۷ حذف شد. متن مدلِ دارای عدد بی‌پشتوانه (جز سال/فصل، نام طرفین و `topic_hint`) با پیش‌فرض جایگزین یا حذف می‌شود؛ عدد حروفی («هشت») تشخیص داده نمی‌شود. کارت امتیاز/شمارهٔ غایب را پنهان می‌کند (شامل دوئل بازی‌های امروز که «XGP» و «/ ۱۰۰» خالی داشت). `tests/test_d204_ai_debate_no_invented_numbers.py` | null ≠ 0 | برگشت‌پذیر |
+ | D205 | ESPN و football-data (سیاهه §۵): آمار جدول و نتیجهٔ نبوده (و نتیجهٔ بازی شروع‌نشده) `None` است؛ خلاصهٔ هفتهٔ ۵ لیگ از جدول ناقص ساخته نمی‌شود (اسنپ‌شات قبلی تیمِ بی‌آمار را «بهترین دفاع با ۰ گل خورده» می‌نامید، پس `arch04/expected.json` بازتولید شد و تست برابری خلاصهٔ هفته را از جدول کامل می‌سازد). گلِ بی‌دقیقه بعد از وقت اضافه مرتب می‌شود؛ «None پاس گل» و «۰ گل»ِ football-data حذف شد. جدول `standings_free`/`open_football_hub` قسمت ۲ است. `tests/test_d205_espn_football_data_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
+ | D206 | جدول لیگ (سیاهه §۶): آمار نبودهٔ football-data، ESPN، OpenLigaDB، worldcup26، لیگ ایران و xG آندراستت `None` است؛ امتیاز از `w*3+d` ساخته نمی‌شود و بازی بی‌نتیجهٔ OpenLigaDB «۰-۰» نیست. کارت «—» نشان می‌دهد و «بهترین حمله/دفاع»، نوار ۳ تیم، «فاصله تا بقا» (با خط فرضی ۱۲) و خلاصهٔ هفته را از دادهٔ ناقص نمی‌سازد. دو باگ کنارش: دفاع با ۰ گل خورده از «بهترین دفاع» حذف می‌شد؛ رتبهٔ اعشاری ESPN (۱.۰) رتبهٔ رسمی حساب نمی‌شد. تفاضل گل کارت قدرت فرم از گل‌ها محاسبه می‌شود. `tests/test_d206_standings_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
++| D207 | پست بازیکن حدس زده نمی‌شود: پستِ نامعلومِ گلزن (ESPN، football-data، OpenLigaDB، کارت گلزنان) «گلزن» است، نه «مهاجم»؛ مدافع کناریِ football-data دیگر «مهاجم» نیست؛ پرچم ذخیرهٔ Understat (`S`) پست نیست. ESPN اگر دستهٔ گل نداشته باشد مهرهٔ کلیدی نمی‌سازد (عدد شوت «گل» می‌شد). `tests/test_d207_no_guessed_position.py` | null ≠ 0 | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/espn_free.py b/src/xgpedia/providers/espn_free.py
+index 5596e00..f37f9d9 100644
+--- a/src/xgpedia/providers/espn_free.py
++++ b/src/xgpedia/providers/espn_free.py
+@@ -145,7 +145,7 @@ def parse_espn_upcoming(payload: dict[str, Any], *, competition_name: str = "Pre
+             leaders = [cat for cat in (c_obj.get("leaders") or []) if isinstance(cat, dict)]
+             scorer_cat = next(
+                 (cat for cat in leaders if "goal" in str(cat.get("name") or "").lower()),
+-                leaders[0] if leaders else None,
++                None,  # دستهٔ دیگر (مثلاً شوت) «گل» نیست (D207).
+             )
+             assist_cat = next(
+                 (cat for cat in leaders if "assist" in str(cat.get("name") or "").lower()),
+@@ -158,7 +158,10 @@ def parse_espn_upcoming(payload: dict[str, Any], *, competition_name: str = "Pre
+                 pname = str(ath.get("displayName") or ath.get("shortName") or "").strip()
+                 val = str(top.get("displayValue") or top.get("value") or "").strip()
+                 pos = str((ath.get("position") or {}).get("abbreviation") or "").upper()
+-                pos_fa = {"F": "مهاجم", "FW": "مهاجم", "M": "هافبک", "MF": "هافبک", "D": "مدافع"}.get(pos, "مهاجم")
++                pos_fa = {
++                    "F": "مهاجم", "FW": "مهاجم", "M": "هافبک", "MF": "هافبک", "D": "مدافع",
++                    "G": "دروازه‌بان", "GK": "دروازه‌بان",
++                }.get(pos, "گلزن")  # پستِ نامعلوم حدس زده نمی‌شود
+                 s2 = "مهره کلیدی تیم"
+                 as_leaders = [x for x in (assist_cat.get("leaders") or []) if isinstance(x, dict)] if assist_cat else []
+                 if as_leaders:
+diff --git a/src/xgpedia/providers/open_football_hub.py b/src/xgpedia/providers/open_football_hub.py
+index 2a23237..3b4e736 100644
+--- a/src/xgpedia/providers/open_football_hub.py
++++ b/src/xgpedia/providers/open_football_hub.py
+@@ -234,7 +234,7 @@ def parse_openligadb_top_scorers(raw: Any, season: int = 2026, top_n: int = 8) -
+             "enName": en_name,
+             "club": "بوندس‌لیگا",
+             "code": "BL1",
+-            "pos": "مهاجم",
++            "pos": "گلزن",
+             "num": None,
+             "color": "#DC052D" if idx == 1 else "#38BDF8",
+             "secondary": "#FFFFFF",
+diff --git a/src/xgpedia/providers/top_scorers_free.py b/src/xgpedia/providers/top_scorers_free.py
+index b9cd111..4c19e9a 100644
+--- a/src/xgpedia/providers/top_scorers_free.py
++++ b/src/xgpedia/providers/top_scorers_free.py
+@@ -493,7 +493,20 @@ def _build_league_scorer_entry(
+     real_shots = int(u_hit["shots"]) if (u_hit and int(u_hit.get("shots") or 0) > 0) else None
+ 
+     pos_low = str(pos_raw or "").lower()
+-    pos_fa = "هافبک" if "mid" in pos_low else ("مدافع" if "def" in pos_low else ("دروازه‌بان" if "keep" in pos_low else "مهاجم"))
++    # پست فقط از متن منبع می‌آید؛ نامعلوم «گلزن» است، نه «مهاجم» (D207).
++    pos_fa = next(
++        (
++            fa_label
++            for keys, fa_label in (
++                (("mid",), "هافبک"),
++                (("def", "back"), "مدافع"),
++                (("keep",), "دروازه‌بان"),
++                (("forward", "offen", "attack", "striker", "wing"), "مهاجم"),
++            )
++            if any(k in pos_low for k in keys)
++        ),
++        "گلزن",
++    )
+     photo_uri = None
+     try:
+         from src.xgpedia.providers.player_photos_offline import player_photo_data_uri
+@@ -562,7 +575,7 @@ def _fetch_fd_scorers(
+                 int(row.get("goals") or 0),
+                 row.get("penalties"),
+                 played * 90 if played > 0 else None,
+-                str(pl.get("section") or "مهاجم"),
++                str(pl.get("section") or ""),
+                 understat_map=u_map,
+             )
+         )
+@@ -599,7 +612,7 @@ def _fetch_goal_api_league_scorers(
+     u_map = _fetch_understat_league_player_stats(understat_slug) if understat_slug else {}
+     players = [
+         _build_league_scorer_entry(
+-            r["name"], r.get("team") or "", "", r["goals"], r.get("pen"), r.get("mins"), "مهاجم", understat_map=u_map
++            r["name"], r.get("team") or "", "", r["goals"], r.get("pen"), r.get("mins"), "", understat_map=u_map
+         )
+         for r in rows[:8]
+     ]
+diff --git a/src/xgpedia/providers/understat.py b/src/xgpedia/providers/understat.py
+index edd3ad2..1e8069b 100644
+--- a/src/xgpedia/providers/understat.py
++++ b/src/xgpedia/providers/understat.py
+@@ -51,7 +51,6 @@ POS_FA: dict[str, str] = {
+     "D": "مدافع",
+     "DF": "مدافع",
+     "GK": "دروازه‌بان",
+-    "S": "مهاجم",
+ }
+ 
+ 
+diff --git a/src/xgpedia/render/card_kit/top_scorers_card.py b/src/xgpedia/render/card_kit/top_scorers_card.py
+index 2eba9a1..f43058c 100644
+--- a/src/xgpedia/render/card_kit/top_scorers_card.py
++++ b/src/xgpedia/render/card_kit/top_scorers_card.py
+@@ -252,7 +252,7 @@ def _render_leader_hero(L: dict[str, Any], theme: str, sort_by: str, fmt: str) -
+         f'<div class="xh-left">{_jersey_avatar_svg(L, 142 if b9 else 118, True, theme, "h1")}'
+         '<div class="xh-info">'
+         f'<div class="xh-badges"><span class="xh-crown {bc}">{_crown_svg(16, "#FBBF24" if gd else "#FF6B7F")}<span>{st}</span></span>'
+-        f'<span class="xh-pos">{esc(L.get("pos") or "مهاجم")}</span></div>'
++        f'<span class="xh-pos">{esc(L.get("pos") or "گلزن")}</span></div>'
+         f'<h1 class="xh-name">{esc(L["name"])}</h1>'
+         f'<div class="xh-club">{_crest_svg(L, 32, "hc1")}<span>{esc(L["club"])}</span>{streak_pill}</div>'
+         "</div></div>"
+diff --git a/src/xgpedia/sync_enrichments.py b/src/xgpedia/sync_enrichments.py
+index faca2d3..75ed3ad 100644
+--- a/src/xgpedia/sync_enrichments.py
++++ b/src/xgpedia/sync_enrichments.py
+@@ -173,7 +173,7 @@ def sync_fdo_scorers(raw: RawResponse, season_start: int = CURRENT_SEASON_START)
+         s2 = f"{assists} پاس گل" if assists is not None else (f"{played} بازی" if played else "مهره کلیدی تیم" if goals is None else "گلزن برتر")
+         best_by_team[t_canon] = {
+             "name": pname,
+-            "pos": "مهاجم / گلزن",
++            "pos": "گلزن",
+             "s1": s1,
+             "s2": s2,
+         }
+diff --git a/tests/test_d207_no_guessed_position.py b/tests/test_d207_no_guessed_position.py
+new file mode 100644
+index 0000000..caac240
+--- /dev/null
++++ b/tests/test_d207_no_guessed_position.py
+@@ -0,0 +1,68 @@
++"""D207 — پست بازیکن حدس زده نمی‌شود؛ پستِ نامعلوم «گلزن» است."""
++from __future__ import annotations
++
++from contextlib import contextmanager
++from types import SimpleNamespace
++
++import pytest
++
++from src.xgpedia import sync_enrichments
++from src.xgpedia.providers import open_football_hub, top_scorers_free, understat
++from src.xgpedia.providers.espn_free import parse_espn_upcoming
++
++
++def _espn_key_player(category: str, position: str) -> dict:
++    athlete = {"displayName": "P One", "position": {"abbreviation": position}}
++    side = lambda where, name: {  # noqa: E731
++        "homeAway": where,
++        "team": {"displayName": name},
++        "leaders": [{"name": category, "leaders": [{"athlete": athlete, "displayValue": "7"}]}],
++    }
++    event = {
++        "status": {"type": {"state": "pre"}},
++        "competitions": [{"competitors": [side("home", "Arsenal"), side("away", "Chelsea")]}],
++    }
++    return parse_espn_upcoming({"events": [event]})["key_players"]
++
++
++def test_espn_unknown_position_is_not_a_forward() -> None:
++    players = _espn_key_player("goals", "")
++    assert players and {p["pos"] for p in players.values()} == {"گلزن"}
++    assert {p["pos"] for p in _espn_key_player("goals", "D").values()} == {"مدافع"}
++
++
++def test_espn_other_leader_category_is_not_reported_as_goals() -> None:
++    assert _espn_key_player("totalShots", "F") == {}
++
++
++def test_football_data_scorer_has_no_invented_position(monkeypatch) -> None:
++    saved: list[tuple] = []
++
++    @contextmanager
++    def _db():
++        yield SimpleNamespace(execute=lambda _sql, args=(): saved.append(args))
++
++    monkeypatch.setattr(sync_enrichments, "_sync_db", _db)
++    payload = {"scorers": [{"team": {"name": "Arsenal FC"}, "player": {"name": "P One"}, "goals": 7}]}
++    sync_enrichments.sync_fdo_scorers(SimpleNamespace(payload=payload, provider="x", collected_at="t"))
++    assert '"pos": "گلزن"' in saved[0][2]
++
++
++def test_openligadb_scorer_has_no_invented_position() -> None:
++    card = open_football_hub.parse_openligadb_top_scorers([{"goalGetterName": "P One", "goalCount": 7}])
++    assert card["players"][0]["pos"] == "گلزن"
++
++
++@pytest.mark.parametrize(
++    ("raw", "expected"),
++    [("", "گلزن"), ("Left-Back", "مدافع"), ("Centre-Forward", "مهاجم"), ("Right Winger", "مهاجم"),
++     ("Central Midfield", "هافبک"), ("Goalkeeper", "دروازه‌بان")],
++)
++def test_league_scorer_position_follows_the_source(raw: str, expected: str) -> None:
++    entry = top_scorers_free._build_league_scorer_entry("P One", "Arsenal", "ARS", 7, None, None, raw)
++    assert entry["pos"] == expected
++
++
++def test_understat_substitute_flag_is_not_a_position() -> None:
++    assert understat._pos_to_fa("S") != "مهاجم"
++    assert understat._pos_to_fa("F S") == "مهاجم"
+-- 
+2.43.0
+

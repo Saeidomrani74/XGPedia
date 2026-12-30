@@ -1,0 +1,169 @@
+diff --git a/src/xgpedia/providers/players_rating_free.py b/src/xgpedia/providers/players_rating_free.py
+index 64cd297..2767591 100644
+--- a/src/xgpedia/providers/players_rating_free.py
++++ b/src/xgpedia/providers/players_rating_free.py
+@@ -380,11 +380,11 @@ def parse_espn_match_summary(
+             if starter:
+                 xi.append({
+                     "name": name, "name_en": full_name, "num": num, "pos": pos_code, "line": line, "col": 0.5,
+-                    "rating": rating, "g": goals, "a": assists, "yc": yc, "rc": rc,
++                    "rating": rating, "rating_estimated": True, "g": goals, "a": assists, "yc": yc, "rc": rc,
+                     "sub": 1 if subbed_out else 0, "motm": 0,
+                 })
+             elif subbed_in:
+-                subs.append({"name": name, "name_en": full_name, "num": num, "min": sub_min, "rating": rating, "g": goals, "a": assists})
++                subs.append({"name": name, "name_en": full_name, "num": num, "min": sub_min, "rating": rating, "rating_estimated": True, "g": goals, "a": assists})
+         _assign_cols(xi)
+         return xi[:11], subs[:4], formation, scorers
+ 
+@@ -674,14 +674,14 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
+                 xi_out.append({
+                     "player_id": p["player_id"], "fixture_id": p["fixture_id"], "rating_key": p["rating_key"],
+                     "name": p["name"], "num": p["num"], "pos": p["pos"],
+-                    "rating": p["rating"], "x": x, "y": line_y[pid_line],
++                    "rating": p["rating"], "rating_estimated": True, "x": x, "y": line_y[pid_line],
+                     "line": pid_line - 1, "col": 0.5 if n == 1 else round(0.14 + 0.72 * idx / (n - 1), 2),
+                     "g": p["goals"], "a": p["assists"],
+                     "yc": int("YC" in p["events"]), "rc": int("RC" in p["events"]),
+                     "events": p["events"], "mins": p["mins"],
+                 })
+         subs_out = [
+-            {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "mins": p["mins"], "events": p["events"],
++            {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "rating_estimated": True, "mins": p["mins"], "events": p["events"],
+              "g": p["goals"], "a": p["assists"]}
+             for p in subs
+         ]
+@@ -752,12 +752,14 @@ def hydrate_players_rating_match(item: dict[str, Any]) -> dict[str, Any]:
+                                 pl["rating_key"] = rkey
+                                 if rkey in opta_by_key:
+                                     pl["rating"] = opta_by_key[rkey]
++                                    pl["rating_estimated"] = False
+                                     merged_any = True
+                                 else:
+                                     names = (str(pl.get(k) or "").strip().lower() for k in ("name_en", "name"))
+                                     pnm = next((n for n in names if n in opta_by_name), None)
+                                     if pnm:
+                                         pl["rating"] = opta_by_name[pnm]
++                                        pl["rating_estimated"] = False
+                                         merged_any = True
+                     if opta.get("motm") and opta["motm"].get("name"):
+                         parsed["motm_name"] = opta["motm"]["name"]
+diff --git a/src/xgpedia/render/card_kit/players_rating_card.py b/src/xgpedia/render/card_kit/players_rating_card.py
+index 4588802..5a1c195 100644
+--- a/src/xgpedia/render/card_kit/players_rating_card.py
++++ b/src/xgpedia/render/card_kit/players_rating_card.py
+@@ -63,6 +63,20 @@ def _rating_view(value: Any) -> tuple[dict[str, str], str]:
+     return _rating_palette(float(value)), fa(f1(float(value)))
+ 
+ 
++def _estimate_label(item: dict[str, Any]) -> str:
++    """D196: برچسب نمره‌های مشتق‌شده؛ نمرهٔ Opta یا دستی برچسب نمی‌خورد."""
++    flags = [
++        bool(p.get("rating_estimated"))
++        for side in ("home", "away")
++        for group in ("xi", "subs")
++        for p in (item.get(side) or {}).get(group) or []
++        if p.get("rating") is not None
++    ]
++    if not any(flags):
++        return ""
++    return "نمرات: برآورد XGPedia" if all(flags) else "بخشی از نمرات: برآورد XGPedia"
++
++
+ def _score(value: Any) -> str:
+     return "—" if value is None else fa(value)
+ 
+@@ -620,6 +634,8 @@ def render_players_rating_html(
+     if stad_txt:
+         line2_parts.append(f'<span class="hd-stadium">{stad_ic}<span>{esc(stad_txt)}</span></span>')
+     line2_parts.append(f'<span class="pr-status-pill">{esc(item.get("statusTag", "پایان مسابقه"))}</span>')
++    if est_label := _estimate_label(item):
++        line2_parts.append(f'<span class="pr-est-pill">{est_label}</span>')
+     header_html = build_unified_header(
+         league_title=str(item.get("competition") or "مسابقه فوتبال"),
+         round_text=fa(str(item.get("round") or "نمرات بازیکنان")),
+@@ -641,10 +657,17 @@ def render_players_rating_html(
+         else f'{hero_html}<section class="pr-mods-grid">{mods_html}</section>'
+     )
+     body_html = f'<main class="{"pr-stage-w" if is_wide else "pr-stage-v"}">{stage_inner}</main>'
++    # CSS فقط همراه برچسب می‌آید تا HTML کارت‌های بدون برآورد تغییر نکند
++    est_css = (
++        ".pr-est-pill{padding:2px 12px;border-radius:999px;background:rgba(245,158,11,.16);"
++        "border:1px solid rgba(245,158,11,.5);color:#FCD34D;font-size:15px;font-weight:800;flex-shrink:0}\n"
++        if est_label
++        else ""
++    )
+     extra_css = f"""
+ .fi{{display:flex;align-items:center}}.fc{{display:flex;align-items:center;justify-content:center}}.fbw{{display:flex;align-items:center;justify-content:space-between}}.fcol{{display:flex;flex-direction:column}}
+ .pr-status-pill{{padding:2px 12px;border-radius:999px;background:rgba(16,185,129,.2);border:1px solid rgba(16,185,129,.45);color:var(--xg-pos);font-size:15px;font-weight:800;flex-shrink:0}}
+-.pr-stage-v{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;min-height:0}}
++{est_css}.pr-stage-v{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;overflow:hidden;min-height:0}}
+ .pr-stage-w{{position:relative;z-index:10;flex:1;padding:8px {sides}px;display:grid;grid-template-columns:5fr 7fr;gap:24px;align-items:stretch;overflow:hidden;min-height:0}}
+ .pr-mods-grid{{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;overflow:hidden;align-content:stretch}}
+ .pr-span-full{{grid-column:1 / -1;min-width:0}}.pr-span-half{{grid-column:span 1;min-width:0}}
+@@ -707,7 +730,8 @@ def build_players_rating_caption(item: dict[str, Any]) -> str:
+         f"⚽️ نمرات بازیکنان | {(h.get('name', ''))} {_score(item.get('homeGoals'))}–{_score(item.get('awayGoals'))} {(a.get('name', ''))}"
+     ]
+     if motm.get("name") and motm.get("rating") is not None:
+-        parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {_rating_view(motm['rating'])[1]} از ۱۰")
++        parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {_rating_view(motm['rating'])[1]} از ۱۰"
++                     + (" (برآورد XGPedia)" if motm.get("rating_estimated") else ""))
+     if item.get("homeXg") is not None and item.get("awayXg") is not None:
+         parts.append(f"📊 امید گل (xG): {fa(f2(item['homeXg']))} در برابر {fa(f2(item['awayXg']))}")
+     if v.get("body"):
+diff --git a/tests/test_d196_estimate_label.py b/tests/test_d196_estimate_label.py
+new file mode 100644
+index 0000000..ce7f95d
+--- /dev/null
++++ b/tests/test_d196_estimate_label.py
+@@ -0,0 +1,50 @@
++"""D196: نمرهٔ مشتق‌شده (ESPN/FPL) باید «برآورد XGPedia» برچسب بخورد؛ نمرهٔ Opta یا دستی نه."""
++
++from __future__ import annotations
++
++from src.xgpedia.providers import fpl_free, opta_hub
++from src.xgpedia.providers import players_rating_free as pr
++from src.xgpedia.render.card_kit.players_rating_card import (
++    build_players_rating_caption,
++    render_players_rating_html,
++)
++from tests.test_phase7_test04_players_rating_free import fpl_boot, fpl_live, match, summary
++
++LABEL = "برآورد XGPedia"
++
++
++def _players(item):
++    return [p for s in ("home", "away") for p in item[s]["xi"] + item[s]["subs"]]
++
++
++def test_espn_ratings_are_labelled_on_card_and_caption() -> None:
++    item = match()
++    assert all(p["rating_estimated"] for p in _players(item))
++    assert f"نمرات: {LABEL}" in render_players_rating_html(item)
++    assert LABEL in build_players_rating_caption(item)
++
++
++def test_opta_merge_clears_the_flag(monkeypatch) -> None:
++    name = match()["home"]["xi"][0]["name"]
++    monkeypatch.setattr(pr, "_http_get_json", lambda url, **kw: summary())
++    monkeypatch.setattr(opta_hub, "lookup_db_match_opta", lambda h, a: {"top_players": [{"name": name, "rating": 9.9}]})
++    out = pr.hydrate_players_rating_match({"needs_summary_fetch": True, "espn_slug": "eng.1", "espn_event_id": "5"})
++    assert out["home"]["xi"][0]["rating_estimated"] is False
++    assert f"بخشی از نمرات: {LABEL}" in render_players_rating_html(out)
++    assert LABEL not in build_players_rating_caption(out)  # ستاره زمین نمرهٔ Opta دارد
++
++
++def test_fpl_ratings_are_marked_estimated(monkeypatch) -> None:
++    monkeypatch.setattr(fpl_free, "fetch_fpl_bootstrap", lambda **kw: fpl_boot())
++    monkeypatch.setattr(fpl_free, "fetch_fpl_live_event", lambda gw, **kw: fpl_live())
++    out = pr.hydrate_players_rating_match(
++        {"provider": "fpl", "needs_summary_fetch": True, "fpl_event": 8, "fpl_team_h": 1, "fpl_team_a": 2,
++         "fpl_fixture_id": 50, "home": {"xi": []}, "away": {"xi": []}}
++    )
++    assert all(p["rating_estimated"] for p in out["home"]["xi"] + out["home"]["subs"])
++    assert f"نمرات: {LABEL}" in render_players_rating_html(out)
++
++
++def test_presets_are_not_labelled() -> None:
++    item = pr.load_players_rating_presets()[0]
++    assert LABEL not in render_players_rating_html(item) + build_players_rating_caption(item)

@@ -1,0 +1,397 @@
+From 664223f353ee87019b9f89075a73448edf6d86b7 Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Wed, 30 Dec 2026 05:39:25 +0000
+Subject: [PATCH 1/2] D239: transfer studio template draws no invented defaults
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |   3 +-
+ docs/decisions.md                             |   1 +
+ studio_templates/transfer_radar.html          |  14 +--
+ .../test_d239_transfer_studio_no_defaults.py  | 101 ++++++++++++++++++
+ 4 files changed, 112 insertions(+), 7 deletions(-)
+ create mode 100644 tests/test_d239_transfer_studio_no_defaults.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 875373b..7213162 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -107,4 +107,5 @@
+ - ✅ D236: `players_rating_free.enrich_players_rating_match`: تحلیل (پرامپت LLM و متن جایگزین) فقط نتیجهٔ مساوی را می‌گیرد و از برندهٔ پنالتی خبر ندارد.
+ 
+ ## ۱۹) دیده‌شده در D238 (باز، فقط از روی کد) — `studio_templates/transfer_radar.html`
+-- `hotspots` و `arrow` پیش‌فرض ساختگی دارند، `stage` نبوده ۱ می‌شود و سن پاک‌شده در ویرایشگر ۲۴.
++- ✅ D239: `hotspots`، `arrow`، `stage`، سن و شمارهٔ پیراهن دیگر پیش‌فرض ساختگی ندارند.
++- باز: پاک کردن `مبلغ ثابت` یا `پاداش` در ویرایشگر همین قالب هنوز ۰ می‌شود.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 2d66109..6a2cf77 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -581,3 +581,4 @@
+ | D236 | تحلیل کارت نمرات برای بازیِ پنالتی برنده را می‌گوید: متن جایگزین جملهٔ «X در ضربات پنالتی N بر M برنده شد» را اضافه می‌کند و همین جمله به پرامپت LLM می‌رود. عدد نبوده یا برابر = متن و پرامپت مثل قبل. خروجی LLM پس‌پردازش نمی‌شود (کارت و کپشن خط پنالتی قطعی دارند). کمک‌تابع در خود provider ماند تا وابستگی تازه به render ساخته نشود. `tests/test_d236_players_rating_verdict_shootout.py` | ادامهٔ D235؛ null ≠ 0 |
+ | D237 | ۱۱ نفر اول FPL در کارت نمرات از `stats.starts` می‌آید؛ مرتب‌سازی: فیکس، نامعلوم، ذخیره و داخل هرکدام دقیقه و BPS. بی‌این فیلد (یا پرنشده) ترتیب مثل قبل. هفتهٔ دوبل: `starts` جمع هفته است، پس فقط ۰ یا برابر تعداد بازی‌های انجام‌شدهٔ بازیکن قطعی است؛ وگرنه نامعلوم. نام فیلد با پاسخ زنده تأیید نشده. قالب کارت و پین HTML تغییر نکرد. `tests/test_d237_fpl_starting_xi.py` | مصدومِ زودتعویض‌شده از ترکیب بیرون می‌افتاد و ذخیرهٔ پردقیقه «فیکس» نشان داده می‌شد |
+ | D238 | نمودار `mvtrend` کارت انتقال دیگر سال ثابت ۲۰۲۱–۲۰۲۶ ندارد: `finance.mv` فقط فهرست عدد است و سال از آن درنمی‌آید. برچسب فقط از `finance.mvHistory.labels` (شکلی که قالب استودیو از قبل می‌خواند) و فقط وقتی هم‌طول `vals` باشد. مقدار نبوده یا نامعتبر حذف می‌شود؛ کمتر از دو عدد = بدون ماژول؛ شروع صفر = بدون درصد رشد. سری ساختگی `[10,20,35,50,65,…]` از قالب استودیو حذف شد. بی‌برچسب، ارتفاع SVG از 249 به 205 می‌رسد. پین HTML تغییر نکرد. `tests/test_d238_transfer_mvtrend_years.py` | سیاهه §۳؛ null ≠ 0 |
++| D239 | قالب استودیوی انتقال (`studio_templates/transfer_radar.html`) پیش‌فرض ساختگی ندارد: `stage` نبوده = بدون ماژول مسیر؛ `hotspots` نبوده = بدون نقشهٔ حرارتی؛ `arrow` نبوده = بدون فلش و نقطهٔ بازیکن (مثل رندرر پایتون)؛ سن و شمارهٔ پاک‌شده در ویرایشگر خالی می‌مانند (قبلاً ۲۴ و ۹). رندر خودکار این قالب را نمی‌خواند؛ خروجی تصویر آن فقط اسکرین‌شات دستی است. `tests/test_d239_transfer_studio_no_defaults.py` | سیاهه §۱۹؛ null ≠ 0 |
+diff --git a/studio_templates/transfer_radar.html b/studio_templates/transfer_radar.html
+index a1a382c..5562e11 100644
+--- a/studio_templates/transfer_radar.html
++++ b/studio_templates/transfer_radar.html
+@@ -157,7 +157,7 @@ return`<svg width="${sz}" height="${sz}" viewBox="0 0 180 180" fill="none" style
+ const pVis=(d,sz)=>{
+ const tc=d.to.color||'#E62E45',fc=d.from.color||'#10B981';
+ if(d.player.photoUrl)return`<img src="${d.player.photoUrl}" alt="${d.player.name}" style="width:100%;height:100%;object-fit:cover;transform:scale(${(d.player.pZoom||112)/100}) translateY(${d.player.pY||0}%);transform-origin:center 22%">`;
+-return`<svg width="${sz}" height="${sz}" viewBox="0 0 220 220" fill="none"><defs><radialGradient id="pbg" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="${tc}" stop-opacity=".42"/><stop offset=".65" stop-color="#0B162F" stop-opacity=".95"/><stop offset="1" stop-color="#050B18"/></radialGradient><linearGradient id="jrs" x1="40" y1="75" x2="180" y2="210" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${tc}"/><stop offset="1" stop-color="${tc}" stop-opacity=".55"/></linearGradient><linearGradient id="hd" x1="110" y1="26" x2="110" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E2E8F0" stop-opacity=".92"/><stop offset="1" stop-color="#64748B" stop-opacity=".42"/></linearGradient></defs><rect width="220" height="220" fill="url(#pbg)"/><circle cx="110" cy="110" r="92" stroke="#ffffff14" stroke-width="1.2" stroke-dasharray="4 6"/><path d="M20 190L200 75" stroke="${fc}" stroke-opacity=".22" stroke-width="24"/><path d="M20 218L200 103" stroke="${tc}" stroke-opacity=".18" stroke-width="14"/><circle cx="110" cy="58" r="24" fill="url(#hd)" stroke="#ffffff38" stroke-width="1.5"/><path d="M74 92L92 84Q110 98 128 84L146 92L182 118L164 148L148 138V214H72V138L56 148L38 118Z" fill="url(#jrs)" stroke="#ffffff55" stroke-width="2.2" stroke-linejoin="round"/><path d="M90 85Q110 104 130 85" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M88 104V212M132 104V212" stroke="#ffffff1c" stroke-width="2"/><circle cx="131" cy="120" r="7" fill="#070D1D" stroke="#fff" stroke-width="1.5"/><text x="110" y="177" text-anchor="middle" fill="${ctr(tc)}" font-family="Vazirmatn,Space Grotesk,sans-serif" font-weight="900" font-size="52" style="filter:drop-shadow(0 4px 10px #00000070)">${fa(d.player.num||9)}</text></svg>`;
++return`<svg width="${sz}" height="${sz}" viewBox="0 0 220 220" fill="none"><defs><radialGradient id="pbg" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="${tc}" stop-opacity=".42"/><stop offset=".65" stop-color="#0B162F" stop-opacity=".95"/><stop offset="1" stop-color="#050B18"/></radialGradient><linearGradient id="jrs" x1="40" y1="75" x2="180" y2="210" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${tc}"/><stop offset="1" stop-color="${tc}" stop-opacity=".55"/></linearGradient><linearGradient id="hd" x1="110" y1="26" x2="110" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E2E8F0" stop-opacity=".92"/><stop offset="1" stop-color="#64748B" stop-opacity=".42"/></linearGradient></defs><rect width="220" height="220" fill="url(#pbg)"/><circle cx="110" cy="110" r="92" stroke="#ffffff14" stroke-width="1.2" stroke-dasharray="4 6"/><path d="M20 190L200 75" stroke="${fc}" stroke-opacity=".22" stroke-width="24"/><path d="M20 218L200 103" stroke="${tc}" stroke-opacity=".18" stroke-width="14"/><circle cx="110" cy="58" r="24" fill="url(#hd)" stroke="#ffffff38" stroke-width="1.5"/><path d="M74 92L92 84Q110 98 128 84L146 92L182 118L164 148L148 138V214H72V138L56 148L38 118Z" fill="url(#jrs)" stroke="#ffffff55" stroke-width="2.2" stroke-linejoin="round"/><path d="M90 85Q110 104 130 85" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M88 104V212M132 104V212" stroke="#ffffff1c" stroke-width="2"/><circle cx="131" cy="120" r="7" fill="#070D1D" stroke="#fff" stroke-width="1.5"/><text x="110" y="177" text-anchor="middle" fill="${ctr(tc)}" font-family="Vazirmatn,Space Grotesk,sans-serif" font-weight="900" font-size="52" style="filter:drop-shadow(0 4px 10px #00000070)">${d.player.num?fa(d.player.num):''}</text></svg>`;
+ };
+ const mh=(t,r,b='bg-[#E62E45]',mb='mb-3 pb-2.5')=>`<div class="mh fbw ${mb} border-b border-white/12"><div class="fi gap-2.5"><span class="w-2 h-7 rounded-full ${b} shrink-0"></span><h3 class="mt text-[27px] font-black text-white leading-tight">${t}</h3></div>${r}</div>`;
+ const pcBar=(d,st,cp)=>{const pT=Math.max(1,d.prob),pS=Math.max(0,d.stayProb),pO=Math.max(0,100-pT-pS),tc=d.to.color||st.color;return`<div class="pc${cp?' pcc':''}"><div class="ps" style="width:${pT}%;background:${tc};color:${ctr(tc)}">${pT>=15?`${d.to.code} • ${fa(pT)}٪`:''}</div>${pS>0?`<div class="ps" style="width:${pS}%;background:#475569;color:#fff">${pS>=12?fa(pS)+'٪':''}</div>`:''}${pO>0?`<div class="ps" style="width:${pO}%;background:#1E293B;color:#CBD5E1">${pO>=12?fa(pO)+'٪':''}</div>`:''}</div>`};
+@@ -179,13 +179,14 @@ const feeStr=d.finance.addon>0?`€${fmN(d.finance.fixed)}+${fmN(d.finance.addon
+ if(S.hm==='compact')return`<div class="rounded-[24px] bg-[#0B162F]/92 border border-white/15 px-6 py-4 fcol gap-3 shadow-xl"><div class="grid grid-cols-12 items-center gap-3"><div class="col-span-5 fi gap-3.5 min-w-0"><div class="w-[74px] h-[74px] rounded-2xl overflow-hidden border-2 shrink-0 shadow-lg" style="border-color:${st.color}">${pVis(d,74)}</div><div class="min-w-0"><div class="text-[31px] font-black text-white leading-tight truncate">${p.name}</div><div class="fi gap-2 mt-1"><span class="text-[16px] font-bold text-slate-300 truncate">${p.pos} • ${p.flag?p.flag+' ':''}${p.nat||''}</span><span class="px-2.5 py-0.5 rounded-lg text-[15px] font-extrabold" style="background:${st.bg};color:${st.tx}">${st.fa}</span></div></div></div><div class="col-span-4 fc gap-3">${cr(d.from,'fh',62)}<div class="fcol items-center"><svg width="44" height="22" viewBox="0 0 44 22" fill="none"><path d="M40 11H6" stroke="${st.color}" stroke-width="3" stroke-dasharray="5 4" class="flight-dash"/><path d="M13 5L5 11L13 17" stroke="${st.color}" stroke-width="3" stroke-linecap="round"/></svg><span class="text-[17px] font-black fm text-white mt-0.5" dir="ltr">${feeStr}</span></div>${cr(d.to,'th',62)}</div><div class="col-span-3 fcol items-end justify-center"><div class="px-4 py-1.5 rounded-2xl bg-[#060D1E] border border-white/15 fcol items-center"><span class="text-[13px] font-bold text-slate-400">احتمال انجام</span><span class="text-[32px] font-black leading-none" style="color:${st.tx}">${fa(d.prob)}٪</span></div></div></div>${pcBar(d,st,1)}</div>`;
+ const dt=S.sp==='slide5',b16=S.fmt==='16:9',cSz=dt?88:b16?112:128,mSz=dt?146:b16?176:208,rOut=mSz/2-6,circ=2*Math.PI*rOut,dashOff=circ*(1-d.prob/100);
+ const qBox=(l,v,c,dr)=>`<div class="rounded-2xl bg-[#070F22]/90 border border-white/12 px-2.5 py-2 text-center"><div class="${dt?'text-[11px]':'text-[13px]'} font-bold text-slate-400">${l}</div><div${dr?' dir="ltr"':''} class="${dt?'text-[16px]':'text-[21px]'} font-black ${c} leading-tight mt-0.5">${v}</div></div>`;
+-return`<div class="fcol justify-between gap-3.5"><div class="relative rounded-[28px] bg-gradient-to-b from-[#0E1B38]/92 to-[#071024]/95 border border-white/15 px-6 ${dt?'py-3.5':'py-5'} overflow-hidden shadow-2xl"><svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 980 340" preserveAspectRatio="none" fill="none"><defs><linearGradient id="fgrad" x1="820" y1="150" x2="160" y2="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${fc}" stop-opacity=".85"/><stop offset=".5" stop-color="${st.color}"/><stop offset="1" stop-color="${tc}"/></linearGradient></defs><path d="M830 155Q490 12 150 155" stroke="url(#fgrad)" stroke-width="3.6" stroke-dasharray="10 8" stroke-opacity=".85" class="flight-dash"/><circle cx="830" cy="155" r="5" fill="${fc}"/><circle cx="150" cy="155" r="5" fill="${tc}"/><path d="M830 155Q490 42 150 155" stroke="#ffffff14" stroke-width="1.5"/><path d="M168 139L146 156L172 162" stroke="${tc}" stroke-width="3.5" stroke-linecap="round"/></svg><div class="relative z-10 grid grid-cols-12 items-center gap-2"><div class="col-span-3 fcol items-center text-center"><span class="px-3 py-0.5 rounded-full bg-white/[0.08] border border-white/15 text-[15px] font-extrabold text-slate-300 mb-2">باشگاه فعلی</span><div class="fc mb-1.5">${cr(d.from,'fh',cSz)}</div><div class="${dt?'text-[20px]':'text-[25px]'} font-black text-white leading-tight">${d.from.name}</div><div class="${dt?'text-[12px]':'text-[15px]'} font-bold text-slate-400 mt-1 line-clamp-1">${d.from.sub}</div><span class="mt-2 px-3 py-0.5 rounded-lg bg-[#050B18] border border-white/10 text-[14px] font-bold text-slate-300">قرارداد تا ${fa(p.contractUntil)}</span></div><div class="col-span-6 fcol items-center text-center"><div class="relative fc mb-2" style="width:${mSz}px;height:${mSz}px"><svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 ${mSz} ${mSz}"><circle cx="${mSz/2}" cy="${mSz/2}" r="${rOut}" stroke="#ffffff1a" stroke-width="${dt?7:9}" fill="none"/><circle cx="${mSz/2}" cy="${mSz/2}" r="${rOut}" stroke="${st.color}" stroke-width="${dt?7:9}" fill="none" stroke-linecap="round" stroke-dasharray="${f1(circ)}" stroke-dashoffset="${f1(dashOff)}" style="filter:drop-shadow(0 0 12px ${st.color}aa)"/></svg><div class="rounded-full overflow-hidden border-2 border-white/25 shadow-2xl bg-[#070D1D]" style="width:${mSz-24}px;height:${mSz-24}px">${pVis(d,mSz-24)}</div><div class="absolute -bottom-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#060C1C] border-2 shadow-xl fi gap-2 whitespace-nowrap" style="border-color:${st.color};box-shadow:0 8px 22px ${st.color}44"><span class="${dt?'text-[20px]':'text-[26px]'} font-black leading-none" style="color:${st.tx}">${fa(d.prob)}٪</span><span class="${dt?'text-[12px]':'text-[15px]'} font-extrabold text-slate-200">احتمال انجام</span></div></div><h1 class="${dt?'text-[30px]':b16?'text-[38px]':'text-[46px]'} font-black text-white leading-[1.08] tracking-tight mt-3">${p.name}</h1><div class="fi flex-wrap justify-center gap-2 mt-1.5 ${dt?'text-[13px]':'text-[18px]'} font-bold text-slate-300"><span dir="ltr" class="fm tracking-wider text-slate-200 uppercase">${p.nameEn}</span><span class="text-slate-500">•</span><span>${p.pos}</span><span class="text-slate-500">•</span><span>${fa(p.age)} ساله</span><span class="text-slate-500">•</span><span class="px-2.5 py-0.5 rounded-lg bg-white/[0.08] border border-white/15 text-white inline-flex items-center gap-1.5">${p.flag?`<span>${p.flag}</span>`:''}<span>${p.nat||''}</span></span></div><div class="grid grid-cols-3 gap-2 w-full max-w-[440px] mt-3">${qBox('بسته مالی',feeStr,'text-white fm',1)}${qBox('انطباق تاکتیکی',fa(d.tacticalFit.score)+'٪','text-emerald-300')}${qBox('اعتبار منابع',fa(d.credibility.score)+'/۱۰۰','text-sky-300')}</div></div><div class="col-span-3 fcol items-center text-center"><span class="px-3 py-0.5 rounded-full text-[15px] font-extrabold mb-2 border" style="background:${tc}29;border-color:${tc}88;color:#fff">مقصد احتمالی</span><div class="fc mb-1.5 relative"><div class="absolute inset-0 rounded-full blur-2xl opacity-35" style="background:${tc}"></div><div class="relative">${cr(d.to,'th',cSz)}</div></div><div class="${dt?'text-[20px]':'text-[25px]'} font-black text-white leading-tight">${d.to.name}</div><div class="${dt?'text-[12px]':'text-[15px]'} font-bold text-slate-300 mt-1 line-clamp-1">${d.to.sub}</div><span class="mt-2 px-3 py-0.5 rounded-lg text-[14px] font-extrabold border" style="background:${st.bg};border-color:${st.bd};color:${st.tx}">${d.finance.dealType}</span></div></div></div><div class="space-y-1.5">${pcBar(d,st,0)}<div class="fbw px-2 text-[17px] font-bold text-slate-300"><span class="fi gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${tc}"></span>انتقال به ${d.to.name}: <strong class="text-white">${fa(d.prob)}٪</strong></span><span class="fi gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>ماندن: <strong class="text-white">${fa(d.stayProb)}٪</strong></span><span class="fi gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>سایر مقاصد: <strong class="text-white">${fa(Math.max(0,100-d.prob-d.stayProb))}٪</strong></span></div></div></div>`;
++return`<div class="fcol justify-between gap-3.5"><div class="relative rounded-[28px] bg-gradient-to-b from-[#0E1B38]/92 to-[#071024]/95 border border-white/15 px-6 ${dt?'py-3.5':'py-5'} overflow-hidden shadow-2xl"><svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 980 340" preserveAspectRatio="none" fill="none"><defs><linearGradient id="fgrad" x1="820" y1="150" x2="160" y2="150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${fc}" stop-opacity=".85"/><stop offset=".5" stop-color="${st.color}"/><stop offset="1" stop-color="${tc}"/></linearGradient></defs><path d="M830 155Q490 12 150 155" stroke="url(#fgrad)" stroke-width="3.6" stroke-dasharray="10 8" stroke-opacity=".85" class="flight-dash"/><circle cx="830" cy="155" r="5" fill="${fc}"/><circle cx="150" cy="155" r="5" fill="${tc}"/><path d="M830 155Q490 42 150 155" stroke="#ffffff14" stroke-width="1.5"/><path d="M168 139L146 156L172 162" stroke="${tc}" stroke-width="3.5" stroke-linecap="round"/></svg><div class="relative z-10 grid grid-cols-12 items-center gap-2"><div class="col-span-3 fcol items-center text-center"><span class="px-3 py-0.5 rounded-full bg-white/[0.08] border border-white/15 text-[15px] font-extrabold text-slate-300 mb-2">باشگاه فعلی</span><div class="fc mb-1.5">${cr(d.from,'fh',cSz)}</div><div class="${dt?'text-[20px]':'text-[25px]'} font-black text-white leading-tight">${d.from.name}</div><div class="${dt?'text-[12px]':'text-[15px]'} font-bold text-slate-400 mt-1 line-clamp-1">${d.from.sub}</div><span class="mt-2 px-3 py-0.5 rounded-lg bg-[#050B18] border border-white/10 text-[14px] font-bold text-slate-300">قرارداد تا ${fa(p.contractUntil)}</span></div><div class="col-span-6 fcol items-center text-center"><div class="relative fc mb-2" style="width:${mSz}px;height:${mSz}px"><svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 ${mSz} ${mSz}"><circle cx="${mSz/2}" cy="${mSz/2}" r="${rOut}" stroke="#ffffff1a" stroke-width="${dt?7:9}" fill="none"/><circle cx="${mSz/2}" cy="${mSz/2}" r="${rOut}" stroke="${st.color}" stroke-width="${dt?7:9}" fill="none" stroke-linecap="round" stroke-dasharray="${f1(circ)}" stroke-dashoffset="${f1(dashOff)}" style="filter:drop-shadow(0 0 12px ${st.color}aa)"/></svg><div class="rounded-full overflow-hidden border-2 border-white/25 shadow-2xl bg-[#070D1D]" style="width:${mSz-24}px;height:${mSz-24}px">${pVis(d,mSz-24)}</div><div class="absolute -bottom-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#060C1C] border-2 shadow-xl fi gap-2 whitespace-nowrap" style="border-color:${st.color};box-shadow:0 8px 22px ${st.color}44"><span class="${dt?'text-[20px]':'text-[26px]'} font-black leading-none" style="color:${st.tx}">${fa(d.prob)}٪</span><span class="${dt?'text-[12px]':'text-[15px]'} font-extrabold text-slate-200">احتمال انجام</span></div></div><h1 class="${dt?'text-[30px]':b16?'text-[38px]':'text-[46px]'} font-black text-white leading-[1.08] tracking-tight mt-3">${p.name}</h1><div class="fi flex-wrap justify-center gap-2 mt-1.5 ${dt?'text-[13px]':'text-[18px]'} font-bold text-slate-300"><span dir="ltr" class="fm tracking-wider text-slate-200 uppercase">${p.nameEn}</span><span class="text-slate-500">•</span><span>${p.pos}</span><span class="text-slate-500">•</span>${p.age?`<span>${fa(p.age)} ساله</span><span class="text-slate-500">•</span>`:''}<span class="px-2.5 py-0.5 rounded-lg bg-white/[0.08] border border-white/15 text-white inline-flex items-center gap-1.5">${p.flag?`<span>${p.flag}</span>`:''}<span>${p.nat||''}</span></span></div><div class="grid grid-cols-3 gap-2 w-full max-w-[440px] mt-3">${qBox('بسته مالی',feeStr,'text-white fm',1)}${qBox('انطباق تاکتیکی',fa(d.tacticalFit.score)+'٪','text-emerald-300')}${qBox('اعتبار منابع',fa(d.credibility.score)+'/۱۰۰','text-sky-300')}</div></div><div class="col-span-3 fcol items-center text-center"><span class="px-3 py-0.5 rounded-full text-[15px] font-extrabold mb-2 border" style="background:${tc}29;border-color:${tc}88;color:#fff">مقصد احتمالی</span><div class="fc mb-1.5 relative"><div class="absolute inset-0 rounded-full blur-2xl opacity-35" style="background:${tc}"></div><div class="relative">${cr(d.to,'th',cSz)}</div></div><div class="${dt?'text-[20px]':'text-[25px]'} font-black text-white leading-tight">${d.to.name}</div><div class="${dt?'text-[12px]':'text-[15px]'} font-bold text-slate-300 mt-1 line-clamp-1">${d.to.sub}</div><span class="mt-2 px-3 py-0.5 rounded-lg text-[14px] font-extrabold border" style="background:${st.bg};border-color:${st.bd};color:${st.tx}">${d.finance.dealType}</span></div></div></div><div class="space-y-1.5">${pcBar(d,st,0)}<div class="fbw px-2 text-[17px] font-bold text-slate-300"><span class="fi gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${tc}"></span>انتقال به ${d.to.name}: <strong class="text-white">${fa(d.prob)}٪</strong></span><span class="fi gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>ماندن: <strong class="text-white">${fa(d.stayProb)}٪</strong></span><span class="fi gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>سایر مقاصد: <strong class="text-white">${fa(Math.max(0,100-d.prob-d.stayProb))}٪</strong></span></div></div></div>`;
+ }
+ function modH(mod,b2){
+ const d=S.d,st=STATUSES[d.status]||STATUSES.hot,tc=d.to.color,id=mod.id;
+ const sc=b2?(['pipeline','package','valuation','mvtrend'].includes(id)?'col-span-2':'col-span-1'):mod.s==='half'?'mf':'w-full';
+ if(id==='pipeline'){
+-const steps=[['رصد اولیه','SCOUTING'],['تماس ایجنت','CONTACT'],['توافق شخصی','PERSONAL'],['توافق باشگاه','CLUB FEE'],['تست و امضا','MEDICAL']],cur=Math.max(1,Math.min(5,+d.stage||1));
++const steps=[['رصد اولیه','SCOUTING'],['تماس ایجنت','CONTACT'],['توافق شخصی','PERSONAL'],['توافق باشگاه','CLUB FEE'],['تست و امضا','MEDICAL']],cur=+d.stage;
++if(!(cur>=1&&cur<=5))return'';
+ return`<div class="xm flex-1 ${sc}">${mh('مسیر پیشرفت معامله',`<span class="px-3 py-1 rounded-xl text-[17px] font-extrabold border" style="background:${st.bg};border-color:${st.bd};color:${st.tx}">مرحله ${fa(cur)} از ۵</span>`,'bg-[#E62E45]','pb-2 mb-3')}<div class="relative flex-1 fc py-3"><div class="w-full relative"><div class="absolute top-[22px] right-[7%] left-[7%] h-[6px] rounded-full bg-white/12 overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:${((cur-1)/4)*100}%;background:linear-gradient(270deg,#10B981,${st.color})"></div></div><div class="relative z-10 grid grid-cols-5 gap-2">${steps.map(([lb,en],i)=>{const idx=i+1,dn=idx<cur,ac=idx===cur;return`<div class="fcol items-center text-center"><div class="relative w-[46px] h-[46px] rounded-full fc font-black text-[20px] border-2 shadow-lg" style="background:${dn?'#10B981':ac?st.color:'#1E293B'};border-color:${dn?'#34D399':ac?'#fff':'#ffffff2e'};color:${dn||ac?'#fff':'#94A3B8'}">${ac?`<span class="node-pulse absolute -inset-2 rounded-full border-2" style="border-color:${st.color}"></span>`:''}${dn?'✓':fa(idx)}</div><div class="text-[19px] font-black mt-2.5 leading-tight ${dn||ac?'text-white':'text-slate-400'}">${lb}</div><div class="text-[12px] fm font-bold tracking-wider mt-0.5 ${ac?'text-[#FF8A9A]':'text-slate-500'}">${en}</div></div>`}).join('')}</div></div></div></div>`;
+ }
+ if(id==='package'){
+@@ -205,8 +206,9 @@ const pC=pt(pV),nC=pt(nV),sp=[[cx,28,'middle'],[cx+dx,cy-R*.5-4,'start'],[cx+dx,
+ return`<div class="xm flex-1 ${sc}">${mh('رادار انطباق تاکتیکی',`<div class="fi gap-3 text-[16px] font-extrabold"><span class="fi gap-1.5"><span class="w-3 h-3 rounded-full" style="background:${tc}"></span>بازیکن</span><span class="fi gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-400"></span>نیاز تیم</span></div>`,'bg-[#E62E45]','pb-2 mb-1.5')}<div class="flex-1 fc min-h-0" dir="ltr"><svg class="rs w-full h-auto" viewBox="0 0 900 385" fill="none"><g stroke="#ffffff26" stroke-width="1.6">${[1,.75,.5,.25].map(k=>`<polygon points="${rg(k)}"/>`).join('')}<line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy+R}"/><line x1="${cx+R*.866}" y1="${cy-R*.5}" x2="${cx-R*.866}" y2="${cy+R*.5}"/><line x1="${cx+R*.866}" y1="${cy+R*.5}" x2="${cx-R*.866}" y2="${cy-R*.5}"/></g><polygon points="${py(nC)}" fill="#38BDF8" fill-opacity=".2" stroke="#38BDF8" stroke-width="3.2" stroke-dasharray="7 5"/><polygon points="${py(pC)}" fill="${tc}" fill-opacity=".34" stroke="${tc}" stroke-width="4"/>${cc(nC,'#38BDF8',4.5,1.6)}${cc(pC,tc,5.5,2)}${lb.map((l,i)=>{const[x,y,an]=sp[i];return`<g><text x="${f1(x)}" y="${f1(y)}" text-anchor="${an}" fill="#fff"  font-weight="800" font-size="24">${l}</text><text x="${f1(x)}" y="${f1(y+28)}" text-anchor="${an}"  font-weight="900" font-size="21"><tspan fill="${tc}">${fa(pV[i])}</tspan><tspan fill="#64748B"> / </tspan><tspan fill="#38BDF8">${fa(nV[i])}</tspan></text></g>`}).join('')}</svg></div></div>`;
+ }
+ if(id==='pitchzone'){
+-const hs=d.tacticalFit.hotspots||[[74,34,26],[82,50,32]],[x1,y1,x2,y2]=d.tacticalFit.arrow||[54,36,84,48];
+-return`<div class="xm flex-1 ${sc}">${mh('نقشه حرارتی و نقش جدید',`<span class="text-[16px] font-extrabold text-amber-300">${d.tacticalFit.formation}</span>`,'bg-[#F59E0B]','pb-2 mb-2')}<div class="flex-1 fc min-h-0" dir="ltr"><svg class="psv w-full h-auto max-h-[270px]" viewBox="0 0 460 290" fill="none"><defs><radialGradient id="ht1"><stop offset="0" stop-color="${tc}" stop-opacity=".85"/><stop offset=".55" stop-color="${tc}" stop-opacity=".32"/><stop offset="1" stop-color="${tc}" stop-opacity="0"/></radialGradient><marker id="arw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9Z" fill="#FBBF24"/></marker></defs><rect x="10" y="10" width="440" height="270" rx="14" fill="#071126" stroke="#ffffff2e" stroke-width="2"/><line x1="230" y1="10" x2="230" y2="280" stroke="#ffffff22" stroke-width="1.8"/><circle cx="230" cy="145" r="38" stroke="#ffffff22" stroke-width="1.8"/><circle cx="230" cy="145" r="3" fill="#ffffff44"/><rect x="10" y="72" width="66" height="146" stroke="#ffffff22" stroke-width="1.8"/><rect x="384" y="72" width="66" height="146" stroke="#ffffff22" stroke-width="1.8"/><rect x="424" y="108" width="26" height="74" stroke="#ffffff22" stroke-width="1.5"/><path d="M384 112A36 36 0 0 0 384 178" stroke="#ffffff22" stroke-width="1.8"/><line x1="156" y1="10" x2="156" y2="280" stroke="#ffffff12" stroke-dasharray="5 5"/><line x1="304" y1="10" x2="304" y2="280" stroke="#ffffff12" stroke-dasharray="5 5"/>${hs.map(([x,y,r])=>`<circle cx="${10+x*4.4}" cy="${10+y*2.7}" r="${r*1.85}" fill="url(#ht1)"/>`).join('')}<path d="M${10+x1*4.4} ${10+y1*2.7}Q${10+((x1+x2)/2)*4.4} ${10+(Math.min(y1,y2)-8)*2.7} ${10+x2*4.4} ${10+y2*2.7}" stroke="#FBBF24" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" marker-end="url(#arw)"/><circle cx="${10+x1*4.4}" cy="${10+y1*2.7}" r="11" fill="${tc}" stroke="#fff" stroke-width="2.5"/><text x="${10+x1*4.4}" y="${10+y1*2.7+4}" text-anchor="middle" fill="${ctr(tc)}" class="fd" font-weight="800" font-size="11">${d.player.num}</text><text x="382" y="268" text-anchor="end" fill="#94A3B8" class="fm" font-size="11" font-weight="700">ATTACKING DIRECTION →</text></svg></div></div>`;
++const hs=d.tacticalFit.hotspots,arr=d.tacticalFit.arrow,[x1,y1,x2,y2]=arr||[0,0,0,0];
++if(!hs||!hs.length)return'';
++return`<div class="xm flex-1 ${sc}">${mh('نقشه حرارتی و نقش جدید',`<span class="text-[16px] font-extrabold text-amber-300">${d.tacticalFit.formation||''}</span>`,'bg-[#F59E0B]','pb-2 mb-2')}<div class="flex-1 fc min-h-0" dir="ltr"><svg class="psv w-full h-auto max-h-[270px]" viewBox="0 0 460 290" fill="none"><defs><radialGradient id="ht1"><stop offset="0" stop-color="${tc}" stop-opacity=".85"/><stop offset=".55" stop-color="${tc}" stop-opacity=".32"/><stop offset="1" stop-color="${tc}" stop-opacity="0"/></radialGradient><marker id="arw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9Z" fill="#FBBF24"/></marker></defs><rect x="10" y="10" width="440" height="270" rx="14" fill="#071126" stroke="#ffffff2e" stroke-width="2"/><line x1="230" y1="10" x2="230" y2="280" stroke="#ffffff22" stroke-width="1.8"/><circle cx="230" cy="145" r="38" stroke="#ffffff22" stroke-width="1.8"/><circle cx="230" cy="145" r="3" fill="#ffffff44"/><rect x="10" y="72" width="66" height="146" stroke="#ffffff22" stroke-width="1.8"/><rect x="384" y="72" width="66" height="146" stroke="#ffffff22" stroke-width="1.8"/><rect x="424" y="108" width="26" height="74" stroke="#ffffff22" stroke-width="1.5"/><path d="M384 112A36 36 0 0 0 384 178" stroke="#ffffff22" stroke-width="1.8"/><line x1="156" y1="10" x2="156" y2="280" stroke="#ffffff12" stroke-dasharray="5 5"/><line x1="304" y1="10" x2="304" y2="280" stroke="#ffffff12" stroke-dasharray="5 5"/>${hs.map(([x,y,r])=>`<circle cx="${10+x*4.4}" cy="${10+y*2.7}" r="${r*1.85}" fill="url(#ht1)"/>`).join('')}${arr?`<path d="M${10+x1*4.4} ${10+y1*2.7}Q${10+((x1+x2)/2)*4.4} ${10+(Math.min(y1,y2)-8)*2.7} ${10+x2*4.4} ${10+y2*2.7}" stroke="#FBBF24" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" marker-end="url(#arw)"/><circle cx="${10+x1*4.4}" cy="${10+y1*2.7}" r="11" fill="${tc}" stroke="#fff" stroke-width="2.5"/><text x="${10+x1*4.4}" y="${10+y1*2.7+4}" text-anchor="middle" fill="${ctr(tc)}" class="fd" font-weight="800" font-size="11">${d.player.num??''}</text>`:''}<text x="382" y="268" text-anchor="end" fill="#94A3B8" class="fm" font-size="11" font-weight="700">ATTACKING DIRECTION →</text></svg></div></div>`;
+ }
+ if(id==='valuation'){
+ const br=(lb,lc,k,pct)=>{const n=Math.min(100,pct),tx=`${fa(f1(pct))}٪`,inB=n>=68;return`<div class="ebr"><span class="ebl ${lc}">${lb}</span><div class="ebt"><div class="ef${k}" style="width:${f1(n)}%">${inB?`<span class="evv ei${k}">${tx}</span>`:''}</div>${inB?'':`<span class="evv eo${k}">${tx}</span>`}</div></div>`};
+@@ -302,7 +304,7 @@ $('ma').onclick=()=>{S.anim=!S.anim;draw();T(S.anim?'حالت پویا فعال
+ on('.zb',e=>zoom(e.dataset.z));$('zi').onclick=()=>zoom(S.zm+.25);$('zo').onclick=()=>zoom(S.zm-.25);
+ on('.pb',e=>{S.d=structuredClone(PRESETS[e.dataset.p]);syncEditor();modUI();draw();T(`پرونده ${S.d.player.name} به ${S.d.to.name} بارگذاری شد`)});
+ on('.st-btn',e=>{S.d.status=e.dataset.st;syncEditor();draw()});
+-const B={'e-name':v=>S.d.player.name=v||'بازیکن','e-nameEn':v=>S.d.player.nameEn=v,'e-pos':v=>S.d.player.pos=v,'e-nat':v=>S.d.player.nat=v,'e-age':v=>S.d.player.age=+v||24,'e-num':v=>S.d.player.num=+v||9,'e-prob':v=>{S.d.prob=+v;S.d.stayProb=Math.round(Math.max(0,100-S.d.prob)*.6);if(S.d.rivals[0])S.d.rivals[0].prob=S.d.prob;$('e-prob-v').textContent=`${fa(S.d.prob)}٪`},'e-stage':v=>{S.d.stage=+v;$('e-stage-v').textContent=`مرحله ${fa(S.d.stage)} از ۵`},'e-from':v=>S.d.from.name=v,'e-to':v=>{S.d.to.name=v;if(S.d.rivals[0])S.d.rivals[0].name=v},'e-fromC':v=>S.d.from.color=v,'e-toC':v=>{S.d.to.color=v;if(S.d.rivals[0])S.d.rivals[0].color=v},'e-fixed':v=>S.d.finance.fixed=Math.max(0,+v||0),'e-addon':v=>S.d.finance.addon=Math.max(0,+v||0),'e-vtitle':v=>S.d.verdict.title=v,'e-pzoom':v=>S.d.player.pZoom=+v,'e-py':v=>S.d.player.pY=+v};
++const B={'e-name':v=>S.d.player.name=v||'بازیکن','e-nameEn':v=>S.d.player.nameEn=v,'e-pos':v=>S.d.player.pos=v,'e-nat':v=>S.d.player.nat=v,'e-age':v=>S.d.player.age=+v>0?+v:null,'e-num':v=>S.d.player.num=+v>0?+v:null,'e-prob':v=>{S.d.prob=+v;S.d.stayProb=Math.round(Math.max(0,100-S.d.prob)*.6);if(S.d.rivals[0])S.d.rivals[0].prob=S.d.prob;$('e-prob-v').textContent=`${fa(S.d.prob)}٪`},'e-stage':v=>{S.d.stage=+v;$('e-stage-v').textContent=`مرحله ${fa(S.d.stage)} از ۵`},'e-from':v=>S.d.from.name=v,'e-to':v=>{S.d.to.name=v;if(S.d.rivals[0])S.d.rivals[0].name=v},'e-fromC':v=>S.d.from.color=v,'e-toC':v=>{S.d.to.color=v;if(S.d.rivals[0])S.d.rivals[0].color=v},'e-fixed':v=>S.d.finance.fixed=Math.max(0,+v||0),'e-addon':v=>S.d.finance.addon=Math.max(0,+v||0),'e-vtitle':v=>S.d.verdict.title=v,'e-pzoom':v=>S.d.player.pZoom=+v,'e-py':v=>S.d.player.pY=+v};
+ for(const k in B)$(k).oninput=e=>{B[k](e.target.value);draw()};
+ $('e-photo').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.d.player.photoUrl=r.result;draw();T('عکس بازیکن در مدالیون جایگذاری شد')};r.readAsDataURL(f)};
+ $('clr-img').onclick=()=>{S.d.player.photoUrl=null;$('e-photo').value='';draw();T('مدالیون به پیراهن تاکتیکی بازگشت')};
+diff --git a/tests/test_d239_transfer_studio_no_defaults.py b/tests/test_d239_transfer_studio_no_defaults.py
+new file mode 100644
+index 0000000..37cfb8c
+--- /dev/null
++++ b/tests/test_d239_transfer_studio_no_defaults.py
+@@ -0,0 +1,101 @@
++"""D239 — قالب استودیوی انتقال برای دادهٔ نبوده، پیش‌فرض ساختگی نمی‌کشد (سیاهه §۱۹)."""
++import re
++from pathlib import Path
++
++import pytest
++
++SRC = Path(__file__).resolve().parent.parent / "studio_templates" / "transfer_radar.html"
++
++PIPELINE = "مسیر پیشرفت معامله"
++HEATMAP = "نقشه حرارتی و نقش جدید"
++
++
++@pytest.fixture(scope="module")
++def browser():
++    sync_api = pytest.importorskip("playwright.sync_api")
++    with sync_api.sync_playwright() as p:
++        try:
++            b = p.chromium.launch()
++        except sync_api.Error as e:
++            pytest.skip(f"chromium در دسترس نیست: {e}")
++        yield b
++        b.close()
++
++
++@pytest.fixture
++def open_studio(browser, tmp_path):
++    """قالب را (با حذف اختیاری بخشی از دادهٔ پیش‌فرض‌ها) آفلاین باز می‌کند."""
++    pages = []
++
++    def _open(*strip: str):
++        html = SRC.read_text(encoding="utf-8")
++        for pattern in strip:
++            html, n = re.subn(pattern, "", html)
++            assert n, pattern
++        f = tmp_path / "t.html"
++        f.write_text(html, encoding="utf-8")
++        page = browser.new_page()
++        pages.append(page)
++        errors: list[str] = []
++        page.on("pageerror", lambda e: errors.append(str(e)))
++        page.route(re.compile(r"^https?://"), lambda route: route.abort())
++        page.goto(f.as_uri(), wait_until="domcontentloaded")
++        assert not errors
++        return page
++
++    yield _open
++    for page in pages:
++        page.close()
++
++
++def _slide(page, sid: str) -> str:
++    page.evaluate("s => document.querySelector(`.sb[data-s=${s}]`).click()", sid)
++    return page.evaluate("() => document.getElementById('ea').innerHTML")
++
++
++def _type(page, field: str, value: str) -> str:
++    page.evaluate(
++        "([i, v]) => { const e = document.getElementById(i); e.value = v;"
++        " e.dispatchEvent(new Event('input')); }",
++        [field, value],
++    )
++    return page.evaluate("() => document.getElementById('ea').innerHTML")
++
++
++def test_full_preset_still_shows_everything(open_studio) -> None:
++    page = open_studio()
++    assert PIPELINE in _slide(page, "slide1")
++    heat = _slide(page, "slide2")
++    assert HEATMAP in heat and 'marker-end="url(#arw)"' in heat
++
++
++def test_missing_stage_hides_pipeline(open_studio) -> None:
++    page = open_studio(r",stage:\d")
++    assert PIPELINE not in _slide(page, "slide1")
++
++
++def test_missing_hotspots_hides_heatmap(open_studio) -> None:
++    page = open_studio(r",hotspots:\[(\[[\d,]+\],?)+\]")
++    assert HEATMAP not in _slide(page, "slide2")
++
++
++def test_missing_arrow_draws_no_movement(open_studio) -> None:
++    page = open_studio(r",arrow:\[[\d,]+\]")
++    heat = _slide(page, "slide2")
++    assert HEATMAP in heat and 'marker-end="url(#arw)"' not in heat
++
++
++def test_cleared_age_is_hidden(open_studio) -> None:
++    page = open_studio()
++    age_span = re.compile(r"<span>[^<]*ساله</span>")  # فقط سن سربرگ، نه «قرارداد ۵ ساله»
++    assert age_span.search(_slide(page, "slide1"))
++    assert not age_span.search(_type(page, "e-age", ""))
++
++
++def test_cleared_shirt_number_is_not_nine(open_studio) -> None:
++    page = open_studio()
++    _type(page, "e-num", "")
++    jersey = _slide(page, "slide1")
++    assert not re.search(r">\s*(۹|9|null|undefined)\s*</text>", jersey)
++    heat = _slide(page, "slide2")
++    assert not re.search(r">\s*(null|undefined)\s*</text>", heat)
+-- 
+2.43.0
+
+
+From 3fb1dd7a3369e7f717879191afc7b0d2f8e350da Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Wed, 30 Dec 2026 05:39:25 +0000
+Subject: [PATCH 2/2] D240: transfer stage shown only when known
+
+---
+ HANDOFF_D240.md                               | 21 ++++++++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 +++----
+ docs/NULL_ZERO_INVENTORY_FA.md                |  5 +++
+ docs/decisions.md                             |  1 +
+ src/xgpedia/providers/transfer_radar_free.py  |  4 +--
+ .../render/card_kit/transfer_radar_card.py    | 18 +++++++++--
+ .../test_d240_transfer_stage_not_invented.py  | 32 +++++++++++++++++++
+ 7 files changed, 83 insertions(+), 10 deletions(-)
+ create mode 100644 HANDOFF_D240.md
+ create mode 100644 tests/test_d240_transfer_stage_not_invented.py
+
+diff --git a/HANDOFF_D240.md b/HANDOFF_D240.md
+new file mode 100644
+index 0000000..ef30070
+--- /dev/null
++++ b/HANDOFF_D240.md
+@@ -0,0 +1,21 @@
++# Handoff D239–D240
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D239-D240.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1884 passed و visual-qa 7/7. هنگام pytest، `daily-sync.bat` در حال اجرا نباشد (A20).
++
++## تغییرات
++- D239: قالب استودیوی انتقال برای مرحله، نقشهٔ حرارتی، فلش، سن و شمارهٔ نبوده چیزی نمی‌سازد.
++- D240: کارت انتقال مرحلهٔ نامعلوم را پنهان می‌کند؛ خبر زندهٔ بدون سرنخ دیگر «مرحله ۲» نمی‌گیرد.
++
++## اینجا اجرا شد
++- pytest در ۴ دسته: 1833 passed و 51 skipped (جمعاً 1884). ruff، لایه‌ها و لینک سند: نتیجه در پاسخ چت. visual-qa اینجا اجرا نشد (فونت برند نیست).
++
++## کار بعد
++سیاهه §۲۰: درصد ساختگی `nextProb: 10` در خبر زندهٔ مصدومیت.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 7a85016..e2e6919 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D238
++# XGPedia v0.99.23 — پس از D240
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D238.
+-اول بررسی کن ردیف `| D238 |` در docs/decisions.md هست و `tests/test_d238_transfer_mvtrend_years.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D239–D240.
++اول بررسی کن ردیف `| D240 |` در docs/decisions.md هست و `tests/test_d240_transfer_stage_not_invented.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D238 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1869 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D240 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1884 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۹ (باز): پیش‌فرض‌های ساختگی در `studio_templates/transfer_radar.html` (`hotspots`، `arrow`، `stage||1`، سن ۲۴). نبوده = پنهان. اول معلوم کن هرکدام به خروجی تصویر می‌رسد یا نه.
++1. سیاهه §۲۰: `providers/injury_free.py` به خبر زندهٔ RSS مقدار ثابت `stage: 1` و `nextProb: 10` می‌دهد و `render/card_kit/injury_card.py` پیش‌فرض `nextProb or 0` و `stage or 2` دارد. نبوده = پنهان. اول معلوم کن کدام به خروجی تصویر یا کپشن می‌رسد.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 7213162..dd19778 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -109,3 +109,8 @@
+ ## ۱۹) دیده‌شده در D238 (باز، فقط از روی کد) — `studio_templates/transfer_radar.html`
+ - ✅ D239: `hotspots`، `arrow`، `stage`، سن و شمارهٔ پیراهن دیگر پیش‌فرض ساختگی ندارند.
+ - باز: پاک کردن `مبلغ ثابت` یا `پاداش` در ویرایشگر همین قالب هنوز ۰ می‌شود.
++
++## ۲۰) دیده‌شده در D240 (باز، فقط از روی کد)
++- ⚠️ `injury_free` خبر زندهٔ RSS: `"stage": 1` و `"nextProb": 10` ثابت‌اند (درصد ساختگی).
++- `injury_card`: `nextProb or 0` و `stage or 2`.
++- `transfer_radar_free`: واژهٔ `monitoring`/`radar` مرحلهٔ ۲ («تماس ایجنت») می‌دهد؛ استنباط ضعیف.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 6a2cf77..b9f6f32 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -582,3 +582,4 @@
+ | D237 | ۱۱ نفر اول FPL در کارت نمرات از `stats.starts` می‌آید؛ مرتب‌سازی: فیکس، نامعلوم، ذخیره و داخل هرکدام دقیقه و BPS. بی‌این فیلد (یا پرنشده) ترتیب مثل قبل. هفتهٔ دوبل: `starts` جمع هفته است، پس فقط ۰ یا برابر تعداد بازی‌های انجام‌شدهٔ بازیکن قطعی است؛ وگرنه نامعلوم. نام فیلد با پاسخ زنده تأیید نشده. قالب کارت و پین HTML تغییر نکرد. `tests/test_d237_fpl_starting_xi.py` | مصدومِ زودتعویض‌شده از ترکیب بیرون می‌افتاد و ذخیرهٔ پردقیقه «فیکس» نشان داده می‌شد |
+ | D238 | نمودار `mvtrend` کارت انتقال دیگر سال ثابت ۲۰۲۱–۲۰۲۶ ندارد: `finance.mv` فقط فهرست عدد است و سال از آن درنمی‌آید. برچسب فقط از `finance.mvHistory.labels` (شکلی که قالب استودیو از قبل می‌خواند) و فقط وقتی هم‌طول `vals` باشد. مقدار نبوده یا نامعتبر حذف می‌شود؛ کمتر از دو عدد = بدون ماژول؛ شروع صفر = بدون درصد رشد. سری ساختگی `[10,20,35,50,65,…]` از قالب استودیو حذف شد. بی‌برچسب، ارتفاع SVG از 249 به 205 می‌رسد. پین HTML تغییر نکرد. `tests/test_d238_transfer_mvtrend_years.py` | سیاهه §۳؛ null ≠ 0 |
+ | D239 | قالب استودیوی انتقال (`studio_templates/transfer_radar.html`) پیش‌فرض ساختگی ندارد: `stage` نبوده = بدون ماژول مسیر؛ `hotspots` نبوده = بدون نقشهٔ حرارتی؛ `arrow` نبوده = بدون فلش و نقطهٔ بازیکن (مثل رندرر پایتون)؛ سن و شمارهٔ پاک‌شده در ویرایشگر خالی می‌مانند (قبلاً ۲۴ و ۹). رندر خودکار این قالب را نمی‌خواند؛ خروجی تصویر آن فقط اسکرین‌شات دستی است. `tests/test_d239_transfer_studio_no_defaults.py` | سیاهه §۱۹؛ null ≠ 0 |
++| D240 | مرحلهٔ مذاکرات انتقال فقط وقتی معلوم است نشان داده می‌شود: `compute_rumor_hotness` برای خبر بدون سرنخ `stage=None` برمی‌گرداند (قبلاً ۲) و کارت برای مقدار نبوده یا خارج از ۱..۵ ماژول مسیر را پنهان می‌کند (قبلاً `0` «مرحله ۲» و `6` «مرحله ۵» می‌شد). `tests/test_d240_transfer_stage_not_invented.py` | null ≠ 0؛ خبر بی‌سرنخ «تماس ایجنت» نبود |
+diff --git a/src/xgpedia/providers/transfer_radar_free.py b/src/xgpedia/providers/transfer_radar_free.py
+index fb592ec..3bdcc35 100644
+--- a/src/xgpedia/providers/transfer_radar_free.py
++++ b/src/xgpedia/providers/transfer_radar_free.py
+@@ -93,13 +93,13 @@ def load_transfer_presets() -> list[dict[str, Any]]:
+         return []
+ 
+ 
+-def compute_rumor_hotness(title: str, desc: str, *, tier: int = 2) -> tuple[int, str, int]:
++def compute_rumor_hotness(title: str, desc: str, *, tier: int = 2) -> tuple[int, str, int | None]:
+     """محاسبه امتیاز داغ بودن شایعه (0..100)، وضعیت اولیه (status) و مرحله مذاکرات (1..5)."""
+     blob = f"{title} {desc}"
+     low = blob.lower()
+     score = 54 if tier == 1 else (44 if tier == 2 else 34)
+     status = "radar"
+-    stage = 2
++    stage = None  # D240: بدون سرنخ در متن خبر، مرحله معلوم نیست
+ 
+     for pat, boost, st, stg in _HOT_SIGNALS:
+         if re.search(pat, low):
+diff --git a/src/xgpedia/render/card_kit/transfer_radar_card.py b/src/xgpedia/render/card_kit/transfer_radar_card.py
+index 5dee21a..029fb67 100644
+--- a/src/xgpedia/render/card_kit/transfer_radar_card.py
++++ b/src/xgpedia/render/card_kit/transfer_radar_card.py
+@@ -95,6 +95,18 @@ def _mv_series(fin: Any) -> list[tuple[float, str]]:
+     return out
+ 
+ 
++def _stage_no(item: dict[str, Any]) -> int | None:
++    """مرحلهٔ مذاکرات ۱..۵؛ نبوده یا نامعتبر = None و ماژول پنهان می‌شود (D240)."""
++    raw = item.get("stage")
++    if isinstance(raw, bool):
++        return None
++    try:
++        num = int(raw)
++    except (TypeError, ValueError):
++        return None
++    return num if 1 <= num <= 5 else None
++
++
+ def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLIDE) -> tuple[list[dict[str, Any]], list[str]]:
+     """استخراج ماژول‌های دارای دیتای واقعی شایعه (قانون null ≠ 0 + استاندارد ماژولار کامل)."""
+     fin = item.get("finance") if isinstance(item.get("finance"), dict) else {}
+@@ -102,7 +114,7 @@ def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLI
+     cred = item.get("credibility") if isinstance(item.get("credibility"), dict) else None
+     verd = item.get("verdict") if isinstance(item.get("verdict"), dict) else None
+ 
+-    has_pipeline = item.get("stage") is not None
++    has_pipeline = _stage_no(item) is not None
+     has_package = fin.get("fixed") is not None or bool(fin.get("salary"))
+     has_cred = bool(cred and cred.get("sources"))
+     has_tfit = bool(tf and isinstance(tf.get("player"), list) and len(tf["player"]) == 6)
+@@ -335,7 +347,9 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+ 
+     if mid == "pipeline":
+         steps = (("رصد اولیه", "SCOUTING"), ("تماس ایجنت", "CONTACT"), ("توافق شخصی", "PERSONAL"), ("توافق باشگاه", "CLUB FEE"), ("تست و امضا", "MEDICAL"))
+-        cur = max(1, min(5, int(item.get("stage") or 2)))
++        cur = _stage_no(item)
++        if cur is None:
++            return ""
+         fill_w = ((cur - 1) / 4) * 100
+         nodes = "".join(
+             f'<div class="tr-st-col">'
+diff --git a/tests/test_d240_transfer_stage_not_invented.py b/tests/test_d240_transfer_stage_not_invented.py
+new file mode 100644
+index 0000000..994c680
+--- /dev/null
++++ b/tests/test_d240_transfer_stage_not_invented.py
+@@ -0,0 +1,32 @@
++"""D240 — مرحلهٔ مذاکرات فقط وقتی معلوم است نشان داده می‌شود (null ≠ 0)."""
++import pytest
++
++from src.xgpedia.providers.transfer_radar_free import compute_rumor_hotness
++from src.xgpedia.render.card_kit.transfer_radar_card import (
++    get_transfer_modules,
++    render_transfer_radar_html,
++)
++
++TITLE = "مسیر پیشرفت معامله"
++
++
++def test_news_without_signal_has_no_stage() -> None:
++    _, status, stage = compute_rumor_hotness("Winger linked with a summer move", "")
++    assert status == "radar" and stage is None
++
++
++def test_news_with_signal_keeps_its_stage() -> None:
++    assert compute_rumor_hotness("Club in talks for midfielder", "")[2] == 2
++    assert compute_rumor_hotness("Here we go: done deal", "")[2] == 5
++
++
++@pytest.mark.parametrize("stage", [None, 0, 6, "", "x", True])
++def test_unknown_stage_hides_pipeline(stage: object) -> None:
++    item = {"stage": stage}
++    assert not any(m["id"] == "pipeline" for m in get_transfer_modules(item, "slide1")[0])
++    assert TITLE not in render_transfer_radar_html(item, enabled_modules=["pipeline"])
++
++
++def test_known_stage_is_shown() -> None:
++    html = render_transfer_radar_html({"stage": 4}, enabled_modules=["pipeline"])
++    assert TITLE in html and "مرحله ۴ از ۵" in html
+-- 
+2.43.0
+

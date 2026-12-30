@@ -1,0 +1,348 @@
+From 596f539b3597659d412246a1d0cadeab261598ca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 05:56:35 +0000
+Subject: [PATCH] D241: injury stage and next-match chance are shown only when
+ the source gives them
+
+---
+ HANDOFF_D241.md                               | 22 ++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++--
+ docs/NULL_ZERO_INVENTORY_FA.md                |  8 ++-
+ docs/decisions.md                             |  1 +
+ src/xgpedia/providers/injury_free.py          | 29 ++++----
+ src/xgpedia/render/card_kit/injury_card.py    | 29 ++++++--
+ ...est_d241_injury_stage_prob_not_invented.py | 69 +++++++++++++++++++
+ 7 files changed, 145 insertions(+), 25 deletions(-)
+ create mode 100644 HANDOFF_D241.md
+ create mode 100644 tests/test_d241_injury_stage_prob_not_invented.py
+
+diff --git a/HANDOFF_D241.md b/HANDOFF_D241.md
+new file mode 100644
+index 0000000..6fd6dd8
+--- /dev/null
++++ b/HANDOFF_D241.md
+@@ -0,0 +1,22 @@
++# Handoff D241
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D241.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1903 passed و visual-qa 7/7. هنگام pytest، `daily-sync.bat` در حال اجرا نباشد (A20).
++
++## تغییرات
++- خبر RSS مصدومیت دیگر «مرحله ۱» و «۱۰٪» ندارد.
++- کارت‌های زندهٔ FPL دیگر ماژول «نقشه راه ریکاوری» ندارند (FPL مرحله نمی‌دهد).
++- درصد نبوده = بدون باکس «شانس بازی بعد»؛ صفر واقعی نمایش داده می‌شود.
++
++## اینجا اجرا شد
++Python 3.12: pytest در ۴ دسته 1852 passed و 51 skipped (جمعاً 1903)؛ ruff، لایه‌ها و لینک سند سبز. pin کارت‌ها تغییر نکرد. visual-qa اینجا اجرا نشد (فونت برند نیست).
++
++## کار بعد
++سیاهه §۲۱: درصد «تطابق» ساختگی جایگزین‌ها.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index e2e6919..ac15a81 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D240
++# XGPedia v0.99.23 — پس از D241
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D239–D240.
+-اول بررسی کن ردیف `| D240 |` در docs/decisions.md هست و `tests/test_d240_transfer_stage_not_invented.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D241.
++اول بررسی کن ردیف `| D241 |` در docs/decisions.md هست و `tests/test_d241_injury_stage_prob_not_invented.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D240 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1884 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D241 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1903 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۲۰: `providers/injury_free.py` به خبر زندهٔ RSS مقدار ثابت `stage: 1` و `nextProb: 10` می‌دهد و `render/card_kit/injury_card.py` پیش‌فرض `nextProb or 0` و `stage or 2` دارد. نبوده = پنهان. اول معلوم کن کدام به خروجی تصویر یا کپشن می‌رسد.
++1. سیاهه §۲۱: درصد «تطابق» ساختگی جایگزین‌ها در `providers/injury_free.py` (FPL) و پیش‌فرض‌های `fit or 75`، `diff or 3`، `zone or "hamstring"` در `injury_card.py`. نبوده = پنهان. (قالب `studio_templates/injury_lab.html` بخش جدا.)
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index dd19778..dadb423 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -111,6 +111,10 @@
+ - باز: پاک کردن `مبلغ ثابت` یا `پاداش` در ویرایشگر همین قالب هنوز ۰ می‌شود.
+ 
+ ## ۲۰) دیده‌شده در D240 (باز، فقط از روی کد)
+-- ⚠️ `injury_free` خبر زندهٔ RSS: `"stage": 1` و `"nextProb": 10` ثابت‌اند (درصد ساختگی).
+-- `injury_card`: `nextProb or 0` و `stage or 2`.
++- ✅ D241: `injury_free` (RSS و FPL) و `injury_card` مرحله و درصد ساختگی ندارند.
+ - `transfer_radar_free`: واژهٔ `monitoring`/`radar` مرحلهٔ ۲ («تماس ایجنت») می‌دهد؛ استنباط ضعیف.
++
++## ۲۱) دیده‌شده در D241 (باز، فقط از روی کد)
++- ⚠️ `studio_templates/injury_lab.html`: `nextProb||0`، `stage||2`، `reinjuryRisk||30`.
++- ⚠️ `injury_free` FPL: `fit` جایگزین‌ها عدد ساختگی است (`72 + xgi90*24`، محدود به ۶۸..۹۲) و روی کارت «تطابق ٪» می‌شود.
++- `injury_card`: `zone or "hamstring"`، `fit or 75`، `diff or 3`.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index b9f6f32..94b83a5 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -583,3 +583,4 @@
+ | D238 | نمودار `mvtrend` کارت انتقال دیگر سال ثابت ۲۰۲۱–۲۰۲۶ ندارد: `finance.mv` فقط فهرست عدد است و سال از آن درنمی‌آید. برچسب فقط از `finance.mvHistory.labels` (شکلی که قالب استودیو از قبل می‌خواند) و فقط وقتی هم‌طول `vals` باشد. مقدار نبوده یا نامعتبر حذف می‌شود؛ کمتر از دو عدد = بدون ماژول؛ شروع صفر = بدون درصد رشد. سری ساختگی `[10,20,35,50,65,…]` از قالب استودیو حذف شد. بی‌برچسب، ارتفاع SVG از 249 به 205 می‌رسد. پین HTML تغییر نکرد. `tests/test_d238_transfer_mvtrend_years.py` | سیاهه §۳؛ null ≠ 0 |
+ | D239 | قالب استودیوی انتقال (`studio_templates/transfer_radar.html`) پیش‌فرض ساختگی ندارد: `stage` نبوده = بدون ماژول مسیر؛ `hotspots` نبوده = بدون نقشهٔ حرارتی؛ `arrow` نبوده = بدون فلش و نقطهٔ بازیکن (مثل رندرر پایتون)؛ سن و شمارهٔ پاک‌شده در ویرایشگر خالی می‌مانند (قبلاً ۲۴ و ۹). رندر خودکار این قالب را نمی‌خواند؛ خروجی تصویر آن فقط اسکرین‌شات دستی است. `tests/test_d239_transfer_studio_no_defaults.py` | سیاهه §۱۹؛ null ≠ 0 |
+ | D240 | مرحلهٔ مذاکرات انتقال فقط وقتی معلوم است نشان داده می‌شود: `compute_rumor_hotness` برای خبر بدون سرنخ `stage=None` برمی‌گرداند (قبلاً ۲) و کارت برای مقدار نبوده یا خارج از ۱..۵ ماژول مسیر را پنهان می‌کند (قبلاً `0` «مرحله ۲» و `6` «مرحله ۵» می‌شد). `tests/test_d240_transfer_stage_not_invented.py` | null ≠ 0؛ خبر بی‌سرنخ «تماس ایجنت» نبود |
++| D241 | مصدومیت: مرحلهٔ ریکاوری و «شانس بازی بعد» فقط وقتی منبع داده باشد: خبر RSS دیگر `stage: 1` و `nextProb: 10` ندارد؛ FPL هم `stage` نمی‌گیرد (قبلاً از روی درصد ساخته می‌شد) و `chance` نبوده = `None` (قبلاً ۰ یا ۵۰). کارت مقدار نبوده یا خارج از بازه (۱..۵ و ۰..۱۰۰) را پنهان می‌کند و متن جایگزین و پرامپت درصد نمی‌سازند. `tests/test_d241_injury_stage_prob_not_invented.py` | null ≠ 0؛ FPL مرحلهٔ ریکاوری نمی‌دهد |
+diff --git a/src/xgpedia/providers/injury_free.py b/src/xgpedia/providers/injury_free.py
+index 36f5d78..78752a4 100644
+--- a/src/xgpedia/providers/injury_free.py
++++ b/src/xgpedia/providers/injury_free.py
+@@ -428,18 +428,18 @@ def parse_fpl_injuries(
+         c_fa, c_code, c_col, c_sec = _FPL_CLUBS.get(t_raw, (t_raw, str(tobj.get("short_name") or "FC")[:3].upper(), "#E62E45", "#FFFFFF"))
+         news = str(el.get("news") or "").strip()
+         chance = el.get("chance_of_playing_next_round")
+-        prob = int(chance) if chance is not None else (0 if el.get("status") == "i" else 50)
++        prob = int(chance) if chance is not None else None
+         zone = detect_injury_zone(news)
+ 
+         is_long = zone == "acl" or "season" in news.lower() or "surgery" in news.lower() or "months" in news.lower()
+-        if prob >= 75:
+-            sev, stage, bulletin = "fit", 4, "در آستانه بازگشت • FPL"
+-        elif prob >= 25 or el.get("status") == "d":
+-            sev, stage, bulletin = "doubt", 3, "مشکوک به بازی • تست نهایی"
++        if prob is not None and prob >= 75:
++            sev, bulletin = "fit", "در آستانه بازگشت • FPL"
++        elif (prob is not None and prob >= 25) or el.get("status") == "d":
++            sev, bulletin = "doubt", "مشکوک به بازی • تست نهایی"
+         elif is_long:
+-            sev, stage, bulletin = "long", 1, "هشدار بحرانی • مصدومیت سنگین"
++            sev, bulletin = "long", "هشدار بحرانی • مصدومیت سنگین"
+         else:
+-            sev, stage, bulletin = "out", 2, "بولتن پزشکی • غیبت قطعی"
++            sev, bulletin = "out", "بولتن پزشکی • غیبت قطعی"
+ 
+         diag_fa, ret_date = translate_injury_diagnosis_fa(news)
+         eta_lbl = "بلندمدت" if is_long else ("نامشخص" if "نامشخص" in ret_date else f"تا {ret_date}")
+@@ -454,7 +454,10 @@ def parse_fpl_injuries(
+         next_fx = []
+         for fx in (team_next_fix.get(tid) or [])[:4]:
+             fx_copy = dict(fx)
+-            fx_copy["status"] = "غایب قطعی" if prob <= 25 else (f"مشکوک {prob}٪" if prob < 75 else "احتمال بازگشت")
++            if prob is None:
++                fx_copy["status"] = "مشکوک" if el.get("status") == "d" else "غایب قطعی"
++            else:
++                fx_copy["status"] = "غایب قطعی" if prob <= 25 else (f"مشکوک {prob}٪" if prob < 75 else "احتمال بازگشت")
+             next_fx.append(fx_copy)
+ 
+         reps = []
+@@ -504,7 +507,7 @@ def parse_fpl_injuries(
+                 "mechanism": diag_fa,
+                 "eta": eta_lbl,
+                 "returnDate": ret_date,
+-                "stage": stage,
++                "stage": None,  # FPL مرحلهٔ ریکاوری نمی‌دهد
+                 "nextProb": prob,
+                 "reinjuryRisk": None,
+                 "reinjuryLabel": None,
+@@ -549,7 +552,7 @@ def fetch_injury_rss_alerts(limit: int = 8) -> list[dict[str, Any]]:
+                     "source_url": link,
+                     "codeId": "MED-WIRE",
+                     "player": {"name": title[:48], "en": title[:40].upper(), "pos": "فوتبال اروپا", "number": None, "club": src_name, "clubCode": "XGP", "color": "#E62E45", "secondary": "#FFFFFF", "photoUrl": None},
+-                    "injury": {"severity": "long" if zone == "acl" else "out", "zone": zone, "diagnosis": title[:95], "grade": "WIRE ALERT", "mechanism": (desc or title)[:180], "eta": "بررسی پزشکی", "returnDate": "نامشخص", "stage": 1, "nextProb": 10, "reinjuryRisk": None, "reinjuryLabel": None},
++                    "injury": {"severity": "long" if zone == "acl" else "out", "zone": zone, "diagnosis": title[:95], "grade": "WIRE ALERT", "mechanism": (desc or title)[:180], "eta": "بررسی پزشکی", "returnDate": "نامشخص", "stage": None, "nextProb": None, "reinjuryRisk": None, "reinjuryLabel": None},
+                     "fixtures": None, "impact": None, "replacements": None, "history": None, "verdict": None,
+                 })
+                 if len(alerts) >= limit:
+@@ -627,7 +630,7 @@ def enrich_injury_item(
+                 "به‌عنوان تحریریه پزشکی-فنی فوتبال XGPedia، گزارش زیر را به فارسی ژورنالیستی دقیق تبدیل کن.\n"
+                 f"بازیکن: {pl.get('name')} ({pl.get('club')})\n"
+                 f"گزارش انگلیسی/اولیه: {inj.get('diagnosis')}\n"
+-                f"احتمال حضور بازی بعد: {inj.get('nextProb')}%\n"
++                + (f"احتمال حضور بازی بعد: {inj['nextProb']}%\n" if inj.get("nextProb") is not None else "") +
+                 'فقط JSON خالص با کلیدهای {"name_fa": "نام فارسی بازیکن", "diagnosis_fa": "تشخیص کوتاه فارسی", '
+                 '"mechanism_fa": "شرح کوتاه مکانیسم یا وضعیت مصدومیت", "verdict_title": "تیتر تحریریه", '
+                 '"verdict_body": "تحلیل دو جمله‌ای فارسی بدون ستاره و بدون حروف غیرفارسی", "verdict_tag": "برچسب پایانی"}'
+@@ -655,9 +658,11 @@ def enrich_injury_item(
+             _rec_err("provider.injury", _em_exc)
+ 
+     if not out.get("verdict"):
++        prob = inj.get("nextProb")
++        chance_fa = f" و شانس حضور او در بازی پیش‌رو {prob} درصد برآورد می‌شود" if prob is not None else ""
+         out["verdict"] = {
+             "title": f"وضعیت پزشکی {pl.get('name', '')} در {pl.get('club', '')}",
+-            "body": f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{inj.get('diagnosis', 'در حال ارزیابی')}» ثبت شده و شانس حضور او در بازی پیش‌رو {inj.get('nextProb', 0)} درصد برآورد می‌شود.",
++            "body": f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{inj.get('diagnosis', 'در حال ارزیابی')}» ثبت شده{chance_fa}.",
+             "tag": f"گزارش رسمی {out.get('source', 'XGPedia Medical Desk')}",
+         }
+     return out
+diff --git a/src/xgpedia/render/card_kit/injury_card.py b/src/xgpedia/render/card_kit/injury_card.py
+index 70a9d63..b8a0caf 100644
+--- a/src/xgpedia/render/card_kit/injury_card.py
++++ b/src/xgpedia/render/card_kit/injury_card.py
+@@ -54,6 +54,17 @@ INJURY_SLIDES: list[tuple[str, str, str, list[str]]] = [
+ ]
+ 
+ 
++def _known_int(value: Any, lo: int, hi: int) -> int | None:
++    """عدد معتبر در بازه، وگرنه None (نبوده = پنهان؛ D241)."""
++    if value is None or isinstance(value, bool):
++        return None
++    try:
++        n = int(value)
++    except (TypeError, ValueError, OverflowError):
++        return None
++    return n if lo <= n <= hi else None
++
++
+ def get_injury_modules(
+     item: dict[str, Any], slide: str = INJURY_DEFAULT_SLIDE
+ ) -> tuple[list[dict[str, Any]], list[str]]:
+@@ -61,7 +72,7 @@ def get_injury_modules(
+     inj = item.get("injury") or {}
+     has_anat = bool(inj.get("zone") or inj.get("mechanism") or inj.get("diagnosis"))
+     has_missed = bool(isinstance(item.get("fixtures"), list) and len(item["fixtures"]) > 0)
+-    has_timeline = inj.get("stage") is not None
++    has_timeline = _known_int(inj.get("stage"), 1, 5) is not None
+     imp = item.get("impact") if isinstance(item.get("impact"), dict) else None
+     has_impact = bool(imp and imp.get("rows"))
+     has_reps = bool(isinstance(item.get("replacements"), list) and len(item["replacements"]) > 0)
+@@ -203,7 +214,7 @@ def _mod_hdr(title: str, right_html: str, bar_col: str = "#E62E45") -> str:
+ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is_wide: bool) -> str:
+     pl = item.get("player") or {}
+     inj = item.get("injury") or {}
+-    prob = max(0, min(100, int(inj.get("nextProb") or 0)))
++    prob = _known_int(inj.get("nextProb"), 0, 100)
+ 
+     if header_mode == "compact":
+         return (
+@@ -219,6 +230,10 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
+ 
+     col = str(pl.get("color") or "#E62E45")
+     av_sz = 158 if is_wide else 178
++    kpi_cols = "" if prob is not None else ' style="grid-template-columns:repeat(2,1fr)"'
++    chance_box = "" if prob is None else (
++        f'<div class="in-kbox"><div class="in-klbl">شانس بازی بعد</div><div class="fi in-g8" style="margin-top:2px"><span class="in-kval" style="color:{sev["color"]}">{fa(prob)}٪</span><div class="in-pbar"><div style="width:{prob}%;background:{sev["color"]};height:100%"></div></div></div></div>'
++    )
+     return (
+         f'<div class="in-hero-full" style="background:linear-gradient(135deg,#112042eb 0%,#081024f5 62%,{col}2b 100%)">'
+         f'' + (f'<div class="fd in-hero-wm" style="color:{col}">{esc(pl.get("number"))}</div>' if pl.get("number") not in (None, "", "None") else '') + ''
+@@ -231,10 +246,10 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
+         f'<div class="in-diag-box"><div class="in-minw-0"><div style="font-size:13.5px;font-weight:700;color:#94A3B8">تشخیص کادر پزشکی</div>'
+         f'<div class="in-diag-txt">{esc(fa(inj.get("diagnosis", "—")))}</div></div>'
+         f'<svg width="92" height="34" viewBox="0 0 230 48" fill="none" style="flex-shrink:0"><path d="M0 24 H34 L46 24 L56 6 L68 42 L78 16 L88 24 H136 L146 24 L154 11 L164 36 L172 20 L180 24 H230" stroke="{sev["color"]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+-        f'<div class="in-kpi3">'
++        f'<div class="in-kpi3"{kpi_cols}>'
+         f'<div class="in-kbox"><div class="in-klbl">مدت دوری</div><div class="in-kval">{esc(fa(inj.get("eta", "—")))}</div></div>'
+         f'<div class="in-kbox"><div class="in-klbl">بازگشت تخمینی</div><div class="in-kval" style="color:#7DD3FC">{esc(fa(inj.get("returnDate", "—")))}</div></div>'
+-        f'<div class="in-kbox"><div class="in-klbl">شانس بازی بعد</div><div class="fi in-g8" style="margin-top:2px"><span class="in-kval" style="color:{sev["color"]}">{fa(prob)}٪</span><div class="in-pbar"><div style="width:{prob}%;background:{sev["color"]};height:100%"></div></div></div></div>'
++        f'{chance_box}'
+         f'</div></div></div></div>'
+     )
+ 
+@@ -271,6 +286,10 @@ def render_injury_html(
+         else:
+             mods = [m for m in all_mods if m["enabled"]]
+ 
++    stage_n = _known_int(inj.get("stage"), 1, 5)
++    if stage_n is None:
++        mods = [m for m in mods if m["id"] != "timeline"]
++
+     spans: list[str] = []
+     half_run = 0
+     for idx, m in enumerate(mods):
+@@ -322,7 +341,7 @@ def render_injury_html(
+             )
+         elif mid == "timeline":
+             steps = [("۱", "تشخیص و MRI"), ("۲", "استراحت و درمان"), ("۳", "فیزیوتراپی"), ("۴", "تمرین انفرادی"), ("۵", "بازگشت به زمین")]
+-            st_n = max(1, min(5, int(inj.get("stage") or 2)))
++            st_n = stage_n
+             pct = (st_n - 1) / 4.0 * 100.0
+             nodes = []
+             for idx_s, (num_fa, lbl_fa) in enumerate(steps, 1):
+diff --git a/tests/test_d241_injury_stage_prob_not_invented.py b/tests/test_d241_injury_stage_prob_not_invented.py
+new file mode 100644
+index 0000000..efca1f8
+--- /dev/null
++++ b/tests/test_d241_injury_stage_prob_not_invented.py
+@@ -0,0 +1,69 @@
++"""D241: مرحلهٔ ریکاوری و شانس بازی بعد فقط وقتی منبع داده باشد (null ≠ 0)."""
++import pytest
++
++from src.xgpedia.providers import injury_free as inj
++from src.xgpedia.render.card_kit.injury_card import get_injury_modules, render_injury_html
++
++KPI = "شانس بازی بعد"
++
++
++def _item(**injury):
++    return {"player": {"name": "آزمایشی", "club": "باشگاه"}, "injury": {"zone": "calf", **injury}}
++
++
++def _rss(monkeypatch):
++    xml = b"<rss><channel><item><title>Football striker hamstring injury</title></item></channel></rss>"
++    monkeypatch.setattr(inj, "_http_get_bytes", lambda url, timeout=0: xml)
++    return inj.fetch_injury_rss_alerts(limit=1)[0]
++
++
++def _fpl(status, chance):
++    return inj.parse_fpl_injuries({
++        "teams": [{"id": 1, "name": "Arsenal"}],
++        "elements": [{"id": 9, "team": 1, "status": status, "news": "Knock",
++                      "chance_of_playing_next_round": chance, "web_name": "X"}],
++    }, [])[0]
++
++
++def test_rss_alert_has_no_stage_or_probability(monkeypatch):
++    got = _rss(monkeypatch)["injury"]
++    assert got["stage"] is None and got["nextProb"] is None
++
++
++@pytest.mark.parametrize("status", ["i", "d"])
++def test_fpl_without_chance_has_no_probability(status):
++    assert _fpl(status, None)["injury"]["nextProb"] is None
++
++
++def test_fpl_keeps_real_chance_but_never_a_stage():
++    assert _fpl("i", 0)["injury"]["nextProb"] == 0
++    assert _fpl("d", 75)["injury"]["stage"] is None
++
++
++@pytest.mark.parametrize("prob", [None, "", "x", -1, 101, True])
++def test_card_hides_unknown_probability(prob):
++    assert KPI not in render_injury_html(_item(nextProb=prob), slide="slide1")
++
++
++def test_card_shows_real_zero():
++    html = render_injury_html(_item(nextProb=0), slide="slide1")
++    assert KPI in html and "۰٪" in html
++
++
++@pytest.mark.parametrize("stage", [None, 0, 6, "", "x", True])
++def test_card_hides_unknown_stage_even_if_forced(stage):
++    item = _item(stage=stage)
++    assert "timeline" not in [m["id"] for m in get_injury_modules(item, "slide2")[0]]
++    forced = [{"id": "timeline", "enabled": True, "span": "full"}]
++    assert "STAGE " not in render_injury_html(item, custom_modules=forced)
++
++
++def test_card_shows_known_stage():
++    assert "STAGE 4/5" in render_injury_html(_item(stage=4), slide="slide2")
++
++
++def test_fallback_verdict_omits_unknown_probability():
++    body = inj.enrich_injury_item(_item(diagnosis="کشیدگی"), fetch_network=False)["verdict"]["body"]
++    assert "درصد" not in body and "None" not in body
++    body = inj.enrich_injury_item(_item(nextProb=0), fetch_network=False)["verdict"]["body"]
++    assert "0 درصد" in body
+-- 
+2.43.0
+

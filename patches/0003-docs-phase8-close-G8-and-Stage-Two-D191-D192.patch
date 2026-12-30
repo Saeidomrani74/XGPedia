@@ -1,0 +1,131 @@
+From 23e6d7fc69b6b0623ebd546352cd2095780b479f Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Mon, 28 Dec 2026 10:42:07 +0000
+Subject: [PATCH 3/3] docs(phase8): close G8 and Stage Two (D191, D192)
+
+---
+ PROJECT_BIBLE_AND_ROADMAP.md |  4 ++--
+ README.md                    |  9 +++++----
+ START_NEW_CHAT_PROMPT.md     | 24 ++++++++++--------------
+ docs/PHASE8_PLAN_FA.md       |  2 +-
+ docs/decisions.md            |  2 ++
+ 5 files changed, 20 insertions(+), 21 deletions(-)
+
+diff --git a/PROJECT_BIBLE_AND_ROADMAP.md b/PROJECT_BIBLE_AND_ROADMAP.md
+index 2404e48..aea62c6 100644
+--- a/PROJECT_BIBLE_AND_ROADMAP.md
++++ b/PROJECT_BIBLE_AND_ROADMAP.md
+@@ -56,7 +56,7 @@
+   - **دستهٔ ۲ (پیشنهادهای عملیاتی و تجربهٔ کاربری — `v0.99.19`–`v0.99.20`)**: نوار پیشرفت بتای ۱۰۰ پست (پیشنهاد ۳۱)، تأیید یک‌کلیکی صف `/glossary` (پیشنهاد ۳۷)، نگهبان دقت داده `python run.py data-quality-check` (پیشنهاد ۲)، انتخابگر پلتفرم مقصد زیر پیش‌نمایش هر پست (`IG`/`بله`/`ایتا`/`X` — پیشنهاد ۳۳) و دستور ممیزی باشگاه‌های صعودکرده `python run.py sync-promoted-clubs` (پیشنهاد ۳۲).
+   - **بهینه‌سازی سرعت کارت‌های کند و حالت Inline Query (`v0.99.21`–`v0.99.22`)**: موازی‌سازی دریافت ۷ فید و ۳ مرحلهٔ `hydrate_quote_item` در `quote`، موازی‌سازی FPL+ESPN در `matchday_results`، موازی‌سازی سرمربی/اخبار و FPL+xG در `pre_match`/`post_match` و حذف مکث `networkidle` در رندر آفلاین `render_png.py` (پیشنهاد ۲۸) + حالت جستجوی سریع `@XGPedia_bot` در چت‌های تلگرام (`publishers/inline_query.py` — پیشنهاد ۵) (`855+` تست سبز، `7/7` Visual QA، `26/26` Design Masters `compliant=True`، صفر خطای `ruff`).
+ 
+-- **کد و تست‌ها (سنجیده در فاز ۸)**: **۱۹۷ فایل پایتون در `src/` + `run.py` (~۷۶٬۶۰۰ خط)**، **۲۵۴ فایل تست**، **۴۲ زیرفرمان**؛ ویندوز/3.14: **1608 passed**؛ لینوکس/3.12: 1557 passed و 51 skipped. آزموده‌نشده: macOS، لینوکس/3.14 (کل مجموعه)، ویندوز/3.12. شمارش دارایی‌ها (لوگو و عکس) در پایین از ثبت قبلی است و در فاز ۸ سنجیده نشده.
++- **کد و تست‌ها (سنجیده در فاز ۸)**: **۱۹۷ فایل پایتون در `src/` + `run.py` (~۷۶٬۶۰۰ خط)**، **۲۵۵ فایل تست**، **۴۲ زیرفرمان**؛ ویندوز/3.14: **1609 passed**؛ لینوکس/3.12: 1558 passed و 51 skipped؛ CI سبز. آزموده‌نشده: macOS، ویندوز/3.12. شمارش دارایی‌ها (لوگو و عکس) در پایین از ثبت قبلی است و در فاز ۸ سنجیده نشده.
+ - **دستاوردهای کلیدی دورهٔ `v0.99.1` تا `v0.99.8` (این چت)**:
+   - **استودیو ویدیو XGPedia v2 (`v0.99.1` – `v0.99.5`)**:
+     - ۵ بخش مجزا و ۱۲ قالب آماده (`src/xgpedia/media/video_studio.py`) + پنل تعاملی `/video` در تلگرام (`video_studio_bot_ui.py`) + دستور CLI `python run.py video-studio`.
+@@ -80,7 +80,7 @@
+ 
+ ## ۳. کار جاری و بعدی
+ 
+-1. **فاز ۸ (مستندسازی و اعتبارسنجی نهایی)**: برنامه در `docs/PHASE8_PLAN_FA.md`؛ بخش ۵ مانده است.
++1. **رفع عدد ساختگی و `null≠0`** (`players_rating`، رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data)؛ پیشینه: Stage Two بسته شد (G8، `docs/FINAL_VALIDATION_FA.md`).
+ 2. **ادامهٔ بتای ۱۰۰ پست واقعی** و بازبینی ۱۲ قالب ویدیو و ۸ سبک موزیک توسط مالک.
+ 3. **فازهای رشد**: ریلز دوخروجی در روتین‌ها، موتور چندکانالهٔ `config/channels.yaml`، سپس تونل پایدار و استقرار ۲۴/۷.
+ 
+diff --git a/README.md b/README.md
+index ebe7f18..abc41b2 100644
+--- a/README.md
++++ b/README.md
+@@ -42,12 +42,13 @@ python run.py status
+ 
+ ## اندازه و وضعیت سنجیده‌شده (v0.99.23)
+ 
+-- ۱۹۷ فایل پایتون در `src/` + `run.py` (حدود ۷۶٬۶۰۰ خط)، ۲۵۴ فایل تست، ۴۲ زیرفرمان.
++- ۱۹۷ فایل پایتون در `src/` + `run.py` (حدود ۷۶٬۶۰۰ خط)، ۲۵۵ فایل تست، ۴۲ زیرفرمان.
+ - ۲۶ خانوادهٔ کارت + ۷ ماژول داخلی، ۵۴ پرووایدر و ۱۰۳ اندپوینت (`capability-report`؛ شمارش است، نه آزمون زنده).
+-- ویندوز + Python 3.14 (مالک): **1608 passed**. ruff، check_layers و visual-qa 7/7 پیش از D183 سبز بودند.
+-- لینوکس + Python 3.12: 1557 passed و 51 skipped (به‌خاطر دارایی‌های غایب)؛ ruff و check_layers سبز.
++- ویندوز + Python 3.14 (مالک، کامیت `8489a1f`): **1609 passed** و visual-qa 7/7؛ GitHub Actions سبز.
++- لینوکس + Python 3.12: 1558 passed و 51 skipped (به‌خاطر دارایی‌های غایب)؛ ruff و check_layers سبز.
++- گزارش نهایی و موارد باز: `docs/FINAL_VALIDATION_FA.md`.
+ 
+-**آزموده‌نشده:** macOS؛ کل مجموعه روی لینوکس + 3.14؛ ویندوز + 3.12؛ نتیجهٔ اجرای GitHub Actions؛ VPS؛ انتشار واقعی روی کانال‌ها در فاز ۸.
++**آزموده‌نشده:** macOS؛ ویندوز + 3.12؛ VPS؛ انتشار واقعی روی کانال‌ها.
+ 
+ ## محدودیت‌های شناخته‌شده
+ 
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 727dbf3..98057be 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,33 +1,29 @@
+-# XGPedia v0.99.23 — فاز ۸، بخش ۵
++# XGPedia v0.99.23 — پس از Stage Two، بخش ۱: حذف عدد ساختگی
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+ ## قواعد
+ - بلافاصله شروع کن؛ خودت تصمیم بگیر و در docs/decisions.md ثبت کن. فقط تصمیم حیاتی (حذف داده، اسکیما، هزینه، خروجی عمومی برگشت‌ناپذیر) را بپرس.
+-- توکن محدود است: تسک کوچک، خواندن هدفمند (کل decisions.md و طرح را نخوان)، جواب کوتاه و فارسی.
++- توکن محدود است: تسک کوچک، خواندن هدفمند (کل decisions.md را نخوان)، جواب کوتاه و فارسی.
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-XGPedia_v0.99.23_phase8_part4_handoff.zip. طرح (`XGPedia_Stage_Two_Synthesis_Ranking_and_Master_Plan.docx`) برای کارت‌های Phase 8 و G8 مفید است.
++XGPedia_v0.99.23_phase8_part5_handoff.zip
+ 
+ ## وضعیت
+-فازهای ۱–۷ بسته (G4 با فرض D119؛ برای G5 ثبت صریح نیست). فاز ۸ بخش‌های ۱، ۱ب، ۲، ۳ و ۴ انجام شد (D180–D189). برنامه: docs/PHASE8_PLAN_FA.md.
+-ویندوز (آخرین اجرای مالک، پیش از بخش ۳): 1608 passed؛ انتظار پس از آن 1609. سندباکس (3.12، بخش ۳): 1558 passed و 51 skipped. در بخش ۴ (فقط سند) pytest اجرا نشد؛ check_layers و check_doc_links سبز.
+-visual-qa در سندباکس 0/7 است (فونت Vazirmatn در zip نیست).
++Stage Two تمام شد؛ G8 بسته (D190–D192). گزارش و موارد باز: docs/FINAL_VALIDATION_FA.md.
++ویندوز (مالک، `8489a1f`): 1609 passed، visual-qa 7/7، CI سبز. سندباکس (3.12): 1558 passed، 51 skipped (دارایی غایب).
+ 
+-## کار این بخش (۵)
+-اعتبارسنجی نهایی در یک گزارش در docs/: مجموعهٔ تست، harness خروجی، restore drill، چک‌لیست امنیتی؛ بستن G8. از checkout تمیز (بخشی با اجرای مالک).
+-- ابتدا `docs/TRACEABILITY_B_FA.md` بخش ۵ (موارد باز) را بخوان.
+-- از مالک بپرس: حذف‌های موقت U8 قطعی شوند؟
+-- پس از هر تغییر سند: `python tools/check_doc_links.py` ؛ پس از تغییر CLI: `python tools/gen_cli_reference.py --write`
++## کار این بخش
++موارد `null≠0` و عدد ساختگی را سیاهه کن و اولی را اصلاح کن: `players_rating` (D171). سپس به‌ترتیب رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data (هر کدام بخش جدا در صورت نیاز). هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md.
+ 
+ ## محیط
+-pip از requirements.lock (در بخش ۱ب شبکه بود؛ اگر نبود و کل تست‌ها اجرا نشد صریح بگو). Playwright بیلد 1260: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH.
++pip از requirements.lock. Playwright بیلد 1260: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH.
+ مالک: ویندوز، PowerShell 5.1 («;»)، Python 3.14: python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++پس از تغییر سند: `python tools/check_doc_links.py` ؛ پس از تغییر CLI: `python tools/gen_cli_reference.py --write`
+ 
+ ## قوانین محصول
+ فقط فوتبال؛ null ≠ 0 و هرگز عدد ساختگی؛ رندر ۱۰۰٪ آفلاین؛ صفر import requests؛ استودیو جام جهانی ۲۰۲۶ حذف شده؛ نام‌ها طبق دایرةالمعارف فارسی. امضای عمومی، اسکیما و خروجی کارت‌ها بی‌دلیل تغییر نکند.
+ 
+ ## معوق (خارج از دامنه)
+-SEC-05/06، REL-10، D117، D116، DEBT-07؛ null≠0 و عدد ساختگی: players_rating (D171)، رادار مناظره/انتقال، دوئل AI، پارسر ESPN و football-data؛ post_id در خطای کارت ماژولار؛ D78.
+-موارد باز بخش ۳: بکاپ روزانهٔ خودکار (D185)؛ `BoundedTTLCache.update/setdefault` بدون انقضا؛ تطبیق «Man City» در `compute_openfootball_h2h`.
++SEC-05/06، REL-10، D117، D116، DEBT-06/07، PERF-10، D78، U11 (D191)؛ post_id در خطای کارت ماژولار؛ بکاپ روزانهٔ خودکار (D185)؛ `BoundedTTLCache.update/setdefault` بدون انقضا؛ تطبیق «Man City» در `compute_openfootball_h2h`.
+diff --git a/docs/PHASE8_PLAN_FA.md b/docs/PHASE8_PLAN_FA.md
+index 884b636..63b342e 100644
+--- a/docs/PHASE8_PLAN_FA.md
++++ b/docs/PHASE8_PLAN_FA.md
+@@ -10,7 +10,7 @@
+ | ۲ ✅ | DOC-03، DOC-04، DOC-05 | ثبت تبار کد (U1) و مرزهای آرشیو؛ به‌روزرسانی README، PROJECT_BIBLE و START_NEW_CHAT_PROMPT؛ runbookها | نسخه‌ها و شمارش‌ها برابر مقدار سنجیده؛ پلتفرم آزموده‌نشده نام‌برده شود |
+ | ۳ ✅ | ماتریس ردیابی (الف) | وضعیت نهایی همهٔ تسک‌های backlog | هر تسک یک disposition راستی‌آزمایی‌شده با ارجاع |
+ | ۴ ✅ | ماتریس ردیابی (ب) | merge map و ماتریس یافته‌ها (Part IX)؛ بستن U1 تا U12 | ردیف بی‌تکلیف صفر |
+-| ۵ | اعتبارسنجی نهایی | گزارش واحد: مجموعهٔ تست، harness خروجی، restore drill، چک‌لیست امنیتی؛ بستن G8 | از checkout تمیز سبز (بخشی با اجرای مالک) |
++| ۵ ✅ | اعتبارسنجی نهایی | گزارش واحد: مجموعهٔ تست، harness خروجی، restore drill، چک‌لیست امنیتی؛ بستن G8 | از checkout تمیز سبز (بخشی با اجرای مالک) |
+ 
+ ## نکته‌ها
+ - طرح دو تعریف از DOC-01 دارد: متن فاز («لنگرهای کهنه») و کارت تسک (`.env.example`). هر دو انجام می‌شوند.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 3ce85bc..d21217d 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -531,3 +531,5 @@
+ | D188 | ماتریس ردیابی (الف) در `docs/TRACEABILITY_A_FA.md`: ۸۰ انجام، ۵ جزئی، ۴ رد موجه، ۲ بدون تغییر، ۱ معوق. مبنا شواهد مخزن است، چون کارت‌های Part VII پیوست نبود. DATA-07 انجام‌شده است (D153) و از فهرست معوق پرامپت حذف شد. دو ایراد بازتولیدشده (کش و openfootball) در «موارد باز» ثبت شد و اصلاح نشد (خارج از دامنهٔ سند) | هر تسک یک disposition با ارجاع | با رسیدن طرح کامل |
+ | D189 | ماتریس ردیابی (ب) در `docs/TRACEABILITY_B_FA.md` (۲۱۶ ردیف merge map، ۱۳۱ یافته، U1–U12). با معیار کارت‌ها ARCH-02، DEBT-04 و DATA-05 «انجام» شدند؛ DEBT-06 و PERF-10 جزئی ماندند. مرزهای آرشیو (R1-12) به سند تبار افزوده شد. پورت «لغو، OAuth، سقف HTTP» از SYN-D07 معوق شد چون در معیار کارت DATA-05 نیست. U8 و U11 باز مانده‌اند | ردیف بی‌تکلیف صفر؛ دامنه فقط سند | بله |
+ | D190 | **U8 بسته شد** (فاز ۸، بخش ۵): مالک قطعی‌شدن حذف‌های موقت (D93–D97، D108، D115) را تأیید کرد؛ کدی تغییر نکرد | شرط U8 (تست و کار واقعی) را مالک تأیید کرد | از تاریخچهٔ git |
++| D191 | U11 صریحاً **معوق** بسته شد: runner و فونت‌ها فراهم شد، کانال تست تلگرام و payload واقعی تحویل نشد | پیش‌نیاز G8 بستن صریح دفتر تصمیم است | با رسیدن کانال تست و payload |
++| D192 | **G8 بسته شد** با استثناهای `docs/FINAL_VALIDATION_FA.md` بخش ۶. G4 و G5 هم با اجرای کامل سبز مالک (۱۶۰۹ موفق، `8489a1f`) بسته شدند. «checkout تمیز» = CI سبز (گزارش مالک) و clone تمیز سندباکس. پین HTML فاز ۷ جای پیکرهٔ فاز ۳ نشست. CVE-2026-137940 (Pillow) ثبت شد؛ `ImageMath` استفاده نمی‌شود و قفل تغییر نکرد | همهٔ معیارهای طرح سنجیده یا استثنا ثبت شده | با شکست CI یا drill روی کلون واقعی |
+-- 
+2.43.0
+

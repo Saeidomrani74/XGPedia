@@ -1,0 +1,295 @@
+From c8de3bd95de91b1b3ea0aa43d5dd94683b2e3240 Mon Sep 17 00:00:00 2001
+From: XGPedia <d@x>
+Date: Wed, 30 Dec 2026 04:15:29 +0000
+Subject: [PATCH] D234: 24h results card shows the penalty shootout score (null
+ != 0)
+
+---
+ HANDOFF_D234.md                               | 18 ++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++--
+ docs/NULL_ZERO_INVENTORY_FA.md                |  5 +-
+ docs/decisions.md                             |  1 +
+ .../providers/matchday_results_free.py        | 18 ++++++
+ .../render/card_kit/matchday_results_card.py  | 37 +++++++++--
+ tests/test_d234_24h_shootout_score.py         | 61 +++++++++++++++++++
+ 7 files changed, 139 insertions(+), 13 deletions(-)
+ create mode 100644 HANDOFF_D234.md
+ create mode 100644 tests/test_d234_24h_shootout_score.py
+
+diff --git a/HANDOFF_D234.md b/HANDOFF_D234.md
+new file mode 100644
+index 0000000..8f7dcfc
+--- /dev/null
++++ b/HANDOFF_D234.md
+@@ -0,0 +1,18 @@
++# Handoff D234
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D234.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1826 passed و visual-qa 7/7. پین HTML تغییر نکرده؛ `pixel_gate.py --write` لازم نیست.
++
++## تغییرات
++- کارت نتایج ۲۴ ساعت: برای بازیِ پنالتی، زیر نتیجه «پنالتی X — Y» (عدد هر تیم سمت خودش) و بازنده کم‌رنگ (بازی شاخص و بنتو).
++
++## تأیید نشده
++- نام فیلد `shootoutScore` با درخواست زندهٔ ESPN تأیید نشده؛ تست‌ها payload ساختگی دارند. اگر فیلد نباشد، کارت مثل قبل است.
++- برچسب تحلیلی همان بازی هنوز «تساوی» است (نتیجهٔ ۹۰/۱۲۰ دقیقه).
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index da45cb1..caad652 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D233
++# XGPedia v0.99.23 — پس از D234
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D233.
+-اول بررسی کن ردیف `| D233 |` در docs/decisions.md هست و `tests/test_d233_players_rating_penalty_label.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D234.
++اول بررسی کن ردیف `| D234 |` در docs/decisions.md هست و `tests/test_d234_24h_shootout_score.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D233 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1811 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D234 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1826 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۶ (مورد باقی‌مانده): کارت نتایج ۲۴ ساعت (`matchday_results_free.parse_espn_finished_24h_matches`) `shootoutScore` را نمی‌خواند و «۱–۱ PEN» برنده را نشان نمی‌دهد. بازتولید و اصلاح؛ اگر عدد پنالتی نبود، چیزی نساز (null ≠ 0). تغییر ظاهر کارت عمدی است و فقط برای بازیِ پنالتی.
++1. سیاهه §۱۷: کارت نمرات بازیکنان (`players_rating_free`) برچسب «PEN» می‌زند ولی `shootoutScore` را نمی‌خواند. بازتولید و اصلاح مثل D234 (فقط بازیِ پنالتی؛ عدد نبوده یا برابر = چیزی نساز). تابع `_shootout_score` در `matchday_results_free` هست؛ اگر مشترک شد به `providers/shared` ببر.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index b8ab612..f317367 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -97,4 +97,7 @@
+ 
+ ## ۱۶) دیده‌شده در D232 (باز، فقط از روی کد)
+ - ✅ D233: کارت نمرات بازیکنان (scoreboard و summary) برچسب PEN/AET/FT می‌زند. شکل `status` در summary تأیید زنده نشده.
+-- کارت ۲۴ ساعته `shootoutScore` را نمی‌خواند؛ «۱–۱ PEN» برنده را نشان نمی‌دهد.
++- ✅ D234: کارت ۲۴ ساعته نتیجهٔ پنالتی (`shootoutScore`) را نشان می‌دهد. نام فیلد با درخواست زنده تأیید نشده.
++
++## ۱۷) دیده‌شده در D234 (باز، فقط از روی کد)
++- کارت نمرات بازیکنان «PEN» می‌زند ولی `shootoutScore` را نمی‌خواند و برنده را نشان نمی‌دهد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index e07c9c8..a5c30a1 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -576,3 +576,4 @@
+ | D231 | رویداد ESPN بدون `completed=True` نتیجه نیست: در `espn_free` (آمار تیم، خلاصهٔ بازی، دریافت ۲۴ ساعت، موج زمانی)، `players_rating_free` و `live_ticker_free` رد می‌شود؛ تیکر برای «post» ناتمام کارتی نمی‌سازد. کلید غایب هم مثل D230 «ناتمام» است. fixtureهای بازی تمام‌شده `completed` گرفتند. پین HTML تغییری نکرد. `tests/test_d231_post_without_completed_is_not_a_result.py` | null ≠ 0؛ بازی Postponed به شکل «۰–۰ پایان بازی» بیرون می‌آمد و مخرج موج زمانی را بزرگ می‌کرد. ریسک: اگر آینهٔ worldcup26.ir کلید `completed` نفرستد، بازی تمام‌شده‌اش در تیکر دیده نمی‌شود (payload تأیید نشده) | برگشت‌پذیر |
+ | D232 | برچسب کارت ۲۴ ساعته از `status.type` ساخته می‌شود: `STATUS_FINAL_PEN` یا `FT-Pens` ← «PEN»، `STATUS_FINAL_AET` یا `AET` ← «AET»، وگرنه «FT». برش ۶ نویسه‌ای `shortDetail` حذف شد. نتیجهٔ ضربات پنالتی (`shootoutScore`) روی کارت نیامد (افزودن محتوا، جدا). پین HTML تغییری نکرد. `tests/test_d232_espn_24h_penalty_label.py` | برچسب «FT» برای بازیِ تمام‌شده با پنالتی نادرست است |
+ | D233 | برچسب کارت نمرات بازیکنان (scoreboard و summary در ESPN) مثل D232 از `status.type` ساخته می‌شود: PEN، AET یا FT. تابع به `providers/shared.espn_final_label` رفت تا هر دو کارت یک منبع داشته باشند. اگر summary وضعیت نداشته باشد، برچسب scoreboard می‌ماند. مسیر FPL (لیگ برتر) «FT» ماند. پین HTML تغییری نکرد. `tests/test_d233_players_rating_penalty_label.py` | «پایان مسابقه • FT» برای بازیِ پنالتی و وقت اضافه نادرست است |
++| D234 | کارت ۲۴ ساعته `shootoutScore` را می‌خواند و زیر نتیجه «پنالتی X — Y» می‌نویسد؛ در تساوی، بازندهٔ پنالتی کم‌رنگ می‌شود (بازی شاخص و بنتو). فقط وقتی برچسب «PEN» است و هر دو عدد معتبر و نابرابرند؛ وگرنه کلید ساخته نمی‌شود. تغییر ظاهر عمدی و فقط برای بازیِ پنالتی؛ پین HTML تغییری نکرد. `tests/test_d234_24h_shootout_score.py` | «۱–۱ PEN» برنده را نشان نمی‌داد؛ null ≠ 0 |
+diff --git a/src/xgpedia/providers/matchday_results_free.py b/src/xgpedia/providers/matchday_results_free.py
+index 86e0ec2..c9cc6ca 100644
+--- a/src/xgpedia/providers/matchday_results_free.py
++++ b/src/xgpedia/providers/matchday_results_free.py
+@@ -302,6 +302,18 @@ def _extract_scorers_and_ht(comp: dict[str, Any], home_tid: str, away_tid: str)
+     return " • ".join(h_parts[:4]), " • ".join(a_parts[:4]), ht_str
+ 
+ 
++def _shootout_score(competitor: dict[str, Any]) -> int | None:
++    """``shootoutScore`` رویداد ESPN؛ نبوده یا نامعتبر = ``None`` (D234)."""
++    raw = competitor.get("shootoutScore")
++    if isinstance(raw, bool):
++        return None
++    try:
++        val = float(raw)
++    except (TypeError, ValueError):
++        return None
++    return int(val) if val >= 0 and val.is_integer() else None
++
++
+ def parse_espn_finished_24h_matches(
+     payload: dict[str, Any],
+     *,
+@@ -394,6 +406,12 @@ def parse_espn_finished_24h_matches(
+             "ht": ht_str,
+             "tag": league_fa if league_fa != "فوتبال جهان" else ev_league,
+         })
++        # D234: فقط برای بازیِ پنالتی و وقتی عدد هر دو تیم معتبر و نابرابر است.
++        if matches[-1]["status"] == "PEN":
++            h_so, a_so = _shootout_score(home_c), _shootout_score(away_c)
++            if h_so is not None and a_so is not None and h_so != a_so:
++                matches[-1]["home"]["shootout"] = h_so
++                matches[-1]["away"]["shootout"] = a_so
+     matches.sort(key=lambda m: int(m.get("finished_elapsed_sec") or 0))
+     return matches
+ 
+diff --git a/src/xgpedia/render/card_kit/matchday_results_card.py b/src/xgpedia/render/card_kit/matchday_results_card.py
+index 9a7ebca..5dc3699 100644
+--- a/src/xgpedia/render/card_kit/matchday_results_card.py
++++ b/src/xgpedia/render/card_kit/matchday_results_card.py
+@@ -362,11 +362,34 @@ def _header_gauge(st: dict[str, Any]) -> str:
+     )
+ 
+ 
++def _shootout(h: dict[str, Any], a: dict[str, Any]) -> tuple[int, int] | None:
++    hp, ap = h.get("shootout"), a.get("shootout")
++    return None if hp is None or ap is None else (int(hp), int(ap))
++
++
++def _shootout_line(so: tuple[int, int] | None, font_px: float) -> str:
++    """ردیف «پنالتی» زیر نتیجه؛ RTL تا عدد هر تیم سمت خودش بماند (D234)."""
++    if so is None:
++        return ""
++    return (
++        f'<div class="fi" data-shootout="{so[0]}-{so[1]}" dir="rtl" style="justify-content:center;gap:5px;margin-top:4px;font-size:{font_px}px;font-weight:900;color:#FDE68A;white-space:nowrap">'
++        f'<span>پنالتی</span><span>{_fa(so[0])}</span><span>—</span><span>{_fa(so[1])}</span></div>'
++    )
++
++
++def _is_beaten(own: int, other: int, so: tuple[int, int] | None, side: int) -> bool:
++    """تیم بازنده کم‌رنگ می‌شود؛ در تساوی، پنالتی تعیین می‌کند."""
++    if own == other and so is not None:
++        return so[side] < so[1 - side]
++    return own < other
++
++
+ def _featured_hero(m: dict[str, Any], theme: str, compact: bool) -> str:
+     h, a = m.get("home") or {}, m.get("away") or {}
+     hc, ac = resolve_distinct_team_colors(str(h.get("color") or "#E62E45"), str(a.get("color") or "#38BDF8"))
+     hs, as_ = int(h.get("score") or 0), int(a.get("score") or 0)
+     hxg, axg = h.get("xg"), a.get("xg")
++    so = _shootout(h, a)
+     v_cls, v_lbl, v_ico, _ = _verdict(m)
+     acc = _accent(theme)
+     c_sz = 80 if compact else 92
+@@ -399,15 +422,15 @@ def _featured_hero(m: dict[str, Any], theme: str, compact: bool) -> str:
+         f'<div class="fi" style="gap:8px;flex-shrink:0"><span class="vb-badge {v_cls}" style="padding:5px 12px;font-size:15.5px"><span>{v_ico}</span><span>{v_lbl}</span></span>'
+         f'<span class="fm" style="padding:3px 9px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);font-size:13px;font-weight:800;color:#fff">{esc(m.get("status") or "FT")}</span></div></div>'
+         f'<div style="display:grid;grid-template-columns:repeat(11,1fr);align-items:center;gap:12px">'
+-        f'<div class="fi" style="grid-column:span 4;gap:14px;min-width:0;opacity:{"0.75" if as_>hs else "1"}">'
++        f'<div class="fi" style="grid-column:span 4;gap:14px;min-width:0;opacity:{"0.75" if _is_beaten(hs, as_, so, 0) else "1"}">'
+         f'<div class="fc" style="position:relative;flex-shrink:0"><div style="position:absolute;inset:-7px;border-radius:50%;border:1px dashed {hc};opacity:.42"></div>{_crest_svg(h, "hero_h", c_sz)}</div>'
+         f'<div style="min-width:0"><div style="font-size:{name_fs}px;font-weight:900;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(h.get("name", ""))}</div>{hxg_html}</div></div>'
+         f'<div class="fcol" style="grid-column:span 3;align-items:center;justify-content:center">'
+         f'<div class="scb-hi fc" style="border-radius:22px;padding:7px 20px;gap:16px;min-width:186px">'
+         f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if hs>=as_ else "#CBD5E1"}">{_fa(hs)}</span>'
+         f'<span style="font-size:26px;font-weight:900;color:#E62E45;line-height:1">—</span>'
+-        f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if as_>=hs else "#CBD5E1"}">{_fa(as_)}</span></div>{ht_html}</div>'
+-        f'<div class="fi" style="grid-column:span 4;justify-content:flex-end;text-align:left;gap:14px;min-width:0;opacity:{"0.75" if hs>as_ else "1"}">'
++        f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if as_>=hs else "#CBD5E1"}">{_fa(as_)}</span></div>{_shootout_line(so, 18)}{ht_html}</div>'
++        f'<div class="fi" style="grid-column:span 4;justify-content:flex-end;text-align:left;gap:14px;min-width:0;opacity:{"0.75" if _is_beaten(as_, hs, so, 1) else "1"}">'
+         f'<div style="min-width:0"><div style="font-size:{name_fs}px;font-weight:900;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(a.get("name", ""))}</div>{axg_html}</div>'
+         f'<div class="fc" style="position:relative;flex-shrink:0"><div style="position:absolute;inset:-7px;border-radius:50%;border:1px dashed {ac};opacity:.42"></div>{_crest_svg(a, "hero_a", c_sz)}</div></div></div>'
+         f'{chart_html}{scorers_html}</div></div>'
+@@ -430,6 +453,7 @@ def _bento_card(m: dict[str, Any], idx: int, tall: bool) -> str:
+     hc, ac = resolve_distinct_team_colors(str(h.get("color") or "#E62E45"), str(a.get("color") or "#38BDF8"))
+     hs, as_ = int(h.get("score") or 0), int(a.get("score") or 0)
+     hxg, axg = h.get("xg"), a.get("xg")
++    so = _shootout(h, a)
+     v_cls, v_lbl, v_ico, is_shock = _verdict(m)
+     win_col = hc if hs > as_ else (ac if as_ > hs else "#64748B")
+     c_sz = 58 if tall else 52
+@@ -467,15 +491,15 @@ def _bento_card(m: dict[str, Any], idx: int, tall: bool) -> str:
+         f'<div class="fbw" style="position:relative;z-index:2;gap:8px">'
+         f'<span class="vb-badge {v_cls}" style="padding:4px 11px;font-size:14.5px"><span>{v_ico}</span><span>{"شوک آماری روز" if is_shock else v_lbl}</span></span>{ht_badge}</div>'
+         f'<div style="position:relative;z-index:2;display:grid;grid-template-columns:repeat(11,1fr);align-items:center;gap:6px">'
+-        f'<div class="fcol" style="grid-column:span 4;align-items:center;text-align:center;gap:4px;min-width:0;opacity:{"0.72" if as_>hs else "1"}">'
++        f'<div class="fcol" style="grid-column:span 4;align-items:center;text-align:center;gap:4px;min-width:0;opacity:{"0.72" if _is_beaten(hs, as_, so, 0) else "1"}">'
+         f'{_crest_svg(h, f"bc{idx}h", c_sz)}'
+         f'<div style="font-size:24px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">{esc(h.get("name", ""))}</div>{hxg_s}</div>'
+         f'<div class="fcol" style="grid-column:span 3;align-items:center;justify-content:center">'
+         f'<div class="scb fc" style="border-radius:15px;padding:6px 10px;gap:9px;width:100%">'
+         f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if hs>=as_ else "#CBD5E1"}">{_fa(hs)}</span>'
+         f'<span style="font-size:19px;font-weight:900;color:#E62E45">—</span>'
+-        f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if as_>=hs else "#CBD5E1"}">{_fa(as_)}</span></div></div>'
+-        f'<div class="fcol" style="grid-column:span 4;align-items:center;text-align:center;gap:4px;min-width:0;opacity:{"0.72" if hs>as_ else "1"}">'
++        f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if as_>=hs else "#CBD5E1"}">{_fa(as_)}</span></div>{_shootout_line(so, 15)}</div>'
++        f'<div class="fcol" style="grid-column:span 4;align-items:center;text-align:center;gap:4px;min-width:0;opacity:{"0.72" if _is_beaten(as_, hs, so, 1) else "1"}">'
+         f'{_crest_svg(a, f"bc{idx}a", c_sz)}'
+         f'<div style="font-size:24px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">{esc(a.get("name", ""))}</div>{axg_s}</div></div>'
+         f'<div class="fcol" style="position:relative;z-index:2;gap:5px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)">'
+@@ -506,6 +530,7 @@ def _scoreboard_rows(matches: list[dict[str, Any]], comp_fallback: str, theme: s
+             f'<span style="font-size:{30 if compact else 35}px;font-weight:900;color:#fff">{_fa(hs)}</span>'
+             f'<span style="font-size:18px;font-weight:900;color:#E62E45">—</span>'
+             f'<span style="font-size:{30 if compact else 35}px;font-weight:900;color:#fff">{_fa(as_)}</span></div>'
++            f'{_shootout_line(_shootout(h, a), 15)}'
+             f'<div style="width:100%;max-width:200px">{_goal_timeline_svg(m)}</div></div>'
+             f'<div class="fi" style="grid-column:span 4;justify-content:flex-end;text-align:left;gap:10px;min-width:0">'
+             f'<div style="min-width:0"><div style="font-size:{25 if compact else 28}px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(a.get("name",""))}</div>{axg_r}</div>'
+diff --git a/tests/test_d234_24h_shootout_score.py b/tests/test_d234_24h_shootout_score.py
+new file mode 100644
+index 0000000..ac201c6
+--- /dev/null
++++ b/tests/test_d234_24h_shootout_score.py
+@@ -0,0 +1,61 @@
++"""D234: کارت ۲۴ ساعته برندهٔ پنالتی را نشان می‌دهد؛ عدد نبوده ساخته نمی‌شود."""
++from __future__ import annotations
++
++from datetime import datetime, timezone
++
++import pytest
++
++from src.xgpedia.providers.matchday_results_free import parse_espn_finished_24h_matches
++from src.xgpedia.render.card_kit.matchday_results_card import render_matchday_results_html
++
++_MISSING = object()
++
++
++def _match(home_so=_MISSING, away_so=_MISSING, status: str = "STATUS_FINAL_PEN") -> dict:
++    def side(where: str, name: str, so) -> dict:
++        d = {"homeAway": where, "score": "1", "team": {"id": where, "displayName": name}}
++        if so is not _MISSING:
++            d["shootoutScore"] = so
++        return d
++
++    payload = {"events": [{"id": "1", "competitions": [{
++        "date": "2026-12-29T18:00:00Z",
++        "status": {"type": {"completed": True, "name": status}},
++        "competitors": [side("home", "Arsenal", home_so), side("away", "Chelsea", away_so)],
++    }]}]}
++    return parse_espn_finished_24h_matches(
++        payload, slug="eng.league_cup", league_fa="جام", league_en="CUP",
++        now_utc=datetime(2026, 12, 29, 22, 0, tzinfo=timezone.utc),
++    )[0]
++
++
++@pytest.mark.parametrize("raw", [(4, 3), (4.0, 3.0), ("4", "3")])
++def test_shootout_scores_are_read(raw: tuple) -> None:
++    m = _match(*raw)
++    assert (m["home"]["shootout"], m["away"]["shootout"]) == (4, 3)
++
++
++@pytest.mark.parametrize("raw", [
++    (_MISSING, _MISSING), (4, _MISSING), (None, 3), ("x", 3), (True, 3), (-1, 3), (4.5, 3), (0, 0),
++])
++def test_incomplete_or_junk_shootout_is_not_invented(raw: tuple) -> None:
++    m = _match(*raw)
++    assert "shootout" not in m["home"] and "shootout" not in m["away"]
++
++
++def test_shootout_ignored_when_status_is_not_penalties() -> None:
++    assert "shootout" not in _match(4, 3, status="STATUS_FULL_TIME")["home"]
++
++
++@pytest.mark.parametrize("slide_modules", ["featured", "bento_grid", "scoreboard"])
++def test_card_shows_shootout_line_only_for_penalty_match(slide_modules: str) -> None:
++    def html(m: dict) -> str:
++        # bento فقط بازی‌های غیر از بازی شاخص را می‌کشد
++        matches = [m, m] if slide_modules == "bento_grid" else [m]
++        item = {"matches": matches, "featuredIdx": 0, "day": "۸ دی ۱۴۰۵"}
++        return render_matchday_results_html(item, modules=[{"id": slide_modules, "enabled": True}])
++
++    shown = html(_match(4, 3))
++    assert 'data-shootout="4-3"' in shown
++    assert "پنالتی" in shown
++    assert "data-shootout" not in html(_match())
+-- 
+2.43.0
+

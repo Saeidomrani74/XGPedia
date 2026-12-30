@@ -1,0 +1,342 @@
+From 09d47aefe45dd9e614d325f6afdaeeaac0aa976f Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Wed, 30 Dec 2026 07:08:53 +0000
+Subject: [PATCH] D245: injury RSS invents nothing; blank
+ diagnosis/eta/returnDate are hidden (null != 0)
+
+---
+ HANDOFF_D245.md                               | 23 ++++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++--
+ docs/NULL_ZERO_INVENTORY_FA.md                | 11 +++-
+ docs/decisions.md                             |  1 +
+ src/xgpedia/providers/injury_free.py          | 14 +++--
+ .../publishers/modular_cards_helpers.py       |  3 +-
+ src/xgpedia/render/card_kit/injury_card.py    | 55 ++++++++++++------
+ .../test_d245_injury_rss_and_blank_fields.py  | 57 +++++++++++++++++++
+ 8 files changed, 144 insertions(+), 32 deletions(-)
+ create mode 100644 HANDOFF_D245.md
+ create mode 100644 tests/test_d245_injury_rss_and_blank_fields.py
+
+diff --git a/HANDOFF_D245.md b/HANDOFF_D245.md
+new file mode 100644
+index 0000000..0ec6668
+--- /dev/null
++++ b/HANDOFF_D245.md
+@@ -0,0 +1,23 @@
++# Handoff D245
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D245.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1970 passed و visual-qa 7/7.
++
++## تغییرات (سیاهه §۲۳)
++- خبر RSS دیگر وضعیت حدسی، `WIRE ALERT`، «بررسی پزشکی» و «نامشخص» نمی‌سازد.
++- کارت و کپشن `diagnosis`/`eta`/`returnDate` نبوده را پنهان می‌کنند (نه «—»).
++- برچسب پنل ربات `None` چاپ نمی‌کند؛ بدون تشخیص و شانس بازی، حکم پیش‌فرض ساخته نمی‌شود.
++- خروجی پریست‌ها (۹۶ حالت و کپشن) با مبنا یکسان؛ `pixel_gate --write` لازم نیست.
++
++## اینجا اجرا شد
++Python 3.12: pytest در ۴ دسته 1919 passed و 51 skipped (فونت/دارایی‌های حذف‌شده از handoff؛ جمعاً 1970). ruff، لایه‌ها و لینک سند سبز. visual-qa اجرا نشد.
++
++## کار بعد
++سیاهه §۲۴.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 3b38be9..f4bd971 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D244
++# XGPedia v0.99.23 — پس از D245
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D244.
+-اول بررسی کن ردیف `| D244 |` در docs/decisions.md هست و `tests/test_d244_injury_missing_is_hidden.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D245.
++اول بررسی کن ردیف `| D245 |` در docs/decisions.md هست و `tests/test_d245_injury_rss_and_blank_fields.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D244 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1958 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D245 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1970 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۲۳: `severity` حدسی و `grade` ساختگی در `injury_free` (RSS)، و «—» برای `diagnosis`/`eta`/`returnDate` نبوده در `injury_card`. نبوده = پنهان.
++1. سیاهه §۲۴، سه مورد `injury_free`: «گزارش رسمی» برای خبر RSS؛ تطابق زیررشته‌ای `detect_injury_zone`؛ «نامشخص» در `eta`/`returnDate` FPL. نبوده = پنهان.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index c0744a0..1a5de7f 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -126,5 +126,12 @@
+ - ✅ D244: `injury_lab.html` (D243، از روی کد): `severity` نبوده = «غیبت قطعی»؛ `days` نبوده در سابقه `NaN` می‌دهد (فعلاً فقط پریست داده دارد).
+ 
+ ## ۲۳) دیده‌شده در D244 (باز، فقط از روی کد)
+-- ⚠️ `injury_free` (RSS): `severity` از کلیدواژه حدس زده می‌شود (`acl` = سنگین، وگرنه «غیبت قطعی») و `grade` برچسب ساختگی `WIRE ALERT` است.
+-- ⚠️ `injury_card`: `diagnosis`/`eta`/`returnDate` نبوده هنوز «—» می‌شود (عدد نیست، ولی پنهان هم نیست).
++- ✅ D245: `injury_free` (RSS): `severity` از کلیدواژه حدس زده می‌شود (`acl` = سنگین، وگرنه «غیبت قطعی») و `grade` برچسب ساختگی `WIRE ALERT` است.
++- ✅ D245: `injury_card`: `diagnosis`/`eta`/`returnDate` نبوده هنوز «—» می‌شود (عدد نیست، ولی پنهان هم نیست).
++
++## ۲۴) دیده‌شده در D245 (باز، فقط از روی کد)
++- ⚠️ `injury_free`: حکم و برچسب پیش‌فرض، خبر RSS را هم «گزارش رسمی» می‌نامد.
++- ⚠️ `injury_free.detect_injury_zone`: تطابق زیررشته‌ای (`back` در `comeback`، `arm` در `alarm`) و هر `knee` = ناحیهٔ `acl`.
++- ⚠️ `injury_free` (FPL): `eta`/`returnDate` نبوده رشتهٔ «نامشخص» می‌شود، پس پنهان نمی‌شود.
++- ⚠️ `injury_lab.html`: اگر کاربر `diagnosis`/`eta`/`returnDate` را خالی کند عنوان خانه می‌ماند (فعلاً فقط پریست داده دارد).
++- ⚠️ `injury_card`: تیتر خبر RSS زیر «تشخیص کادر پزشکی» می‌آید و همان تیتر نام بازیکن هم هست.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 6c25ae6..0c1e6a4 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -587,3 +587,4 @@
+ | D242 | مصدومیت: `injury_free` (FPL) دیگر درصد «تطابق» جایگزین را از xGI نمی‌سازد (قبلاً `72 + xgi90*24`)، سختی نبوده `None` است (قبلاً ۳) و گل/پاس گل نبوده نوشته نمی‌شود. کارت تطابق و سختی نبوده را پنهان می‌کند (صفر واقعی تطابق می‌ماند) و بدون ناحیهٔ شناخته‌شده اسکن بدن ندارد (قبلاً همسترینگ)؛ ظاهر پریست‌ها تغییر نکرد | null ≠ 0؛ FPL درصد تطابق نمی‌دهد |
+ | D243 | قالب استودیوی مصدومیت: `nextProb`، `stage`، `reinjuryRisk`، تطابق، سختی و ناحیهٔ بدن فقط وقتی معتبر باشند نشان داده می‌شوند (هم‌بازهٔ کارت). قبلاً پیش‌فرض ۰/۲/۳۰/۳/همسترینگ داشتند و ریسک عود واقعی `0` «۳۰٪» می‌شد. خروجی پریست‌ها تغییر نکرد. `tests/test_d243_injury_studio_no_defaults.py` | null ≠ 0 |
+ | D244 | کارت، کپشن، پنل ربات و قالب استودیوی مصدومیت: `severity` نبوده/ناشناخته بدون برچسب و با رنگ خنثی (دیگر «غیبت قطعی» نیست)؛ `grade` نبوده پنهان؛ ردیف `impact` بدون هر دو طرف و فصل `history` بدون `days` حذف (ماژول خالی پنهان)؛ مجموع و ریسک عود نبوده پنهان؛ ناحیهٔ `unspecified` بدون اسکن. خروجی پریست‌ها و pinها تغییر نکرد. `tests/test_d244_injury_missing_is_hidden.py` | null ≠ 0 |
++| D245 | مصدومیت: خبر RSS دیگر `severity` (حدس کلیدواژه‌ای)، `grade` (`WIRE ALERT`)، `eta` و `returnDate` جای‌پرکن ندارد. کارت و کپشن، `diagnosis`/`eta`/`returnDate` نبوده را پنهان می‌کنند (نه «—»)؛ شبکهٔ KPI به تعداد خانه‌ها؛ برچسب پنل بدون `None`؛ حکم پیش‌فرض بدون تشخیص و شانس ساخته نمی‌شود. خروجی پریست‌ها تغییر نکرد. `tests/test_d245_injury_rss_and_blank_fields.py` | null ≠ 0 |
+diff --git a/src/xgpedia/providers/injury_free.py b/src/xgpedia/providers/injury_free.py
+index 6cfefef..9223071 100644
+--- a/src/xgpedia/providers/injury_free.py
++++ b/src/xgpedia/providers/injury_free.py
+@@ -561,7 +561,7 @@ def fetch_injury_rss_alerts(limit: int = 8) -> list[dict[str, Any]]:
+                     "source_url": link,
+                     "codeId": "MED-WIRE",
+                     "player": {"name": title[:48], "en": title[:40].upper(), "pos": "فوتبال اروپا", "number": None, "club": src_name, "clubCode": "XGP", "color": "#E62E45", "secondary": "#FFFFFF", "photoUrl": None},
+-                    "injury": {"severity": "long" if zone == "acl" else "out", "zone": zone, "diagnosis": title[:95], "grade": "WIRE ALERT", "mechanism": (desc or title)[:180], "eta": "بررسی پزشکی", "returnDate": "نامشخص", "stage": None, "nextProb": None, "reinjuryRisk": None, "reinjuryLabel": None},
++                    "injury": {"severity": None, "zone": zone, "diagnosis": title[:95], "grade": None, "mechanism": (desc or title)[:180], "eta": None, "returnDate": None, "stage": None, "nextProb": None, "reinjuryRisk": None, "reinjuryLabel": None},
+                     "fixtures": None, "impact": None, "replacements": None, "history": None, "verdict": None,
+                 })
+                 if len(alerts) >= limit:
+@@ -666,12 +666,16 @@ def enrich_injury_item(
+             from src.xgpedia.core.error_metrics import record_error as _rec_err
+             _rec_err("provider.injury", _em_exc)
+ 
+-    if not out.get("verdict"):
+-        prob = inj.get("nextProb")
+-        chance_fa = f" و شانس حضور او در بازی پیش‌رو {prob} درصد برآورد می‌شود" if prob is not None else ""
++    diag, prob = inj.get("diagnosis"), inj.get("nextProb")
++    if not out.get("verdict") and (diag or prob is not None):
++        facts = []
++        if diag:
++            facts.append(f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{diag}» ثبت شده")
++        if prob is not None:
++            facts.append(f"شانس حضور {'او' if diag else pl.get('name', '')} در بازی پیش‌رو {prob} درصد برآورد می‌شود")
+         out["verdict"] = {
+             "title": f"وضعیت پزشکی {pl.get('name', '')} در {pl.get('club', '')}",
+-            "body": f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{inj.get('diagnosis', 'در حال ارزیابی')}» ثبت شده{chance_fa}.",
++            "body": f"{' و '.join(facts)}.",
+             "tag": f"گزارش رسمی {out.get('source', 'XGPedia Medical Desk')}",
+         }
+     return out
+diff --git a/src/xgpedia/publishers/modular_cards_helpers.py b/src/xgpedia/publishers/modular_cards_helpers.py
+index 7f790b7..d0aff0e 100644
+--- a/src/xgpedia/publishers/modular_cards_helpers.py
++++ b/src/xgpedia/publishers/modular_cards_helpers.py
+@@ -52,7 +52,8 @@ def _item_label(card_kind: str, it: dict[str, Any]) -> str:
+     if card_kind == "injury_lab":
+         pl = it.get("player") or {}
+         inj = it.get("injury") or {}
+-        return f"{pl.get('name', '')} ({pl.get('club', '')}) • {inj.get('eta', '')}"
++        eta = f" • {inj['eta']}" if inj.get("eta") else ""
++        return f"{pl.get('name', '')} ({pl.get('club', '')}){eta}"
+     if card_kind == "h2h_teams":
+         h = (it.get("home") or {}).get("name", "")
+         a = (it.get("away") or {}).get("name", "")
+diff --git a/src/xgpedia/render/card_kit/injury_card.py b/src/xgpedia/render/card_kit/injury_card.py
+index 8a2b4a4..8c33b44 100644
+--- a/src/xgpedia/render/card_kit/injury_card.py
++++ b/src/xgpedia/render/card_kit/injury_card.py
+@@ -75,6 +75,11 @@ def _known_int(value: Any, lo: int, hi: int) -> int | None:
+     return n if lo <= n <= hi else None
+ 
+ 
++def _text(value: Any) -> str:
++    """متن نبوده/خالی = رشتهٔ تهی تا بخش مربوط پنهان شود (D245)."""
++    return str(value or "").strip()
++
++
+ def _known_zone(value: Any) -> str | None:
+     """ناحیهٔ مشخص بدن، وگرنه None (اسکن پنهان؛ D242/D244)."""
+     key = str(value or "").lower()
+@@ -258,23 +263,25 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
+     pl = item.get("player") or {}
+     inj = item.get("injury") or {}
+     prob = _known_int(inj.get("nextProb"), 0, 100)
++    diag, eta, ret = (_text(inj.get(k)) for k in ("diagnosis", "eta", "returnDate"))
+ 
+     if header_mode == "compact":
+         sev_pill = "" if not sev["fa"] else f'<span class="in-sev-pill" style="background:{sev["bg"]};border-color:{sev["bd"]};color:#fff">{esc(sev["fa"])}</span>'
++        sub_line = " • ".join(esc(v) for v in (pl.get("club", ""), fa(diag) if diag else "") if v)
++        eta_span = "" if not eta else f'<span style="font-size:16px;font-weight:800;color:#CBD5E1">بازگشت: <b style="color:#fff">{esc(fa(eta))}</b></span>'
+         return (
+             f'<div class="in-hero-compact" style="border-right:6px solid {sev["color"]}">'
+             f'<div class="fi in-g14 in-minw-0">{_crest_svg(pl, 68)}'
+             f'<div class="in-minw-0"><div class="fi in-g10"><h2 class="in-hc-name">{esc(pl.get("name", ""))}</h2>'
+             f'' + (f'<span class="fm in-hc-num">#{fa(pl.get("number"))}</span>' if pl.get("number") not in (None, "", "None") else '') + '</div>'
+-            f'<div class="in-hc-sub">{esc(pl.get("club", ""))} • {esc(fa(inj.get("diagnosis", "")))}</div></div></div>'
++            f'<div class="in-hc-sub">{sub_line}</div></div></div>'
+             f'<div class="fcol" style="align-items:flex-end;gap:6px;flex-shrink:0">'
+             f'{sev_pill}'
+-            f'<span style="font-size:16px;font-weight:800;color:#CBD5E1">بازگشت: <b style="color:#fff">{esc(fa(inj.get("eta", "—")))}</b></span></div></div>'
++            f'{eta_span}</div></div>'
+         )
+ 
+     col = str(pl.get("color") or "#E62E45")
+     av_sz = 158 if is_wide else 178
+-    kpi_cols = "" if prob is not None else ' style="grid-template-columns:repeat(2,1fr)"'
+     chance_box = "" if prob is None else (
+         f'<div class="in-kbox"><div class="in-klbl">شانس بازی بعد</div><div class="fi in-g8" style="margin-top:2px"><span class="in-kval" style="color:{sev["color"]}">{fa(prob)}٪</span><div class="in-pbar"><div style="width:{prob}%;background:{sev["color"]};height:100%"></div></div></div></div>'
+     )
+@@ -282,6 +289,16 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
+     sev_big = "" if not sev["fa"] else f'<div class="fi in-g8 in-sev-big" style="background:{sev["bg"]};border-color:{sev["bd"]}"><span class="in-dot" style="background:{sev["color"]}"></span><span>{esc(sev["fa"])}</span><span class="fm" style="font-size:14px;opacity:.85">{esc(sev["en"])}</span></div>'
+     grade_pill = "" if not grade else f'<span class="fm in-grade-pill">{esc(grade)}</span>'
+     status_row = f'<div class="fbw">{sev_big}{grade_pill}</div>' if sev_big or grade_pill else ""
++    diag_box = "" if not diag else (
++        f'<div class="in-diag-box"><div class="in-minw-0"><div style="font-size:13.5px;font-weight:700;color:#94A3B8">تشخیص کادر پزشکی</div>'
++        f'<div class="in-diag-txt">{esc(fa(diag))}</div></div>'
++        f'<svg width="92" height="34" viewBox="0 0 230 48" fill="none" style="flex-shrink:0"><path d="M0 24 H34 L46 24 L56 6 L68 42 L78 16 L88 24 H136 L146 24 L154 11 L164 36 L172 20 L180 24 H230" stroke="{sev["color"]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
++    )
++    eta_box = "" if not eta else f'<div class="in-kbox"><div class="in-klbl">مدت دوری</div><div class="in-kval">{esc(fa(eta))}</div></div>'
++    ret_box = "" if not ret else f'<div class="in-kbox"><div class="in-klbl">بازگشت تخمینی</div><div class="in-kval" style="color:#7DD3FC">{esc(fa(ret))}</div></div>'
++    boxes = [b for b in (eta_box, ret_box, chance_box) if b]
++    kpi_cols = "" if len(boxes) == 3 else f' style="grid-template-columns:repeat({len(boxes)},1fr)"'
++    kpi_row = f'<div class="in-kpi3"{kpi_cols}>{"".join(boxes)}</div>' if boxes else ""
+     return (
+         f'<div class="in-hero-full" style="background:linear-gradient(135deg,#112042eb 0%,#081024f5 62%,{col}2b 100%)">'
+         f'' + (f'<div class="fd in-hero-wm" style="color:{col}">{esc(pl.get("number"))}</div>' if pl.get("number") not in (None, "", "None") else '') + ''
+@@ -290,14 +307,9 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
+         f'<div class="fcol" style="gap:12px;min-width:0">'
+         f'{status_row}'
+         f'<div><h1 class="in-h-name">{esc(pl.get("name", ""))}</h1><div class="in-h-club"><span>{esc(pl.get("club", ""))}</span> · <span>{esc(pl.get("pos", ""))}</span></div></div>'
+-        f'<div class="in-diag-box"><div class="in-minw-0"><div style="font-size:13.5px;font-weight:700;color:#94A3B8">تشخیص کادر پزشکی</div>'
+-        f'<div class="in-diag-txt">{esc(fa(inj.get("diagnosis", "—")))}</div></div>'
+-        f'<svg width="92" height="34" viewBox="0 0 230 48" fill="none" style="flex-shrink:0"><path d="M0 24 H34 L46 24 L56 6 L68 42 L78 16 L88 24 H136 L146 24 L154 11 L164 36 L172 20 L180 24 H230" stroke="{sev["color"]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+-        f'<div class="in-kpi3"{kpi_cols}>'
+-        f'<div class="in-kbox"><div class="in-klbl">مدت دوری</div><div class="in-kval">{esc(fa(inj.get("eta", "—")))}</div></div>'
+-        f'<div class="in-kbox"><div class="in-klbl">بازگشت تخمینی</div><div class="in-kval" style="color:#7DD3FC">{esc(fa(inj.get("returnDate", "—")))}</div></div>'
+-        f'{chance_box}'
+-        f'</div></div></div></div>'
++        f'{diag_box}'
++        f'{kpi_row}'
++        f'</div></div></div>'
+     )
+ 
+ 
+@@ -366,14 +378,18 @@ def render_injury_html(
+             scan_html = "" if zone_k is None else f'<div class="fc" dir="ltr">{_body_scanner_svg(zone_k, sev["color"], is_half)}</div>'
+             anat_title = "اسکنر آناتومی مصدومیت" if zone_k else "تشخیص و مکانیسم آسیب"
+             anat_tag = '<span class="fm" style="font-size:15px;font-weight:800;color:#7DD3FC">BIOMECHANICAL SCAN</span>' if zone_k else ""
+-            anat_cols = "1fr" if is_half or zone_k is None else "5fr 7fr"
++            mech = _text(inj.get("mechanism")) or _text(inj.get("diagnosis"))
++            mech_html = "" if not mech else (
++                f'<div class="in-mech-box" style="border-right:4px solid {sev["color"]}"><div style="font-size:14px;font-weight:700;color:#FCD34D;margin-bottom:4px">مکانیسم آسیب‌دیدگی</div>'
++                f'<p style="font-size:17px;font-weight:600;color:#E2E8F0;line-height:1.45">{esc(fa(mech))}</p></div>'
++            )
++            anat_cols = "1fr" if is_half or zone_k is None or not mech else "5fr 7fr"
+             mods_html += (
+                 f'<div class="xm {sc}">'
+                 + _mod_hdr(anat_title, anat_tag, "#38BDF8")
+                 + f'<div class="in-anat-grid" style="grid-template-columns:{anat_cols}">'
+                 f'{scan_html}'
+-                f'<div class="in-mech-box" style="border-right:4px solid {sev["color"]}"><div style="font-size:14px;font-weight:700;color:#FCD34D;margin-bottom:4px">مکانیسم آسیب‌دیدگی</div>'
+-                f'<p style="font-size:17px;font-weight:600;color:#E2E8F0;line-height:1.45">{esc(fa(inj.get("mechanism") or inj.get("diagnosis") or "—"))}</p></div></div></div>'
++                f'{mech_html}</div></div>'
+             )
+         elif mid == "missed":
+             fxs = item.get("fixtures") or []
+@@ -621,10 +637,13 @@ def build_injury_caption(item: dict[str, Any]) -> str:
+     sev = _severity(inj.get("severity"))
+     status = f"وضعیت: {sev['fa']} | " if sev["fa"] else ""
+     v = item.get("verdict") if isinstance(item.get("verdict"), dict) else {}
+-    parts = [
+-        f"🏥 گزارش پزشکی | {pl.get('name', '')} ({pl.get('club', '')})",
+-        f"🚨 {status}تشخیص: {fa(inj.get('diagnosis', '—'))} | مدت دوری: {fa(inj.get('eta', '—'))}",
+-    ]
++    facts = " | ".join(
++        f"{lbl}: {fa(_text(inj.get(k)))}" for k, lbl in (("diagnosis", "تشخیص"), ("eta", "مدت دوری")) if _text(inj.get(k))
++    )
++    line = f"{status}{facts}" if facts else status.removesuffix(" | ")
++    parts = [f"🏥 گزارش پزشکی | {pl.get('name', '')} ({pl.get('club', '')})"]
++    if line:
++        parts.append(f"🚨 {line}")
+     if v.get("body"):
+         parts.append(fa(str(v["body"]).strip()))
+     return "\n\n".join(parts)
+diff --git a/tests/test_d245_injury_rss_and_blank_fields.py b/tests/test_d245_injury_rss_and_blank_fields.py
+new file mode 100644
+index 0000000..3f9ea06
+--- /dev/null
++++ b/tests/test_d245_injury_rss_and_blank_fields.py
+@@ -0,0 +1,57 @@
++"""D245: RSS وضعیت/گرید/مدت نمی‌سازد؛ تشخیص، مدت و بازگشت نبوده پنهان‌اند (سیاهه §۲۳؛ null ≠ 0)."""
++import pytest
++
++from src.xgpedia.providers import injury_free as inj
++from src.xgpedia.publishers.modular_cards_helpers import _item_label
++from src.xgpedia.render.card_kit.injury_card import build_injury_caption, render_injury_html
++
++DIAG, ETA, RET = "تشخیص کادر پزشکی", "مدت دوری", "بازگشت تخمینی"
++BLANK = [{}, {"diagnosis": None, "eta": None, "returnDate": None}, {"diagnosis": "", "eta": " ", "returnDate": ""}]
++
++
++def _item(**injury):
++    return {"player": {"name": "آزمایشی", "club": "باشگاه"}, "injury": {"zone": "calf", **injury}}
++
++
++def _render(mode="full", **injury):
++    return render_injury_html(_item(**injury), enabled_modules=["anatomical"], header_mode=mode)
++
++
++@pytest.mark.parametrize("headline", ["Football striker hamstring injury", "Football star ACL knee injury"])
++def test_rss_alert_guesses_nothing(monkeypatch, headline):
++    xml = f"<rss><channel><item><title>{headline}</title></item></channel></rss>".encode()
++    monkeypatch.setattr(inj, "_http_get_bytes", lambda url, timeout=0: xml)
++    got = inj.fetch_injury_rss_alerts(limit=1)[0]["injury"]
++    assert [got[k] for k in ("severity", "grade", "eta", "returnDate")] == [None] * 4
++    assert got["diagnosis"] == headline
++
++
++@pytest.mark.parametrize("blank", BLANK)
++@pytest.mark.parametrize("mode", ["full", "compact"])
++def test_blank_fields_are_hidden(mode, blank):
++    html = _render(mode, **blank)
++    for text in (DIAG, ETA, RET, "بازگشت:", ">—<", ">None<", 'class="in-mech-box"', 'class="in-kpi3"', "باشگاه • <"):
++        assert text not in html, text
++
++
++def test_present_fields_are_shown_and_grid_follows_count():
++    full = _render(diagnosis="ضربدیدگی", eta="۲ هفته")
++    assert DIAG in full and ETA in full and RET not in full
++    assert 'class="in-kpi3" style="grid-template-columns:repeat(1,1fr)"' in full
++    compact = _render("compact", diagnosis="ضربدیدگی", eta="۲ هفته")
++    assert "باشگاه • ضربدیدگی" in compact and "بازگشت:" in compact
++
++
++def test_caption_skips_blank_fields():
++    assert "🚨" not in build_injury_caption(_item())
++    got = build_injury_caption(_item(eta="۲ هفته"))
++    assert "🚨 مدت دوری: ۲ هفته" in got and "تشخیص" not in got
++
++
++def test_panel_label_has_no_none():
++    assert _item_label("injury_lab", _item(eta=None)) == "آزمایشی (باشگاه)"
++    assert _item_label("injury_lab", _item(eta="۲ هفته")) == "آزمایشی (باشگاه) • ۲ هفته"
++
++
++def test_no_verdict_without_diagnosis():
++    assert not inj.enrich_injury_item(_item(), fetch_network=False).get("verdict")
+-- 
+2.43.0
+

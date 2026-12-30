@@ -1,0 +1,327 @@
+From 4a54115a54f323ed7ff7c58107150bb8ff230ddf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 06:14:40 +0000
+Subject: [PATCH] D242: injury card has no invented fit, difficulty or zone
+
+---
+ HANDOFF_D242.md                               | 23 ++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 +--
+ docs/NULL_ZERO_INVENTORY_FA.md                |  9 ++-
+ docs/decisions.md                             |  1 +
+ src/xgpedia/providers/injury_free.py          | 19 +++--
+ src/xgpedia/render/card_kit/injury_card.py    | 38 +++++++---
+ ..._d242_injury_fit_diff_zone_not_invented.py | 75 +++++++++++++++++++
+ 7 files changed, 154 insertions(+), 23 deletions(-)
+ create mode 100644 HANDOFF_D242.md
+ create mode 100644 tests/test_d242_injury_fit_diff_zone_not_invented.py
+
+diff --git a/HANDOFF_D242.md b/HANDOFF_D242.md
+new file mode 100644
+index 0000000..fcb760e
+--- /dev/null
++++ b/HANDOFF_D242.md
+@@ -0,0 +1,23 @@
++# Handoff D242
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D242.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1923 passed و visual-qa 7/7.
++
++## تغییرات
++- کارت‌های زندهٔ FPL دیگر درصد «تطابق» برای جایگزین‌ها ندارند.
++- سختی نبوده = بدون مربع سختی؛ میانگین فقط از مقدارهای معلوم.
++- بدون ناحیهٔ شناخته‌شده اسکن بدن نیست و فقط تشخیص/مکانیسم می‌ماند.
++- گل/پاس گل نبوده دیگر «۰» نوشته نمی‌شود.
++
++## اینجا اجرا شد
++Python 3.12: pytest در ۴ دسته 1872 passed و 51 skipped (جمعاً 1923)؛ ruff، لایه‌ها و لینک سند سبز. pin کارت‌ها تغییر نکرد. visual-qa اینجا اجرا نشد (فونت برند نیست).
++
++## کار بعد
++سیاهه §۲۱: `studio_templates/injury_lab.html`. موارد §۲۲ باز است.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index ac15a81..ec7b14a 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D241
++# XGPedia v0.99.23 — پس از D242
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D241.
+-اول بررسی کن ردیف `| D241 |` در docs/decisions.md هست و `tests/test_d241_injury_stage_prob_not_invented.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D242.
++اول بررسی کن ردیف `| D242 |` در docs/decisions.md هست و `tests/test_d242_injury_fit_diff_zone_not_invented.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D241 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1903 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D242 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1923 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۲۱: درصد «تطابق» ساختگی جایگزین‌ها در `providers/injury_free.py` (FPL) و پیش‌فرض‌های `fit or 75`، `diff or 3`، `zone or "hamstring"` در `injury_card.py`. نبوده = پنهان. (قالب `studio_templates/injury_lab.html` بخش جدا.)
++1. سیاهه §۲۱: پیش‌فرض‌های ساختگی `nextProb||0`، `stage||2`، `reinjuryRisk||30` در `studio_templates/injury_lab.html` (و همان‌جا `fit`/`diff`/`zone`). نبوده = پنهان. اگر جا ماند، §۲۲.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index dadb423..413448c 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -116,5 +116,10 @@
+ 
+ ## ۲۱) دیده‌شده در D241 (باز، فقط از روی کد)
+ - ⚠️ `studio_templates/injury_lab.html`: `nextProb||0`، `stage||2`، `reinjuryRisk||30`.
+-- ⚠️ `injury_free` FPL: `fit` جایگزین‌ها عدد ساختگی است (`72 + xgi90*24`، محدود به ۶۸..۹۲) و روی کارت «تطابق ٪» می‌شود.
+-- `injury_card`: `zone or "hamstring"`، `fit or 75`، `diff or 3`.
++- ✅ D242: `injury_free` FPL دیگر `fit` (تطابق ٪) نمی‌سازد؛ سختی نبوده `None` است و گل/پاس گل نبوده نوشته نمی‌شود.
++- ✅ D242: `injury_card` تطابق/سختی نبوده را پنهان می‌کند و بدون ناحیهٔ شناخته‌شده اسکن بدن ندارد.
++
++## ۲۲) دیده‌شده در D242 (باز، فقط از روی کد)
++- ⚠️ `injury_card`: `severity` نبوده = «غیبت قطعی»؛ `grade` نبوده = `MEDICAL`.
++- ⚠️ `injury_card`: در ماژول‌های `impact` و `history` مقدار نبوده `0` می‌شود (فعلاً فقط پریست داده دارد).
++- ⚠️ ناحیهٔ `unspecified` هنوز نشانگر را روی تنه می‌کشد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 94b83a5..f8bbb89 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -584,3 +584,4 @@
+ | D239 | قالب استودیوی انتقال (`studio_templates/transfer_radar.html`) پیش‌فرض ساختگی ندارد: `stage` نبوده = بدون ماژول مسیر؛ `hotspots` نبوده = بدون نقشهٔ حرارتی؛ `arrow` نبوده = بدون فلش و نقطهٔ بازیکن (مثل رندرر پایتون)؛ سن و شمارهٔ پاک‌شده در ویرایشگر خالی می‌مانند (قبلاً ۲۴ و ۹). رندر خودکار این قالب را نمی‌خواند؛ خروجی تصویر آن فقط اسکرین‌شات دستی است. `tests/test_d239_transfer_studio_no_defaults.py` | سیاهه §۱۹؛ null ≠ 0 |
+ | D240 | مرحلهٔ مذاکرات انتقال فقط وقتی معلوم است نشان داده می‌شود: `compute_rumor_hotness` برای خبر بدون سرنخ `stage=None` برمی‌گرداند (قبلاً ۲) و کارت برای مقدار نبوده یا خارج از ۱..۵ ماژول مسیر را پنهان می‌کند (قبلاً `0` «مرحله ۲» و `6` «مرحله ۵» می‌شد). `tests/test_d240_transfer_stage_not_invented.py` | null ≠ 0؛ خبر بی‌سرنخ «تماس ایجنت» نبود |
+ | D241 | مصدومیت: مرحلهٔ ریکاوری و «شانس بازی بعد» فقط وقتی منبع داده باشد: خبر RSS دیگر `stage: 1` و `nextProb: 10` ندارد؛ FPL هم `stage` نمی‌گیرد (قبلاً از روی درصد ساخته می‌شد) و `chance` نبوده = `None` (قبلاً ۰ یا ۵۰). کارت مقدار نبوده یا خارج از بازه (۱..۵ و ۰..۱۰۰) را پنهان می‌کند و متن جایگزین و پرامپت درصد نمی‌سازند. `tests/test_d241_injury_stage_prob_not_invented.py` | null ≠ 0؛ FPL مرحلهٔ ریکاوری نمی‌دهد |
++| D242 | مصدومیت: `injury_free` (FPL) دیگر درصد «تطابق» جایگزین را از xGI نمی‌سازد (قبلاً `72 + xgi90*24`)، سختی نبوده `None` است (قبلاً ۳) و گل/پاس گل نبوده نوشته نمی‌شود. کارت تطابق و سختی نبوده را پنهان می‌کند (صفر واقعی تطابق می‌ماند) و بدون ناحیهٔ شناخته‌شده اسکن بدن ندارد (قبلاً همسترینگ)؛ ظاهر پریست‌ها تغییر نکرد | null ≠ 0؛ FPL درصد تطابق نمی‌دهد |
+diff --git a/src/xgpedia/providers/injury_free.py b/src/xgpedia/providers/injury_free.py
+index 78752a4..6cfefef 100644
+--- a/src/xgpedia/providers/injury_free.py
++++ b/src/xgpedia/providers/injury_free.py
+@@ -175,6 +175,15 @@ def detect_injury_zone(news_text: str) -> str:
+     return "unspecified"
+ 
+ 
++def _fpl_difficulty(value: Any) -> int | None:
++    """سختی بازی FPL (۱..۵)؛ نبوده یا نامعتبر = None (D242)."""
++    try:
++        n = int(value)
++    except (TypeError, ValueError, OverflowError):
++        return None
++    return n if 1 <= n <= 5 else None
++
++
+ def load_injury_presets() -> list[dict[str, Any]]:
+     if not PRESETS_PATH.exists():
+         return []
+@@ -398,8 +407,8 @@ def parse_fpl_injuries(
+             h_obj, a_obj = teams_by_id[int(ht)], teams_by_id[int(at)]
+             h_meta = _FPL_CLUBS.get(str(h_obj.get("name")), (str(h_obj.get("name")), str(h_obj.get("short_name", "FC")), "#38BDF8", "#FFFFFF"))
+             a_meta = _FPL_CLUBS.get(str(a_obj.get("name")), (str(a_obj.get("name")), str(a_obj.get("short_name", "FC")), "#38BDF8", "#FFFFFF"))
+-            team_next_fix.setdefault(int(ht), []).append({"opp": a_meta[0], "code": a_meta[1], "comp": "لیگ برتر", "loc": "میزبان", "date": ko or "هفته پیش‌رو", "diff": int(fx.get("team_h_difficulty") or 3)})
+-            team_next_fix.setdefault(int(at), []).append({"opp": h_meta[0], "code": h_meta[1], "comp": "لیگ برتر", "loc": "میهمان", "date": ko or "هفته پیش‌رو", "diff": int(fx.get("team_a_difficulty") or 3)})
++            team_next_fix.setdefault(int(ht), []).append({"opp": a_meta[0], "code": a_meta[1], "comp": "لیگ برتر", "loc": "میزبان", "date": ko or "هفته پیش‌رو", "diff": _fpl_difficulty(fx.get("team_h_difficulty"))})
++            team_next_fix.setdefault(int(at), []).append({"opp": h_meta[0], "code": h_meta[1], "comp": "لیگ برتر", "loc": "میهمان", "date": ko or "هفته پیش‌رو", "diff": _fpl_difficulty(fx.get("team_a_difficulty"))})
+ 
+     fit_by_team_pos: dict[tuple[int, int], list[dict[str, Any]]] = {}
+     for el in elements:
+@@ -465,13 +474,13 @@ def parse_fpl_injuries(
+         for r_idx, rep_el in enumerate((fit_by_team_pos.get((tid, pos_id)) or [])[:2]):
+             mins = max(1, int(rep_el.get("minutes") or 1))
+             xgi90 = float(rep_el.get("expected_goal_involvements") or 0.0) * 90.0 / mins
+-            fit_score = min(92, max(68, int(72 + xgi90 * 24)))
++            goals, assists = rep_el.get("goals_scored"), rep_el.get("assists")
++            tally = [f"{int(v)} {lbl}" for v, lbl in ((goals, "گل"), (assists, "پاس گل")) if v is not None]
+             reps.append({
+                 "name": transliterate_player_name_fa(str(rep_el.get("web_name") or rep_el.get("second_name") or "")),
+                 "role": f"{_FPL_POS_FA.get(pos_id, 'بازیکن')} آماده {c_fa}",
+-                "fit": fit_score,
+                 "stat": f"{xgi90:.2f} xG+xA/90" if xgi90 > 0 else f"{mins} دقیقه بازی",
+-                "note": f"{int(rep_el.get('goals_scored') or 0)} گل و {int(rep_el.get('assists') or 0)} پاس گل در فصل جاری",
++                "note": f"{' و '.join(tally)} در فصل جاری" if tally else "",
+                 "color": rep_colors[r_idx % len(rep_colors)],
+             })
+ 
+diff --git a/src/xgpedia/render/card_kit/injury_card.py b/src/xgpedia/render/card_kit/injury_card.py
+index b8a0caf..622f1da 100644
+--- a/src/xgpedia/render/card_kit/injury_card.py
++++ b/src/xgpedia/render/card_kit/injury_card.py
+@@ -65,12 +65,18 @@ def _known_int(value: Any, lo: int, hi: int) -> int | None:
+     return n if lo <= n <= hi else None
+ 
+ 
++def _known_zone(value: Any) -> str | None:
++    """ناحیهٔ شناخته‌شدهٔ بدن، وگرنه None (اسکن پنهان؛ D242)."""
++    key = str(value or "").lower()
++    return key if key in INJURY_ZONES else None
++
++
+ def get_injury_modules(
+     item: dict[str, Any], slide: str = INJURY_DEFAULT_SLIDE
+ ) -> tuple[list[dict[str, Any]], list[str]]:
+     """استخراج ۷ ماژول مستقل آزمایشگاه مصدومیت بر اساس دیتای واقعی (قانون null ≠ 0)."""
+     inj = item.get("injury") or {}
+-    has_anat = bool(inj.get("zone") or inj.get("mechanism") or inj.get("diagnosis"))
++    has_anat = bool(_known_zone(inj.get("zone")) or inj.get("mechanism") or inj.get("diagnosis"))
+     has_missed = bool(isinstance(item.get("fixtures"), list) and len(item["fixtures"]) > 0)
+     has_timeline = _known_int(inj.get("stage"), 1, 5) is not None
+     imp = item.get("impact") if isinstance(item.get("impact"), dict) else None
+@@ -310,24 +316,34 @@ def render_injury_html(
+         mid = m["id"]
+         is_half = sc == "in-span-half"
+         if mid == "anatomical":
++            zone_k = _known_zone(inj.get("zone"))
++            scan_html = "" if zone_k is None else f'<div class="fc" dir="ltr">{_body_scanner_svg(zone_k, sev["color"], is_half)}</div>'
++            anat_title = "اسکنر آناتومی مصدومیت" if zone_k else "تشخیص و مکانیسم آسیب"
++            anat_tag = '<span class="fm" style="font-size:15px;font-weight:800;color:#7DD3FC">BIOMECHANICAL SCAN</span>' if zone_k else ""
++            anat_cols = "1fr" if is_half or zone_k is None else "5fr 7fr"
+             mods_html += (
+                 f'<div class="xm {sc}">'
+-                + _mod_hdr("اسکنر آناتومی مصدومیت", '<span class="fm" style="font-size:15px;font-weight:800;color:#7DD3FC">BIOMECHANICAL SCAN</span>', "#38BDF8")
+-                + f'<div class="in-anat-grid" style="grid-template-columns:{"1fr" if is_half else "5fr 7fr"}">'
+-                f'<div class="fc" dir="ltr">{_body_scanner_svg(str(inj.get("zone") or "hamstring"), sev["color"], is_half)}</div>'
++                + _mod_hdr(anat_title, anat_tag, "#38BDF8")
++                + f'<div class="in-anat-grid" style="grid-template-columns:{anat_cols}">'
++                f'{scan_html}'
+                 f'<div class="in-mech-box" style="border-right:4px solid {sev["color"]}"><div style="font-size:14px;font-weight:700;color:#FCD34D;margin-bottom:4px">مکانیسم آسیب‌دیدگی</div>'
+                 f'<p style="font-size:17px;font-weight:600;color:#E2E8F0;line-height:1.45">{esc(fa(inj.get("mechanism") or inj.get("diagnosis") or "—"))}</p></div></div></div>'
+             )
+         elif mid == "missed":
+             fxs = item.get("fixtures") or []
+-            avg_d = sum(float(fx.get("diff") or 3) for fx in fxs) / len(fxs) if fxs else 0.0
++            known_d = [d for d in (_known_int(fx.get("diff"), 1, 5) for fx in fxs) if d is not None]
++            avg_html = ""
++            if known_d:
++                avg_d = sum(known_d) / len(known_d)
++                avg_html = f'<span style="font-size:15px;font-weight:800;color:#FCD34D">سختی {fa(f"{avg_d:.1f}")}/۵</span>'
+             rows = []
+             for fx in fxs[:4]:
+                 st_t = str(fx.get("status") or "")
+                 is_out = "غایب" in st_t
+                 is_ok = "آماده" in st_t or "بازگشت" in st_t
+                 b_cls = "in-fx-out" if is_out else ("in-fx-ok" if is_ok else "in-fx-dbt")
+-                pips = "".join(f'<span class="in-pip {"on" if i < int(fx.get("diff") or 3) else ""}"></span>' for i in range(5))
++                diff = _known_int(fx.get("diff"), 1, 5)
++                pips = "" if diff is None else "".join(f'<span class="in-pip {"on" if i < diff else ""}"></span>' for i in range(5))
+                 rows.append(
+                     f'<div class="in-fx-row"><div class="fi in-g10 in-minw-0"><div class="fd in-fx-code">{esc(fx.get("code", "FC"))}</div>'
+                     f'<div class="in-minw-0"><div class="in-fx-opp">{esc(fx.get("opp", ""))}</div>'
+@@ -336,7 +352,7 @@ def render_injury_html(
+                 )
+             mods_html += (
+                 f'<div class="xm {sc}">'
+-                + _mod_hdr("بازی‌های حساس پیش‌رو", f'<span style="font-size:15px;font-weight:800;color:#FCD34D">سختی {fa(f"{avg_d:.1f}")}/۵</span>', "#E62E45")
++                + _mod_hdr("بازی‌های حساس پیش‌رو", avg_html, "#E62E45")
+                 + f'<div class="fcol in-g8">{"".join(rows)}</div></div>'
+             )
+         elif mid == "timeline":
+@@ -383,12 +399,14 @@ def render_injury_html(
+             rcards = []
+             for rp in reps[:2]:
+                 rc = str(rp.get("color") or "#38BDF8")
+-                fit_v = max(0, min(100, int(rp.get("fit") or 75)))
++                fit_v = _known_int(rp.get("fit"), 0, 100)
++                fit_pill = "" if fit_v is None else f'<span class="in-rep-fit" style="color:{rc}">تطابق {fa(fit_v)}٪</span>'
++                fit_bar = "" if fit_v is None else f'<div class="in-pbar" style="height:8px"><div style="width:{fit_v}%;background:{rc};height:100%"></div></div>'
+                 rcards.append(
+                     f'<div class="in-rep-card" style="border-right:5px solid {rc}">'
+                     f'<div class="fbw"><div><div style="font-size:22px;font-weight:900;color:#fff">{esc(rp.get("name", ""))}</div><div style="font-size:15px;font-weight:700;color:#94A3B8">{esc(rp.get("role", ""))}</div></div>'
+-                    f'<div style="text-align:left"><span class="in-rep-fit" style="color:{rc}">تطابق {fa(fit_v)}٪</span><div style="font-size:14px;font-weight:800;color:#CBD5E1;margin-top:4px">{esc(fa(rp.get("stat", "")))}</div></div></div>'
+-                    f'<div class="in-pbar" style="height:8px"><div style="width:{fit_v}%;background:{rc};height:100%"></div></div>'
++                    f'<div style="text-align:left">{fit_pill}<div style="font-size:14px;font-weight:800;color:#CBD5E1;margin-top:4px">{esc(fa(rp.get("stat", "")))}</div></div></div>'
++                    f'{fit_bar}'
+                     f'<div style="font-size:16px;font-weight:600;color:#E2E8F0">{esc(fa(rp.get("note", "")))}</div></div>'
+                 )
+             mods_html += (
+diff --git a/tests/test_d242_injury_fit_diff_zone_not_invented.py b/tests/test_d242_injury_fit_diff_zone_not_invented.py
+new file mode 100644
+index 0000000..35f9813
+--- /dev/null
++++ b/tests/test_d242_injury_fit_diff_zone_not_invented.py
+@@ -0,0 +1,75 @@
++"""D242: درصد تطابق، سختی بازی و ناحیهٔ مصدومیت فقط وقتی منبع داده باشد (null ≠ 0)."""
++import pytest
++
++from src.xgpedia.providers import injury_free as inj
++from src.xgpedia.render.card_kit.injury_card import get_injury_modules, render_injury_html
++
++PIP = 'class="in-pip '
++FIT = "تطابق "
++SCAN = 'id="injGlow"'
++
++
++def _fpl(**fixture):
++    bootstrap = {
++        "teams": [{"id": 1, "name": "Arsenal"}, {"id": 2, "name": "Chelsea"}],
++        "elements": [
++            {"id": 9, "team": 1, "element_type": 3, "status": "i", "news": "Knock", "web_name": "X"},
++            {"id": 10, "team": 1, "element_type": 3, "status": "a", "minutes": 900, "web_name": "Y"},
++        ],
++    }
++    return inj.parse_fpl_injuries(bootstrap, [{"team_h": 1, "team_a": 2, **fixture}])[0]
++
++
++def _render(module, **item):
++    base = {"player": {"name": "آزمایشی"}, "injury": {"diagnosis": "ضربدیدگی"}}
++    return render_injury_html({**base, **item}, enabled_modules=[module])
++
++
++def test_fpl_replacement_has_no_fit_or_invented_goals():
++    rep = _fpl()["replacements"][0]
++    assert rep.get("fit") is None
++    assert "گل" not in rep["note"]
++
++
++@pytest.mark.parametrize("raw", [None, 0, 9, "x"])
++def test_fpl_unknown_difficulty_is_none(raw):
++    assert _fpl(team_h_difficulty=raw)["fixtures"][0]["diff"] is None
++
++
++def test_fpl_keeps_real_difficulty():
++    assert _fpl(team_h_difficulty=5)["fixtures"][0]["diff"] == 5
++
++
++@pytest.mark.parametrize("fit", [None, "", "x", -1, 101, True])
++def test_card_hides_unknown_fit(fit):
++    html = _render("replacements", replacements=[{"name": "الف", "fit": fit}])
++    assert FIT not in html and "الف" in html
++
++
++def test_card_shows_real_zero_fit():
++    assert FIT + "۰٪" in _render("replacements", replacements=[{"name": "الف", "fit": 0}])
++
++
++def test_card_hides_unknown_difficulty():
++    html = _render("missed", fixtures=[{"opp": "الف", "diff": None}])
++    assert PIP not in html and "سختی " not in html
++
++
++def test_card_averages_only_known_difficulty():
++    html = _render("missed", fixtures=[{"opp": "الف", "diff": 5}, {"opp": "ب"}])
++    assert "سختی ۵٫۰/۵" in html or "سختی ۵.۰/۵" in html
++    assert html.count(PIP) == 5
++
++
++@pytest.mark.parametrize("zone", [None, "", "elbow"])
++def test_card_hides_scan_without_zone(zone):
++    html = _render("anatomical", injury={"zone": zone, "diagnosis": "ضربدیدگی"})
++    assert SCAN not in html and "ضربدیدگی" in html
++
++
++def test_card_keeps_scan_for_known_zone():
++    assert SCAN in _render("anatomical", injury={"zone": "calf"})
++
++
++def test_unknown_zone_alone_is_not_a_module():
++    assert get_injury_modules({"injury": {"zone": "elbow"}})[0] == []
+-- 
+2.43.0
+

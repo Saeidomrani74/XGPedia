@@ -1,0 +1,283 @@
+From afbc3f3924356a2abb959f8f2d782971a7e7a1b5 Mon Sep 17 00:00:00 2001
+From: XGPedia AI <ai@xgpedia.local>
+Date: Wed, 30 Dec 2026 03:50:49 +0000
+Subject: [PATCH] D233: label ESPN penalty and extra-time finals PEN/AET on the
+ player ratings card
+
+---
+ HANDOFF_D233.md                               | 18 +++++
+ START_NEW_CHAT_PROMPT.md                      | 12 +--
+ docs/NULL_ZERO_INVENTORY_FA.md                |  2 +-
+ docs/decisions.md                             |  1 +
+ .../providers/matchday_results_free.py        | 14 +---
+ src/xgpedia/providers/players_rating_free.py  |  9 ++-
+ src/xgpedia/providers/shared.py               | 11 +++
+ .../test_d233_players_rating_penalty_label.py | 80 +++++++++++++++++++
+ 8 files changed, 125 insertions(+), 22 deletions(-)
+ create mode 100644 HANDOFF_D233.md
+ create mode 100644 tests/test_d233_players_rating_penalty_label.py
+
+diff --git a/HANDOFF_D233.md b/HANDOFF_D233.md
+new file mode 100644
+index 0000000..184acde
+--- /dev/null
++++ b/HANDOFF_D233.md
+@@ -0,0 +1,18 @@
++# Handoff D233
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D233.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1811 passed و visual-qa 7/7. پین HTML تغییر نکرده؛ `pixel_gate.py --write` لازم نیست.
++
++## تغییرات
++- کارت نمرات بازیکنان: بازیِ پنالتی «PEN» و وقت اضافه «AET» می‌خورد (قبلاً همیشه «FT»).
++
++## تأیید نشده
++- شکل `status` در summary و scoreboard با درخواست زنده تأیید نشده؛ تست‌ها payload ساختگی دارند.
++- باز: سیاهه §۱۶ (`shootoutScore`).
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 66caba3..da45cb1 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D232
++# XGPedia v0.99.23 — پس از D233
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D232.
+-اول بررسی کن ردیف `| D232 |` در docs/decisions.md هست و `tests/test_d232_espn_24h_penalty_label.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D233.
++اول بررسی کن ردیف `| D233 |` در docs/decisions.md هست و `tests/test_d233_players_rating_penalty_label.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D232 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1802 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D233 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1811 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۶ (مورد اول): `players_rating_free.parse_espn_scoreboard_finished_24h` برای بازیِ پنالتی و وقت اضافه هم «پایان مسابقه • FT» می‌نویسد. شکل وضعیت همان D232 است (`STATUS_FINAL_PEN`/`FT-Pens`، `STATUS_FINAL_AET`/`AET`). بازتولید و اصلاح.
++1. سیاهه §۱۶ (مورد باقی‌مانده): کارت نتایج ۲۴ ساعت (`matchday_results_free.parse_espn_finished_24h_matches`) `shootoutScore` را نمی‌خواند و «۱–۱ PEN» برنده را نشان نمی‌دهد. بازتولید و اصلاح؛ اگر عدد پنالتی نبود، چیزی نساز (null ≠ 0). تغییر ظاهر کارت عمدی است و فقط برای بازیِ پنالتی.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 568adc0..b8ab612 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -96,5 +96,5 @@
+ - اصلاح شد (D232، بازتولیدشده): `parse_espn_finished_24h_matches` بازیِ پنالتی را «PEN» و وقت اضافه را «AET» می‌زند. شکل وضعیت (`STATUS_FINAL_PEN` / `FT-Pens`) از منابع عمومیِ مبتنی بر payload واقعی تأیید شد، نه از درخواست زنده.
+ 
+ ## ۱۶) دیده‌شده در D232 (باز، فقط از روی کد)
+-- `players_rating_free.parse_espn_scoreboard_finished_24h`: `statusTag` همیشه «پایان مسابقه • FT» است، حتی برای پنالتی و وقت اضافه.
++- ✅ D233: کارت نمرات بازیکنان (scoreboard و summary) برچسب PEN/AET/FT می‌زند. شکل `status` در summary تأیید زنده نشده.
+ - کارت ۲۴ ساعته `shootoutScore` را نمی‌خواند؛ «۱–۱ PEN» برنده را نشان نمی‌دهد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 967496d..e07c9c8 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -575,3 +575,4 @@
+ | D230 | `parse_espn_finished_24h_matches`: فقط رویداد `completed=True` با امتیاز هر دو تیم وارد کارت ۲۴ ساعته می‌شود؛ «post» تنها (Postponed/Canceled/Abandoned) و امتیاز نبوده رد می‌شود. AET/PEN با `completed=True` می‌ماند. پین HTML تغییری نکرد. `tests/test_d230_espn_24h_only_played_matches.py` | null ≠ 0؛ بازی برگزارنشده نباید «0-0 FT» منتشر شود | برگشت‌پذیر |
+ | D231 | رویداد ESPN بدون `completed=True` نتیجه نیست: در `espn_free` (آمار تیم، خلاصهٔ بازی، دریافت ۲۴ ساعت، موج زمانی)، `players_rating_free` و `live_ticker_free` رد می‌شود؛ تیکر برای «post» ناتمام کارتی نمی‌سازد. کلید غایب هم مثل D230 «ناتمام» است. fixtureهای بازی تمام‌شده `completed` گرفتند. پین HTML تغییری نکرد. `tests/test_d231_post_without_completed_is_not_a_result.py` | null ≠ 0؛ بازی Postponed به شکل «۰–۰ پایان بازی» بیرون می‌آمد و مخرج موج زمانی را بزرگ می‌کرد. ریسک: اگر آینهٔ worldcup26.ir کلید `completed` نفرستد، بازی تمام‌شده‌اش در تیکر دیده نمی‌شود (payload تأیید نشده) | برگشت‌پذیر |
+ | D232 | برچسب کارت ۲۴ ساعته از `status.type` ساخته می‌شود: `STATUS_FINAL_PEN` یا `FT-Pens` ← «PEN»، `STATUS_FINAL_AET` یا `AET` ← «AET»، وگرنه «FT». برش ۶ نویسه‌ای `shortDetail` حذف شد. نتیجهٔ ضربات پنالتی (`shootoutScore`) روی کارت نیامد (افزودن محتوا، جدا). پین HTML تغییری نکرد. `tests/test_d232_espn_24h_penalty_label.py` | برچسب «FT» برای بازیِ تمام‌شده با پنالتی نادرست است |
++| D233 | برچسب کارت نمرات بازیکنان (scoreboard و summary در ESPN) مثل D232 از `status.type` ساخته می‌شود: PEN، AET یا FT. تابع به `providers/shared.espn_final_label` رفت تا هر دو کارت یک منبع داشته باشند. اگر summary وضعیت نداشته باشد، برچسب scoreboard می‌ماند. مسیر FPL (لیگ برتر) «FT» ماند. پین HTML تغییری نکرد. `tests/test_d233_players_rating_penalty_label.py` | «پایان مسابقه • FT» برای بازیِ پنالتی و وقت اضافه نادرست است |
+diff --git a/src/xgpedia/providers/matchday_results_free.py b/src/xgpedia/providers/matchday_results_free.py
+index 885379f..86e0ec2 100644
+--- a/src/xgpedia/providers/matchday_results_free.py
++++ b/src/xgpedia/providers/matchday_results_free.py
+@@ -30,6 +30,7 @@ from src.xgpedia.providers.players_rating_free import (
+     _resolve_club_meta,
+     is_finished_within_24h,
+ )
++from src.xgpedia.providers.shared import espn_final_label
+ 
+ PRESETS_PATH = ROOT / "config" / "matchday_results_presets.json"
+ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+@@ -301,17 +302,6 @@ def _extract_scorers_and_ht(comp: dict[str, Any], home_tid: str, away_tid: str)
+     return " • ".join(h_parts[:4]), " • ".join(a_parts[:4]), ht_str
+ 
+ 
+-def _espn_final_label(status_type: dict[str, Any]) -> str:
+-    """برچسب پایان بازی: PEN (پنالتی)، AET (وقت اضافه) یا FT."""
+-    name = str(status_type.get("name") or "").upper()
+-    short = str(status_type.get("shortDetail") or "").strip().upper()
+-    if name == "STATUS_FINAL_PEN" or short in ("FT-PENS", "PEN"):
+-        return "PEN"
+-    if name == "STATUS_FINAL_AET" or short == "AET":
+-        return "AET"
+-    return "FT"
+-
+-
+ def parse_espn_finished_24h_matches(
+     payload: dict[str, Any],
+     *,
+@@ -400,7 +390,7 @@ def parse_espn_finished_24h_matches(
+                 "xg": _extract_competitor_xg(away_c),
+                 "scorers": a_sc,
+             },
+-            "status": _espn_final_label(st),
++            "status": espn_final_label(st),
+             "ht": ht_str,
+             "tag": league_fa if league_fa != "فوتبال جهان" else ev_league,
+         })
+diff --git a/src/xgpedia/providers/players_rating_free.py b/src/xgpedia/providers/players_rating_free.py
+index b5e8d21..f9238ff 100644
+--- a/src/xgpedia/providers/players_rating_free.py
++++ b/src/xgpedia/providers/players_rating_free.py
+@@ -23,7 +23,7 @@ from typing import Any
+ 
+ from src.xgpedia.config import ROOT
+ from src.xgpedia.providers.injury_free import _clean_fa_text
+-from src.xgpedia.providers.shared import read_json_list
++from src.xgpedia.providers.shared import espn_final_label, read_json_list
+ 
+ PRESETS_PATH = ROOT / "config" / "players_rating_presets.json"
+ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+@@ -253,7 +253,7 @@ def parse_espn_scoreboard_finished_24h(
+             "season": current_season_label(),
+             "weekCode": "FT",
+             "stadium": str(((comp.get("venue") or {}).get("fullName")) or "ورزشگاه مسابقه"),
+-            "statusTag": "پایان مسابقه • FT",
++            "statusTag": f"پایان مسابقه • {espn_final_label(st_type)}",
+             "source": "ESPN Soccer / XGPedia Rating Engine",
+             "source_url": f"https://www.espn.com/soccer/match/_/gameId/{ev_id}",
+             "homeGoals": hg,
+@@ -415,7 +415,7 @@ def parse_espn_match_summary(
+         "season": f"{season_yr[-2:]}/{int(season_yr[-2:]) + 1}" if season_yr.isdigit() else current_season_label(),
+         "weekCode": f"W{week_txt}" if week_txt else "FT",
+         "stadium": venue,
+-        "statusTag": "پایان مسابقه • FT",
++        "statusTag": f"پایان مسابقه • {espn_final_label((comp.get('status') or {}).get('type') or {})}",
+         "source": "ESPN Soccer / XGPedia Rating Engine",
+         "source_url": f"https://www.espn.com/soccer/match/_/gameId/{event_id}",
+         "homeGoals": hg,
+@@ -741,6 +741,9 @@ def hydrate_players_rating_match(item: dict[str, Any]) -> dict[str, Any]:
+             event_id=ev_id,
+         )
+         if parsed:
++            comp = summary["header"]["competitions"][0]
++            if not (comp.get("status") or {}).get("type"):
++                parsed["statusTag"] = item.get("statusTag") or parsed["statusTag"]
+             try:
+                 from src.xgpedia.providers.opta_hub import lookup_db_match_opta
+                 h_n = str(((parsed.get("home") or {}).get("name_en") or (parsed.get("home") or {}).get("name") or ""))
+diff --git a/src/xgpedia/providers/shared.py b/src/xgpedia/providers/shared.py
+index 9d54a83..1475a36 100644
+--- a/src/xgpedia/providers/shared.py
++++ b/src/xgpedia/providers/shared.py
+@@ -46,3 +46,14 @@ def transliterate_or_keep(name: str) -> str:
+ def days_apart(a: str, b: str) -> int:
+     """فاصلهٔ روزشمار دو تاریخ ISO (ساعت نادیده گرفته می‌شود)."""
+     return abs((date.fromisoformat(a[:10]) - date.fromisoformat(b[:10])).days)
++
++
++def espn_final_label(status_type: dict[str, Any]) -> str:
++    """برچسب پایان بازی ESPN: PEN (پنالتی)، AET (وقت اضافه) یا FT."""
++    name = str(status_type.get("name") or "").upper()
++    short = str(status_type.get("shortDetail") or "").strip().upper()
++    if name == "STATUS_FINAL_PEN" or short in ("FT-PENS", "PEN"):
++        return "PEN"
++    if name == "STATUS_FINAL_AET" or short == "AET":
++        return "AET"
++    return "FT"
+diff --git a/tests/test_d233_players_rating_penalty_label.py b/tests/test_d233_players_rating_penalty_label.py
+new file mode 100644
+index 0000000..7c9030e
+--- /dev/null
++++ b/tests/test_d233_players_rating_penalty_label.py
+@@ -0,0 +1,80 @@
++"""D233: کارت نمرات بازیکنان برای بازیِ پنالتی یا وقت اضافه «FT» نمی‌نویسد.
++
++هر دو مسیر ESPN پوشش داده می‌شود: scoreboard (فهرست) و summary (خودِ کارت).
++"""
++
++from __future__ import annotations
++
++from datetime import datetime, timezone
++
++import pytest
++
++from src.xgpedia.providers import opta_hub
++from src.xgpedia.providers import players_rating_free as pr
++
++CASES = [
++    ({"name": "STATUS_FINAL_PEN", "shortDetail": "FT-Pens"}, "PEN"),
++    ({"shortDetail": "FT-Pens"}, "PEN"),
++    ({"name": "STATUS_FINAL_AET", "shortDetail": "AET"}, "AET"),
++    ({"name": "STATUS_FULL_TIME", "shortDetail": "FT"}, "FT"),
++]
++
++
++def _sides() -> list[dict]:
++    return [
++        {"homeAway": where, "score": "1", "team": {"id": where, "displayName": name}}
++        for where, name in (("home", "Arsenal"), ("away", "Chelsea"))
++    ]
++
++
++def _scoreboard_item(status_type: dict) -> dict:
++    payload = {"events": [{"id": "1", "competitions": [{
++        "date": "2026-12-20T18:00Z",
++        "status": {"type": {"state": "post", "completed": True, **status_type}},
++        "competitors": _sides(),
++    }]}]}
++    items = pr.parse_espn_scoreboard_finished_24h(
++        payload, league_slug="eng.1", league_fa="لیگ", league_en="PREMIER LEAGUE",
++        now_utc=datetime(2026, 12, 20, 22, 0, tzinfo=timezone.utc),
++    )
++    assert len(items) == 1
++    return items[0]
++
++
++def _summary(status_type: dict | None) -> dict:
++    comp: dict = {"competitors": _sides()}
++    if status_type is not None:
++        comp["status"] = {"type": {"state": "post", "completed": True, **status_type}}
++    rosters = [
++        {"homeAway": where, "roster": [
++            {"starter": True, "athlete": {"displayName": f"{where} {i}"}} for i in range(11)
++        ]}
++        for where in ("home", "away")
++    ]
++    return {"header": {"competitions": [comp]}, "rosters": rosters}
++
++
++@pytest.mark.parametrize(("status_type", "label"), CASES)
++def test_scoreboard_label_follows_espn_status(status_type: dict, label: str) -> None:
++    assert _scoreboard_item(status_type)["statusTag"] == f"پایان مسابقه • {label}"
++
++
++@pytest.mark.parametrize(("status_type", "label"), CASES)
++def test_summary_label_follows_espn_status(status_type: dict, label: str) -> None:
++    parsed = pr.parse_espn_match_summary(
++        _summary(status_type), league_slug="eng.1", league_fa="لیگ",
++        league_en="PREMIER LEAGUE", event_id="1",
++    )
++    assert parsed is not None
++    assert parsed["statusTag"] == f"پایان مسابقه • {label}"
++
++
++def test_hydrate_keeps_scoreboard_label_when_summary_has_no_status(monkeypatch: pytest.MonkeyPatch) -> None:
++    item = _scoreboard_item({"name": "STATUS_FINAL_PEN"})
++    monkeypatch.setattr(pr, "_http_get_json", lambda *a, **k: _summary(None))
++    monkeypatch.setattr(opta_hub, "lookup_db_match_opta", lambda *a, **k: None)
++
++    hydrated = pr.hydrate_players_rating_match(item)
++
++    assert hydrated["needs_summary_fetch"] is False
++    assert hydrated["statusTag"] == "پایان مسابقه • PEN"
+-- 
+2.43.0
+

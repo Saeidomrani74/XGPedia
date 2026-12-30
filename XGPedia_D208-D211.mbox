@@ -1,0 +1,559 @@
+From d2ad18cd532ea6b8f01cb5456368d4da22a11d8b Mon Sep 17 00:00:00 2001
+From: claude <a@b>
+Date: Tue, 29 Dec 2026 07:23:50 +0000
+Subject: [PATCH 1/4] D208: standings wrap-up invents no form rank; competition
+ from table name
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  2 +-
+ docs/decisions.md                             |  2 ++
+ .../providers/matchweek_wrapup_free.py        |  7 ++--
+ .../render/card_kit/matchweek_wrapup_card.py  | 29 +++++++++++++---
+ tests/test_d208_wrapup_no_invented_form.py    | 34 +++++++++++++++++++
+ 5 files changed, 65 insertions(+), 9 deletions(-)
+ create mode 100644 tests/test_d208_wrapup_no_invented_form.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 47affec..a02b1fe 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -59,6 +59,6 @@
+ 
+ ## ۸) باز (دیده شد، خارج از D206 و D207)
+ - `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد.
+-- `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد.
++- `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد. **رفع شد (D208).**
+ - `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد.
+ - `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 4a9e9c5..f5381d9 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -549,3 +549,5 @@
+ | D205 | ESPN و football-data (سیاهه §۵): آمار جدول و نتیجهٔ نبوده (و نتیجهٔ بازی شروع‌نشده) `None` است؛ خلاصهٔ هفتهٔ ۵ لیگ از جدول ناقص ساخته نمی‌شود (اسنپ‌شات قبلی تیمِ بی‌آمار را «بهترین دفاع با ۰ گل خورده» می‌نامید، پس `arch04/expected.json` بازتولید شد و تست برابری خلاصهٔ هفته را از جدول کامل می‌سازد). گلِ بی‌دقیقه بعد از وقت اضافه مرتب می‌شود؛ «None پاس گل» و «۰ گل»ِ football-data حذف شد. جدول `standings_free`/`open_football_hub` قسمت ۲ است. `tests/test_d205_espn_football_data_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
+ | D206 | جدول لیگ (سیاهه §۶): آمار نبودهٔ football-data، ESPN، OpenLigaDB، worldcup26، لیگ ایران و xG آندراستت `None` است؛ امتیاز از `w*3+d` ساخته نمی‌شود و بازی بی‌نتیجهٔ OpenLigaDB «۰-۰» نیست. کارت «—» نشان می‌دهد و «بهترین حمله/دفاع»، نوار ۳ تیم، «فاصله تا بقا» (با خط فرضی ۱۲) و خلاصهٔ هفته را از دادهٔ ناقص نمی‌سازد. دو باگ کنارش: دفاع با ۰ گل خورده از «بهترین دفاع» حذف می‌شد؛ رتبهٔ اعشاری ESPN (۱.۰) رتبهٔ رسمی حساب نمی‌شد. تفاضل گل کارت قدرت فرم از گل‌ها محاسبه می‌شود. `tests/test_d206_standings_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
+ | D207 | پست بازیکن حدس زده نمی‌شود: پستِ نامعلومِ گلزن (ESPN، football-data، OpenLigaDB، کارت گلزنان) «گلزن» است، نه «مهاجم»؛ مدافع کناریِ football-data دیگر «مهاجم» نیست؛ پرچم ذخیرهٔ Understat (`S`) پست نیست. ESPN اگر دستهٔ گل نداشته باشد مهرهٔ کلیدی نمی‌سازد (عدد شوت «گل» می‌شد). `tests/test_d207_no_guessed_position.py` | null ≠ 0 | برگشت‌پذیر |
++| D208 | سیاهه §۸: خلاصهٔ هفتهٔ مبتنی بر جدول (بوندس‌لیگا/لالیگا) `formRank` ندارد (قبلاً برابر رتبهٔ جدول بود)؛ کارت در این حالت «جدول رده‌بندی» است، بدون ادعای فرم و نشان «ثابت». نام رقابت از کلید `name` جدول. `tests/test_d208_wrapup_no_invented_form.py` | null ≠ 0 | برگشت‌پذیر |
++
+diff --git a/src/xgpedia/providers/matchweek_wrapup_free.py b/src/xgpedia/providers/matchweek_wrapup_free.py
+index 27ddb21..4e07e0f 100644
+--- a/src/xgpedia/providers/matchweek_wrapup_free.py
++++ b/src/xgpedia/providers/matchweek_wrapup_free.py
+@@ -309,20 +309,21 @@ def _build_standings_based_wrapup(tbl: dict[str, Any], card_id: str, league_en:
+             "code": str(t.get("code") or "FC")[:3].upper(),
+             "color": str(t.get("color") or "#38BDF8"),
+             "tableRank": idx,
+-            "formRank": idx,
++            "formRank": None,  # بدون نتایج ۵ بازی، رتبهٔ فرم نداریم
+             "pts": int(t["pts"]),
+             "formPts": None,
+             "form": list(t.get("form") or [])[:5],
+             "xgDiff": None,
+         })
++    competition = str(tbl.get("competition") or tbl.get("name") or "فوتبال اروپا")
+     return {
+         "id": card_id,
+         "is_live": True,
+-        "competition": str(tbl.get("competition") or "فوتبال اروپا"),
++        "competition": competition,
+         "leagueEn": league_en,
+         "season": current_season_label(),
+         "week": 0,
+-        "round": f"خلاصهٔ هفته • {tbl.get('competition', '')}",
++        "round": f"خلاصهٔ هفته • {competition}",
+         "source": str(tbl.get("source") or "Open Football Hub"),
+         "editorialVerdict": (
+             f"{teams[0].get('name')} با {teams[0].get('pts')} امتیاز صدرنشین است؛ "
+diff --git a/src/xgpedia/render/card_kit/matchweek_wrapup_card.py b/src/xgpedia/render/card_kit/matchweek_wrapup_card.py
+index adb37e7..9f33ba6 100644
+--- a/src/xgpedia/render/card_kit/matchweek_wrapup_card.py
++++ b/src/xgpedia/render/card_kit/matchweek_wrapup_card.py
+@@ -54,6 +54,11 @@ def _club_crest_html(name: str, code: str, color: str, size: int = 40) -> str:
+     )
+ 
+ 
++def _has_form_rank(item: dict[str, Any]) -> bool:
++    rows = item.get("formVsTable") or []
++    return bool(rows) and all(r.get("formRank") is not None for r in rows)
++
++
+ def get_matchweek_wrapup_modules(item: dict[str, Any], slide: str = "slide1") -> tuple[list[dict[str, Any]], list[str]]:
+     """فهرست ماژول‌های مستقل کارت خلاصهٔ هفته (هر ماژول قابل فعال/غیرفعال و ترکیب مجزا است)."""
+     awards = item.get("awards") or {}
+@@ -67,7 +72,11 @@ def get_matchweek_wrapup_modules(item: dict[str, Any], slide: str = "slide1") ->
+     def_set = set(next((mids for sid, _, _, mids in WRAPUP_SLIDES if sid == slide), WRAPUP_SLIDES[0][3]))
+     specs = [
+         ("awards_trio", "تالار ۳ عنوان برتر هفته (حمله، بدشانس، دفاع)", has_awards),
+-        ("form_vs_table", "جدول قدرت فرم ۵ بازی در برابر جایگاه", has_form),
++        (
++            "form_vs_table",
++            "جدول قدرت فرم ۵ بازی در برابر جایگاه" if _has_form_rank(item) else "جدول رده‌بندی (صدر جدول)",
++            has_form,
++        ),
+         ("xg_overunder", "رادار بیش‌عملکردها و بدشانس‌ها (G − xG)", has_ou),
+         ("attack_defense", "مقایسهٔ برترین خط حمله و دژ دفاعی", has_att_def),
+         ("totw_pitch", "تیم منتخب هفته روی زمین تاکتیکی (XI)", has_totw),
+@@ -119,12 +128,15 @@ def render_mod_form_vs_table(item: dict[str, Any]) -> str:
+     rows = (item.get("formVsTable") or [])[:8]
+     if not rows:
+         return ""
++    has_rank = _has_form_rank(item)
+     body = []
+     for r in rows:
+         t_rk = int(r.get("tableRank") or 0)
+-        f_rk = int(r.get("formRank") or t_rk)
++        f_rk = int(r["formRank"]) if has_rank else t_rk
+         delta = t_rk - f_rk  # مثبت یعنی فرم بهتر از جایگاه جدول (صعودی)
+-        if delta > 0:
++        if not has_rank:
++            d_badge = ""
++        elif delta > 0:
+             d_badge = f'<span class="rk-d up">▲ +{fa(delta)}</span>'
+         elif delta < 0:
+             d_badge = f'<span class="rk-d dn">▼ −{fa(abs(delta))}</span>'
+@@ -147,11 +159,16 @@ def render_mod_form_vs_table(item: dict[str, Any]) -> str:
+             f'<div class="ft-end"><span class="ft-fpts">{pts_txt}</span>{d_badge}</div>'
+             '</div>'
+         )
++    title, tag = (
++        ("رتبه‌بندی قدرت فرم (۵ بازی اخیر) در برابر جدول", "مقایسه فرم و رتبه")
++        if has_rank
++        else ("جدول رده‌بندی (صدر جدول)", "جدول لیگ")
++    )
+     return (
+         '<div class="xm" style="flex:1">'
+         '<div class="mh"><div class="fi gap10"><span class="mh-bar" style="background:#E62E45"></span>'
+-        '<h3 class="mt">رتبه‌بندی قدرت فرم (۵ بازی اخیر) در برابر جدول</h3></div>'
+-        '<span class="mh-tag">مقایسه فرم و رتبه</span></div>'
++        f'<h3 class="mt">{title}</h3></div>'
++        f'<span class="mh-tag">{tag}</span></div>'
+         f'<div class="ft-list">{"".join(body)}</div></div>'
+     )
+ 
+@@ -308,6 +325,8 @@ def render_matchweek_wrapup_html(
+ 
+     acc = "#F5C451" if theme == "gold" else ("#38BDF8" if theme == "ucl" else "#E62E45")
+     sl_lbl = next((sub for sid, _, sub, _ in WRAPUP_SLIDES if sid == slide), "خلاصهٔ هفته")
++    if slide == "slide2" and not _has_form_rank(item):
++        sl_lbl = "جدول رده‌بندی"
+     comp_raw = str(item.get("competition") or "لیگ برتر انگلیس")
+     rnd_txt = fa(str(item.get("round") or "خلاصهٔ هفته و قدرت فرم"))
+     src_txt = str(item.get("source") or "XGPedia")
+diff --git a/tests/test_d208_wrapup_no_invented_form.py b/tests/test_d208_wrapup_no_invented_form.py
+new file mode 100644
+index 0000000..d020ce7
+--- /dev/null
++++ b/tests/test_d208_wrapup_no_invented_form.py
+@@ -0,0 +1,34 @@
++"""D208 — خلاصهٔ هفتهٔ مبتنی بر جدول، رتبهٔ فرم نمی‌سازد و نام لیگ را از جدول می‌خواند."""
++from __future__ import annotations
++
++from src.xgpedia.providers.matchweek_wrapup_free import _build_standings_based_wrapup
++from src.xgpedia.render.card_kit import matchweek_wrapup_card as card
++
++
++def _item() -> dict:
++    teams = [
++        {"name": f"تیم{i}", "code": f"T{i}", "pts": 20 - i, "mp": 8, "gf": 15 - i, "ga": i, "form": []}
++        for i in range(1, 7)
++    ]
++    item = _build_standings_based_wrapup({"name": "لالیگا اسپانیا", "teams": teams}, "i", "LALIGA")
++    assert item is not None
++    return item
++
++
++def test_no_form_rank_is_invented() -> None:
++    assert [r["formRank"] for r in _item()["formVsTable"]] == [None] * 6
++
++
++def test_competition_comes_from_the_table_name() -> None:
++    item = _item()
++    assert item["competition"] == "لالیگا اسپانیا"
++    assert item["round"].endswith("لالیگا اسپانیا")
++
++
++def test_card_without_form_data_claims_no_form_ranking() -> None:
++    html = card.render_mod_form_vs_table(_item())
++    assert "قدرت فرم" not in html and "ثابت" not in html and "جدول رده‌بندی" in html
++    mods, _ = card.get_matchweek_wrapup_modules(_item(), "slide2")
++    assert all("فرم" not in m["title_fa"] for m in mods if m["id"] == "form_vs_table")
++    page = card.render_matchweek_wrapup_html(_item(), slide="slide2")
++    assert "قدرت فرم" not in page
+-- 
+2.43.0
+
+
+From 5be4b68c73f0f7a9c46ba6259ae6b23a4538954a Mon Sep 17 00:00:00 2001
+From: claude <a@b>
+Date: Tue, 29 Dec 2026 07:24:12 +0000
+Subject: [PATCH 2/4] D209: compact standings hero makes no luck claims without
+ full xPTS
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  3 +-
+ docs/decisions.md                             |  1 +
+ src/xgpedia/render/card_kit/standings_card.py | 23 +++++++--------
+ ..._d209_compact_hero_no_luck_without_xpts.py | 29 +++++++++++++++++++
+ 4 files changed, 42 insertions(+), 14 deletions(-)
+ create mode 100644 tests/test_d209_compact_hero_no_luck_without_xpts.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index a02b1fe..28142b9 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -60,5 +60,6 @@
+ ## ۸) باز (دیده شد، خارج از D206 و D207)
+ - `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد.
+ - `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد. **رفع شد (D208).**
+-- `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد.
++- `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد. **رفع شد (D209).**
+ - `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود.
++- `standings_card` ماژول «عدالت آماری»: با xPTS بخشی از تیم‌ها هم «بدشانس‌ترین تیم جدول» می‌سازد (خارج از D209).
+diff --git a/docs/decisions.md b/docs/decisions.md
+index f5381d9..0e908e5 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -550,4 +550,5 @@
+ | D206 | جدول لیگ (سیاهه §۶): آمار نبودهٔ football-data، ESPN، OpenLigaDB، worldcup26، لیگ ایران و xG آندراستت `None` است؛ امتیاز از `w*3+d` ساخته نمی‌شود و بازی بی‌نتیجهٔ OpenLigaDB «۰-۰» نیست. کارت «—» نشان می‌دهد و «بهترین حمله/دفاع»، نوار ۳ تیم، «فاصله تا بقا» (با خط فرضی ۱۲) و خلاصهٔ هفته را از دادهٔ ناقص نمی‌سازد. دو باگ کنارش: دفاع با ۰ گل خورده از «بهترین دفاع» حذف می‌شد؛ رتبهٔ اعشاری ESPN (۱.۰) رتبهٔ رسمی حساب نمی‌شد. تفاضل گل کارت قدرت فرم از گل‌ها محاسبه می‌شود. `tests/test_d206_standings_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
+ | D207 | پست بازیکن حدس زده نمی‌شود: پستِ نامعلومِ گلزن (ESPN، football-data، OpenLigaDB، کارت گلزنان) «گلزن» است، نه «مهاجم»؛ مدافع کناریِ football-data دیگر «مهاجم» نیست؛ پرچم ذخیرهٔ Understat (`S`) پست نیست. ESPN اگر دستهٔ گل نداشته باشد مهرهٔ کلیدی نمی‌سازد (عدد شوت «گل» می‌شد). `tests/test_d207_no_guessed_position.py` | null ≠ 0 | برگشت‌پذیر |
+ | D208 | سیاهه §۸: خلاصهٔ هفتهٔ مبتنی بر جدول (بوندس‌لیگا/لالیگا) `formRank` ندارد (قبلاً برابر رتبهٔ جدول بود)؛ کارت در این حالت «جدول رده‌بندی» است، بدون ادعای فرم و نشان «ثابت». نام رقابت از کلید `name` جدول. `tests/test_d208_wrapup_no_invented_form.py` | null ≠ 0 | برگشت‌پذیر |
++| D209 | سیاهه §۸: هدر فشردهٔ `standings_card` کارت‌های «بیشترین بازدهی» و «بدشانس‌ترین تیم» را فقط با xPTS و امتیاز همهٔ تیم‌ها می‌سازد (قبلاً بدون xPTS صدر و قعر جدول این نام‌ها را می‌گرفتند). تغییر عمدی ظاهر: ستون‌ها برابر تعداد کارت‌ها. `tests/test_d209_compact_hero_no_luck_without_xpts.py` | null ≠ 0 | برگشت‌پذیر |
+ 
+diff --git a/src/xgpedia/render/card_kit/standings_card.py b/src/xgpedia/render/card_kit/standings_card.py
+index 4abf3d3..987a7a8 100644
+--- a/src/xgpedia/render/card_kit/standings_card.py
++++ b/src/xgpedia/render/card_kit/standings_card.py
+@@ -215,23 +215,20 @@ def _render_hero(lg: dict[str, Any], header_mode: str, is_wide: bool) -> str:
+                 return ""
+             return fa(f2(t[xg_key])) if t.get(xg_key) is not None else f"{_num(t.get(goal_key))} {unit}"
+ 
+-        def _luck(t: dict[str, Any]) -> str:
+-            if t.get("xpts") is not None and t.get("pts") is not None:
+-                return _sgn_f(float(t["pts"]) - float(t["xpts"]))
+-            return f"{_num(t.get('pts'))} امت"
+-
+         v_atk = _xg_or(best_atk, "xg90", "gf", "گل")
+         v_def = _xg_or(best_def, "xga90", "ga", "خورده")
+-        v_o, v_u = _luck(m_o), _luck(m_u)
+         atk_kpi = _kpi("بهترین حمله", best_atk, v_atk, "#6EE7B7", "#10B981") if best_atk else ""
+         def_kpi = _kpi("بهترین دفاع", best_def, v_def, "#7DD3FC", "#38BDF8") if best_def else ""
+-        return (
+-            f'<div class="st-ckpi-grid" style="grid-template-columns:repeat({2 if is_wide else 4},1fr)">'
+-            f'{atk_kpi}'
+-            f'{def_kpi}'
+-            f'{_kpi("بیشترین بازدهی", m_o, v_o, "#FCD34D", "#F59E0B")}'
+-            f'{_kpi("بدشانس‌ترین تیم", m_u, v_u, "#FF7A8C", "#E62E45")}</div>'
+-        )
++        cards = [c for c in (atk_kpi, def_kpi) if c]
++        # «شانس/بازدهی» ادعای کل جدول است؛ بدون xPTS همهٔ تیم‌ها قابل اثبات نیست.
++        if len(xpts_teams) == len(teams):
++            v_o, v_u = (_sgn_f(float(t["pts"]) - float(t["xpts"])) for t in (m_o, m_u))
++            cards.append(_kpi("بیشترین بازدهی", m_o, v_o, "#FCD34D", "#F59E0B"))
++            cards.append(_kpi("بدشانس‌ترین تیم", m_u, v_u, "#FF7A8C", "#E62E45"))
++        if not cards:
++            return ""
++        cols = min(len(cards), 2 if is_wide else 4)
++        return f'<div class="st-ckpi-grid" style="grid-template-columns:repeat({cols},1fr)">{"".join(cards)}</div>'
+ 
+     def _cc(t: dict[str, Any], idx: int) -> str:
+         pts_v = t.get("pts")
+diff --git a/tests/test_d209_compact_hero_no_luck_without_xpts.py b/tests/test_d209_compact_hero_no_luck_without_xpts.py
+new file mode 100644
+index 0000000..4135852
+--- /dev/null
++++ b/tests/test_d209_compact_hero_no_luck_without_xpts.py
+@@ -0,0 +1,29 @@
++"""D209 — هدر فشردهٔ جدول بدون xPTS کامل، «بدشانس‌ترین» و «بیشترین بازدهی» ادعا نمی‌کند."""
++from __future__ import annotations
++
++import pytest
++
++from src.xgpedia.render.card_kit import standings_card
++
++_CLAIMS = ("بدشانس‌ترین تیم", "بیشترین بازدهی")
++
++
++def _league(with_xpts: int) -> dict:
++    teams = [
++        {"name": f"تیم{i}", "code": f"T{i}", "pts": 20 - i, "mp": 8, "gf": 15 - i, "ga": i,
++         "xpts": 12.0 if i <= with_xpts else None}
++        for i in range(1, 7)
++    ]
++    return {"id": "x", "name": "لیگ", "teams": teams}
++
++
++@pytest.mark.parametrize("with_xpts", [0, 3])
++def test_no_luck_claim_without_full_xpts(with_xpts: int) -> None:
++    hero = standings_card._render_hero(_league(with_xpts), "compact", False)
++    assert not any(c in hero for c in _CLAIMS)
++    assert "بهترین حمله" in hero and "repeat(2,1fr)" in hero
++
++
++def test_full_xpts_keeps_all_four_cards() -> None:
++    hero = standings_card._render_hero(_league(6), "compact", False)
++    assert all(c in hero for c in _CLAIMS) and "repeat(4,1fr)" in hero
+-- 
+2.43.0
+
+
+From 94f7cd88cdf576e4b26d2220142fb2d926619407 Mon Sep 17 00:00:00 2001
+From: claude <a@b>
+Date: Tue, 29 Dec 2026 07:24:59 +0000
+Subject: [PATCH 3/4] D210: non-English club stats in quote card read the real
+ table shape
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  2 +-
+ docs/decisions.md                             |  1 +
+ src/xgpedia/providers/quote_free.py           | 48 ++++++++++---------
+ .../test_d210_quote_non_english_club_stats.py | 42 ++++++++++++++++
+ tests/test_v382_quote_fixes.py                |  4 +-
+ 5 files changed, 71 insertions(+), 26 deletions(-)
+ create mode 100644 tests/test_d210_quote_non_english_club_stats.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 28142b9..7ce6239 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -58,7 +58,7 @@
+ - `espn_free`، `sync_fdo_scorers`، `open_football_hub`، `top_scorers_free`، `understat` (`S`)، `top_scorers_card`.
+ 
+ ## ۸) باز (دیده شد، خارج از D206 و D207)
+-- `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد.
++- `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد. **رفع شد (D210).**
+ - `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد. **رفع شد (D208).**
+ - `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد. **رفع شد (D209).**
+ - `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 0e908e5..2321177 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -551,4 +551,5 @@
+ | D207 | پست بازیکن حدس زده نمی‌شود: پستِ نامعلومِ گلزن (ESPN، football-data، OpenLigaDB، کارت گلزنان) «گلزن» است، نه «مهاجم»؛ مدافع کناریِ football-data دیگر «مهاجم» نیست؛ پرچم ذخیرهٔ Understat (`S`) پست نیست. ESPN اگر دستهٔ گل نداشته باشد مهرهٔ کلیدی نمی‌سازد (عدد شوت «گل» می‌شد). `tests/test_d207_no_guessed_position.py` | null ≠ 0 | برگشت‌پذیر |
+ | D208 | سیاهه §۸: خلاصهٔ هفتهٔ مبتنی بر جدول (بوندس‌لیگا/لالیگا) `formRank` ندارد (قبلاً برابر رتبهٔ جدول بود)؛ کارت در این حالت «جدول رده‌بندی» است، بدون ادعای فرم و نشان «ثابت». نام رقابت از کلید `name` جدول. `tests/test_d208_wrapup_no_invented_form.py` | null ≠ 0 | برگشت‌پذیر |
+ | D209 | سیاهه §۸: هدر فشردهٔ `standings_card` کارت‌های «بیشترین بازدهی» و «بدشانس‌ترین تیم» را فقط با xPTS و امتیاز همهٔ تیم‌ها می‌سازد (قبلاً بدون xPTS صدر و قعر جدول این نام‌ها را می‌گرفتند). تغییر عمدی ظاهر: ستون‌ها برابر تعداد کارت‌ها. `tests/test_d209_compact_hero_no_luck_without_xpts.py` | null ≠ 0 | برگشت‌پذیر |
++| D210 | سیاهه §۸: آمار باشگاه غیرانگلیسی در `quote_free` از `teams` جدول و کلیدهای `pts`/`gf`/`gd` خوانده می‌شود (قبلاً هرگز آمار نمی‌داد)؛ تطبیق با کد باشگاه یا دقیقاً یک نام؛ گلِ صفر صفر می‌ماند و مقدار نبوده حذف می‌شود. تست دادهٔ ساختگیِ `test_v382_quote_fixes` با شکل واقعی هماهنگ شد. `tests/test_d210_quote_non_english_club_stats.py` | null ≠ 0 | برگشت‌پذیر |
+ 
+diff --git a/src/xgpedia/providers/quote_free.py b/src/xgpedia/providers/quote_free.py
+index c90da41..0b84560 100644
+--- a/src/xgpedia/providers/quote_free.py
++++ b/src/xgpedia/providers/quote_free.py
+@@ -746,7 +746,7 @@ _CLUB_CODE_TO_LEAGUE_HINT: dict[str, tuple[str, str]] = {
+     "MIL": ("ita.1", "milan"),
+     "JUV": ("ita.1", "juventus"),
+     "NAP": ("ita.1", "napoli"),
+-    "PSG": ("fra.1", "paris"),
++    "PSG": ("fra.1", "paris saint"),  # «Paris FC» هم در همین لیگ است
+ }
+ 
+ 
+@@ -804,32 +804,34 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
+     if code in _CLUB_CODE_TO_LEAGUE_HINT:
+         lg_slug, kw = _CLUB_CODE_TO_LEAGUE_HINT[code]
+         try:
+-            rows = []
+             if lg_slug == "ger.1":
+                 from src.xgpedia.providers.open_football_hub import fetch_openligadb_bundesliga_standings
+-                rows = fetch_openligadb_bundesliga_standings() or []
++                table = fetch_openligadb_bundesliga_standings()
+             else:
+                 from src.xgpedia.providers.open_football_hub import fetch_wc26_standings
+-                rows = fetch_wc26_standings(lg_slug) or []
+-            for r in rows:
+-                nm = str(r.get("team") or r.get("team_name") or r.get("name") or "").lower()
+-                if kw in nm:
+-                    rank = r.get("rank") or r.get("position")
+-                    pts = r.get("points")
+-                    gf = r.get("goals_for") or r.get("gf") or r.get("goals")
+-                    gd = r.get("goal_diff") or r.get("gd")
+-                    stats_out: list[dict[str, str]] = []
+-                    if rank is not None:
+-                        stats_out.append({"label": "رتبه لیگ", "val": f"#{rank}"})
+-                    if pts is not None:
+-                        stats_out.append({"label": "امتیاز فصل", "val": str(pts)})
+-                    if gf is not None:
+-                        stats_out.append({"label": "گل زده", "val": str(gf)})
+-                    elif gd is not None:
+-                        stats_out.append({"label": "تفاضل گل", "val": f"{int(gd):+d}" if str(gd).lstrip("+-").isdigit() else str(gd)})
+-                    if len(stats_out) >= 2:
+-                        item["stats"] = stats_out[:3]
+-                        return
++                table = fetch_wc26_standings(lg_slug)
++            rows = (table or {}).get("teams") or []
++            # نام باشگاه‌های اسپانیا/آلمان در جدول فارسی است؛ کد پایدار است (لورکوزن: B04).
++            row_code = {"LEV": "B04"}.get(code, code)
++            found = [r for r in rows if r.get("code") == row_code] or [
++                r for r in rows if kw in str(r.get("name") or "").lower()
++            ]
++            if len(found) == 1:
++                r = found[0]
++                rank, pts, gf, gd = (r.get(k) for k in ("rank", "pts", "gf", "gd"))
++                stats_out: list[dict[str, str]] = []
++                if rank is not None:
++                    stats_out.append({"label": "رتبه لیگ", "val": f"#{rank}"})
++                if pts is not None:
++                    stats_out.append({"label": "امتیاز فصل", "val": str(pts)})
++                if gf is not None:
++                    stats_out.append({"label": "گل زده", "val": str(gf)})
++                elif gd is not None:
++                    stats_out.append({"label": "تفاضل گل", "val": f"{int(gd):+d}"})
++                # رتبهٔ تنها (بدون امتیاز/گل) از جدول ناقص است و نمایش داده نمی‌شود.
++                if len(stats_out) >= 2:
++                    item["stats"] = stats_out[:3]
++                    return
+         except Exception as _em_exc:
+             from src.xgpedia.core.error_metrics import record_error as _rec_err
+             _rec_err("provider.quote", _em_exc)
+diff --git a/tests/test_d210_quote_non_english_club_stats.py b/tests/test_d210_quote_non_english_club_stats.py
+new file mode 100644
+index 0000000..4740add
+--- /dev/null
++++ b/tests/test_d210_quote_non_english_club_stats.py
+@@ -0,0 +1,42 @@
++"""D210 — آمار باشگاه غیرانگلیسی در کارت نقل‌قول از شکل واقعی خروجی پارسرها خوانده می‌شود."""
++from __future__ import annotations
++
++from unittest.mock import patch
++
++from src.xgpedia.providers import open_football_hub as hub
++from src.xgpedia.providers import quote_free
++
++
++def _wc26(slug: str, *rows: tuple[str, dict]) -> dict:
++    table = hub.parse_wc26_standings({"standings": [{"team": {"displayName": n}, **v} for n, v in rows]}, slug)
++    assert table is not None
++    return table
++
++
++def _stats(code: str, table: dict | None) -> list[str]:
++    item = {"speaker_en": "Some Coach", "clubCode": code, "stats": []}
++    with patch("src.xgpedia.providers.fpl_free.fetch_fpl_bootstrap", return_value=None), patch.object(
++        hub, "fetch_wc26_standings", return_value=table
++    ), patch.object(hub, "fetch_openligadb_bundesliga_standings", return_value=table):
++        quote_free._attach_real_fpl_stats(item)
++    return [s["val"] for s in item["stats"]]
++
++
++def test_curated_club_is_matched_by_code_and_zero_goals_stay_zero() -> None:
++    table = _wc26("esp.1", ("Real Madrid", {"points": 3, "goalsFor": 0, "gf": 0}))
++    assert _stats("RMA", table) == ["#1", "3", "0"]
++
++
++def test_leverkusen_code_differs_between_card_and_table() -> None:
++    table = hub.parse_openligadb_standings([{"teamName": "Bayer 04 Leverkusen", "points": 9, "goals": 7}])
++    assert _stats("LEV", table) == ["#1", "9", "7"]
++
++
++def test_uncurated_league_needs_exactly_one_name_match() -> None:
++    table = _wc26("fra.1", ("Paris FC", {"points": 9, "gf": 8}), ("Paris Saint-Germain", {"points": 7, "gf": 6}))
++    assert _stats("PSG", table) == ["#2", "7", "6"]
++
++
++def test_missing_values_and_missing_table_give_no_made_up_stats() -> None:
++    assert _stats("RMA", _wc26("esp.1", ("Real Madrid", {}))) == []
++    assert _stats("RMA", None) == []
+diff --git a/tests/test_v382_quote_fixes.py b/tests/test_v382_quote_fixes.py
+index 200fbae..c0ad661 100644
+--- a/tests/test_v382_quote_fixes.py
++++ b/tests/test_v382_quote_fixes.py
+@@ -108,9 +108,9 @@ def test_structured_llm_translation_used_for_quote() -> None:
+ def test_attach_real_stats_supports_european_clubs() -> None:
+     """باشگاه‌های غیرانگلیسی (مثل رئال مادرید) هم از جدول زنده ۳ شاخص واقعی بگیرند."""
+     item = {"speaker_en": "Carlo Ancelotti", "clubCode": "RMA", "stats": []}
+-    fake_rows = [{"team": "Real Madrid", "rank": 1, "points": 68, "goals_for": 61}]
++    fake_table = {"teams": [{"name": "رئال مادرید", "code": "RMA", "rank": 1, "pts": 68, "gf": 61}]}
+     with patch("src.xgpedia.providers.fpl_free.fetch_fpl_bootstrap", return_value=None), patch(
+-        "src.xgpedia.providers.open_football_hub.fetch_wc26_standings", return_value=fake_rows
++        "src.xgpedia.providers.open_football_hub.fetch_wc26_standings", return_value=fake_table
+     ):
+         _attach_real_fpl_stats(item)
+     assert len(item["stats"]) == 3
+-- 
+2.43.0
+
+
+From 51cac141a41b78706d359f56eac44bcd262dfd4a Mon Sep 17 00:00:00 2001
+From: claude <a@b>
+Date: Tue, 29 Dec 2026 07:25:26 +0000
+Subject: [PATCH 4/4] D211: unknown FotMob position is not a forward
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md             |  3 ++-
+ docs/decisions.md                          |  1 +
+ src/xgpedia/providers/xg_engine_fotmob.py  |  6 +++++-
+ tests/test_d211_fotmob_unknown_position.py | 24 ++++++++++++++++++++++
+ 4 files changed, 32 insertions(+), 2 deletions(-)
+ create mode 100644 tests/test_d211_fotmob_unknown_position.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 7ce6239..3252626 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -61,5 +61,6 @@
+ - `quote_free` (آمار باشگاه غیرانگلیسی): روی dict جدول مثل فهرست می‌چرخد و کلید `points` می‌خواند؛ این مسیر هرگز آمار نمی‌دهد. **رفع شد (D210).**
+ - `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد. **رفع شد (D208).**
+ - `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد. **رفع شد (D209).**
+-- `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود.
++- `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود. **رفع شد (D211).**
+ - `standings_card` ماژول «عدالت آماری»: با xPTS بخشی از تیم‌ها هم «بدشانس‌ترین تیم جدول» می‌سازد (خارج از D209).
++- `quote_free._attach_real_fpl_stats` مسیر FPL: xG/گل/کلین‌شیت نبوده `0` می‌شود (خارج از D210).
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 2321177..912d098 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -552,4 +552,5 @@
+ | D208 | سیاهه §۸: خلاصهٔ هفتهٔ مبتنی بر جدول (بوندس‌لیگا/لالیگا) `formRank` ندارد (قبلاً برابر رتبهٔ جدول بود)؛ کارت در این حالت «جدول رده‌بندی» است، بدون ادعای فرم و نشان «ثابت». نام رقابت از کلید `name` جدول. `tests/test_d208_wrapup_no_invented_form.py` | null ≠ 0 | برگشت‌پذیر |
+ | D209 | سیاهه §۸: هدر فشردهٔ `standings_card` کارت‌های «بیشترین بازدهی» و «بدشانس‌ترین تیم» را فقط با xPTS و امتیاز همهٔ تیم‌ها می‌سازد (قبلاً بدون xPTS صدر و قعر جدول این نام‌ها را می‌گرفتند). تغییر عمدی ظاهر: ستون‌ها برابر تعداد کارت‌ها. `tests/test_d209_compact_hero_no_luck_without_xpts.py` | null ≠ 0 | برگشت‌پذیر |
+ | D210 | سیاهه §۸: آمار باشگاه غیرانگلیسی در `quote_free` از `teams` جدول و کلیدهای `pts`/`gf`/`gd` خوانده می‌شود (قبلاً هرگز آمار نمی‌داد)؛ تطبیق با کد باشگاه یا دقیقاً یک نام؛ گلِ صفر صفر می‌ماند و مقدار نبوده حذف می‌شود. تست دادهٔ ساختگیِ `test_v382_quote_fixes` با شکل واقعی هماهنگ شد. `tests/test_d210_quote_non_english_club_stats.py` | null ≠ 0 | برگشت‌پذیر |
++| D211 | سیاهه §۸: `_fotmob_pos_fa` پست ناشناخته (از جمله `positionId` عددی) را «بازیکن» می‌نویسد، نه «مهاجم»؛ رشتهٔ خالی نیست چون `_valid_motm` پست لازم دارد. `tests/test_d211_fotmob_unknown_position.py` | null ≠ 0 | برگشت‌پذیر |
+ 
+diff --git a/src/xgpedia/providers/xg_engine_fotmob.py b/src/xgpedia/providers/xg_engine_fotmob.py
+index cddbf1b..340e856 100644
+--- a/src/xgpedia/providers/xg_engine_fotmob.py
++++ b/src/xgpedia/providers/xg_engine_fotmob.py
+@@ -28,7 +28,11 @@ def _fotmob_pos_fa(raw_pos: Any, *, usual_position: Any = None) -> str:
+         return "مدافع"
+     if s in ("2",) or any(k in s for k in ("mid", "cm", "dm", "am", "cdm", "cam", "lm", "rm")):
+         return "هافبک"
+-    return "مهاجم"
++    if s in ("3", "att", "fw", "fwd", "st", "cf", "lw", "rw") or any(
++        k in s for k in ("forward", "striker", "attack", "wing")
++    ):
++        return "مهاجم"
++    return "بازیکن"  # پست نامعلوم (مثلاً positionId عددی) حدس زده نمی‌شود
+ 
+ 
+ def _fotmob_player_name(pl: dict[str, Any]) -> str:
+diff --git a/tests/test_d211_fotmob_unknown_position.py b/tests/test_d211_fotmob_unknown_position.py
+new file mode 100644
+index 0000000..a2b23ab
+--- /dev/null
++++ b/tests/test_d211_fotmob_unknown_position.py
+@@ -0,0 +1,24 @@
++"""D211 — پست ناشناختهٔ FotMob «بازیکن» است، نه «مهاجم»."""
++from __future__ import annotations
++
++import pytest
++
++from src.xgpedia.providers.xg_engine_fotmob import _fotmob_pos_fa
++
++
++@pytest.mark.parametrize("raw", [None, "", "32", 115, "sub"])
++def test_unknown_position_is_neutral(raw: object) -> None:
++    # «بازیکن» خالی نیست، تا ماژول MOTM (که پست لازم دارد) حذف نشود.
++    assert _fotmob_pos_fa(raw) == "بازیکن"
++
++
++@pytest.mark.parametrize("raw", ["3", "FW", "ST", "Striker", "centre-forward", "left winger", "CF"])
++def test_known_forwards_stay_forwards(raw: str) -> None:
++    assert _fotmob_pos_fa(raw) == "مهاجم"
++
++
++def test_other_known_positions_are_unchanged() -> None:
++    assert _fotmob_pos_fa(None, usual_position=3) == "مهاجم"
++    assert _fotmob_pos_fa("attacking midfielder") == "هافبک"
++    assert _fotmob_pos_fa("wing-back") == "مدافع"
++    assert _fotmob_pos_fa(11) == "دروازه‌بان"
+-- 
+2.43.0
+

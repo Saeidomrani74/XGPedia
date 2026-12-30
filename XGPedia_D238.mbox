@@ -1,0 +1,276 @@
+From 27adefdbc8c806c966ef5e188c525bc7dab2b68c Mon Sep 17 00:00:00 2001
+From: a <a@b>
+Date: Wed, 30 Dec 2026 05:26:07 +0000
+Subject: [PATCH] D238: transfer mvtrend shows no hardcoded years or made-up
+ series
+
+---
+ HANDOFF_D238.md                               | 19 ++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++--
+ docs/NULL_ZERO_INVENTORY_FA.md                |  5 +-
+ docs/decisions.md                             |  1 +
+ .../render/card_kit/transfer_radar_card.py    | 48 +++++++++++----
+ studio_templates/transfer_radar.html          |  8 ++-
+ tests/test_d238_transfer_mvtrend_years.py     | 58 +++++++++++++++++++
+ 7 files changed, 131 insertions(+), 20 deletions(-)
+ create mode 100644 HANDOFF_D238.md
+ create mode 100644 tests/test_d238_transfer_mvtrend_years.py
+
+diff --git a/HANDOFF_D238.md b/HANDOFF_D238.md
+new file mode 100644
+index 0000000..bb4f02b
+--- /dev/null
++++ b/HANDOFF_D238.md
+@@ -0,0 +1,19 @@
++# Handoff D238
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D238.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1869 passed و visual-qa 7/7. `card_html_pins` و `pixel_gate --write` لازم نیست.
++
++## تغییرات
++- نمودار ارزش بازار دیگر سال ثابت ندارد. برای نمایش برچسب: `finance.mvHistory = {"vals": [...], "labels": [...]}`.
++- قالب استودیوی انتقال بدون دادهٔ `mv` نمودار ساختگی نمی‌کشد.
++
++## اینجا اجرا شد
++- pytest در ۴ دسته: 1818 passed و 51 skipped (جمعاً 1869)؛ ruff، لایه‌ها و لینک سند سبز.
++- کارت بدون برچسب یک بار رندر و دیده شد (۴:۵). بخش `mvtrend` قالب استودیو فقط با node و تابع‌های جعلی آزمایش شد، نه در مرورگر. visual-qa اینجا اجرا نشد.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index dfc2633..7a85016 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D237
++# XGPedia v0.99.23 — پس از D238
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D237.
+-اول بررسی کن ردیف `| D237 |` در docs/decisions.md هست و `tests/test_d237_fpl_starting_xi.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D238.
++اول بررسی کن ردیف `| D238 |` در docs/decisions.md هست و `tests/test_d238_transfer_mvtrend_years.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D237 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1862 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D238 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1869 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۳ (باز): سال‌های محور `mvtrend` در کارت انتقال ثابت‌اند (۲۰۲۱–۲۰۲۶) و فقط دادهٔ دستی `mv` دارد. اول معلوم کن سال‌ها از خود داده قابل‌استخراج‌اند یا نه؛ سالی را از تاریخ امروز حدس نزن. اگر سال معلوم نیست، برچسب سال نمایش داده نشود.
++1. سیاهه §۱۹ (باز): پیش‌فرض‌های ساختگی در `studio_templates/transfer_radar.html` (`hotspots`، `arrow`، `stage||1`، سن ۲۴). نبوده = پنهان. اول معلوم کن هرکدام به خروجی تصویر می‌رسد یا نه.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index b56f8ba..875373b 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -33,7 +33,7 @@
+ | `pollA=50` هنگام جابه‌جایی طرفین دوئل | اصلاح شد |
+ | امتیاز «داغ بودن» شاخص کلیدواژه‌ای خود ماست ولی با ٪ نمایش داده می‌شد | «از ۱۰۰» با برچسب «شاخص XGPedia» (D219) |
+ | پرست‌های `config/transfer_presets.json` عددهای دست‌ساز داشتند | حذف شدند (D217) |
+-| سال‌های محور `mvtrend` ثابت‌اند (۲۰۲۱–۲۰۲۶)؛ فقط دادهٔ دستی `mv` دارد | باز |
++| سال‌های محور `mvtrend` ثابت بودند (۲۰۲۱–۲۰۲۶)؛ قالب استودیو بدون داده سری ساختگی می‌کشید | اصلاح شد (برچسب فقط از داده، D238) |
+ 
+ ## ۴) دوئل AI — `providers/this_or_that_free.py::generate_ai_debate_proposal` (D204)
+ | مورد | وضعیت |
+@@ -105,3 +105,6 @@
+ 
+ ## ۱۸) دیده‌شده در D235 (باز، فقط از روی کد)
+ - ✅ D236: `players_rating_free.enrich_players_rating_match`: تحلیل (پرامپت LLM و متن جایگزین) فقط نتیجهٔ مساوی را می‌گیرد و از برندهٔ پنالتی خبر ندارد.
++
++## ۱۹) دیده‌شده در D238 (باز، فقط از روی کد) — `studio_templates/transfer_radar.html`
++- `hotspots` و `arrow` پیش‌فرض ساختگی دارند، `stage` نبوده ۱ می‌شود و سن پاک‌شده در ویرایشگر ۲۴.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index a5c7ba5..2d66109 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -580,3 +580,4 @@
+ | D235 | کارت نمرات بازیکنان برای بازیِ پنالتی `shootoutScore` را از scoreboard و summary می‌خواند: زیر نتیجه «پنالتی X — Y»، کم‌رنگی بازنده در تساوی، و خط پنالتی با نام برنده در کپشن. اگر summary عدد نداشت، عدد scoreboard حفظ می‌شود. عدد نبوده، نامعتبر یا برابر = هیچ. توابع مشترک به `providers/shared` (`espn_shootout`) و `card_kit/helpers` رفت؛ خروجی D234 و پین HTML تغییر نکرد. `tests/test_d235_players_rating_shootout.py` | ادامهٔ D234؛ null ≠ 0 |
+ | D236 | تحلیل کارت نمرات برای بازیِ پنالتی برنده را می‌گوید: متن جایگزین جملهٔ «X در ضربات پنالتی N بر M برنده شد» را اضافه می‌کند و همین جمله به پرامپت LLM می‌رود. عدد نبوده یا برابر = متن و پرامپت مثل قبل. خروجی LLM پس‌پردازش نمی‌شود (کارت و کپشن خط پنالتی قطعی دارند). کمک‌تابع در خود provider ماند تا وابستگی تازه به render ساخته نشود. `tests/test_d236_players_rating_verdict_shootout.py` | ادامهٔ D235؛ null ≠ 0 |
+ | D237 | ۱۱ نفر اول FPL در کارت نمرات از `stats.starts` می‌آید؛ مرتب‌سازی: فیکس، نامعلوم، ذخیره و داخل هرکدام دقیقه و BPS. بی‌این فیلد (یا پرنشده) ترتیب مثل قبل. هفتهٔ دوبل: `starts` جمع هفته است، پس فقط ۰ یا برابر تعداد بازی‌های انجام‌شدهٔ بازیکن قطعی است؛ وگرنه نامعلوم. نام فیلد با پاسخ زنده تأیید نشده. قالب کارت و پین HTML تغییر نکرد. `tests/test_d237_fpl_starting_xi.py` | مصدومِ زودتعویض‌شده از ترکیب بیرون می‌افتاد و ذخیرهٔ پردقیقه «فیکس» نشان داده می‌شد |
++| D238 | نمودار `mvtrend` کارت انتقال دیگر سال ثابت ۲۰۲۱–۲۰۲۶ ندارد: `finance.mv` فقط فهرست عدد است و سال از آن درنمی‌آید. برچسب فقط از `finance.mvHistory.labels` (شکلی که قالب استودیو از قبل می‌خواند) و فقط وقتی هم‌طول `vals` باشد. مقدار نبوده یا نامعتبر حذف می‌شود؛ کمتر از دو عدد = بدون ماژول؛ شروع صفر = بدون درصد رشد. سری ساختگی `[10,20,35,50,65,…]` از قالب استودیو حذف شد. بی‌برچسب، ارتفاع SVG از 249 به 205 می‌رسد. پین HTML تغییر نکرد. `tests/test_d238_transfer_mvtrend_years.py` | سیاهه §۳؛ null ≠ 0 |
+diff --git a/src/xgpedia/render/card_kit/transfer_radar_card.py b/src/xgpedia/render/card_kit/transfer_radar_card.py
+index 14712f6..5dee21a 100644
+--- a/src/xgpedia/render/card_kit/transfer_radar_card.py
++++ b/src/xgpedia/render/card_kit/transfer_radar_card.py
+@@ -69,6 +69,32 @@ def _smooth_path(pts: list[tuple[float, float]], tension: float = 0.22) -> str:
+     return " ".join(segs)
+ 
+ 
++def _mv_series(fin: Any) -> list[tuple[float, str]]:
++    """نقاط معتبر روند ارزش بازار به‌صورت (عدد، برچسب)؛ برچسب فقط از خود داده می‌آید (D238)."""
++    if not isinstance(fin, dict):
++        return []
++    hist = fin.get("mvHistory")
++    if isinstance(hist, dict) and isinstance(hist.get("vals"), list):
++        vals, labs = hist["vals"], hist.get("labels")
++    else:
++        vals, labs = fin.get("mv"), None
++    if not isinstance(vals, list):
++        return []
++    if not isinstance(labs, list) or len(labs) != len(vals):
++        labs = [None] * len(vals)
++    out: list[tuple[float, str]] = []
++    for v, lab in zip(vals, labs):
++        if v is None or isinstance(v, bool):
++            continue
++        try:
++            num = float(v)
++        except (TypeError, ValueError):
++            continue
++        if math.isfinite(num) and num >= 0:
++            out.append((num, "" if lab is None else str(lab).strip()))
++    return out
++
++
+ def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLIDE) -> tuple[list[dict[str, Any]], list[str]]:
+     """استخراج ماژول‌های دارای دیتای واقعی شایعه (قانون null ≠ 0 + استاندارد ماژولار کامل)."""
+     fin = item.get("finance") if isinstance(item.get("finance"), dict) else {}
+@@ -82,7 +108,7 @@ def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLI
+     has_tfit = bool(tf and isinstance(tf.get("player"), list) and len(tf["player"]) == 6)
+     has_pitch = bool(tf and tf.get("hotspots"))
+     has_val = bool(isinstance(item.get("valuation"), list) and len(item["valuation"]) > 0)
+-    has_mv = bool(isinstance(fin.get("mv"), list) and len(fin["mv"]) >= 2)
++    has_mv = len(_mv_series(fin)) >= 2
+     has_stats = bool(isinstance(item.get("stats"), list) and len(item["stats"]) > 0)
+     has_rivals = bool(isinstance(item.get("rivals"), list) and len(item["rivals"]) > 0)
+     has_verdict = bool(verd and verd.get("body"))
+@@ -512,13 +538,14 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+         return f'<div class="xm {span_cls}">{_mod_hdr("ارزش‌گذاری هوشمند انتقال", "<span dir=ltr class=fm style=font-size:15px;font-weight:700;color:#94A3B8>TRANSFER VALUE // MODEL VS MARKET</span>", "#34D399")}<div class="el">{rows}</div></div>'
+ 
+     if mid == "mvtrend":
+-        vals = (item.get("finance") or {}).get("mv") or []
+-        if len(vals) < 2:
++        series = _mv_series(item.get("finance"))
++        if len(series) < 2:
+             return ""
+-        labs = ("۲۰۲۱", "۲۰۲۲", "۲۰۲۳", "۲۰۲۴", "۲۰۲۵", "۲۰۲۶")
+-        fvals = [float(x) for x in vals]
+-        first, last = max(0.1, fvals[0]), fvals[-1]
+-        chg = round(((last - first) / first) * 100)
++        fvals = [v for v, _ in series]
++        labs = [lab for _, lab in series]
++        first, last = fvals[0], fvals[-1]
++        chg = round(((last - first) / first) * 100) if first > 0 else None
++        svg_h = 249 if any(labs) else 205
+         mx = max(max(fvals) * 1.18, 1.0)
+         w_svg, h_svg, px, py = 900.0, 205.0, 52.0, 34.0
+         pw, ph = w_svg - px * 2, h_svg - py * 2
+@@ -529,13 +556,14 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+         dots = "".join(
+             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{8.5 if i == len(pts) - 1 else 6}" fill="{to_c if i == len(pts) - 1 else "#38BDF8"}" stroke="#fff" stroke-width="{2.8 if i == len(pts) - 1 else 2}"/>'
+             f'<text x="{x:.1f}" y="{y - 15:.1f}" text-anchor="middle" fill="{"#FFF" if i == len(pts) - 1 else "#CBD5E1"}" font-family="Space Grotesk,sans-serif" font-weight="800" font-size="{21 if i == len(pts) - 1 else 18}">€{fvals[i]:g}M</text>'
+-            f'<text x="{x:.1f}" y="{h_svg + 30:.1f}" text-anchor="middle" fill="#94A3B8" font-family="Vazirmatn" font-weight="800" font-size="21">{labs[i] if i < len(labs) else ""}</text>'
++            + (f'<text x="{x:.1f}" y="{h_svg + 30:.1f}" text-anchor="middle" fill="#94A3B8" font-family="Vazirmatn" font-weight="800" font-size="21">{esc(fa(labs[i]))}</text>' if labs[i] else "")
+             for i, (x, y) in enumerate(pts)
+         )
+-        rt = f'<div class="fi tr-gap-8"><span dir="ltr" class="fm tr-pill-w">€{last:g}M</span><span class="tr-pill-em">{"+" if chg >= 0 else ""}{esc(fa(chg))}٪ رشد</span></div>'
++        growth = "" if chg is None else f'<span class="tr-pill-em">{"+" if chg >= 0 else ""}{esc(fa(chg))}٪ رشد</span>'
++        rt = f'<div class="fi tr-gap-8"><span dir="ltr" class="fm tr-pill-w">€{last:g}M</span>{growth}</div>'
+         return (
+             f'<div class="xm {span_cls}">{_mod_hdr("روند ارزش‌گذاری در بازار", rt, "#38BDF8")}'
+-            f'<div class="fc tr-flex-1" dir="ltr"><svg class="psv" viewBox="0 0 900 249" fill="none">'
++            f'<div class="fc tr-flex-1" dir="ltr"><svg class="psv" viewBox="0 0 900 {svg_h}" fill="none">'
+             f'<defs><linearGradient id="mvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{to_c}" stop-opacity=".44"/><stop offset=".75" stop-color="#38BDF8" stop-opacity=".12"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></linearGradient>'
+             f'<linearGradient id="mvl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="{to_c}"/></linearGradient></defs>'
+             f'<g stroke="#ffffff1a" stroke-width="1.5" stroke-dasharray="6 6">{grid}</g>'
+diff --git a/studio_templates/transfer_radar.html b/studio_templates/transfer_radar.html
+index 086d94d..a1a382c 100644
+--- a/studio_templates/transfer_radar.html
++++ b/studio_templates/transfer_radar.html
+@@ -213,10 +213,12 @@ const br=(lb,lc,k,pct)=>{const n=Math.min(100,pct),tx=`${fa(f1(pct))}٪`,inB=n>=
+ return`<div class="xm flex-1 ${sc}">${mh('ارزش‌گذاری هوشمند انتقال','<span dir="ltr" class="text-[18px] fm font-bold tracking-[0.06em] text-slate-400 uppercase">TRANSFER VALUE · MODEL vs MARKET</span>','bg-emerald-400')}<div class="el">${d.valuation.map(v=>`<div class="er"><div class="min-w-0 text-right"><div class="et">${v.title}</div><div class="em">${v.sub}</div></div><div class="ebc">${br('ارزش مدل XGPedia','text-slate-300','m',v.mPct)}${br('هزینه / ریسک بازار','text-slate-400','k',v.kPct)}</div><div class="epw ${v.cls}"><div dir="ltr" class="epb"><span>${v.ev>=0?'+':''}${fa(f1(v.ev))}٪</span><span class="ept">EV</span></div><span class="eps">${v.lbl}</span></div></div>`).join('')}</div></div>`;
+ }
+ if(id==='mvtrend'){
+-const MVL=['۲۰۲۱','۲۰۲۲','۲۰۲۳','۲۰۲۴','۲۰۲۵','۲۰۲۶'],hist=d.finance.mvHistory,vals=hist?hist.vals:(d.finance.mv||[10,20,35,50,65,d.finance.marketVal||70]),labs=hist?hist.labels:MVL,n=vals.length,first=Math.max(.1,vals[0]),last=vals[n-1],chg=Math.round(((last-first)/first)*100);
++const hist=d.finance.mvHistory,src=hist?hist.vals:d.finance.mv,raw=Array.isArray(src)?src:[],hl=hist&&hist.labels&&hist.labels.length===raw.length?hist.labels:[],ser=raw.map((v,i)=>[v,hl[i]||'']).filter(([v])=>typeof v==='number'&&Number.isFinite(v)&&v>=0);
++if(ser.length<2)return'';
++const vals=ser.map(s=>s[0]),labs=ser.map(s=>s[1]),n=vals.length,first=vals[0],last=vals[n-1],chg=first>0?Math.round(((last-first)/first)*100):null,svgH=labs.some(Boolean)?44:0;
+ const mx=Math.max(Math.max(...vals)*1.18,1),W=900,H=205,px=52,py=34,pW=W-px*2,pH=H-py*2,pts=vals.map((v,i)=>({x:px+(n>1?i/(n-1)*pW:pW/2),y:py+pH-(v/mx)*pH,v})),cv=spL(pts,.22);
+-const rt=`<div class="fi gap-2.5"><span dir="ltr" class="px-3 py-0.5 rounded-xl bg-white/[0.08] border border-white/14 text-[21px] font-black text-white fm">€${fmN(last)}M</span><span class="px-3 py-0.5 rounded-xl border text-[16px] font-extrabold ${chg>=0?'bg-emerald-500/20 border-emerald-400/50 text-emerald-300':'bg-rose-500/20 border-rose-400/50 text-rose-300'}">${chg>=0?'+':''}${fa(chg)}٪ رشد</span></div>`;
+-return`<div class="xm flex-1 ${sc}">${mh('روند ارزش‌گذاری در بازار',rt,'bg-sky-400','pb-2 mb-1.5')}<div class="flex-1 fc min-h-0" dir="ltr"><svg class="psv w-full h-auto max-h-[245px]" viewBox="0 0 ${W} ${H+44}" fill="none"><defs><linearGradient id="mvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tc}" stop-opacity=".44"/><stop offset=".75" stop-color="#38BDF8" stop-opacity=".12"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></linearGradient><linearGradient id="mvl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="${tc}"/></linearGradient></defs><g stroke="#ffffff1a" stroke-width="1.5" stroke-dasharray="6 6">${[0,.5,1].map(k=>`<line x1="${px}" y1="${f1(py+pH*k)}" x2="${W-px}" y2="${f1(py+pH*k)}"/>`).join('')}</g><path d="${cv} L ${f1(pts[n-1].x)} ${py+pH} L ${f1(pts[0].x)} ${py+pH} Z" fill="url(#mvg)"/><path d="${cv}" stroke="url(#mvl)" stroke-width="5" fill="none" stroke-linecap="round"/>${pts.map((p,i)=>{const L=i===n-1;return`<g><circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${L?8.5:6}" fill="${L?tc:'#38BDF8'}" stroke="#fff" stroke-width="${L?2.8:2}"/><text x="${f1(p.x)}" y="${f1(p.y-15)}" text-anchor="middle" fill="${L?'#fff':'#CBD5E1'}" class="fd" font-weight="800" font-size="${L?21:18}">€${Number.isInteger(p.v)?p.v:p.v.toFixed(1)}M</text><text x="${f1(p.x)}" y="${H+30}" text-anchor="middle" fill="#94A3B8"  font-weight="800" font-size="21">${labs[i]||''}</text></g>`}).join('')}</svg></div></div>`;
++const rt=`<div class="fi gap-2.5"><span dir="ltr" class="px-3 py-0.5 rounded-xl bg-white/[0.08] border border-white/14 text-[21px] font-black text-white fm">€${fmN(last)}M</span>${chg===null?'':`<span class="px-3 py-0.5 rounded-xl border text-[16px] font-extrabold ${chg>=0?'bg-emerald-500/20 border-emerald-400/50 text-emerald-300':'bg-rose-500/20 border-rose-400/50 text-rose-300'}">${chg>=0?'+':''}${fa(chg)}٪ رشد</span>`}</div>`;
++return`<div class="xm flex-1 ${sc}">${mh('روند ارزش‌گذاری در بازار',rt,'bg-sky-400','pb-2 mb-1.5')}<div class="flex-1 fc min-h-0" dir="ltr"><svg class="psv w-full h-auto max-h-[245px]" viewBox="0 0 ${W} ${H+svgH}" fill="none"><defs><linearGradient id="mvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tc}" stop-opacity=".44"/><stop offset=".75" stop-color="#38BDF8" stop-opacity=".12"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></linearGradient><linearGradient id="mvl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="${tc}"/></linearGradient></defs><g stroke="#ffffff1a" stroke-width="1.5" stroke-dasharray="6 6">${[0,.5,1].map(k=>`<line x1="${px}" y1="${f1(py+pH*k)}" x2="${W-px}" y2="${f1(py+pH*k)}"/>`).join('')}</g><path d="${cv} L ${f1(pts[n-1].x)} ${py+pH} L ${f1(pts[0].x)} ${py+pH} Z" fill="url(#mvg)"/><path d="${cv}" stroke="url(#mvl)" stroke-width="5" fill="none" stroke-linecap="round"/>${pts.map((p,i)=>{const L=i===n-1;return`<g><circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${L?8.5:6}" fill="${L?tc:'#38BDF8'}" stroke="#fff" stroke-width="${L?2.8:2}"/><text x="${f1(p.x)}" y="${f1(p.y-15)}" text-anchor="middle" fill="${L?'#fff':'#CBD5E1'}" class="fd" font-weight="800" font-size="${L?21:18}">€${Number.isInteger(p.v)?p.v:p.v.toFixed(1)}M</text><text x="${f1(p.x)}" y="${H+30}" text-anchor="middle" fill="#94A3B8"  font-weight="800" font-size="21">${labs[i]||''}</text></g>`}).join('')}</svg></div></div>`;
+ }
+ if(id==='seasonstats')return`<div class="xm flex-1 ${sc}">${mh('آمار فصل و صدک نخبگان','<span class="text-[18px] fm font-extrabold text-slate-300">PER 90 • PERCENTILE</span>','bg-[#E62E45]','pb-2 mb-2.5')}<div class="flex-1 fcol justify-center gap-3.5">${d.stats.map(([lb,val,pct])=>`<div class="space-y-1.5"><div class="fbw gap-2"><span class="text-[19px] font-extrabold text-slate-100 truncate">${lb}</span><div class="fi gap-2 shrink-0"><span class="text-[22px] font-black text-white">${fa(f2(val))}</span><span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[14px] font-extrabold">صدک ${fa(pct)}</span></div></div><div class="w-full h-[14px] rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:linear-gradient(270deg,${tc},#38BDF8)"></div></div></div>`).join('')}</div></div>`;
+ if(id==='rivals')return`<div class="xm flex-1 ${sc}">${mh('کورس رقبا و احتمال مقصد','<span class="text-[18px] fm font-extrabold text-slate-300">TRANSFER RACE</span>','bg-violet-400','pb-2 mb-2.5')}<div class="flex-1 fcol justify-center gap-3">${d.rivals.map((r,i)=>`<div class="space-y-1.5"><div class="fbw gap-2"><div class="fi gap-2 min-w-0"><span class="w-3 h-3 rounded-full shrink-0" style="background:${r.color}"></span><span class="text-[20px] font-black text-white truncate">${r.name}</span><span class="text-[14px] font-bold text-slate-400 truncate">• ${r.tag}</span></div><span class="text-[22px] font-black shrink-0" style="color:${i?'#CBD5E1':r.color}">${fa(r.prob)}٪</span></div><div class="w-full h-[13px] rounded-full bg-white/10 overflow-hidden"><div class="h-full rounded-full" style="width:${r.prob}%;background:${r.color}"></div></div></div>`).join('')}</div></div>`;
+diff --git a/tests/test_d238_transfer_mvtrend_years.py b/tests/test_d238_transfer_mvtrend_years.py
+new file mode 100644
+index 0000000..86f5731
+--- /dev/null
++++ b/tests/test_d238_transfer_mvtrend_years.py
+@@ -0,0 +1,58 @@
++"""D238 — نمودار «روند ارزش‌گذاری» سال و عدد ساختگی نشان نمی‌دهد."""
++from pathlib import Path
++
++from src.xgpedia.render.card_kit.transfer_radar_card import (
++    get_transfer_modules,
++    render_transfer_radar_html,
++)
++
++YEARS = ("۲۰۲۱", "۲۰۲۲", "۲۰۲۳", "۲۰۲۴", "۲۰۲۵", "۲۰۲۶")
++TITLE = "روند ارزش‌گذاری در بازار"
++
++
++def _html(finance: dict) -> str:
++    return render_transfer_radar_html({"finance": finance}, enabled_modules=["mvtrend"])
++
++
++def _has_module(finance: dict) -> bool:
++    mods, _ = get_transfer_modules({"finance": finance}, "slide3")
++    return any(m["id"] == "mvtrend" for m in mods)
++
++
++def test_plain_mv_has_no_year_labels() -> None:
++    html = _html({"mv": [10, 20, 30]})
++    assert TITLE in html and "€30M" in html
++    assert not any(y in html for y in YEARS)
++
++
++def test_labels_come_from_data() -> None:
++    html = _html({"mvHistory": {"vals": [10, 30], "labels": ["۱۴۰۳", "۱۴۰۵"]}})
++    assert ">۱۴۰۳</text>" in html and ">۱۴۰۵</text>" in html
++    assert not any(y in html for y in YEARS)
++
++
++def test_mismatched_labels_are_dropped() -> None:
++    html = _html({"mvHistory": {"vals": [10, 20, 30], "labels": ["۱۴۰۳"]}})
++    assert TITLE in html and "۱۴۰۳" not in html
++
++
++def test_missing_point_keeps_its_neighbours_labels() -> None:
++    html = _html({"mvHistory": {"vals": [10, None, 30], "labels": ["الف۱", "ب۲", "ج۳"]}})
++    assert "الف۱" in html and "ج۳" in html and "ب۲" not in html
++
++
++def test_fewer_than_two_numbers_hides_module() -> None:
++    assert not _has_module({"mv": [None, 20]})
++    assert not _has_module({"mv": ["", "x", 5]})
++    assert _has_module({"mv": [5, 20]})
++
++
++def test_zero_start_has_no_growth_percent() -> None:
++    html = _html({"mv": [0, 20]})
++    assert TITLE in html and "٪ رشد" not in html
++
++
++def test_studio_template_has_no_fixed_years_or_fake_series() -> None:
++    src = Path("studio_templates/transfer_radar.html").read_text(encoding="utf-8")
++    assert "'۲۰۲۱','۲۰۲۲'" not in src
++    assert "[10,20,35,50,65" not in src
+-- 
+2.43.0
+

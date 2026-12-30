@@ -1,0 +1,66 @@
+From aaf0bcca76ef73996e3eedeccd147314a32c2215 Mon Sep 17 00:00:00 2001
+From: xgpedia <dev@xgpedia.local>
+Date: Mon, 28 Dec 2026 10:53:38 +0000
+Subject: [PATCH 3/5] D194: FPL squad emits line/col/g/a/yc/rc used by the
+ ratings card
+
+---
+ src/xgpedia/providers/players_rating_free.py |  6 +++++-
+ tests/test_null_zero_players_rating_card.py  | 17 +++++++++++++++++
+ 2 files changed, 22 insertions(+), 1 deletion(-)
+
+diff --git a/src/xgpedia/providers/players_rating_free.py b/src/xgpedia/providers/players_rating_free.py
+index b3fee82..64cd297 100644
+--- a/src/xgpedia/providers/players_rating_free.py
++++ b/src/xgpedia/providers/players_rating_free.py
+@@ -675,10 +675,14 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
+                     "player_id": p["player_id"], "fixture_id": p["fixture_id"], "rating_key": p["rating_key"],
+                     "name": p["name"], "num": p["num"], "pos": p["pos"],
+                     "rating": p["rating"], "x": x, "y": line_y[pid_line],
++                    "line": pid_line - 1, "col": 0.5 if n == 1 else round(0.14 + 0.72 * idx / (n - 1), 2),
++                    "g": p["goals"], "a": p["assists"],
++                    "yc": int("YC" in p["events"]), "rc": int("RC" in p["events"]),
+                     "events": p["events"], "mins": p["mins"],
+                 })
+         subs_out = [
+-            {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "mins": p["mins"], "events": p["events"]}
++            {"name": p["name"], "pos": p["pos"], "rating": p["rating"], "mins": p["mins"], "events": p["events"],
++             "g": p["goals"], "a": p["assists"]}
+             for p in subs
+         ]
+         form_str = f"{len(by_pos[2])}-{len(by_pos[3])}-{len(by_pos[4])}" if len(starters) >= 10 else ""
+diff --git a/tests/test_null_zero_players_rating_card.py b/tests/test_null_zero_players_rating_card.py
+index bef8035..57096a7 100644
+--- a/tests/test_null_zero_players_rating_card.py
++++ b/tests/test_null_zero_players_rating_card.py
+@@ -1,6 +1,8 @@
+ """D193: کارت نمرات بازیکنان برای دادهٔ نبوده عدد نمی‌سازد (null ≠ 0)."""
+ from __future__ import annotations
+ 
++from src.xgpedia.providers import fpl_free
++from src.xgpedia.providers import players_rating_free as pr
+ from src.xgpedia.render.card_kit import players_rating_card as card
+ 
+ 
+@@ -21,3 +23,18 @@ def test_missing_rating_and_score_render_as_dash() -> None:
+ def test_caption_without_score_or_rating() -> None:
+     text = card.build_players_rating_caption(item())
+     assert "—–—" in text and "۰" not in text and "MOTM" not in text
++
++
++def test_fpl_squad_uses_the_keys_the_card_draws(monkeypatch) -> None:
++    """D194: ۱۱ نفر FPL روی هم نمی‌افتند و گل‌شان نشان داده می‌شود."""
++    boot = {"elements": [{"id": i, "team": 1, "element_type": 1 if i == 1 else 2 if i < 6 else 3 if i < 9 else 4,
++                          "web_name": f"P{i}"} for i in range(1, 12)]}
++    live = {"elements": [{"id": i, "stats": {"minutes": 90, "bps": 20, "goals_scored": int(i == 9),
++                                             "yellow_cards": int(i == 2)}} for i in range(1, 12)]}
++    monkeypatch.setattr(fpl_free, "fetch_fpl_bootstrap", lambda **kw: boot)
++    monkeypatch.setattr(fpl_free, "fetch_fpl_live_event", lambda gw, **kw: live)
++    out = pr.hydrate_fpl_match_ratings({"fpl_event": 8, "fpl_team_h": 1, "fpl_team_a": 2, "home": {}, "away": {}})
++    xi = out["home"]["xi"]
++    assert len({(p["line"], p["col"]) for p in xi}) == 11
++    by_name = {p["name"]: p for p in xi}
++    assert (by_name["P1"]["line"], by_name["P9"]["line"], by_name["P9"]["g"], by_name["P2"]["yc"]) == (0, 3, 1, 1)
+-- 
+2.43.0
+

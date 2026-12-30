@@ -1,0 +1,105 @@
+From ce2cae7ceea037a5cc7ca6bdc071396f1aa2e54f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 04:55:21 +0000
+Subject: [PATCH] D202: check_env prints the brand-font hint only when the font
+ is missing
+
+---
+ START_NEW_CHAT_PROMPT.md               | 10 ++++-----
+ check_env.py                           |  7 ++++---
+ docs/decisions.md                      |  1 +
+ tests/test_d202_check_env_font_hint.py | 29 ++++++++++++++++++++++++++
+ 4 files changed, 39 insertions(+), 8 deletions(-)
+ create mode 100644 tests/test_d202_check_env_font_hint.py
+
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 32d8de2..08967db 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D201.
+-اول بررسی کن ردیف `| D201 |` در docs/decisions.md هست و `tests/test_d201_check_env_raqm.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D202.
++اول بررسی کن ردیف `| D202 |` در docs/decisions.md هست و `tests/test_d202_check_env_font_hint.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D201 تمام شد (D200: بدون `voteA` نوار مناظره کشیده نمی‌شود؛ D201: `check_env.py` نبود raqm را هشدار می‌دهد؛ سیستم مالک با نصب FriBiDi `raqm=True`). سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-سندباکس (3.12): 1589 passed، 51 skipped؛ ruff و check_layers سبز. انتظار ویندوز: حدود 1640 passed.
++D193 تا D202 تمام شد (D200: بدون `voteA` نوار مناظره کشیده نمی‌شود؛ D201: `check_env.py` نبود raqm را هشدار می‌دهد؛ سیستم مالک با نصب FriBiDi `raqm=True`؛ D202: راهنمای فونت فقط هنگام نبود فونت). سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++سندباکس (3.12): 1591 passed، 51 skipped؛ ruff و check_layers سبز. انتظار ویندوز: 1642 passed (آخرین اجرای مالک پیش از D202: 1640).
+ 
+ ## کار این بخش
+ سیاهه §۳ انتقال. سپس در پاسخ‌های جدا: §۴ دوئل AI، §۵ ESPN و football-data.
+-هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` فقط پس از اثبات علت. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`.
++هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md. تغییر snapshot: `XGP_WRITE_ARCH01=1` فقط پس از اثبات علت. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد (کپی مخزن در آن نباشد).
+ 
+ ## محیط
+ pip از requirements.lock. Playwright: symlink از /opt/pw-browsers (chromium و headless_shell 1243→1260، ffmpeg 1011→1013) و PLAYWRIGHT_BROWSERS_PATH.
+diff --git a/check_env.py b/check_env.py
+index 8021035..fe59941 100644
+--- a/check_env.py
++++ b/check_env.py
+@@ -91,9 +91,10 @@ def main() -> int:
+           "pip install -e \".[render]\" then: playwright install chromium"
+           if missing_render else "", warn_only=True)
+     if not missing_render:
+-        check("brand fonts (brand/fonts/Vazirmatn-*.woff2)",
+-              (root / "brand" / "fonts" / "Vazirmatn-Regular.woff2").exists(),
+-              "re-extract the package - woff2 files must sit in brand/fonts/", warn_only=True)
++        has_font = (root / "brand" / "fonts" / "Vazirmatn-Regular.woff2").exists()
++        check("brand fonts (brand/fonts/Vazirmatn-*.woff2)", has_font,
++              "" if has_font else "re-extract the package - woff2 files must sit in brand/fonts/",
++              warn_only=True)
+ 
+     check_raqm()
+ 
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 5b285fe..7036640 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -542,3 +542,4 @@
+ | D199 | مالک: عددهای دست‌ساز پرست‌های مناظره و نمرات بازیکنان بمانند، با برچسب «ارزیابی تحریریه» در سربرگ (و در کپشن نمرات). منبع‌های Opta، Metrica، LaLiga Beyond Stats و UEFA در پرست‌های نمرات به «XGPedia Editorial» تغییر کرد. pin کارت‌های `debate` و `players_rating` به‌روز شد | عدد دست‌ساز نباید به ارائه‌دهندهٔ داده نسبت داده شود؛ دربارهٔ سه منبع دیگر همان دلیل صادق است | برگشت‌پذیر |
+ | D200 | پس از D197 نوار زیر شاخص تحریریه در کارت مناظرهٔ بدون رأی خالی می‌ماند (مثل ۰٪)؛ حالا بدون `voteA` نوار کشیده نمی‌شود. pin کارت `debate` به‌روز شد. مرجع پیکسلی محلی است و پس از D197–D200 باید `python tools/pixel_gate.py --write` اجرا شود | null ≠ 0 | برگشت‌پذیر |
+ | D201 | گزارش مالک (فارسی برعکس): روی سیستم مالک با نصب FriBiDi حل شد (`PIL.features.check("raqm")` = True). `check_env.py` نبود raqm (یا Pillow) را با `[WARN]` و راهنمای نصب اعلام می‌کند؛ تست `tests/test_d201_check_env_raqm.py`. متن ترمینال را وارونه نمی‌کنیم چون کپی و لاگ خراب می‌شود | وابستگی سیستمی است و pip آن را تضمین نمی‌کند؛ هشدار، نه FAIL، چون کارت‌های HTML به آن وابسته نیستند | برگشت‌پذیر |
++| D202 | گزارش خروجی مالک: `check_env.py` کنار `[OK] brand fonts` پیام «re-extract the package» چاپ می‌کرد؛ راهنما حالا فقط وقتی فونت نیست داده می‌شود. تست `tests/test_d202_check_env_font_hint.py` | پیام گمراه‌کننده | برگشت‌پذیر |
+diff --git a/tests/test_d202_check_env_font_hint.py b/tests/test_d202_check_env_font_hint.py
+new file mode 100644
+index 0000000..2d6a5ab
+--- /dev/null
++++ b/tests/test_d202_check_env_font_hint.py
+@@ -0,0 +1,29 @@
++"""D202 — راهنمای نصب فونت فقط وقتی فونت نیست چاپ می‌شود، نه کنار [OK]."""
++import importlib.util
++from pathlib import Path
++
++import pytest
++
++pytest.importorskip("playwright")
++pytest.importorskip("jdatetime")
++
++
++@pytest.mark.parametrize("present, status", [(True, "[OK]"), (False, "[WARN]")])
++def test_brand_font_hint_only_when_missing(monkeypatch, tmp_path, present, status):
++    path = Path(__file__).resolve().parents[1] / "check_env.py"
++    spec = importlib.util.spec_from_file_location("check_env_under_test", path)
++    env = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(env)
++    monkeypatch.setattr(env, "check_url", lambda *a, **k: None)
++    # ریشهٔ موقت: نتیجه به فایل‌های واقعی مخزن و .env مالک وابسته نباشد
++    monkeypatch.setattr(env, "__file__", str(tmp_path / "check_env.py"))
++    if present:
++        fonts = tmp_path / "brand" / "fonts"
++        fonts.mkdir(parents=True)
++        (fonts / "Vazirmatn-Regular.woff2").write_bytes(b"x")
++
++    env.main()
++
++    [(got, _, detail)] = [r for r in env.results if r[1].startswith("brand fonts")]
++    assert got == status
++    assert ("re-extract" in detail) is (not present)
+-- 
+2.43.0
+

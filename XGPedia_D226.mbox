@@ -1,0 +1,326 @@
+From 18a821ff7d4db3ab95eec866ad588e5dd1390be0 Mon Sep 17 00:00:00 2001
+From: XGPedia <a@b.c>
+Date: Tue, 29 Dec 2026 10:37:14 +0000
+Subject: [PATCH] D226: matchday star belongs to its own match; no invented
+ rating floor
+
+---
+ HANDOFF_D226.md                               | 20 +++++
+ START_NEW_CHAT_PROMPT.md                      | 12 +--
+ docs/NULL_ZERO_INVENTORY_FA.md                |  7 +-
+ docs/decisions.md                             |  1 +
+ .../providers/matchday_results_free.py        | 35 ++++++---
+ .../render/card_kit/matchday_results_card.py  | 11 +--
+ tests/test_d226_matchday_star.py              | 75 +++++++++++++++++++
+ 7 files changed, 133 insertions(+), 28 deletions(-)
+ create mode 100644 HANDOFF_D226.md
+ create mode 100644 tests/test_d226_matchday_star.py
+
+diff --git a/HANDOFF_D226.md b/HANDOFF_D226.md
+new file mode 100644
+index 0000000..4f19fe6
+--- /dev/null
++++ b/HANDOFF_D226.md
+@@ -0,0 +1,20 @@
++# Handoff D226
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D226.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1770 passed و visual-qa 7/7. پین HTML تغییر نکرده؛ `pixel_gate.py --write` لازم نیست.
++
++## تغییرات
++- D226: هر بازی لیگ برتر ستارهٔ خودش را دارد؛ نمره کف ساختگی ندارد و «برآورد XGPedia» برچسب خورده.
++- کارت دیگر ستارهٔ یک بازی را «ستاره روز» نمی‌کند و پیش‌فرض 8.8 ندارد.
++
++## بررسی‌شده در این محیط (Linux)
++- pytest (در ۴ دسته): 1716 passed، 54 skipped. ruff، لایه‌ها و لینک سندها سبز.
++- visual-qa اجرا نشد (فونت برند در handoff نیست).
++- جا شدن برچسب «(برآورد XGPedia)» روی کارت زنده چشمی دیده نشده؛ FPL زنده هم آزموده نشد.
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 5aefdfa..a1999e4 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D225
++# XGPedia v0.99.23 — پس از D226
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D225.
+-اول بررسی کن ردیف `| D225 |` در docs/decisions.md هست و `tests/test_d225_fpl_double_gameweek.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D226.
++اول بررسی کن ردیف `| D226 |` در docs/decisions.md هست و `tests/test_d226_matchday_star.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D225 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1765 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D226 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1770 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۰: نتایج روز (مسیر FPL) — `motm` هر بازی «بهترینِ تا این لحظه» است (شاید از بازی دیگر) و نمره کف ساختگی 6.5 دارد.
++1. سیاهه §۱۱: کارت `live_24h_all` — ستارهٔ لیگ برتر با عنوان «ستاره روز» روی کارت چندلیگی می‌آید.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index eefc629..6f2aba0 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -73,5 +73,8 @@
+ - باز: فیدهای RSS انتقال نام مبدأ و مقصد ندارند؛ پس این قالب از ربات و CLI فعلاً دادهٔ زنده ندارد.
+ 
+ ## ۱۰) باز (دیده شد در D225) — `providers/matchday_results_free.py`، مسیر FPL
+-- باز: هر بازی `motm` را «بهترینِ تا این لحظه» می‌گیرد؛ پس ممکن است ستارهٔ بازی قبلی روی آن بنشیند.
+-- باز: نمرهٔ «ستاره» کف ساختگی 6.5 دارد.
++- ✅ D226: هر بازی `motm` خودش را دارد.
++- ✅ D226: کف ساختگی 6.5 و پیش‌فرض 8.8 کارت حذف شد؛ نمره برچسب «برآورد XGPedia» دارد.
++
++## ۱۱) باز (دیده شد در D226)
++- باز: کارت تجمیعی چندلیگی (`live_24h_all`) ستارهٔ فقط لیگ برتر را «ستاره روز» کل بازی‌ها نشان می‌دهد.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index e79f6d9..4b27b67 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -567,3 +567,4 @@
+ | D223 | شکست گیت پیکسلی `transfer_radar` پس از D217 از مرجع محلی کهنه بود (جای‌نگهدار بدون عدد)، نه از کد؛ پس از هر تغییر عمدی ظاهر، مالک `pixel_gate.py --write` می‌زند. پرامپت چت بعد به‌روز شد | مرجع پیکسلی در مخزن و handoff نیست | — |
+ | D224 | پشتیبان «متن لینک» FotMob متن را به تکه‌های نام می‌شکند و هر تکه را با `_teams_match` می‌سنجد (`_match_fotmob_link_text`)؛ ترتیب نام‌ها جابه‌جایی میزبان/میهمان را می‌دهد؛ `href` دیگر جزو متن تطبیق نیست (اسلاگ «-vs-» در مرحلهٔ قبل بررسی می‌شود). `tests/test_d224_fotmob_link_text_fallback.py` | کل متن لینک با هویت یک تیم مقایسه می‌شد و هرگز تطبیق نمی‌داد؛ تطبیق زیررشته‌ای تیم اشتباه می‌گرفت | برگشت‌پذیر |
+ | D225 | هفتهٔ دوبل FPL: آمار هر بازی با `providers/fpl_fixture_stats.py` جدا می‌شود (دقیقه از `explain`، شمارش‌ها و BPS از `fixtures[].stats`)؛ xG/xA بازیکن دو-بازی و xG تیمش خالی می‌ماند (صفرِ هفته صفر می‌ماند). بدون `fixtures[].stats` نمرات و جزئیات پس‌ازبازی ساخته نمی‌شوند و «ستارهٔ روز» اعلام نمی‌شود. xG تیمِ بی‌داده در نتایج روز دیگر 0.0 نیست. `tests/test_d225_fpl_double_gameweek.py` | `live.stats` جمع کل هفته است و گل و نمرهٔ بازی دیگر روی کارت این بازی می‌آمد | برگشت‌پذیر |
++| D226 | نتایج روز (FPL): `motm` هر بازی مال همان بازی است؛ ستارهٔ روز بیشترین BPS روز است و اگر دادهٔ یک بازی نامعلوم باشد اعلام نمی‌شود (ستارهٔ بازی‌های معلوم می‌ماند). کف 6.5 حذف شد و نمره «برآورد XGPedia» دارد (D198). کارت دیگر ستارهٔ یک بازی را «ستاره روز» نمی‌کند و پیش‌فرض 8.8 حذف شد (بی‌نمره «—»). کارت لیگ برتر ESPN هم ستارهٔ روز را می‌گیرد. پین HTML تغییری نکرد. `tests/test_d226_matchday_star.py` | null ≠ 0 و عدد ساختگی ممنوع | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/matchday_results_free.py b/src/xgpedia/providers/matchday_results_free.py
+index 05197e9..59949bc 100644
+--- a/src/xgpedia/providers/matchday_results_free.py
++++ b/src/xgpedia/providers/matchday_results_free.py
+@@ -669,8 +669,8 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+ 
+     out: list[dict[str, Any]] = []
+     best_motm: dict[str, Any] | None = None
+-    best_bps = -1
+-    motm_unknown = False  # نامزدی که قابل سنجش نیست؛ «ستارهٔ روز» اعلام نمی‌شود
++    best_bps: int | None = None
++    motm_unknown = False  # بازیِ قابل‌سنجش‌نبودن دارد؛ «ستارهٔ روز» اعلام نمی‌شود
+ 
+     for fx, elapsed_sec in matched_fx:
+         ht, at = fx.get("team_h"), fx.get("team_a")
+@@ -691,6 +691,9 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+         a_xg_sum: float | None = None
+         xg_split: set[int] = set()  # تیم‌هایی که سهم xG یک بازیکنِ دو-بازی‌شان نامعلوم است
+         live_gw = live_by_gw.get(gw) or {}
++        fx_motm: dict[str, Any] | None = None  # ستارهٔ همین بازی، نه «بهترینِ تا این لحظه»
++        fx_bps: int | None = None
++        fx_unknown = False
+         for le in live_gw.get("elements") or []:
+             if not isinstance(le, dict):
+                 continue
+@@ -705,7 +708,7 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+                 st = fixture_stats(le, fx_id, fx)
+             except SplitUnavailable:
+                 xg_split.add(tid)
+-                motm_unknown = True
++                fx_unknown = True
+                 continue
+             if st is None:
+                 continue
+@@ -723,11 +726,11 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+             else:
+                 a_xg_sum = (a_xg_sum or 0.0) + xg_v
+             bps = int(st.get("bps") or 0)
+-            if bps > best_bps:
+-                best_bps = bps
++            if fx_bps is None or bps > fx_bps:
++                fx_bps = bps
+                 g_p = int(st.get("goals_scored") or 0)
+                 a_p = int(st.get("assists") or 0)
+-                rt = round(max(6.5, min(9.8, 6.0 + bps / 15.0 + g_p * 0.45 + a_p * 0.3)), 1)
++                rt = round(min(9.8, 6.0 + bps / 15.0 + g_p * 0.45 + a_p * 0.3), 1)
+                 pname_fa = transliterate_player_name_fa(f"{meta.get('first_name', '')} {meta.get('second_name', '')}".strip() or str(meta.get("web_name") or ""))
+                 stat_parts = []
+                 if g_p:
+@@ -736,14 +739,21 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+                     stat_parts.append(f"{a_p} پاس گل")
+                 if xg_v is not None and xa_v is not None:
+                     stat_parts.append(f"{xg_v + xa_v:.2f} xG+xA")
+-                best_motm = {
++                fx_motm = {
+                     "name": pname_fa,
+                     "team": h_fa if tid == int(ht) else a_fa,
+                     "color": h_col if tid == int(ht) else a_col,
+                     "rating": f"{rt:.1f}",
++                    "rating_estimated": True,  # از BPS ساخته شده، نمرهٔ رسمی نیست (D198)
+                     "stat": " • ".join(stat_parts),
+                 }
+ 
++        if fx_unknown or fx_motm is None:
++            fx_motm = None
++            motm_unknown = True
++        elif best_bps is None or fx_bps > best_bps:
++            best_motm, best_bps = fx_motm, fx_bps
++
+         h_xg = None if int(ht) in xg_split or h_xg_sum is None else round(h_xg_sum, 2)
+         a_xg = None if int(at) in xg_split or a_xg_sum is None else round(a_xg_sum, 2)
+ 
+@@ -816,15 +826,13 @@ def _fetch_fpl_finished_24h_matches(now_utc: datetime) -> tuple[list[dict[str, A
+                 "scorers": a_sc_str,
+             },
+             "goals": goals[:12],
+-            "motm": best_motm,
++            "motm": fx_motm,
+             "verdict": verdict,
+             "vLabel": vlabel,
+             "source_url": "https://fantasy.premierleague.com/",
+         })
+     if motm_unknown:
+         best_motm = None
+-        for match in out:
+-            match["motm"] = None
+     return out, best_motm
+ 
+ 
+@@ -963,13 +971,16 @@ def fetch_live_matchday_results_items(*, force_refresh: bool = False) -> list[di
+     for slug, fa_name, en_name in ESPN_SOCCER_LEAGUES:
+         if slug in by_league:
+             _, _, ms = by_league[slug]
+-            cards.append(_pack_matchday_card(
++            card = _pack_matchday_card(
+                 f"live_24h_{slug.replace('.', '_')}",
+                 fa_name,
+                 en_name,
+                 f"نتایج ۲۴ ساعت اخیر • {fa_name}",
+                 ms[:8],
+-            ))
++            )
++            if slug == "eng.1":
++                card["motm"] = fpl_motm
++            cards.append(card)
+ 
+     _LIVE_CACHE["ts"] = now_ts
+     _LIVE_CACHE["items"] = cards
+diff --git a/src/xgpedia/render/card_kit/matchday_results_card.py b/src/xgpedia/render/card_kit/matchday_results_card.py
+index 4fbfd47..2c7faa3 100644
+--- a/src/xgpedia/render/card_kit/matchday_results_card.py
++++ b/src/xgpedia/render/card_kit/matchday_results_card.py
+@@ -550,12 +550,6 @@ def _timing_pulse_card(bins: list[int]) -> str:
+ 
+ def _footer_dock(item: dict[str, Any], st: dict[str, Any]) -> str:
+     motm = item.get("motm")
+-    if not isinstance(motm, dict) or not motm.get("name"):
+-        # Check if any match has motm
+-        for m in item.get("matches") or []:
+-            if isinstance(m.get("motm"), dict) and m["motm"].get("name"):
+-                motm = m["motm"]
+-                break
+     bins = st["bins"]
+     bmax = max(max(bins), 1)
+     mini_bars = "".join(
+@@ -573,13 +567,14 @@ def _footer_dock(item: dict[str, Any], st: dict[str, Any]) -> str:
+     ed_note = str(item.get("editorialNote") or f"ثبت {_fa(st['totalGoals'])} گل در مسابقات رسمی روز با رصد زنده XGPedia.")
+ 
+     if isinstance(motm, dict) and motm.get("name"):
++        est = " (برآورد XGPedia)" if motm.get("rating_estimated") else ""
+         motm_html = (
+             f'<div class="fi" style="grid-column:span 5;border-radius:16px;background:rgba(9,19,42,.95);border:1px solid rgba(251,191,36,.35);padding:10px 14px;gap:11px;position:relative;overflow:hidden">'
+             f'<div style="position:absolute;right:0;top:0;bottom:0;width:4px;background:#FBBF24"></div>'
+             f'<div class="fc" style="position:relative;width:46px;height:50px;flex-shrink:0">'
+             f'<svg width="46" height="50" viewBox="0 0 48 52" fill="none"><polygon points="24,2 45,14 45,38 24,50 3,38 3,14" fill="#F59E0B28" stroke="#FBBF24" stroke-width="2.2"/></svg>'
+-            f'<span style="position:absolute;font-size:16px;font-weight:900;color:#FDE68A">{_fa(motm.get("rating", "8.8"))}</span></div>'
+-            f'<div style="min-width:0"><div style="font-size:14.5px;font-weight:800;color:#FCD34D">⭐ ستاره روز • {esc(motm.get("team", ""))}</div>'
++            f'<span style="position:absolute;font-size:16px;font-weight:900;color:#FDE68A">{_fa(motm.get("rating") or "—")}</span></div>'
++            f'<div style="min-width:0"><div style="font-size:14.5px;font-weight:800;color:#FCD34D">⭐ ستاره روز • {esc(motm.get("team", ""))}{est}</div>'
+             f'<div style="font-size:26px;font-weight:900;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(motm.get("name", ""))}</div>'
+             f'<div style="font-size:17px;font-weight:800;color:#E2E8F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{_fa(motm.get("stat", ""))}</div></div></div>'
+         )
+diff --git a/tests/test_d226_matchday_star.py b/tests/test_d226_matchday_star.py
+new file mode 100644
+index 0000000..a9d7a01
+--- /dev/null
++++ b/tests/test_d226_matchday_star.py
+@@ -0,0 +1,75 @@
++"""D226: ستارهٔ هر بازی مال همان بازی است و نمره‌اش کف ساختگی ندارد."""
++from __future__ import annotations
++
++from datetime import datetime, timedelta, timezone
++
++from src.xgpedia.providers import matchday_results_free as md
++from src.xgpedia.providers import open_football_hub, opta_hub
++from src.xgpedia.render.card_kit.matchday_results_card import render_matchday_results_html
++
++TEAMS = [{"id": i, "name": n, "short_name": s} for i, n, s in
++         ((1, "Arsenal", "ARS"), (2, "Chelsea", "CHE"), (3, "Liverpool", "LIV"), (4, "Everton", "EVE"))]
++
++
++def _fetch(monkeypatch, bps: dict[int, int]):
++    """دو بازی؛ بازیکن `n` عضو تیم `n` است و `bps` می‌گوید چه کسی آمار دارد."""
++    kickoff = (datetime.now(timezone.utc) - timedelta(hours=4)).isoformat()
++    boot = {"teams": TEAMS, "elements": [
++        {"id": t["id"], "team": t["id"], "web_name": f"P{t['id']}"} for t in TEAMS]}
++    fixtures = [
++        {"id": fid, "event": 9, "finished": True, "kickoff_time": kickoff, "team_h": h,
++         "team_a": a, "team_h_score": 1, "team_a_score": 0, "stats": []}
++        for fid, h, a in ((11, 1, 2), (12, 3, 4))]
++    live = {"elements": [{"id": p, "stats": {"minutes": 90, "bps": b}} for p, b in bps.items()]}
++
++    def fake_get(url: str, *args, **kwargs):
++        if "bootstrap" in url:
++            return boot
++        return live if "/live/" in url else fixtures
++
++    monkeypatch.setattr(md, "_http_get_json", fake_get)
++    monkeypatch.setattr(md, "_fetch_thesportsdb_pl_goals_and_ht", lambda *a: (None, []))
++    monkeypatch.setattr(md, "_fetch_understat_match_goals_and_ht", lambda *a: (None, []))
++    return md._fetch_fpl_finished_24h_matches(datetime.now(timezone.utc))
++
++
++def test_each_match_gets_its_own_star(monkeypatch) -> None:
++    matches, day = _fetch(monkeypatch, {1: 45, 3: 30})
++    assert [m["motm"]["rating"] for m in matches] == ["9.0", "8.0"]
++    assert matches[0]["motm"]["team"] != matches[1]["motm"]["team"]
++    assert day == matches[0]["motm"]
++
++
++def test_rating_has_no_floor_and_is_marked_estimated(monkeypatch) -> None:
++    _, day = _fetch(monkeypatch, {1: 3, 3: 0})
++    assert day is not None and day["rating"] == "6.2" and day["rating_estimated"] is True
++
++
++def test_match_without_data_leaves_day_star_unknown(monkeypatch) -> None:
++    matches, day = _fetch(monkeypatch, {1: 45})
++    assert day is None
++    assert matches[0]["motm"] is not None and matches[1]["motm"] is None
++
++
++def test_league_card_carries_day_star(monkeypatch) -> None:
++    matches, day = _fetch(monkeypatch, {1: 30, 3: 45})
++    monkeypatch.setattr(md, "ESPN_SOCCER_LEAGUES", [("eng.1", "لیگ برتر انگلیس", "PREMIER LEAGUE")])
++    monkeypatch.setattr(md, "_fetch_fpl_finished_24h_matches", lambda now: (matches, day))
++    monkeypatch.setattr(md, "_fetch_league_24h", lambda *a: [])
++    monkeypatch.setattr(md, "enrich_matches_with_real_xg", lambda *a, **k: None)
++    monkeypatch.setattr(md, "_LIVE_CACHE", {"ts": 0.0, "items": None})
++    monkeypatch.setattr(opta_hub, "lookup_db_match_opta", lambda h, a: None)
++    monkeypatch.setattr(open_football_hub, "fetch_openligadb_bundesliga_matchday", lambda: [])
++    cards = md.fetch_live_matchday_results_items(force_refresh=True)
++    assert [c["motm"] for c in cards] == [day, day]
++
++
++def test_card_never_promotes_a_match_star_or_invents_a_rating(monkeypatch) -> None:
++    matches, day = _fetch(monkeypatch, {1: 45, 3: 30})
++    pkg = md._pack_matchday_card("t", "لیگ برتر انگلیس", "PL", "x", matches)
++    assert "ستاره روز" not in render_matchday_results_html(pkg)
++    pkg["motm"] = day
++    assert "(برآورد XGPedia)" in render_matchday_results_html(pkg)
++    pkg["motm"] = {"name": "نام", "team": "تیم"}
++    html = render_matchday_results_html(pkg)
++    assert "ستاره روز" in html and "۸.۸" not in html and "برآورد XGPedia)" not in html
+-- 
+2.43.0
+

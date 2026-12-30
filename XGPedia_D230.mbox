@@ -1,0 +1,184 @@
+From cbd085bad3fc9458213b06f2c0841d7e09dbd7d2 Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 11:29:50 +0000
+Subject: [PATCH] D230: 24h results card only lists completed matches with real
+ scores
+
+---
+ HANDOFF_D230.md                               | 18 +++++++
+ START_NEW_CHAT_PROMPT.md                      | 12 ++---
+ docs/NULL_ZERO_INVENTORY_FA.md                | 11 +++--
+ docs/decisions.md                             |  2 +
+ .../providers/matchday_results_free.py        |  8 ++--
+ .../test_d230_espn_24h_only_played_matches.py | 47 +++++++++++++++++++
+ 6 files changed, 86 insertions(+), 12 deletions(-)
+ create mode 100644 HANDOFF_D230.md
+ create mode 100644 tests/test_d230_espn_24h_only_played_matches.py
+
+diff --git a/HANDOFF_D230.md b/HANDOFF_D230.md
+new file mode 100644
+index 0000000..2d4a35d
+--- /dev/null
++++ b/HANDOFF_D230.md
+@@ -0,0 +1,18 @@
++# Handoff D230
++
++## اجرا (PowerShell)
++```
++git am XGPedia_D230.mbox
++python -m pytest tests/ -q --basetemp=.pytest_tmp_run ; ruff check src/ run.py ; python tools/check_layers.py ; python run.py visual-qa
++```
++انتظار: 1788 passed و visual-qa 7/7. پین HTML تغییر نکرده؛ `pixel_gate.py --write` لازم نیست.
++
++## تغییرات
++- کارت ۲۴ ساعته: بازی به‌تعویق‌افتاده، لغوشده یا نیمه‌کاره و بازی بی‌امتیاز دیگر وارد نمی‌شود.
++- سیاهه §۱۵: موارد مشابه در سه ماژول دیگر (باز).
++
++## محیط اینجا
++1734 passed و 54 skipped در ۴ دسته؛ ruff و لایه‌ها سبز. visual-qa اجرا نشد (فونت برند در handoff نیست).
++
++## پرامپت چت بعد
++متن `START_NEW_CHAT_PROMPT.md`.
+diff --git a/START_NEW_CHAT_PROMPT.md b/START_NEW_CHAT_PROMPT.md
+index 89982a0..92f6d60 100644
+--- a/START_NEW_CHAT_PROMPT.md
++++ b/START_NEW_CHAT_PROMPT.md
+@@ -1,4 +1,4 @@
+-# XGPedia v0.99.23 — پس از D229
++# XGPedia v0.99.23 — پس از D230
+ 
+ حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
+ 
+@@ -8,16 +8,16 @@
+ - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
+ 
+ ## پیوست
+-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D229.
+-اول بررسی کن ردیف `| D229 |` در docs/decisions.md هست و `tests/test_d229_live_note_featured.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
++handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D230.
++اول بررسی کن ردیف `| D230 |` در docs/decisions.md هست و `tests/test_d230_espn_24h_only_played_matches.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+ 
+ ## وضعیت
+-D193 تا D229 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+-انتظار ویندوز: 1779 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
++D193 تا D230 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
++انتظار ویندوز: 1788 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+ 
+ ## کار این بخش
+ اگر مالک کار دیگری ننوشته:
+-1. سیاهه §۱۴: در `parse_espn_finished_24h_matches` بازی Postponed/Canceled (`state=post`، `completed=False`) «0-0 FT» نمایش داده می‌شود و امتیاز نبوده `0` می‌شود. فقط بازی واقعاً تمام‌شده و دارای امتیاز وارد شود. مراقب AET/PEN باش.
++1. سیاهه §۱۵: رویداد «post» ناتمام (`completed=False`) در `espn_free` (آمار تیم) و `players_rating_free` و `live_ticker_free` نتیجهٔ تمام‌شده حساب نشود. اول هرکدام را بازتولید کن؛ برای تیکر، Postponed «پایان بازی» نشود.
+ 
+ هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
+ 
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 0f06c63..5d1d5c5 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -86,6 +86,11 @@
+ ## ۱۳) باز (دیده شد در D228)
+ - ✅ D229: «نبرد شاخص روز» در `editorialNote` کارت `live_24h_all` تازه‌ترین بازی است، ولی بازی برجستهٔ کارت (`featuredIdx`) پرگل‌ترین؛ دو بازی متفاوت می‌شوند.
+ 
+-## ۱۴) باز (دیده شد در D229) — `matchday_results_free.parse_espn_finished_24h_matches`
+-- باز (اولویت بالا): رویداد `state=post` و `completed=False` (مثلاً Postponed) به‌صورت «0-0 FT» وارد کارت می‌شود؛ با payload ساختگی بازتولید شد.
+-- باز: امتیاز نبوده در ESPN با `or 0` صفر می‌شود.
++## ۱۴) `matchday_results_free.parse_espn_finished_24h_matches` (D230، اصلاح شد)
++- رویداد `state=post` و `completed=False` دیگر «0-0 FT» نمی‌شود.
++- امتیاز نبوده صفر نمی‌شود؛ بازی بی‌امتیاز وارد کارت نمی‌شود.
++
++## ۱۵) باز (دیده شد در D230؛ فقط از روی کد، بازتولید نشده)
++- `providers/espn_free.py` (حلقهٔ آمار تیم، نزدیک خط ۵۶۰) و `providers/players_rating_free.py` (نزدیک خط ۲۱۴): رویداد «post» ناتمام پذیرفته می‌شود.
++- `providers/live_ticker_free.py` (نزدیک خط ۱۸۰): «post» ناتمام «پایان بازی» نام می‌گیرد.
++- `parse_espn_finished_24h_matches`: برچسب ضربات پنالتی احتمالاً «FT» می‌شود (`FT-Pens` در ۶ نویسه می‌شود `FT-PEN`)؛ شکل `shortDetail` با payload واقعی تأیید نشده.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 80f8870..c600005 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -571,3 +571,5 @@
+ | D227 | کارت `live_24h_all`: اگر روی کارت بازی غیر لیگ برتر هم باشد، ستارهٔ FPL «ستاره روز لیگ برتر» نام می‌گیرد؛ اگر هیچ بازی لیگ برتر روی کارت نباشد ستاره حذف می‌شود. کارت فقط لیگ برتر و کارت `eng.1` تغییری ندارند. پین HTML تغییری نکرد. `tests/test_d227_live_all_star_scope.py` | ادعای ستاره نباید از دامنهٔ داده‌اش بزرگ‌تر باشد | برگشت‌پذیر |
+ | D228 | `editorialNote` کارت‌های `live_24h_*`: کارت تجمیعی تعداد و گل **بازی‌های روی کارت** (حداکثر ۸) را می‌گوید نه همهٔ بازی‌ها؛ بیش از دو لیگ «چند لیگ»؛ عددهای متن (کارت تجمیعی و تک‌لیگی، کارت و کپشن) فارسی‌اند. ظاهر و پین HTML تغییری نکرد. `tests/test_d228_live_note_scope.py` | متن باید با سرجمع و فهرست همان کارت بخواند؛ شمردن همه و نام بردن از ۸ بازی لیگ‌ها را جا می‌انداخت | برگشت‌پذیر |
+ | D229 | `editorialNote` کارت `live_24h_all`: «نبرد شاخص روز» همان بازی `featuredIdx` است (پرگل‌ترین، در تساوی کم‌اختلاف‌ترین) نه تازه‌ترین بازی؛ متن روی کارت و کپشن عوض می‌شود، پین HTML نه. `tests/test_d229_live_note_featured.py` | متن باید با کارت بخواند؛ عوض‌کردن `featuredIdx` چیدمان کارت را تغییر می‌داد | برگشت‌پذیر |
++
++| D230 | `parse_espn_finished_24h_matches`: فقط رویداد `completed=True` با امتیاز هر دو تیم وارد کارت ۲۴ ساعته می‌شود؛ «post» تنها (Postponed/Canceled/Abandoned) و امتیاز نبوده رد می‌شود. AET/PEN با `completed=True` می‌ماند. پین HTML تغییری نکرد. `tests/test_d230_espn_24h_only_played_matches.py` | null ≠ 0؛ بازی برگزارنشده نباید «0-0 FT» منتشر شود | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/matchday_results_free.py b/src/xgpedia/providers/matchday_results_free.py
+index 9fef3e5..e37c878 100644
+--- a/src/xgpedia/providers/matchday_results_free.py
++++ b/src/xgpedia/providers/matchday_results_free.py
+@@ -323,7 +323,8 @@ def parse_espn_finished_24h_matches(
+             continue
+         comp = comps[0]
+         st = (comp.get("status") or {}).get("type") or (ev.get("status") or {}).get("type") or {}
+-        if str(st.get("state") or "").lower() != "post" and not st.get("completed"):
++        # D230: «post» بدون completed یعنی به‌تعویق‌افتاده/لغو/نیمه‌کاره، نه نتیجه.
++        if not st.get("completed"):
+             continue
+         kickoff_iso = str(comp.get("date") or ev.get("date") or "")
+         ok_24h, elapsed_sec = is_finished_within_24h(kickoff_iso, now_utc=ref_now)
+@@ -350,8 +351,9 @@ def parse_espn_finished_24h_matches(
+         if h_col.upper() == a_col.upper():
+             a_col = "#38BDF8"
+         try:
+-            hs = int(home_c.get("score") or 0)
+-            as_ = int(away_c.get("score") or 0)
++            # D230: امتیاز نبوده صفر نمی‌شود (null ≠ 0)؛ بازی بی‌امتیاز وارد کارت نمی‌شود.
++            hs = int(home_c.get("score"))
++            as_ = int(away_c.get("score"))
+         except (TypeError, ValueError):
+             continue
+ 
+diff --git a/tests/test_d230_espn_24h_only_played_matches.py b/tests/test_d230_espn_24h_only_played_matches.py
+new file mode 100644
+index 0000000..fab52cb
+--- /dev/null
++++ b/tests/test_d230_espn_24h_only_played_matches.py
+@@ -0,0 +1,47 @@
++"""D230: کارت ۲۴ ساعته فقط بازی واقعاً تمام‌شده و دارای امتیاز را نشان می‌دهد (null ≠ 0)."""
++from __future__ import annotations
++
++from datetime import datetime, timedelta, timezone
++from typing import Any
++
++import pytest
++
++from src.xgpedia.providers.matchday_results_free import parse_espn_finished_24h_matches
++
++_NOW = datetime(2026, 12, 29, 20, 0, tzinfo=timezone.utc)
++
++
++def _parse(status: dict[str, Any], home: dict[str, Any], away: dict[str, Any]) -> list[dict[str, Any]]:
++    sides = [
++        {"homeAway": side, "team": {"id": tid, "displayName": name}, **extra}
++        for side, tid, name, extra in (("home", "1", "Arsenal", home), ("away", "2", "Chelsea", away))
++    ]
++    payload = {"events": [{
++        "id": "e1",
++        "name": "Chelsea at Arsenal",
++        "date": (_NOW - timedelta(hours=5)).isoformat(),
++        "competitions": [{"status": {"type": status}, "competitors": sides}],
++    }]}
++    return parse_espn_finished_24h_matches(
++        payload, slug="eng.1", league_fa="لیگ برتر انگلیس", league_en="PREMIER LEAGUE", now_utc=_NOW,
++    )
++
++
++@pytest.mark.parametrize("detail", ["Postponed", "Canceled", "Abandoned"])
++def test_unplayed_post_event_is_not_a_result(detail: str) -> None:
++    status = {"state": "post", "completed": False, "shortDetail": detail}
++    assert _parse(status, {"score": "0"}, {"score": "0"}) == []
++
++
++@pytest.mark.parametrize("missing", [{}, {"score": None}, {"score": ""}])
++def test_missing_score_never_becomes_zero(missing: dict[str, Any]) -> None:
++    status = {"state": "post", "completed": True, "shortDetail": "FT"}
++    assert _parse(status, missing, {"score": "1"}) == []
++    assert _parse(status, {"score": "1"}, missing) == []
++
++
++@pytest.mark.parametrize("detail", ["FT", "AET", "FT-Pens"])
++def test_completed_match_stays_with_real_zero(detail: str) -> None:
++    status = {"state": "post", "completed": True, "shortDetail": detail}
++    found = _parse(status, {"score": "0"}, {"score": 0})
++    assert [(m["home"]["score"], m["away"]["score"]) for m in found] == [(0, 0)]
+-- 
+2.43.0
+

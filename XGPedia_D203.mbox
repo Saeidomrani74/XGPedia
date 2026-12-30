@@ -1,0 +1,621 @@
+From cddb5d5181e3ea8dca0176eef363ec048ed87122 Mon Sep 17 00:00:00 2001
+From: xgp <xgp@local>
+Date: Tue, 29 Dec 2026 05:38:03 +0000
+Subject: [PATCH] D203: transfer radar shows no invented numbers (null != 0)
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  13 +-
+ docs/decisions.md                             |   1 +
+ src/xgpedia/providers/transfer_radar_free.py  |  27 +---
+ .../bot_studio_bday_transfer_tot.py           |  15 +-
+ .../render/card_kit/transfer_radar_card.py    | 137 ++++++++++++------
+ .../test_d203_transfer_no_invented_numbers.py |  73 ++++++++++
+ tests/test_v29_transfer_radar.py              |   9 +-
+ 7 files changed, 198 insertions(+), 77 deletions(-)
+ create mode 100644 tests/test_d203_transfer_no_invented_numbers.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 0cddcad..1435103 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -24,10 +24,15 @@
+ | رأی مشتق از آمار یا 53 ؛ `heat` ثابت ؛ هفتهٔ 1 پیش‌فرض ؛ پرکردن 80 در رندر | اصلاح شد |
+ | **تصمیم مالک:** پنج پرست `config/debate_presets.json` درصد رأی، تعداد رأی (مثل ۱۸٬۴۲۰) و `heat` دست‌ساز دارند | باز |
+ 
+-## ۳) انتقال — `providers/transfer_radar_free.py` و `render/card_kit/transfer_radar_card.py` (ثبت‌شده)
+-- `prob` از وضعیت خبر ساخته می‌شود (88/74/62/55/42) و `stayProb` از آن (~207، ~224، ~550).
+-- پیش‌فرض‌های کارت: prob=50، stayProb=15، conf=80، tier=2، شمارهٔ پیراهن 9، ارزش 75 (~284–475).
+-- `bot_studio_bday_transfer_tot.py`: hotness=60 (~507)، pollA=50 (~1132).
++## ۳) انتقال — `providers/transfer_radar_free.py` و `render/card_kit/transfer_radar_card.py` (D203)
++| مورد | وضعیت |
++|---|---|
++| `prob`/`stayProb` از وضعیت خبر و LLM ؛ اعتبار ۸۸/۷۲ ؛ پاداش ۰ | اصلاح شد (خالی) |
++| پیش‌فرض‌های کارت و ربات (۵۰، ۱۵، ۸۰، tier 2، پیراهن ۹، ۷۵/۷۰، نیاز تیم ۸۰، آرایش 4-3-3) | اصلاح شد (پنهان) |
++| `pollA=50` هنگام جابه‌جایی طرفین دوئل | اصلاح شد |
++| **تصمیم مالک:** امتیاز «داغ بودن» شاخص کلیدواژه‌ای خود ماست ولی با ٪ نمایش داده می‌شود | باز |
++| **تصمیم مالک:** پرست‌های `config/transfer_presets.json` عددهای دست‌ساز دارند | باز |
++| سال‌های محور `mvtrend` ثابت‌اند (۲۰۲۱–۲۰۲۶)؛ فقط دادهٔ دستی `mv` دارد | باز |
+ 
+ ## ۴) دوئل AI — `providers/this_or_that_free.py::generate_ai_debate_proposal` (بررسی نشده)
+ - `pollA` خالی است (درست)؛ باید عددهای داخل متن تولیدی LLM بررسی شود.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 7036640..b28534e 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -543,3 +543,4 @@
+ | D200 | پس از D197 نوار زیر شاخص تحریریه در کارت مناظرهٔ بدون رأی خالی می‌ماند (مثل ۰٪)؛ حالا بدون `voteA` نوار کشیده نمی‌شود. pin کارت `debate` به‌روز شد. مرجع پیکسلی محلی است و پس از D197–D200 باید `python tools/pixel_gate.py --write` اجرا شود | null ≠ 0 | برگشت‌پذیر |
+ | D201 | گزارش مالک (فارسی برعکس): روی سیستم مالک با نصب FriBiDi حل شد (`PIL.features.check("raqm")` = True). `check_env.py` نبود raqm (یا Pillow) را با `[WARN]` و راهنمای نصب اعلام می‌کند؛ تست `tests/test_d201_check_env_raqm.py`. متن ترمینال را وارونه نمی‌کنیم چون کپی و لاگ خراب می‌شود | وابستگی سیستمی است و pip آن را تضمین نمی‌کند؛ هشدار، نه FAIL، چون کارت‌های HTML به آن وابسته نیستند | برگشت‌پذیر |
+ | D202 | گزارش خروجی مالک: `check_env.py` کنار `[OK] brand fonts` پیام «re-extract the package» چاپ می‌کرد؛ راهنما حالا فقط وقتی فونت نیست داده می‌شود. تست `tests/test_d202_check_env_font_hint.py` | پیام گمراه‌کننده | برگشت‌پذیر |
++| D203 | انتقال زنده (سیاهه §۳): درصد احتمال/ماندن دیگر از وضعیت خبر یا LLM ساخته نمی‌شود؛ امتیاز اعتبار ۸۸/۷۲ و پاداش ۰ حذف شد. کارت، کپشن و ربات مقدار غایب (احتمال، اعتبار، داغی، شمارهٔ پیراهن، نیاز تیم، پیکان حرکت، آرایش، میله‌های ارزش و EV) را پنهان می‌کنند؛ ماژول رقبای خودکار دیگر ساخته نمی‌شود. «⇄» دوئل رأی خالی را ۵۰ نمی‌کند. تست `tests/test_d203_transfer_no_invented_numbers.py`؛ پرست‌ها و pin کارت‌ها بدون تغییر | null ≠ 0 | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/transfer_radar_free.py b/src/xgpedia/providers/transfer_radar_free.py
+index d87aed5..fb592ec 100644
+--- a/src/xgpedia/providers/transfer_radar_free.py
++++ b/src/xgpedia/providers/transfer_radar_free.py
+@@ -11,7 +11,7 @@
+   ۳) غنی‌سازی عمیق پس از انتخاب شایعه (`enrich_transfer_rumor`):
+      - استخراج متن کامل خبر از لینک اصلی (`source_url`)
+      - دریافت عکس و مشخصات واقعی بازیکن از Wikipedia + TheSportsDB (`strSport == "Soccer"`)
+-     - استخراج ساختاریافتهٔ وضعیت، درصد احتمال، مرحله ۱ تا ۵، مبلغ، باشگاه مبدأ/مقصد و جمع‌بندی تحریریه فارسی با LLM (قانون `null ≠ 0`).
++     - استخراج ساختاریافتهٔ وضعیت، مرحله ۱ تا ۵، مبلغ، باشگاه مبدأ/مقصد و جمع‌بندی تحریریه فارسی با LLM (قانون `null ≠ 0`).
+ """
+ from __future__ import annotations
+ 
+@@ -204,7 +204,6 @@ def parse_transfer_rss_xml(
+         m_fee = re.search(r"[€£]\s*(\d+(?:\.\d+)?)\s*m", blob, re.IGNORECASE)
+         fixed_val = float(m_fee.group(1)) if m_fee else None
+ 
+-        prob_est = 88 if status == "done" else (74 if status == "hot" else (62 if status == "bid" else (55 if status == "hijack" else 42)))
+         out.append({
+             "id": f"tr_{hid}",
+             "headline_en": title,
+@@ -220,8 +219,8 @@ def parse_transfer_rss_xml(
+             "tier": tier,
+             "hotness": hotness,
+             "status": status,
+-            "prob": prob_est,
+-            "stayProb": max(5, round((100 - prob_est) * 0.55)),
++            "prob": None,  # D203: هیچ فیدی درصد احتمال نمی‌دهد؛ از وضعیت خبر ساخته نمی‌شود
++            "stayProb": None,
+             "stage": stage,
+             "lang": "en",
+             "player": {
+@@ -238,7 +237,7 @@ def parse_transfer_rss_xml(
+             "to": {"name": "", "sub": "", "code": "DST", "color": "#E62E45", "secondary": "#FFFFFF"},
+             "finance": {
+                 "fixed": fixed_val,
+-                "addon": 0.0 if fixed_val is not None else None,
++                "addon": None,
+                 "salary": None,
+                 "years": None,
+                 "marketVal": None,
+@@ -248,8 +247,8 @@ def parse_transfer_rss_xml(
+             },
+             "tacticalFit": None,
+             "credibility": {
+-                "score": 88 if tier == 1 else 72,
+-                "sources": [{"name": source_name, "outlet": source_name, "tier": tier, "conf": 88 if tier == 1 else 72, "time": "امروز"}],
++                "score": None,
++                "sources": [{"name": source_name, "outlet": source_name, "tier": tier, "conf": None, "time": "امروز"}],
+             },
+             "stats": None,
+             "valuation": None,
+@@ -498,7 +497,7 @@ def enrich_transfer_rumor(
+             "- `caption`: تحلیل خبری و فنی این انتقال به فارسی روان در ۲ پاراگراف (۲۶۰ تا ۴۲۰ کاراکتر، بدون ستاره `*`).\n"
+             "- `bullets`: دقیقاً ۳ خط با فرمت مشخص:\n"
+             "  خط ۱: `PLAYER: <نام فارسی بازیکن> | <نام انگلیسی بازیکن> | <پست کوتاه فارسی>`\n"
+-            "  خط ۲: `CLUBS: <باشگاه فعلی فارسی> | <باشگاه مقصد فارسی> | <مبلغ میلیون یورو فقط عدد یا null> | <وضعیت: hot/done/bid/radar/hijack> | <احتمال عدد بین 25 تا 95>`\n"
++            "  خط ۲: `CLUBS: <باشگاه فعلی فارسی> | <باشگاه مقصد فارسی> | <مبلغ میلیون یورو فقط عدد یا null> | <وضعیت: hot/done/bid/radar/hijack>`\n"
+             "  خط ۳: یک نکتهٔ کلیدی کوتاه (حداکثر ۸۵ کاراکتر) دربارهٔ وضعیت مذاکره یا شرط اصلی انتقال.\n"
+             "- `source_note`: نام منبع اصلی خبر.\n"
+             "- `uncertainties`: آرایهٔ خالی `[]`.\n"
+@@ -541,15 +540,8 @@ def enrich_transfer_rumor(
+                     m_num = re.search(r"\d+(?:\.\d+)?", parts[2])
+                     if m_num:
+                         out["finance"]["fixed"] = float(m_num.group(0))
+-                        out["finance"]["addon"] = 0.0
+                 if len(parts) >= 4 and parts[3].lower() in ("hot", "done", "bid", "radar", "hijack"):
+                     out["status"] = parts[3].lower()
+-                if len(parts) >= 5:
+-                    m_p = re.search(r"\d+", parts[4])
+-                    if m_p:
+-                        pr = max(20, min(96, int(m_p.group(0))))
+-                        out["prob"] = pr
+-                        out["stayProb"] = max(4, round((100 - pr) * 0.55))
+             else:
+                 v_tag = b[:95]
+ 
+@@ -558,11 +550,6 @@ def enrich_transfer_rumor(
+             "body": v_body or out.get("lead_en") or "",
+             "tag": v_tag,
+         }
+-        if out["to"]["name"]:
+-            out["rivals"] = [
+-                {"name": out["to"]["name"], "prob": out["prob"], "color": out["to"]["color"], "tag": "گزینه اصلی در گزارش"},
+-                {"name": f"ماندن در {out['from']['name'] or 'باشگاه فعلی'}", "prob": out["stayProb"], "color": "#64748B", "tag": "ادامه قرارداد فعلی"},
+-            ]
+         out["lang"] = "fa"
+     except Exception as e:
+         log.warning("transfer LLM enrichment fallback (%s): %s", out.get("id"), e)
+diff --git a/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py b/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
+index ef5c57c..b930a84 100644
+--- a/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
++++ b/src/xgpedia/publishers/bot_studio_bday_transfer_tot.py
+@@ -479,7 +479,7 @@ def _format_transfer_list_message(
+             pl = (it.get("player") or {}).get("name", iid)
+             to_n = (it.get("to") or {}).get("name", "")
+             rows.append([InlineKeyboardButton(
+-                text=f"⭐ {pl} ← {to_n} ({it.get('prob', 70)}٪)"[:54],
++                text=(f"⭐ {pl} ← {to_n}" + (f" ({it['prob']}٪)" if it.get("prob") is not None else ""))[:54],
+                 callback_data=f"tr:open:{short_callback_id(iid)}",
+             )])
+         if live_items:
+@@ -504,11 +504,11 @@ def _format_transfer_list_message(
+     for idx, it in enumerate(live_items[start:end], start + 1):
+         iid = str(it["id"])
+         _TR_ITEM_MAP[iid] = it
+-        hot = int(it.get("hotness") or 60)
+-        fire = "🔥" if hot >= 75 else "📡"
++        hot = it.get("hotness")
++        fire = "🔥" if hot is not None and int(hot) >= 75 else "📡"
+         src_s = str(it.get("source") or "Live")[:10]
+         ttl = str(it.get("headline_en") or it.get("title") or "")[:32]
+-        rows.append([InlineKeyboardButton(text=f"{idx}. {fire}{hot} [{src_s}] {ttl}"[:56], callback_data=f"tr:open:{short_callback_id(iid)}")])
++        rows.append([InlineKeyboardButton(text=f"{idx}. {fire}{'' if hot is None else hot} [{src_s}] {ttl}"[:56], callback_data=f"tr:open:{short_callback_id(iid)}")])
+ 
+     if total_pages > 1:
+         nav_p: list[InlineKeyboardButton] = []
+@@ -580,10 +580,12 @@ def _render_transfer_customizer_view(st: dict[str, Any]) -> tuple[str, InlineKey
+     schematic = _build_transfer_schematic(mods)
+     tpl_cnt = len(list_layout_templates("transfer_radar"))
+ 
++    prob_txt = f" ({it['prob']}٪)" if it.get("prob") is not None else ""
++
+     lines = [
+         "📡 <b>رادار نقل‌وانتقالات — استودیو ماژولار</b>",
+         f"👤 <b>{html.escape(pl_name)}</b>" + (f" ← <b>{html.escape(to_name)}</b>" if to_name else ""),
+-        f"🚨 وضعیت: <b>{html.escape(st_meta['fa'])} ({it.get('prob', 50)}٪)</b> | 📐 فرمت: <b>{fmt}</b>",
++        f"🚨 وضعیت: <b>{html.escape(st_meta['fa'])}{prob_txt}</b> | 📐 فرمت: <b>{fmt}</b>",
+         f"🧩 هدر: <b>{'کامل (رادار+مدالیون)' if hm == 'full' else 'فشرده'}</b> | ماژول فعال: <b>{active_cnt} از {total_mods}</b>",
+         "",
+         "🗺 <b>چیدمان و ترتیب فعلی کارت:</b>",
+@@ -1129,7 +1131,8 @@ async def on_tot_customizer_action(cb: CallbackQuery, bot: Bot) -> None:
+     elif action == "swap":
+         it = st["item"]
+         it["a"], it["b"] = it.get("b"), it.get("a")
+-        it["pollA"] = 100 - int(it.get("pollA") or 50)
++        if it.get("pollA") not in (None, ""):
++            it["pollA"] = 100 - int(it["pollA"])
+         for r in it.get("stats") or []:
+             r["a"], r["b"] = r.get("b"), r.get("a")
+         st["pick"] = "b" if st["pick"] == "a" else ("a" if st["pick"] == "b" else "none")
+diff --git a/src/xgpedia/render/card_kit/transfer_radar_card.py b/src/xgpedia/render/card_kit/transfer_radar_card.py
+index 555f93e..6a8405b 100644
+--- a/src/xgpedia/render/card_kit/transfer_radar_card.py
++++ b/src/xgpedia/render/card_kit/transfer_radar_card.py
+@@ -253,7 +253,7 @@ def _player_visual(item: dict[str, Any], size: int) -> str:
+             pass
+     if photo.startswith("data:image/"):
+         return f'<img src="{photo}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block">'
+-    num = fa(pl.get("num")) if pl.get("num") not in (None, "", 0, "0") else "۹"
++    num = fa(pl.get("num")) if pl.get("num") not in (None, "", 0, "0") else ""
+     return (
+         f'<svg width="{size}" height="{size}" viewBox="0 0 220 220" fill="none">'
+         f'<defs><radialGradient id="pbg" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="{to_c}" stop-opacity=".42"/><stop offset=".65" stop-color="#0B162F" stop-opacity=".95"/><stop offset="1" stop-color="#050B18"/></radialGradient>'
+@@ -281,9 +281,12 @@ def _mod_hdr(title: str, right_html: str, bar_col: str = "#E62E45") -> str:
+ 
+ 
+ def _prob_bar(item: dict[str, Any], st: dict[str, str], compact: bool) -> str:
+-    p_to = max(1, int(item.get("prob") or 50))
+-    p_st = max(0, int(item.get("stayProb") or 15))
+-    p_ot = max(0, 100 - p_to - p_st)
++    if item.get("prob") is None:
++        return ""
++    p_to = max(1, int(item["prob"]))
++    stay = item.get("stayProb")
++    p_st = max(0, int(stay or 0))
++    p_ot = max(0, 100 - p_to - p_st) if stay is not None else 0  # D203: بدون «ماندن»، «سایر» هم معلوم نیست
+     to_c = ensure_dark_bg_contrast(str((item.get("to") or {}).get("color") or st["color"]), bg="#0D1730", min_ratio=4.2)
+     to_code = esc(str((item.get("to") or {}).get("code") or "DST")[:4])
+     return (
+@@ -343,6 +346,13 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+             hdr_badge = f'<span class="tr-pill-em">{esc(str(fin.get("dealType") or "انتقال"))}</span>'
+         fee_txt = f"€{_fm_num(tot)}M" if tot > 0 else "نامشخص"
+         sub_txt = f"پایه {_fm_num(fx)} + پاداش {_fm_num(ad)}" if tot > 0 else "در حال مذاکره"
++        if tot > 0 and fin.get("addon") is None:
++            sub_txt = "مبلغ گزارش‌شده"
++        pay_html = "" if tot <= 0 or fin.get("addon") is None else (
++            f'<div class="tr-pay-wrap"><div class="fbw tr-pay-lbl"><span>ساختار پرداخت: مبلغ تضمینی ({esc(fa(fx_p))}٪)</span><span>بندهای پاداش عملکردی ({esc(fa(ad_p))}٪)</span></div>'
++            f'<div class="tr-pay-bar"><div style="width:{fx_p}%;background:linear-gradient(90deg,{to_c},#E62E45)"></div>'
++            f'{f"<div style=width:{ad_p}%;background:linear-gradient(90deg,#F59E0B,#FBBF24)></div>" if ad_p > 0 else ""}</div></div>'
++        )
+         sal_txt = fa(str(fin.get("salary") or "نامشخص"))
+         yrs_txt = f"قرارداد {fa(fin['years'])} ساله" if fin.get("years") else str(fin.get("dealType") or "انتقال")
+         val_txt = f"€{_fm_num(mval)}M" if mval else (f"€{_fm_num(mkval)}M" if mkval else "—")
+@@ -355,9 +365,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+             f'<div class="xb"><div class="tr-k-l">دستمزد پیشنهادی</div><div class="tr-k-v" style="color:#7DD3FC;font-size:23px">{esc(sal_txt)}</div><div class="tr-k-s">{esc(yrs_txt)}</div></div>'
+             f'<div class="xb"><div class="tr-k-l">ارزش بازار / مدل</div><div dir="ltr" class="fm tr-k-v" style="color:#34D399">{val_txt}</div><div class="tr-k-s">{esc(val_sub)}</div></div>'
+             f'</div>'
+-            f'<div class="tr-pay-wrap"><div class="fbw tr-pay-lbl"><span>ساختار پرداخت: مبلغ تضمینی ({esc(fa(fx_p))}٪)</span><span>بندهای پاداش عملکردی ({esc(fa(ad_p))}٪)</span></div>'
+-            f'<div class="tr-pay-bar"><div style="width:{fx_p}%;background:linear-gradient(90deg,{to_c},#E62E45)"></div>'
+-            f'{f"<div style=width:{ad_p}%;background:linear-gradient(90deg,#F59E0B,#FBBF24)></div>" if ad_p > 0 else ""}</div></div></div>'
++            f'{pay_html}</div>'
+         )
+ 
+     if mid == "credibility":
+@@ -365,16 +373,27 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+         srcs = (cred.get("sources") or [])[:3]
+         if not srcs:
+             return ""
++        def _tier(s: dict[str, Any]) -> str:
++            return f'<span class="fm tr-tier-pill">TIER {esc(str(s["tier"]))}</span>' if s.get("tier") is not None else ""
++
++        def _conf(s: dict[str, Any]) -> str:
++            if s.get("conf") is None:
++                return ""
++            return (
++                f'<div class="tr-cred-r"><span class="tr-cred-pct">{esc(fa(s["conf"]))}٪</span>'
++                f'<div class="tr-mini-bar"><div style="width:{int(s["conf"])}%;background:#34D399"></div></div></div>'
++            )
++
+         rows = "".join(
+             f'<div class="xb tr-cred-row"><div class="tr-minw-0"><div class="fi tr-gap-8">'
+-            f'<span class="fm tr-tier-pill">TIER {esc(str(s.get("tier", 2)))}</span>'
++            f'{_tier(s)}'
+             f'<span class="tr-cred-name">{esc(fa(s.get("name", "")))}</span></div>'
+             f'<div class="tr-cred-sub">{esc(fa(s.get("outlet", "")))} | {esc(fa(s.get("time", "")))}</div></div>'
+-            f'<div class="tr-cred-r"><span class="tr-cred-pct">{esc(fa(s.get("conf", 80)))}٪</span>'
+-            f'<div class="tr-mini-bar"><div style="width:{int(s.get("conf", 80))}%;background:#34D399"></div></div></div></div>'
++            f'{_conf(s)}</div>'
+             for s in srcs
+         )
+-        return f'<div class="xm {span_cls}">{_mod_hdr("اعتبار منابع و خبرنگاران", f"<span class=fm style=font-size:19px;font-weight:900;color:#34D399>{esc(fa(cred.get("score", 80)))}/۱۰۰</span>", "#38BDF8")}<div class="fcol tr-gap-8 tr-my-auto">{rows}</div></div>'
++        score_html = f"<span class=fm style=font-size:19px;font-weight:900;color:#34D399>{esc(fa(cred['score']))}/۱۰۰</span>" if cred.get("score") is not None else ""
++        return f'<div class="xm {span_cls}">{_mod_hdr("اعتبار منابع و خبرنگاران", score_html, "#38BDF8")}<div class="fcol tr-gap-8 tr-my-auto">{rows}</div></div>'
+ 
+     if mid == "tacticalfit":
+         tf = item.get("tacticalFit") or {}
+@@ -382,7 +401,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+         if len(pv) != 6:
+             return ""
+         if len(nv) != 6:
+-            nv = [80] * 6
++            nv = []  # D203: نیاز تیم نداریم → چندضلعی ساخته نمی‌شود
+         cx, cy, rad = 450.0, 195.0, 112.0
+ 
+         def _pts(vs: list[Any]) -> list[tuple[float, float]]:
+@@ -409,10 +428,12 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+                  (cx, cy + rad + 30, "middle"), (cx - dx, cy + rad * 0.5 - 2, "end"), (cx - dx, cy - rad * 0.5 - 4, "end"))
+         lbls = "".join(
+             f'<g><text x="{lx:.1f}" y="{ly:.1f}" text-anchor="{anc}" fill="#FFF" font-family="Vazirmatn" font-weight="800" font-size="24">{esc(lb)}</text>'
+-            f'<text x="{lx:.1f}" y="{ly + 28:.1f}" text-anchor="{anc}" font-family="Vazirmatn" font-weight="900" font-size="21"><tspan fill="{to_c}">{esc(fa(pv[i]))}</tspan><tspan fill="#64748B"> / </tspan><tspan fill="#38BDF8">{esc(fa(nv[i]))}</tspan></text></g>'
++            f'<text x="{lx:.1f}" y="{ly + 28:.1f}" text-anchor="{anc}" font-family="Vazirmatn" font-weight="900" font-size="21"><tspan fill="{to_c}">{esc(fa(pv[i]))}</tspan>{f'<tspan fill="#64748B"> / </tspan><tspan fill="#38BDF8">{esc(fa(nv[i]))}</tspan>' if nv else ""}</text></g>'
+             for i, (lb, (lx, ly, anc)) in enumerate(zip(_RADAR_AXES, pos_l))
+         )
+-        leg = f'<div class="fi tr-gap-10" style="font-size:15px;font-weight:800"><span class="fi tr-gap-6"><span class="tr-dot-sm" style="background:{to_c}"></span>بازیکن</span><span class="fi tr-gap-6"><span class="tr-dot-sm" style="background:#38BDF8"></span>نیاز تیم</span></div>'
++        need_leg = '<span class="fi tr-gap-6"><span class="tr-dot-sm" style="background:#38BDF8"></span>نیاز تیم</span>' if nv else ""
++        leg = f'<div class="fi tr-gap-10" style="font-size:15px;font-weight:800"><span class="fi tr-gap-6"><span class="tr-dot-sm" style="background:{to_c}"></span>بازیکن</span>{need_leg}</div>'
++        need_poly = f'<polygon points="{n_str}" fill="#38BDF8" fill-opacity=".20" stroke="#38BDF8" stroke-width="3.2" stroke-dasharray="7 5"/>' if nv else ""
+         return (
+             f'<div class="xm {span_cls}">{_mod_hdr("رادار انطباق تاکتیکی", leg, "#E62E45")}'
+             f'<div class="fc tr-flex-1" dir="ltr"><svg class="rs" viewBox="0 0 900 385" fill="none">'
+@@ -420,7 +441,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+             f'<line x1="{cx}" y1="{cy - rad}" x2="{cx}" y2="{cy + rad}"/>'
+             f'<line x1="{cx + rad * 0.866:.1f}" y1="{cy - rad * 0.5:.1f}" x2="{cx - rad * 0.866:.1f}" y2="{cy + rad * 0.5:.1f}"/>'
+             f'<line x1="{cx + rad * 0.866:.1f}" y1="{cy + rad * 0.5:.1f}" x2="{cx - rad * 0.866:.1f}" y2="{cy - rad * 0.5:.1f}"/></g>'
+-            f'<polygon points="{n_str}" fill="#38BDF8" fill-opacity=".20" stroke="#38BDF8" stroke-width="3.2" stroke-dasharray="7 5"/>'
++            f'{need_poly}'
+             f'<polygon points="{p_str}" fill="{to_c}" fill-opacity=".34" stroke="{to_c}" stroke-width="4"/>'
+             f'{dots_n}{dots_p}{lbls}</svg></div></div>'
+         )
+@@ -430,12 +451,18 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+         hs = tf.get("hotspots") or []
+         if not hs:
+             return ""
+-        arr = tf.get("arrow") or [54, 36, 84, 48]
+-        x1, y1, x2, y2 = arr
+-        pnum = esc(str((item.get("player") or {}).get("num") or 9))
++        arr = tf.get("arrow")
++        x1, y1, x2, y2 = arr or (0, 0, 0, 0)
++        pnum = esc(str((item.get("player") or {}).get("num") or ""))
++        form_html = f"<span style=font-size:15px;font-weight:800;color:#FCD34D>{esc(fa(tf['formation']))}</span>" if tf.get("formation") else ""
++        move_html = "" if not arr else (
++            f'<path d="M{10 + x1 * 4.4:.1f} {10 + y1 * 2.7:.1f}Q{10 + ((x1 + x2) / 2) * 4.4:.1f} {10 + (min(y1, y2) - 8) * 2.7:.1f} {10 + x2 * 4.4:.1f} {10 + y2 * 2.7:.1f}" stroke="#FBBF24" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" marker-end="url(#arw)"/>'
++            f'<circle cx="{10 + x1 * 4.4:.1f}" cy="{10 + y1 * 2.7:.1f}" r="11" fill="{to_c}" stroke="#fff" stroke-width="2.5"/>'
++            f'<text x="{10 + x1 * 4.4:.1f}" y="{10 + y1 * 2.7 + 4:.1f}" text-anchor="middle" fill="{_ctr(to_c)}" font-family="Space Grotesk" font-weight="800" font-size="11">{pnum}</text>'
++        )
+         spots = "".join(f'<circle cx="{10 + x * 4.4:.1f}" cy="{10 + y * 2.7:.1f}" r="{r * 1.85:.1f}" fill="url(#ht1)"/>' for x, y, r in hs)
+         return (
+-            f'<div class="xm {span_cls}">{_mod_hdr("نقشه حرارتی و نقش جدید", f"<span style=font-size:15px;font-weight:800;color:#FCD34D>{esc(fa(tf.get("formation", "4-3-3")))}</span>", "#F59E0B")}'
++            f'<div class="xm {span_cls}">{_mod_hdr("نقشه حرارتی و نقش جدید", form_html, "#F59E0B")}'
+             f'<div class="fc tr-flex-1" dir="ltr"><svg class="psv" viewBox="0 0 460 290" fill="none">'
+             f'<defs><radialGradient id="ht1"><stop offset="0" stop-color="{to_c}" stop-opacity=".85"/><stop offset=".55" stop-color="{to_c}" stop-opacity=".32"/><stop offset="1" stop-color="{to_c}" stop-opacity="0"/></radialGradient>'
+             f'<marker id="arw" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9Z" fill="#FBBF24"/></marker></defs>'
+@@ -449,9 +476,7 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+             f'<line x1="156" y1="10" x2="156" y2="280" stroke="#ffffff12" stroke-dasharray="5 5"/>'
+             f'<line x1="304" y1="10" x2="304" y2="280" stroke="#ffffff12" stroke-dasharray="5 5"/>'
+             f'{spots}'
+-            f'<path d="M{10 + x1 * 4.4:.1f} {10 + y1 * 2.7:.1f}Q{10 + ((x1 + x2) / 2) * 4.4:.1f} {10 + (min(y1, y2) - 8) * 2.7:.1f} {10 + x2 * 4.4:.1f} {10 + y2 * 2.7:.1f}" stroke="#FBBF24" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round" marker-end="url(#arw)"/>'
+-            f'<circle cx="{10 + x1 * 4.4:.1f}" cy="{10 + y1 * 2.7:.1f}" r="11" fill="{to_c}" stroke="#fff" stroke-width="2.5"/>'
+-            f'<text x="{10 + x1 * 4.4:.1f}" y="{10 + y1 * 2.7 + 4:.1f}" text-anchor="middle" fill="{_ctr(to_c)}" font-family="Space Grotesk" font-weight="800" font-size="11">{pnum}</text>'
++            f'{move_html}'
+             f'<text x="382" y="268" text-anchor="end" fill="#94A3B8" font-family="JetBrains Mono" font-size="11" font-weight="700">ATTACKING DIRECTION →</text></svg></div></div>'
+         )
+ 
+@@ -460,7 +485,9 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+         if not vals:
+             return ""
+ 
+-        def _vbar(lbl: str, cls_k: str, pct: float) -> str:
++        def _vbar(lbl: str, cls_k: str, pct: float | None) -> str:
++            if pct is None:
++                return ""
+             n = min(100.0, float(pct))
+             tx = f"{fa(f'{n:.1f}')}٪"
+             in_b = n >= 68
+@@ -470,10 +497,16 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+                 f'{"" if in_b else f"<span class=evv-out>{tx}</span>"}</div></div>'
+             )
+ 
++        def _ev(v: dict[str, Any]) -> str:
++            if v.get("ev") is None:
++                return ""
++            ev = float(v["ev"])
++            return f'<div dir="ltr" class="epb">{"+" if ev >= 0 else ""}{esc(fa(f"{ev:.1f}"))}٪ EV</div>'
++
+         rows = "".join(
+             f'<div class="er"><div class="tr-minw-0"><div class="et">{esc(fa(v.get("title", "")))}</div><div class="em">{esc(fa(v.get("sub", "")))}</div></div>'
+-            f'<div class="ebc">{_vbar("ارزش مدل XGPedia", "m", v.get("mPct", 75))}{_vbar("هزینه / ریسک بازار", "k", v.get("kPct", 70))}</div>'
+-            f'<div class="epw {esc(str(v.get("cls", "ed")))}"><div dir="ltr" class="epb">{"+" if float(v.get("ev", 0)) >= 0 else ""}{esc(fa(f"{float(v.get("ev", 0)):.1f}"))}٪ EV</div><span class="eps">{esc(fa(v.get("lbl", "")))}</span></div></div>'
++            f'<div class="ebc">{_vbar("ارزش مدل XGPedia", "m", v.get("mPct"))}{_vbar("هزینه / ریسک بازار", "k", v.get("kPct"))}</div>'
++            f'<div class="epw {esc(str(v.get("cls", "ed")))}">{_ev(v)}<span class="eps">{esc(fa(v.get("lbl", "")))}</span></div></div>'
+             for v in vals
+         )
+         return f'<div class="xm {span_cls}">{_mod_hdr("ارزش‌گذاری هوشمند انتقال", "<span dir=ltr class=fm style=font-size:15px;font-weight:700;color:#94A3B8>TRANSFER VALUE // MODEL VS MARKET</span>", "#34D399")}<div class="el">{rows}</div></div>'
+@@ -526,13 +559,21 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
+         rivs = (item.get("rivals") or [])[:4]
+         if not rivs:
+             return ""
++        def _rv_pct(r: dict[str, Any]) -> str:
++            return f'<span class="tr-s-val">{esc(fa(r["prob"]))}٪</span>' if r.get("prob") is not None else ""
++
++        def _rv_bar(r: dict[str, Any]) -> str:
++            if r.get("prob") is None:
++                return ""
++            return f'<div class="tr-bar-bg"><div style="width:{int(r["prob"])}%;background:{r.get("color", "#38BDF8")}"></div></div>'
++
+         rows = "".join(
+             f'<div class="fcol tr-gap-6"><div class="fbw"><div class="fi tr-gap-8 tr-minw-0">'
+             f'<span class="tr-dot-sm" style="background:{r.get("color", "#38BDF8")}"></span>'
+             f'<span class="tr-s-lbl">{esc(fa(r.get("name", "")))}</span>'
+             f'<span class="tr-r-tag">{esc(fa(r.get("tag", "")))}</span></div>'
+-            f'<span class="tr-s-val">{esc(fa(r.get("prob", 0)))}٪</span></div>'
+-            f'<div class="tr-bar-bg"><div style="width:{int(r.get("prob", 0))}%;background:{r.get("color", "#38BDF8")}"></div></div></div>'
++            f'{_rv_pct(r)}</div>'
++            f'{_rv_bar(r)}</div>'
+             for r in rivs
+         )
+         return f'<div class="xm {span_cls}">{_mod_hdr("کورس رقبا و احتمال مقصد", "<span dir=ltr class=fm style=font-size:15px;font-weight:800;color:#CBD5E1>TRANSFER RACE</span>", "#A78BFA")}<div class="fcol tr-gap-10 tr-my-auto">{rows}</div></div>'
+@@ -600,9 +641,9 @@ def render_transfer_radar_html(
+     fr = item.get("from") or {}
+     to = item.get("to") or {}
+     fin = item.get("finance") or {}
+-    prob = int(item.get("prob") or 50)
+-    stay_p = int(item.get("stayProb") or 15)
+-    other_p = max(0, 100 - prob - stay_p)
++    prob = int(item["prob"]) if item.get("prob") is not None else None
++    stay_p = int(item["stayProb"]) if item.get("stayProb") is not None else None
++    other_p = max(0, 100 - prob - stay_p) if prob is not None and stay_p is not None else None
+ 
+     fr_c = ensure_dark_bg_contrast(str(fr.get("color") or "#10B981"), bg="#0D1730", min_ratio=4.2)
+     to_c = ensure_dark_bg_contrast(str(to.get("color") or st["color"]), bg="#0D1730", min_ratio=4.2)
+@@ -612,6 +653,7 @@ def render_transfer_radar_html(
+ 
+     # هدر انتقال ۱:۱ (کامل با قوس پروازی و هاله نشان مقصد یا فشرده)
+     if hm == "compact":
++        prob_box = "" if prob is None else f'<div class="tr-hc-prob"><span class="tr-hc-plbl">احتمال انجام</span><span class="tr-hc-pval" style="color:{st["tx"]}">{esc(fa(prob))}٪</span></div>'
+         hero_html = (
+             f'<div class="tr-hero-compact"><div class="tr-hc-grid">'
+             f'<div class="fi tr-gap-12 tr-minw-0"><div class="tr-hc-ava" style="border-color:{st["color"]}">{_player_visual(item, 72)}</div>'
+@@ -621,7 +663,7 @@ def render_transfer_radar_html(
+             f'<div class="fc tr-gap-10">{_crest_svg(fr, "fc", 60)}<div class="fcol tr-ai-center">'
+             f'<svg width="42" height="20" viewBox="0 0 44 22" fill="none"><path d="M40 11H6" stroke="{st["color"]}" stroke-width="3" stroke-dasharray="5 4"/><path d="M13 5L5 11L13 17" stroke="{st["color"]}" stroke-width="3" stroke-linecap="round"/></svg>'
+             f'<span dir="ltr" class="fm tr-hc-fee">{fee_str}</span></div>{_crest_svg(to, "tc", 60)}</div>'
+-            f'<div class="tr-hc-prob"><span class="tr-hc-plbl">احتمال انجام</span><span class="tr-hc-pval" style="color:{st["tx"]}">{esc(fa(prob))}٪</span></div>'
++            f'{prob_box}'
+             f'</div>{_prob_bar(item, st, True)}</div>'
+         )
+     else:
+@@ -629,9 +671,20 @@ def render_transfer_radar_html(
+         m_sz = 172 if is_wide else 200
+         r_out = m_sz / 2 - 6
+         circ = 2 * math.pi * r_out
+-        dash_off = circ * (1 - prob / 100.0)
++        ring_html = "" if prob is None else f'<circle cx="{m_sz / 2}" cy="{m_sz / 2}" r="{r_out:.1f}" stroke="{st["color"]}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="{circ:.1f}" stroke-dashoffset="{circ * (1 - prob / 100.0):.1f}" style="filter:drop-shadow(0 0 12px {st["color"]}aa)"/>'
++        med_pill = "" if prob is None else f'<div class="tr-med-pill" style="border-color:{st["color"]};box-shadow:0 8px 22px {st["color"]}44"><span class="tr-med-pct" style="color:{st["tx"]}">{esc(fa(prob))}٪</span><span class="tr-med-lbl">احتمال انجام</span></div>'
+         fit_sc = (item.get("tacticalFit") or {}).get("score")
+         cred_sc = (item.get("credibility") or {}).get("score")
++        heat = fit_sc or item.get("hotness")
++        heat_box = "" if heat is None else f'<div class="tr-qbox"><div class="tr-ql">{"انطباق تاکتیکی" if fit_sc else "داغ بودن شایعه"}</div><div class="tr-qv" style="color:#34D399">{esc(fa(heat))}٪</div></div>'
++        cred_box = "" if cred_sc is None else f'<div class="tr-qbox"><div class="tr-ql">اعتبار منابع</div><div class="tr-qv" style="color:#7DD3FC">{esc(fa(cred_sc))}/۱۰۰</div></div>'
++        legend_parts = "" if prob is None else f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:{to_c}"></span>انتقال به {esc(fa(to.get("name") or "مقصد"))}: <b>{esc(fa(prob))}٪</b></span>'
++        if other_p is not None:
++            legend_parts += (
++                f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:#64748B"></span>ماندن: <b>{esc(fa(stay_p))}٪</b></span>'
++                f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:#334155"></span>سایر مقاصد: <b>{esc(fa(other_p))}٪</b></span>'
++            )
++        legend_html = f'<div class="fbw tr-p-legend">{legend_parts}</div>' if legend_parts else ""
+         en_nm = esc(str(pl.get("nameEn") or "").upper())
+         nat_pill = (
+             f'<span class="tr-nat-pill">{esc(str(pl.get("flag") or ""))} {esc(fa(pl.get("nat") or ""))}</span>'
+@@ -659,15 +712,15 @@ def render_transfer_radar_html(
+             f'<div class="tr-mid-col">'
+             f'<div class="tr-medallion" style="width:{m_sz}px;height:{m_sz}px">'
+             f'<svg class="tr-med-ring" viewBox="0 0 {m_sz} {m_sz}"><circle cx="{m_sz / 2}" cy="{m_sz / 2}" r="{r_out:.1f}" stroke="#ffffff1a" stroke-width="9" fill="none"/>'
+-            f'<circle cx="{m_sz / 2}" cy="{m_sz / 2}" r="{r_out:.1f}" stroke="{st["color"]}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="{circ:.1f}" stroke-dashoffset="{dash_off:.1f}" style="filter:drop-shadow(0 0 12px {st["color"]}aa)"/></svg>'
++            f'{ring_html}</svg>'
+             f'<div class="tr-med-inner" style="width:{m_sz - 24}px;height:{m_sz - 24}px">{_player_visual(item, m_sz - 24)}</div>'
+-            f'<div class="tr-med-pill" style="border-color:{st["color"]};box-shadow:0 8px 22px {st["color"]}44"><span class="tr-med-pct" style="color:{st["tx"]}">{esc(fa(prob))}٪</span><span class="tr-med-lbl">احتمال انجام</span></div></div>'
++            f'{med_pill}</div>'
+             f'<h1 class="tr-pl-name">{esc(fa(pl.get("name", "")))}</h1>'
+             f'<div class="tr-pl-meta">{f"<span dir=ltr class=fm style=color:#E2E8F0>{en_nm}</span> | " if en_nm else ""}{esc(fa(pl.get("pos", "")))}{f" | {fa(pl["age"])} ساله" if pl.get("age") else ""} {nat_pill}</div>'
+             f'<div class="tr-q-row">'
+             f'<div class="tr-qbox"><div class="tr-ql">بسته مالی</div><div dir="ltr" class="fm tr-qv">{fee_str}</div></div>'
+-            f'<div class="tr-qbox"><div class="tr-ql">{"انطباق تاکتیکی" if fit_sc else "داغ بودن شایعه"}</div><div class="tr-qv" style="color:#34D399">{esc(fa(fit_sc or item.get("hotness") or 80))}٪</div></div>'
+-            f'<div class="tr-qbox"><div class="tr-ql">اعتبار منابع</div><div class="tr-qv" style="color:#7DD3FC">{esc(fa(cred_sc or 80))}/۱۰۰</div></div>'
++            f'{heat_box}'
++            f'{cred_box}'
+             f'</div></div>'
+             f'<div class="tr-club-col"><span class="tr-c-tag" style="background:{to_c}29;border-color:{to_c}88;color:#FFF">مقصد احتمالی</span>'
+             f'<div style="position:relative;display:flex;align-items:center;justify-content:center">'
+@@ -677,10 +730,7 @@ def render_transfer_radar_html(
+             f'<div class="tr-c-sub">{esc(fa(to.get("sub") or ""))}</div>{deal_pill}</div>'
+             f'</div></div>'
+             f'{_prob_bar(item, st, False)}'
+-            f'<div class="fbw tr-p-legend">'
+-            f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:{to_c}"></span>انتقال به {esc(fa(to.get("name") or "مقصد"))}: <b>{esc(fa(prob))}٪</b></span>'
+-            f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:#64748B"></span>ماندن: <b>{esc(fa(stay_p))}٪</b></span>'
+-            f'<span class="fi tr-gap-8"><span class="tr-dot-sm" style="background:#334155"></span>سایر مقاصد: <b>{esc(fa(other_p))}٪</b></span></div></div>'
++            f'{legend_html}</div>'
+         )
+ 
+     mods_html = "".join(_render_module(m, item, st, is_wide=is_wide) for m in active_mods)
+@@ -705,7 +755,7 @@ def render_transfer_radar_html(
+         f'<span>{esc(fa(item.get("window", "پنجره نقل‌وانتقالات")))}</span>'
+         '<span class="hd-sep">|</span>'
+         f'<span>{esc(fa(item.get("updated", "رصد زنده")))}</span>'
+-        f'<span class="tr-tier-top">{esc(fa(item.get("tierBadge", "TIER 1")))}</span>'
++        + (f'<span class="tr-tier-top">{esc(fa(item["tierBadge"]))}</span>' if item.get("tierBadge") else "")
+     )
+     header_html = build_unified_header(
+         league_title="رادار نقل‌وانتقالات",
+@@ -714,7 +764,7 @@ def render_transfer_radar_html(
+         line2_html=line2_html,
+         league_icon="radar",
+     )
+-    micro_tag = f"{str(item.get('windowEn', 'TRANSFER RADAR')).upper()} // {st['en']} // {item.get('dealCode', 'TR-001')}"
++    micro_tag = f"{str(item.get('windowEn', 'TRANSFER RADAR')).upper()} // {st['en']}" + (f" // {item['dealCode']}" if item.get("dealCode") else "")
+     footer_html = build_unified_footer(
+         micro_tag=micro_tag,
+         source=str(item.get("source") or "XGPedia Desk"),
+@@ -859,7 +909,8 @@ def build_transfer_caption(item: dict[str, Any]) -> str:
+     if fin.get("fixed") is not None:
+         ad = fin.get("addon") or 0
+         meta_bits.append(f"بسته مالی: €{_fm_num(fin['fixed'])}" + (f"+{_fm_num(ad)}M" if ad else "M"))
+-    meta_bits.append(f"وضعیت: {st['fa']} ({fa(item.get('prob', 50))}٪)")
++    pct = f" ({fa(item['prob'])}٪)" if item.get("prob") is not None else ""
++    meta_bits.append(f"وضعیت: {st['fa']}{pct}")
+     if meta_bits:
+         parts.append("📡 " + " | ".join(meta_bits))
+     if verd.get("tag"):
+diff --git a/tests/test_d203_transfer_no_invented_numbers.py b/tests/test_d203_transfer_no_invented_numbers.py
+new file mode 100644
+index 0000000..db32e74
+--- /dev/null
++++ b/tests/test_d203_transfer_no_invented_numbers.py
+@@ -0,0 +1,73 @@
++"""D203 — انتقال: عدد ساختگی ممنوع (null ≠ 0)."""
++from types import SimpleNamespace
++
++from src.xgpedia.providers.transfer_radar_free import enrich_transfer_rumor, parse_transfer_rss_xml
++from src.xgpedia.render.card_kit.transfer_radar_card import (
++    build_transfer_caption,
++    render_transfer_radar_html,
++)
++
++_RSS = (
++    b"<rss><channel><item><title>Arsenal agreed terms, fee \xe2\x82\xac40m</title>"
++    b"<description>transfer medical</description><link>https://x.test/a</link></item></channel></rss>"
++)
++
++
++def _live():
++    return parse_transfer_rss_xml(_RSS, source_name="BBC Sport", tier=1)[0]
++
++
++def _body(item, **kw):
++    html = render_transfer_radar_html(item, **kw)
++    return html.split("<body", 1)[1]
++
++
++def test_live_item_has_no_invented_probability_or_confidence():
++    it = _live()
++    assert it["prob"] is None and it["stayProb"] is None
++    assert it["finance"]["addon"] is None
++    assert it["credibility"]["score"] is None
++    assert it["credibility"]["sources"][0]["conf"] is None
++
++
++def test_llm_enrich_does_not_invent_probability():
++    class _LLM:
++        def generate(self, system, payload):
++            assert "احتمال عدد" not in system
++            return SimpleNamespace(
++                title="t", caption="c",
++                bullets=["PLAYER: الف | Alpha | مهاجم", "CLUBS: آرسنال | چلسی | 40 | hot | 80", "نکته"],
++            )
++
++    out = enrich_transfer_rumor(_live(), llm_provider=_LLM(), fetch_network=False)
++    assert out["prob"] is None and out["stayProb"] is None
++    assert out["finance"]["addon"] is None
++    assert out["rivals"] == []
++
++
++def test_card_and_caption_hide_missing_numbers():
++    it = _live()
++    it["hotness"] = None
++    for header in ("full", "compact"):
++        body = _body(it, header_mode=header, enabled_modules=["package", "credibility"])
++        for bad in ("احتمال انجام", "۵۰٪", "۱۵٪", "۸۰", "۸۸", "۱۰۰٪", "پاداش ۰", ">۹</text>", "None"):
++            assert bad not in body, (header, bad)
++    cap = build_transfer_caption(it)
++    assert "٪" not in cap and "None" not in cap
++
++
++def test_card_hides_missing_tactical_and_valuation_numbers():
++    it = _live()
++    it["tacticalFit"] = {"player": [70] * 6, "hotspots": [[50, 50, 10]]}
++    it["valuation"] = [{"title": "v"}]
++    body = _body(it, enabled_modules=["tacticalfit", "pitchzone", "valuation"])
++    for bad in ("نیاز تیم", "4-3-3", "۴-۳-۳", "marker-end", ">9</text>", "۷۵", "۷۰.۰", "EV</div>"):
++        assert bad not in body, bad
++
++
++def test_known_probability_without_stay_is_not_filled():
++    it = _live()
++    it["prob"] = 60
++    body = _body(it)
++    assert "۶۰٪" in body
++    assert "ماندن" not in body and "سایر مقاصد" not in body
+diff --git a/tests/test_v29_transfer_radar.py b/tests/test_v29_transfer_radar.py
+index 53613a3..fb5f6ff 100644
+--- a/tests/test_v29_transfer_radar.py
++++ b/tests/test_v29_transfer_radar.py
+@@ -72,8 +72,8 @@ def test_transfer_on_demand_llm_enrichment_module_gating_and_telegram_caption():
+         "tier": 1,
+         "hotness": 91,
+         "status": "hot",
+-        "prob": 78,
+-        "stayProb": 12,
++        "prob": None,
++        "stayProb": None,
+         "stage": 4,
+         "player": {"name": "Viktor Gyokeres", "nameEn": "", "pos": "", "age": None, "nat": "", "flag": "", "num": None},
+         "from": {"name": "", "sub": "", "code": "FRM", "color": "#10B981", "secondary": "#FFFFFF"},
+@@ -104,11 +104,12 @@ def test_transfer_on_demand_llm_enrichment_module_gating_and_telegram_caption():
+     assert enr["player"]["name"] == "ویکتور گیوکرش"
+     assert enr["to"]["name"] == "آرسنال"
+     assert enr["finance"]["fixed"] == 75.0
+-    assert enr["prob"] == 82
++    assert enr["prob"] is None  # D203: LLM احتمال نمی‌سازد
+ 
+     mods, missing = get_transfer_modules(enr, "slide1")
+     mids = {m["id"] for m in mods}
+-    assert {"pipeline", "package", "credibility", "rivals", "verdict"} <= mids
++    assert {"pipeline", "package", "credibility", "verdict"} <= mids
++    assert "rivals" not in mids  # D203
+     assert "tacticalfit" not in mids  # null ≠ 0
+     assert any("رادار" in m for m in missing)
+ 
+-- 
+2.43.0
+

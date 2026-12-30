@@ -1,0 +1,270 @@
+From 69f7c26dbace3f3f9170cba5b49a3860d5ed3ec4 Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 07:48:51 +0000
+Subject: [PATCH 1/2] D212: justice module needs full xPTS (null != 0)
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  2 +-
+ docs/decisions.md                             |  2 +-
+ src/xgpedia/render/card_kit/standings_card.py |  7 ++---
+ ...est_d212_justice_module_needs_full_xpts.py | 27 +++++++++++++++++++
+ 4 files changed, 33 insertions(+), 5 deletions(-)
+ create mode 100644 tests/test_d212_justice_module_needs_full_xpts.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index 3252626..b44c952 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -62,5 +62,5 @@
+ - `matchweek_wrapup_free`: `formRank` برابر رتبهٔ جدول گذاشته می‌شود (رتبهٔ فرم ساختگی) و `competition` از کلیدی خوانده می‌شود که جدول ندارد. **رفع شد (D208).**
+ - `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد. **رفع شد (D209).**
+ - `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود. **رفع شد (D211).**
+-- `standings_card` ماژول «عدالت آماری»: با xPTS بخشی از تیم‌ها هم «بدشانس‌ترین تیم جدول» می‌سازد (خارج از D209).
++- `standings_card` ماژول «عدالت آماری»: با xPTS بخشی از تیم‌ها هم «بدشانس‌ترین تیم جدول» می‌سازد (خارج از D209). **رفع شد (D212).**
+ - `quote_free._attach_real_fpl_stats` مسیر FPL: xG/گل/کلین‌شیت نبوده `0` می‌شود (خارج از D210).
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 912d098..0d74ae9 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -553,4 +553,4 @@
+ | D209 | سیاهه §۸: هدر فشردهٔ `standings_card` کارت‌های «بیشترین بازدهی» و «بدشانس‌ترین تیم» را فقط با xPTS و امتیاز همهٔ تیم‌ها می‌سازد (قبلاً بدون xPTS صدر و قعر جدول این نام‌ها را می‌گرفتند). تغییر عمدی ظاهر: ستون‌ها برابر تعداد کارت‌ها. `tests/test_d209_compact_hero_no_luck_without_xpts.py` | null ≠ 0 | برگشت‌پذیر |
+ | D210 | سیاهه §۸: آمار باشگاه غیرانگلیسی در `quote_free` از `teams` جدول و کلیدهای `pts`/`gf`/`gd` خوانده می‌شود (قبلاً هرگز آمار نمی‌داد)؛ تطبیق با کد باشگاه یا دقیقاً یک نام؛ گلِ صفر صفر می‌ماند و مقدار نبوده حذف می‌شود. تست دادهٔ ساختگیِ `test_v382_quote_fixes` با شکل واقعی هماهنگ شد. `tests/test_d210_quote_non_english_club_stats.py` | null ≠ 0 | برگشت‌پذیر |
+ | D211 | سیاهه §۸: `_fotmob_pos_fa` پست ناشناخته (از جمله `positionId` عددی) را «بازیکن» می‌نویسد، نه «مهاجم»؛ رشتهٔ خالی نیست چون `_valid_motm` پست لازم دارد. `tests/test_d211_fotmob_unknown_position.py` | null ≠ 0 | برگشت‌پذیر |
+-
++| D212 | سیاهه §۸: ماژول «عدالت آماری» (`standings_card`) فقط وقتی ساخته می‌شود که `pts` و `xpts` همهٔ تیم‌ها معلوم باشد (هر دو کارت ادعای کل جدول‌اند)؛ وگرنه در فهرست ماژول‌های ناموجود استودیو می‌آید و جدول می‌ماند. تغییر عمدی ظاهر فقط در حالت دادهٔ ناقص؛ پین‌ها عوض نشدند. `tests/test_d212_justice_module_needs_full_xpts.py` | null ≠ 0 | برگشت‌پذیر |
+diff --git a/src/xgpedia/render/card_kit/standings_card.py b/src/xgpedia/render/card_kit/standings_card.py
+index 987a7a8..8f0fb28 100644
+--- a/src/xgpedia/render/card_kit/standings_card.py
++++ b/src/xgpedia/render/card_kit/standings_card.py
+@@ -73,7 +73,8 @@ def get_standings_modules(
+     """استخراج ۵ ماژول مستقل جدول رده‌بندی بر اساس دیتای واقعی موجود (قانون null ≠ 0)."""
+     teams = lg.get("teams") or []
+     has_table = len(teams) >= 2
+-    has_xpts = any(t.get("xpts") is not None and t.get("pts") is not None for t in teams)
++    # «خوش‌شانس/بدشانس‌ترین» ادعای کل جدول است (D209، D212).
++    has_xpts = has_table and all(t.get("xpts") is not None and t.get("pts") is not None for t in teams)
+     has_xg = any(t.get("xg90") is not None and t.get("xga90") is not None for t in teams)
+     has_odds = any((t.get("titleP") or 0) > 0 or (t.get("top4P") or 0) > 0 for t in teams)
+     has_rel = len(teams) >= 5 and any((t.get("relP") or 0) > 0 for t in teams[-5:])
+@@ -412,8 +413,8 @@ def _render_table_module(
+ 
+ 
+ def _render_justice_module(lg: dict[str, Any], span_cls: str) -> str:
+-    teams = [t for t in (lg.get("teams") or []) if t.get("xpts") is not None and t.get("pts") is not None]
+-    if len(teams) < 2:
++    teams = lg.get("teams") or []
++    if len(teams) < 2 or any(t.get("xpts") is None or t.get("pts") is None for t in teams):
+         return ""
+     sr = sorted(teams, key=lambda t: float(t["pts"]) - float(t["xpts"]), reverse=True)
+ 
+diff --git a/tests/test_d212_justice_module_needs_full_xpts.py b/tests/test_d212_justice_module_needs_full_xpts.py
+new file mode 100644
+index 0000000..872db87
+--- /dev/null
++++ b/tests/test_d212_justice_module_needs_full_xpts.py
+@@ -0,0 +1,27 @@
++"""D212 — ماژول «عدالت آماری» بدون xPTS همهٔ تیم‌ها، «بدشانس‌ترین تیم جدول» نمی‌سازد."""
++from __future__ import annotations
++
++from src.xgpedia.render.card_kit import standings_card
++
++
++def _league(with_xpts: int) -> dict:
++    teams = [
++        {"name": f"تیم{i}", "code": f"T{i}", "pts": 20 - i, "mp": 8, "xpts": 12.0 if i <= with_xpts else None}
++        for i in range(1, 7)
++    ]
++    return {"id": "x", "name": "لیگ", "teams": teams}
++
++
++def test_partial_xpts_makes_no_table_wide_claim() -> None:
++    lg = _league(3)
++    assert standings_card._render_justice_module(lg, "") == ""
++    mods, missing = standings_card.get_standings_modules(lg, "slide2")
++    assert "justice" not in [m["id"] for m in mods]
++    assert any("عدالت آماری" in title for title in missing)
++
++
++def test_full_xpts_keeps_both_cards() -> None:
++    lg = _league(6)
++    html = standings_card._render_justice_module(lg, "")
++    assert "بدشانس‌ترین تیم جدول" in html and "خوش‌شانس‌ترین" in html
++    assert "justice" in [m["id"] for m in standings_card.get_standings_modules(lg, "slide2")[0]]
+-- 
+2.43.0
+
+
+From 48ce2641c51b0ea38f2cf3fc7fd6c065968d673d Mon Sep 17 00:00:00 2001
+From: XGPedia <dev@xgpedia.local>
+Date: Tue, 29 Dec 2026 07:48:51 +0000
+Subject: [PATCH 2/2] D213: quote FPL stats omit missing values instead of 0
+
+---
+ docs/NULL_ZERO_INVENTORY_FA.md                |  4 +-
+ docs/decisions.md                             |  1 +
+ src/xgpedia/providers/quote_free.py           | 54 ++++++++++++-------
+ ...test_d213_quote_fpl_stats_null_not_zero.py | 45 ++++++++++++++++
+ 4 files changed, 83 insertions(+), 21 deletions(-)
+ create mode 100644 tests/test_d213_quote_fpl_stats_null_not_zero.py
+
+diff --git a/docs/NULL_ZERO_INVENTORY_FA.md b/docs/NULL_ZERO_INVENTORY_FA.md
+index b44c952..30832bf 100644
+--- a/docs/NULL_ZERO_INVENTORY_FA.md
++++ b/docs/NULL_ZERO_INVENTORY_FA.md
+@@ -63,4 +63,6 @@
+ - `standings_card` هدر فشرده: بدون xPTS، تیم آخر «بدشانس‌ترین تیم» نام می‌گیرد. **رفع شد (D209).**
+ - `xg_engine_fotmob._fotmob_pos_fa`: پست ناشناخته «مهاجم» می‌شود. **رفع شد (D211).**
+ - `standings_card` ماژول «عدالت آماری»: با xPTS بخشی از تیم‌ها هم «بدشانس‌ترین تیم جدول» می‌سازد (خارج از D209). **رفع شد (D212).**
+-- `quote_free._attach_real_fpl_stats` مسیر FPL: xG/گل/کلین‌شیت نبوده `0` می‌شود (خارج از D210).
++- `quote_free._attach_real_fpl_stats` مسیر FPL: xG/گل/کلین‌شیت نبوده `0` می‌شود (خارج از D210). **رفع شد (D213).**
++- `matchweek_wrapup_free`: «بدشانس‌ترین» (G − xG) فقط بین تیم‌های دارای xG انتخاب می‌شود، حتی اگر بخشی از تیم‌ها xG نداشته باشند. باز.
++- `quote_free` مسیر تیم FPL: «کلین‌شیت» بیشینهٔ بازیکنان است و با چرخش دروازه‌بان کمتر از عدد تیم می‌شود. باز.
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 0d74ae9..082a42a 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -554,3 +554,4 @@
+ | D210 | سیاهه §۸: آمار باشگاه غیرانگلیسی در `quote_free` از `teams` جدول و کلیدهای `pts`/`gf`/`gd` خوانده می‌شود (قبلاً هرگز آمار نمی‌داد)؛ تطبیق با کد باشگاه یا دقیقاً یک نام؛ گلِ صفر صفر می‌ماند و مقدار نبوده حذف می‌شود. تست دادهٔ ساختگیِ `test_v382_quote_fixes` با شکل واقعی هماهنگ شد. `tests/test_d210_quote_non_english_club_stats.py` | null ≠ 0 | برگشت‌پذیر |
+ | D211 | سیاهه §۸: `_fotmob_pos_fa` پست ناشناخته (از جمله `positionId` عددی) را «بازیکن» می‌نویسد، نه «مهاجم»؛ رشتهٔ خالی نیست چون `_valid_motm` پست لازم دارد. `tests/test_d211_fotmob_unknown_position.py` | null ≠ 0 | برگشت‌پذیر |
+ | D212 | سیاهه §۸: ماژول «عدالت آماری» (`standings_card`) فقط وقتی ساخته می‌شود که `pts` و `xpts` همهٔ تیم‌ها معلوم باشد (هر دو کارت ادعای کل جدول‌اند)؛ وگرنه در فهرست ماژول‌های ناموجود استودیو می‌آید و جدول می‌ماند. تغییر عمدی ظاهر فقط در حالت دادهٔ ناقص؛ پین‌ها عوض نشدند. `tests/test_d212_justice_module_needs_full_xpts.py` | null ≠ 0 | برگشت‌پذیر |
++| D213 | سیاهه §۸: مسیر FPL در `quote_free._attach_real_fpl_stats` مقدار نبودهٔ xG/گل/پاس/کلین‌شیت را حذف می‌کند، نه `0`؛ جمع تیم فقط با مقدار معلومِ همهٔ بازیکنان ساخته می‌شود؛ صفر واقعی می‌ماند. `tests/test_d213_quote_fpl_stats_null_not_zero.py` | null ≠ 0 | برگشت‌پذیر |
+diff --git a/src/xgpedia/providers/quote_free.py b/src/xgpedia/providers/quote_free.py
+index 0b84560..97bc240 100644
+--- a/src/xgpedia/providers/quote_free.py
++++ b/src/xgpedia/providers/quote_free.py
+@@ -31,6 +31,7 @@ from pathlib import Path
+ from typing import Any
+ 
+ from src.xgpedia.config import ROOT
++from src.xgpedia.providers.stat_values import int_or_none
+ from src.xgpedia.providers.breaking_news_free import (
+     _format_pub_jalali,
+     _looks_mostly_english,
+@@ -750,6 +751,14 @@ _CLUB_CODE_TO_LEAGUE_HINT: dict[str, tuple[str, str]] = {
+ }
+ 
+ 
++def _float_or_none(value: Any) -> float | None:
++    """عدد اعشاری منبع (FPL رشته می‌دهد)؛ نبوده یا نامعتبر `None` است."""
++    try:
++        return float(value)
++    except (TypeError, ValueError):
++        return None
++
++
+ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
+     """افزودن ۳ شاخص آماری واقعی زنده از FPL یا جدول رسمی لیگ‌های معتبر (با رعایت دقیق null ≠ 0)."""
+     if item.get("stats"):
+@@ -767,17 +776,17 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
+                     full = f"{el.get('first_name', '')} {el.get('second_name', '')}".lower().strip()
+                     web = str(el.get("web_name") or "").lower().strip()
+                     if sp_en == full or (len(sp_en) >= 4 and (sp_en in full or sp_en == web)):
+-                        xg = float(el.get("expected_goals") or 0.0)
+-                        goals = int(el.get("goals_scored") or 0)
+-                        assists = int(el.get("assists") or 0)
+-                        mins = int(el.get("minutes") or 0)
+-                        if mins > 0:
+-                            stat2 = {"label": "پاس گل فصل", "val": str(assists)} if (goals == 0 and assists > 0) else {"label": "گل فصل", "val": str(goals)}
+-                            item["stats"] = [
+-                                {"label": "امید گل (xG)", "val": f"{xg:.2f}"},
+-                                stat2,
+-                                {"label": "دقایق بازی", "val": str(mins)},
+-                            ]
++                        xg = _float_or_none(el.get("expected_goals"))
++                        goals = int_or_none(el.get("goals_scored"))
++                        assists = int_or_none(el.get("assists"))
++                        mins = int_or_none(el.get("minutes"))
++                        if mins is not None and mins > 0:
++                            stats = [] if xg is None else [{"label": "امید گل (xG)", "val": f"{xg:.2f}"}]
++                            if assists and not goals:
++                                stats.append({"label": "پاس گل فصل", "val": str(assists)})
++                            elif goals is not None:
++                                stats.append({"label": "گل فصل", "val": str(goals)})
++                            item["stats"] = [*stats, {"label": "دقایق بازی", "val": str(mins)}]
+                             if not item.get("photoSrc") and el.get("code"):
+                                 item["photoSrc"] = f"https://resources.premierleague.com/premierleague/photos/players/250x250/p{el['code']}.png"
+                             return
+@@ -786,15 +795,20 @@ def _attach_real_fpl_stats(item: dict[str, Any]) -> None:
+                 if team_obj:
+                     tid = team_obj.get("id")
+                     t_els = [e for e in (boot.get("elements") or []) if e.get("team") == tid]
+-                    t_goals = sum(int(e.get("goals_scored") or 0) for e in t_els)
+-                    t_xg = sum(float(e.get("expected_goals") or 0.0) for e in t_els)
+-                    t_cs = max((int(e.get("clean_sheets") or 0) for e in t_els), default=0)
+-                    if t_goals > 0 or t_xg > 0:
+-                        item["stats"] = [
+-                            {"label": "گل زده فصل", "val": str(t_goals)},
+-                            {"label": "امید گل تیم", "val": f"{t_xg:.1f}"},
+-                            {"label": "کلین‌شیت", "val": str(t_cs)},
+-                        ]
++                    # جمع تیم فقط وقتی معتبر است که مقدار همهٔ بازیکنان معلوم باشد.
++                    g_vals = [int_or_none(e.get("goals_scored")) for e in t_els]
++                    xg_vals = [_float_or_none(e.get("expected_goals")) for e in t_els]
++                    cs_vals = [int_or_none(e.get("clean_sheets")) for e in t_els]
++                    t_goals = None if None in g_vals else sum(g_vals)
++                    t_xg = None if None in xg_vals else sum(xg_vals)
++                    t_cs = None if None in cs_vals else max(cs_vals, default=None)
++                    if (t_goals or 0) > 0 or (t_xg or 0) > 0:
++                        rows = (
++                            ("گل زده فصل", None if t_goals is None else str(t_goals)),
++                            ("امید گل تیم", None if t_xg is None else f"{t_xg:.1f}"),
++                            ("کلین‌شیت", None if t_cs is None else str(t_cs)),
++                        )
++                        item["stats"] = [{"label": k, "val": v} for k, v in rows if v is not None]
+                         return
+     except Exception as _em_exc:
+         from src.xgpedia.core.error_metrics import record_error as _rec_err
+diff --git a/tests/test_d213_quote_fpl_stats_null_not_zero.py b/tests/test_d213_quote_fpl_stats_null_not_zero.py
+new file mode 100644
+index 0000000..f12eb82
+--- /dev/null
++++ b/tests/test_d213_quote_fpl_stats_null_not_zero.py
+@@ -0,0 +1,45 @@
++"""D213 — مسیر FPL کارت نقل‌قول: xG/گل/کلین‌شیت نبوده 0 نمی‌شود."""
++from __future__ import annotations
++
++from unittest.mock import patch
++
++from src.xgpedia.providers import quote_free
++
++
++def _stats(boot: dict, speaker: str = "", code: str = "") -> dict[str, str]:
++    item = {"speaker_en": speaker, "clubCode": code, "stats": []}
++    with patch("src.xgpedia.providers.fpl_free.fetch_fpl_bootstrap", return_value=boot):
++        quote_free._attach_real_fpl_stats(item)
++    return {s["label"]: s["val"] for s in item["stats"]}
++
++
++def _player(**stats: object) -> dict:
++    return {"elements": [{"first_name": "Test", "second_name": "Player", "team": 1, **stats}]}
++
++
++def _team(*players: dict) -> dict:
++    return {"teams": [{"id": 1, "short_name": "ARS"}], "elements": [{"team": 1, **p} for p in players]}
++
++
++def test_player_missing_values_are_omitted() -> None:
++    boot = _player(minutes=90, expected_goals=None, goals_scored=None)
++    assert _stats(boot, "test player") == {"دقایق بازی": "90"}
++
++
++def test_player_real_zeros_stay_and_assists_need_no_goals_value() -> None:
++    boot = _player(minutes=90, expected_goals="0.00", goals_scored=0, assists=0)
++    assert _stats(boot, "test player") == {"امید گل (xG)": "0.00", "گل فصل": "0", "دقایق بازی": "90"}
++    assert _stats(_player(minutes=90, assists=2), "test player") == {"پاس گل فصل": "2", "دقایق بازی": "90"}
++
++
++def test_team_total_is_not_built_from_partial_players() -> None:
++    boot = _team(
++        {"goals_scored": 3, "expected_goals": "2.5", "clean_sheets": 1},
++        {"goals_scored": 1},
++    )
++    assert _stats(boot, code="ARS") == {"گل زده فصل": "4"}
++
++
++def test_team_full_values_keep_real_zero() -> None:
++    boot = _team({"goals_scored": 2, "expected_goals": "1.25", "clean_sheets": 0})
++    assert _stats(boot, code="ARS") == {"گل زده فصل": "2", "امید گل تیم": "1.2", "کلین‌شیت": "0"}
+-- 
+2.43.0
+
