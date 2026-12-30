@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from src.xgpedia.providers.pl_badges_free import resolve_distinct_team_colors
-from src.xgpedia.render.card_kit.helpers import with_sample_badge, esc
+from src.xgpedia.render.card_kit.helpers import with_sample_badge, esc, is_beaten, shootout_line, shootout_pair
 from src.xgpedia.render.card_kit.helpers import luminance_or_dim as _lum
 
 
@@ -362,34 +362,12 @@ def _header_gauge(st: dict[str, Any]) -> str:
     )
 
 
-def _shootout(h: dict[str, Any], a: dict[str, Any]) -> tuple[int, int] | None:
-    hp, ap = h.get("shootout"), a.get("shootout")
-    return None if hp is None or ap is None else (int(hp), int(ap))
-
-
-def _shootout_line(so: tuple[int, int] | None, font_px: float) -> str:
-    """ردیف «پنالتی» زیر نتیجه؛ RTL تا عدد هر تیم سمت خودش بماند (D234)."""
-    if so is None:
-        return ""
-    return (
-        f'<div class="fi" data-shootout="{so[0]}-{so[1]}" dir="rtl" style="justify-content:center;gap:5px;margin-top:4px;font-size:{font_px}px;font-weight:900;color:#FDE68A;white-space:nowrap">'
-        f'<span>پنالتی</span><span>{_fa(so[0])}</span><span>—</span><span>{_fa(so[1])}</span></div>'
-    )
-
-
-def _is_beaten(own: int, other: int, so: tuple[int, int] | None, side: int) -> bool:
-    """تیم بازنده کم‌رنگ می‌شود؛ در تساوی، پنالتی تعیین می‌کند."""
-    if own == other and so is not None:
-        return so[side] < so[1 - side]
-    return own < other
-
-
 def _featured_hero(m: dict[str, Any], theme: str, compact: bool) -> str:
     h, a = m.get("home") or {}, m.get("away") or {}
     hc, ac = resolve_distinct_team_colors(str(h.get("color") or "#E62E45"), str(a.get("color") or "#38BDF8"))
     hs, as_ = int(h.get("score") or 0), int(a.get("score") or 0)
     hxg, axg = h.get("xg"), a.get("xg")
-    so = _shootout(h, a)
+    so = shootout_pair(h, a)
     v_cls, v_lbl, v_ico, _ = _verdict(m)
     acc = _accent(theme)
     c_sz = 80 if compact else 92
@@ -422,15 +400,15 @@ def _featured_hero(m: dict[str, Any], theme: str, compact: bool) -> str:
         f'<div class="fi" style="gap:8px;flex-shrink:0"><span class="vb-badge {v_cls}" style="padding:5px 12px;font-size:15.5px"><span>{v_ico}</span><span>{v_lbl}</span></span>'
         f'<span class="fm" style="padding:3px 9px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);font-size:13px;font-weight:800;color:#fff">{esc(m.get("status") or "FT")}</span></div></div>'
         f'<div style="display:grid;grid-template-columns:repeat(11,1fr);align-items:center;gap:12px">'
-        f'<div class="fi" style="grid-column:span 4;gap:14px;min-width:0;opacity:{"0.75" if _is_beaten(hs, as_, so, 0) else "1"}">'
+        f'<div class="fi" style="grid-column:span 4;gap:14px;min-width:0;opacity:{"0.75" if is_beaten(hs, as_, so, 0) else "1"}">'
         f'<div class="fc" style="position:relative;flex-shrink:0"><div style="position:absolute;inset:-7px;border-radius:50%;border:1px dashed {hc};opacity:.42"></div>{_crest_svg(h, "hero_h", c_sz)}</div>'
         f'<div style="min-width:0"><div style="font-size:{name_fs}px;font-weight:900;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(h.get("name", ""))}</div>{hxg_html}</div></div>'
         f'<div class="fcol" style="grid-column:span 3;align-items:center;justify-content:center">'
         f'<div class="scb-hi fc" style="border-radius:22px;padding:7px 20px;gap:16px;min-width:186px">'
         f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if hs>=as_ else "#CBD5E1"}">{_fa(hs)}</span>'
         f'<span style="font-size:26px;font-weight:900;color:#E62E45;line-height:1">—</span>'
-        f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if as_>=hs else "#CBD5E1"}">{_fa(as_)}</span></div>{_shootout_line(so, 18)}{ht_html}</div>'
-        f'<div class="fi" style="grid-column:span 4;justify-content:flex-end;text-align:left;gap:14px;min-width:0;opacity:{"0.75" if _is_beaten(as_, hs, so, 1) else "1"}">'
+        f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if as_>=hs else "#CBD5E1"}">{_fa(as_)}</span></div>{shootout_line(so, 18)}{ht_html}</div>'
+        f'<div class="fi" style="grid-column:span 4;justify-content:flex-end;text-align:left;gap:14px;min-width:0;opacity:{"0.75" if is_beaten(as_, hs, so, 1) else "1"}">'
         f'<div style="min-width:0"><div style="font-size:{name_fs}px;font-weight:900;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(a.get("name", ""))}</div>{axg_html}</div>'
         f'<div class="fc" style="position:relative;flex-shrink:0"><div style="position:absolute;inset:-7px;border-radius:50%;border:1px dashed {ac};opacity:.42"></div>{_crest_svg(a, "hero_a", c_sz)}</div></div></div>'
         f'{chart_html}{scorers_html}</div></div>'
@@ -453,7 +431,7 @@ def _bento_card(m: dict[str, Any], idx: int, tall: bool) -> str:
     hc, ac = resolve_distinct_team_colors(str(h.get("color") or "#E62E45"), str(a.get("color") or "#38BDF8"))
     hs, as_ = int(h.get("score") or 0), int(a.get("score") or 0)
     hxg, axg = h.get("xg"), a.get("xg")
-    so = _shootout(h, a)
+    so = shootout_pair(h, a)
     v_cls, v_lbl, v_ico, is_shock = _verdict(m)
     win_col = hc if hs > as_ else (ac if as_ > hs else "#64748B")
     c_sz = 58 if tall else 52
@@ -491,15 +469,15 @@ def _bento_card(m: dict[str, Any], idx: int, tall: bool) -> str:
         f'<div class="fbw" style="position:relative;z-index:2;gap:8px">'
         f'<span class="vb-badge {v_cls}" style="padding:4px 11px;font-size:14.5px"><span>{v_ico}</span><span>{"شوک آماری روز" if is_shock else v_lbl}</span></span>{ht_badge}</div>'
         f'<div style="position:relative;z-index:2;display:grid;grid-template-columns:repeat(11,1fr);align-items:center;gap:6px">'
-        f'<div class="fcol" style="grid-column:span 4;align-items:center;text-align:center;gap:4px;min-width:0;opacity:{"0.72" if _is_beaten(hs, as_, so, 0) else "1"}">'
+        f'<div class="fcol" style="grid-column:span 4;align-items:center;text-align:center;gap:4px;min-width:0;opacity:{"0.72" if is_beaten(hs, as_, so, 0) else "1"}">'
         f'{_crest_svg(h, f"bc{idx}h", c_sz)}'
         f'<div style="font-size:24px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">{esc(h.get("name", ""))}</div>{hxg_s}</div>'
         f'<div class="fcol" style="grid-column:span 3;align-items:center;justify-content:center">'
         f'<div class="scb fc" style="border-radius:15px;padding:6px 10px;gap:9px;width:100%">'
         f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if hs>=as_ else "#CBD5E1"}">{_fa(hs)}</span>'
         f'<span style="font-size:19px;font-weight:900;color:#E62E45">—</span>'
-        f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if as_>=hs else "#CBD5E1"}">{_fa(as_)}</span></div>{_shootout_line(so, 15)}</div>'
-        f'<div class="fcol" style="grid-column:span 4;align-items:center;text-align:center;gap:4px;min-width:0;opacity:{"0.72" if _is_beaten(as_, hs, so, 1) else "1"}">'
+        f'<span style="font-size:{sc_fs}px;font-weight:900;line-height:1;color:{"#fff" if as_>=hs else "#CBD5E1"}">{_fa(as_)}</span></div>{shootout_line(so, 15)}</div>'
+        f'<div class="fcol" style="grid-column:span 4;align-items:center;text-align:center;gap:4px;min-width:0;opacity:{"0.72" if is_beaten(as_, hs, so, 1) else "1"}">'
         f'{_crest_svg(a, f"bc{idx}a", c_sz)}'
         f'<div style="font-size:24px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%">{esc(a.get("name", ""))}</div>{axg_s}</div></div>'
         f'<div class="fcol" style="position:relative;z-index:2;gap:5px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1)">'
@@ -530,7 +508,7 @@ def _scoreboard_rows(matches: list[dict[str, Any]], comp_fallback: str, theme: s
             f'<span style="font-size:{30 if compact else 35}px;font-weight:900;color:#fff">{_fa(hs)}</span>'
             f'<span style="font-size:18px;font-weight:900;color:#E62E45">—</span>'
             f'<span style="font-size:{30 if compact else 35}px;font-weight:900;color:#fff">{_fa(as_)}</span></div>'
-            f'{_shootout_line(_shootout(h, a), 15)}'
+            f'{shootout_line(shootout_pair(h, a), 15)}'
             f'<div style="width:100%;max-width:200px">{_goal_timeline_svg(m)}</div></div>'
             f'<div class="fi" style="grid-column:span 4;justify-content:flex-end;text-align:left;gap:10px;min-width:0">'
             f'<div style="min-width:0"><div style="font-size:{25 if compact else 28}px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{esc(a.get("name",""))}</div>{axg_r}</div>'

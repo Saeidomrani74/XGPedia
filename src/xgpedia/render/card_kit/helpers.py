@@ -352,3 +352,25 @@ def modules_with_verdict(item: dict, specs) -> tuple[list[dict], list[str]]:
                 mod["enabled"] = False
                 missing.append("جمع‌بندی تحریریه (متن ندارد)")
     return mods, missing
+
+
+def shootout_pair(h: dict[str, Any], a: dict[str, Any]) -> tuple[int, int] | None:
+    hp, ap = h.get("shootout"), a.get("shootout")
+    return None if hp is None or ap is None else (int(hp), int(ap))
+
+
+def shootout_line(so: tuple[int, int] | None, font_px: float) -> str:
+    """ردیف «پنالتی» زیر نتیجه؛ RTL تا عدد هر تیم سمت خودش بماند (D234)."""
+    if so is None:
+        return ""
+    return (
+        f'<div class="fi" data-shootout="{so[0]}-{so[1]}" dir="rtl" style="justify-content:center;gap:5px;margin-top:4px;font-size:{font_px}px;font-weight:900;color:#FDE68A;white-space:nowrap">'
+        f'<span>پنالتی</span><span>{fa(so[0])}</span><span>—</span><span>{fa(so[1])}</span></div>'
+    )
+
+
+def is_beaten(own: int, other: int, so: tuple[int, int] | None, side: int) -> bool:
+    """تیم بازنده کم‌رنگ می‌شود؛ در تساوی، پنالتی تعیین می‌کند."""
+    if own == other and so is not None:
+        return so[side] < so[1 - side]
+    return own < other

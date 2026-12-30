@@ -57,3 +57,22 @@ def espn_final_label(status_type: dict[str, Any]) -> str:
     if name == "STATUS_FINAL_AET" or short == "AET":
         return "AET"
     return "FT"
+
+
+def _shootout_score(competitor: dict[str, Any]) -> int | None:
+    raw = competitor.get("shootoutScore")
+    if isinstance(raw, bool):
+        return None
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return int(val) if val >= 0 and val.is_integer() else None
+
+
+def espn_shootout(home_c: dict[str, Any], away_c: dict[str, Any]) -> tuple[int, int] | None:
+    """``shootoutScore`` دو تیم؛ نبوده، نامعتبر یا برابر = ``None`` (D234/D235)."""
+    home, away = _shootout_score(home_c), _shootout_score(away_c)
+    if home is None or away is None or home == away:
+        return None
+    return home, away

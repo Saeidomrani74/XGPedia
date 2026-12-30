@@ -23,7 +23,7 @@ from typing import Any
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.providers.injury_free import _clean_fa_text
-from src.xgpedia.providers.shared import espn_final_label, read_json_list
+from src.xgpedia.providers.shared import espn_final_label, espn_shootout, read_json_list
 
 PRESETS_PATH = ROOT / "config" / "players_rating_presets.json"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -190,6 +190,13 @@ def load_players_rating_presets() -> list[dict[str, Any]]:
     return read_json_list(PRESETS_PATH)
 
 
+def _set_shootout(item: dict[str, Any], home_c: dict[str, Any], away_c: dict[str, Any], label: str) -> None:
+    """D235: فقط برای بازیِ پنالتی و وقتی عدد هر دو تیم معتبر و نابرابر است."""
+    so = espn_shootout(home_c, away_c) if label == "PEN" else None
+    if so is not None:
+        item["home"]["shootout"], item["away"]["shootout"] = so
+
+
 def parse_espn_scoreboard_finished_24h(
     payload: dict[str, Any],
     *,
@@ -266,6 +273,7 @@ def parse_espn_scoreboard_finished_24h(
             "away": {"name": a_fa, "code": a_code, "color": a_col, "secondary": a_sec, "formation": "", "coach": "", "links": [], "xi": [], "subs": []},
             "verdict": None,
         })
+        _set_shootout(out[-1], home_c, away_c, espn_final_label(st_type))
     return out
 
 
@@ -403,7 +411,7 @@ def parse_espn_match_summary(
     season_yr = str((header.get("season") or {}).get("year") or "")
     week_txt = str(header.get("week") or "")
 
-    return {
+    parsed: dict[str, Any] = {
         "id": f"espn_{league_slug}_{event_id}",
         "is_live": True,
         "needs_summary_fetch": False,
@@ -428,6 +436,8 @@ def parse_espn_match_summary(
         "away": {"name": a_fa, "name_en": a_name_en, "code": a_code, "color": a_col, "secondary": a_sec, "formation": a_form, "coach": "", "links": [], "xi": a_xi, "subs": a_subs},
         "verdict": None,
     }
+    _set_shootout(parsed, home_c, away_c, espn_final_label((comp.get("status") or {}).get("type") or {}))
+    return parsed
 
 
 def fetch_live_rated_matches(force_refresh: bool = False) -> list[dict[str, Any]]:
@@ -744,6 +754,12 @@ def hydrate_players_rating_match(item: dict[str, Any]) -> dict[str, Any]:
             comp = summary["header"]["competitions"][0]
             if not (comp.get("status") or {}).get("type"):
                 parsed["statusTag"] = item.get("statusTag") or parsed["statusTag"]
+            # D235: اگر summary عدد پنالتی نداشت، عدد scoreboard همان بازی حفظ شود.
+            h_so = (item.get("home") or {}).get("shootout")
+            a_so = (item.get("away") or {}).get("shootout")
+            if parsed["statusTag"].endswith("PEN") and h_so is not None and a_so is not None:
+                parsed["home"].setdefault("shootout", h_so)
+                parsed["away"].setdefault("shootout", a_so)
             try:
                 from src.xgpedia.providers.opta_hub import lookup_db_match_opta
                 h_n = str(((parsed.get("home") or {}).get("name_en") or (parsed.get("home") or {}).get("name") or ""))

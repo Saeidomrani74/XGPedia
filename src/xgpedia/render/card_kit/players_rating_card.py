@@ -15,7 +15,7 @@ from src.xgpedia.config import current_season_label
 import math
 from typing import Any
 
-from src.xgpedia.render.card_kit.helpers import EDITORIAL_LABEL, is_sample_preset, with_sample_badge, contrast_ink, ensure_dark_bg_contrast, esc, f1, f2, fa, luminance
+from src.xgpedia.render.card_kit.helpers import EDITORIAL_LABEL, is_sample_preset, with_sample_badge, contrast_ink, ensure_dark_bg_contrast, esc, f1, f2, fa, luminance, shootout_line, shootout_pair
 
 RATINGS_DEFAULT_SLIDE = "slide1"
 RATINGS_DEFAULT_HEADER = "full"
@@ -305,14 +305,21 @@ def _render_hero(item: dict[str, Any], header_mode: str, is_wide: bool) -> str:
     ac = ensure_dark_bg_contrast(str(a.get("color") or "#38BDF8"), bg="#0D1730", min_ratio=4.2)
     hg = _score(item.get("homeGoals"))
     ag = _score(item.get("awayGoals"))
+    so = shootout_pair(h, a)
+    h_dim, a_dim = "", ""
+    if so is not None and item.get("homeGoals") == item.get("awayGoals"):
+        h_dim, a_dim = (";opacity:.7", "") if so[0] < so[1] else ("", ";opacity:.7")
     hxg = fa(f2(item["homeXg"])) if item.get("homeXg") is not None else "—"
     axg = fa(f2(item["awayXg"])) if item.get("awayXg") is not None else "—"
 
     if header_mode == "compact":
+        score = f'<div class="pr-c-score"><span style="color:{hc}{h_dim}">{hg}</span><span class="pr-dash">–</span><span style="color:{ac}{a_dim}">{ag}</span></div>'
+        if so is not None:
+            score = f'<div>{score}{shootout_line(so, 16)}</div>'
         return (
             f'<div class="score-hero pr-hero-compact">'
             f'<div class="fi pr-g10">{_crest_svg(h, "hc", 46)}<span class="pr-c-name">{esc(h.get("name", ""))}</span></div>'
-            f'<div class="pr-c-score"><span style="color:{hc}">{hg}</span><span class="pr-dash">–</span><span style="color:{ac}">{ag}</span></div>'
+            f'{score}'
             f'<div class="fi pr-g10"><span class="pr-c-name">{esc(a.get("name", ""))}</span>{_crest_svg(a, "ac", 46)}</div>'
             f'</div>'
         )
@@ -333,10 +340,10 @@ def _render_hero(item: dict[str, Any], header_mode: str, is_wide: bool) -> str:
         f'<div class="pr-scorers">{esc(fa(item.get("homeScorers") or "—"))}</div>'
         + (f'<div class="pr-coach">{esc(h.get("coach"))}</div>' if h.get("coach") else "") + '</div></div>'
         f'<div class="pr-center"><div class="pr-score-box">'
-        f'<span class="pr-score-num" style="color:{hc};text-shadow:0 0 26px {hc}77">{hg}</span>'
+        f'<span class="pr-score-num" style="color:{hc};text-shadow:0 0 26px {hc}77{h_dim}">{hg}</span>'
         f'<span class="pr-dash">–</span>'
-        f'<span class="pr-score-num" style="color:{ac};text-shadow:0 0 26px {ac}77">{ag}</span>'
-        f'</div>{xg_row}</div>'
+        f'<span class="pr-score-num" style="color:{ac};text-shadow:0 0 26px {ac}77{a_dim}">{ag}</span>'
+        f'</div>{shootout_line(so, 18)}{xg_row}</div>'
         f'<div class="pr-side pr-side-l"><div class="pr-minw-0 pr-tl"><div class="pr-tname">{esc(a.get("name", ""))}</div>'
         f'<div class="pr-scorers">{esc(fa(item.get("awayScorers") or "—"))}</div>'
         + (f'<div class="pr-coach">{esc(a.get("coach"))}</div>' if a.get("coach") else "") + f'</div>{_crest_svg(a, "a", csz)}</div>'
@@ -730,6 +737,10 @@ def build_players_rating_caption(item: dict[str, Any]) -> str:
     parts = [
         f"⚽️ نمرات بازیکنان | {(h.get('name', ''))} {_score(item.get('homeGoals'))}–{_score(item.get('awayGoals'))} {(a.get('name', ''))}"
     ]
+    so = shootout_pair(h, a)
+    if so is not None:
+        winner = h if so[0] > so[1] else a
+        parts.append(f"🥅 پنالتی: {fa(so[0])} — {fa(so[1])} • برنده: {winner.get('name', '')}")
     if motm.get("name") and motm.get("rating") is not None:
         parts.append(f"⭐️ ستاره زمین (MOTM): {fa(motm['name'])} با نمره {_rating_view(motm['rating'])[1]} از ۱۰"
                      + (f" ({EDITORIAL_LABEL})" if is_sample_preset(item)
