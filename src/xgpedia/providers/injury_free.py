@@ -472,7 +472,9 @@ def parse_fpl_injuries(
             sev, bulletin = "out", "بولتن پزشکی • غیبت قطعی"
 
         diag_fa, ret_date = translate_injury_diagnosis_fa(news)
-        eta_lbl = "بلندمدت" if is_long else ("نامشخص" if "نامشخص" in ret_date else f"تا {ret_date}")
+        if ret_date.startswith("نامشخص"):
+            ret_date = None  # تاریخ نبوده = پنهان (D248)
+        eta_lbl = "بلندمدت" if is_long else (f"تا {ret_date}" if ret_date else None)
 
         full_en = f"{el.get('first_name', '')} {el.get('second_name', '')}".strip() or str(el.get("web_name") or "")
         full_fa = transliterate_player_name_fa(full_en)
