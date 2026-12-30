@@ -660,7 +660,10 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
                 tot_xg = (tot_xg or 0.0) + xg_v
             elif len(le.get("explain") or []) > 1:
                 xg_split = True
+            starts = st.get("starts")
             played.append({
+                # ۲ = فیکس، ۱ = نامعلوم، ۰ = ذخیره (D237)
+                "start_rank": 1 if starts in (None, "") else 2 if int(starts) > 0 else 0,
                 "player_id": eid,
                 "fixture_id": int(fx_id or 0),
                 "rating_key": rkey,
@@ -677,7 +680,8 @@ def hydrate_fpl_match_ratings(item: dict[str, Any]) -> dict[str, Any]:
                 "bps": bps,
             })
 
-        played.sort(key=lambda p: (p["mins"], p["bps"]), reverse=True)
+        # بدون `starts` همه هم‌رتبه‌اند و ترتیب همان دقیقه و BPS می‌ماند
+        played.sort(key=lambda p: (p["start_rank"], p["mins"], p["bps"]), reverse=True)
         starters = played[:11]
         subs = played[11:16]
 

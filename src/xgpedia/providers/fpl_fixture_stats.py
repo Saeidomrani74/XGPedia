@@ -70,4 +70,12 @@ def fixture_stats(
     for name in _WEEKLY_ONLY:
         raw = weekly.get(name)
         out[name] = 0.0 if raw not in (None, "") and float(raw) == 0.0 else None
+    # `starts` هم جمع هفته است: فقط «هیچ» یا «همهٔ بازی‌ها» وضعیت این بازی را معلوم می‌کند (D237)
+    starts = weekly.get("starts")
+    if starts not in (None, ""):
+        games = sum(int(_explain_values([ex]).get("minutes") or 0) > 0 for ex in explain)
+        if int(starts) == 0:
+            out["starts"] = 0
+        elif int(starts) >= games:
+            out["starts"] = 1
     return out
