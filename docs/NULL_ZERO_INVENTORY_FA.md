@@ -130,8 +130,14 @@
 - ✅ D245: `injury_card`: `diagnosis`/`eta`/`returnDate` نبوده هنوز «—» می‌شود (عدد نیست، ولی پنهان هم نیست).
 
 ## ۲۴) دیده‌شده در D245 (باز، فقط از روی کد)
-- ⚠️ `injury_free`: حکم و برچسب پیش‌فرض، خبر RSS را هم «گزارش رسمی» می‌نامد.
-- ⚠️ `injury_free.detect_injury_zone`: تطابق زیررشته‌ای (`back` در `comeback`، `arm` در `alarm`) و هر `knee` = ناحیهٔ `acl`.
-- ⚠️ `injury_free` (FPL): `eta`/`returnDate` نبوده رشتهٔ «نامشخص» می‌شود، پس پنهان نمی‌شود.
+- ✅ D246: `injury_free`: حکم و برچسب پیش‌فرض، خبر RSS را هم «گزارش رسمی» می‌نامد.
+- ✅ D247: `injury_free.detect_injury_zone`: تطابق زیررشته‌ای (`back` در `comeback`، `arm` در `alarm`) و هر `knee` = ناحیهٔ `acl`.
+- ✅ D248: `injury_free` (FPL): `eta`/`returnDate` نبوده رشتهٔ «نامشخص» می‌شود، پس پنهان نمی‌شود.
 - ⚠️ `injury_lab.html`: اگر کاربر `diagnosis`/`eta`/`returnDate` را خالی کند عنوان خانه می‌ماند (فعلاً فقط پریست داده دارد).
 - ⚠️ `injury_card`: تیتر خبر RSS زیر «تشخیص کادر پزشکی» می‌آید و همان تیتر نام بازیکن هم هست.
+
+## ۲۵) دیده‌شده در D246–D248 (باز، فقط از روی کد)
+- ⚠️ `detect_injury_zone`: کمر، دنده، بازو و دست هم ناحیهٔ `shoulder` می‌شوند (کارت «مفصل شانه راست» می‌نویسد).
+- ⚠️ `INJURY_ZONES` و `injury_lab.html`: برچسب شانه، همسترینگ و مچ پا سمت «راست» ساختگی دارد.
+- ⚠️ `translate_injury_diagnosis_fa`: تشخیص ناشناخته «آسیب‌دیدگی پزشکی» می‌شود و `mechanism` همان تشخیص است.
+- ⚠️ `enrich_injury_item` (مسیر LLM): برای خبر RSS هم تشخیص و حکم می‌سازد.
