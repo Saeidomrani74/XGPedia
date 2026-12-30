@@ -667,7 +667,9 @@ def enrich_injury_item(
             _rec_err("provider.injury", _em_exc)
 
     diag, prob = inj.get("diagnosis"), inj.get("nextProb")
-    if not out.get("verdict") and (diag or prob is not None):
+    # خبر RSS تیتر رسانه است، نه گزارش رسمی؛ نام بازیکن هم همان تیتر است (D246)
+    is_wire = str(out.get("id") or "").startswith("rss_inj_")
+    if not is_wire and not out.get("verdict") and (diag or prob is not None):
         facts = []
         if diag:
             facts.append(f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{diag}» ثبت شده")
