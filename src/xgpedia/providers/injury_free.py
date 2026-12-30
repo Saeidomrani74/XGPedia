@@ -156,22 +156,43 @@ def fetch_current_player_media_and_number(
     return out
 
 
+# واژه‌های دوپهلو (back = برگشتن، face = رویارویی) فقط با زمینهٔ پزشکی (D247)
+_AMBIGUOUS_PARTS = frozenset({"back", "head", "face", "hand", "eye"})
+
+
+def _has_word(low: str, word: str) -> bool:
+    """تطابق کلمهٔ کامل، نه زیررشته (`arm` در `alarm` نه)."""
+    w = re.escape(word)
+    if word not in _AMBIGUOUS_PARTS:
+        return re.search(rf"\b{w}(?:s|d)?\b", low) is not None
+    pattern = (
+        rf"\b{w}\s+(?:injur(?:y|ies)|problem|issue|pain|strain|spasms?|surgery|fracture|knock|wound|trauma)\b"
+        rf"|\b(?:broken|fractured|injured)\s+(?:his\s+)?{w}\b"
+    )
+    if word == "back":
+        pattern += r"|\b(?:lower|upper)\s+back\b"
+    elif word == "head":
+        pattern += r"|\bblow to the head\b"
+    return re.search(pattern, low) is not None
+
+
+_ZONE_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("acl", ("acl", "cruciate")),
+    ("knee", ("knee", "meniscus", "patella")),
+    ("hamstring", ("hamstring", "thigh", "quad", "quadricep")),
+    ("ankle", ("ankle", "foot", "toe", "metatarsal")),
+    ("groin", ("groin", "hip", "adductor", "pelvis", "abdomen", "abdominal")),
+    ("calf", ("calf", "calves", "achilles", "shin", "soleus")),
+    ("shoulder", ("shoulder", "collarbone", "arm", "wrist", "hand", "rib", "back")),
+    ("head", ("head", "concussion", "face", "facial", "jaw", "eye")),
+)
+
+
 def detect_injury_zone(news_text: str) -> str:
-    t = (news_text or "").lower()
-    if any(k in t for k in ("acl", "cruciate", "knee", "meniscus", "patella")):
-        return "acl"
-    if any(k in t for k in ("hamstring", "thigh", "quad")):
-        return "hamstring"
-    if any(k in t for k in ("ankle", "foot", "toe", "metatarsal")):
-        return "ankle"
-    if any(k in t for k in ("groin", "hip", "adductor", "pelvis", "abdomen")):
-        return "groin"
-    if any(k in t for k in ("calf", "achilles", "shin", "soleus")):
-        return "calf"
-    if any(k in t for k in ("shoulder", "collarbone", "arm", "wrist", "hand", "rib", "back")):
-        return "shoulder"
-    if any(k in t for k in ("head", "concussion", "face", "jaw", "eye")):
-        return "head"
+    low = (news_text or "").lower()
+    for zone, words in _ZONE_WORDS:
+        if any(_has_word(low, w) for w in words):
+            return zone
     return "unspecified"
 
 
@@ -370,7 +391,7 @@ def translate_injury_diagnosis_fa(news: str) -> tuple[str, str]:
     ]
     diag_fa = "آسیب‌دیدگی پزشکی"
     for kw, fa in patterns:
-        if kw in low:
+        if _has_word(low, kw):
             diag_fa = fa
             break
 
