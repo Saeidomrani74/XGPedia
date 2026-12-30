@@ -818,6 +818,15 @@ def list_players_rating_items(
     return {"live": live, "presets": presets}
 
 
+def _shootout_sentence(h: dict[str, Any], a: dict[str, Any]) -> str:
+    """«X در ضربات پنالتی ۴ بر ۳ برنده شد»؛ بدون عدد هر دو تیم یا با عدد برابر، رشتهٔ خالی (D236)."""
+    hp, ap = h.get("shootout"), a.get("shootout")
+    if hp is None or ap is None or int(hp) == int(ap):
+        return ""
+    winner, won, lost = (h, hp, ap) if int(hp) > int(ap) else (a, ap, hp)
+    return f"{winner.get('name', '')} در ضربات پنالتی {won} بر {lost} برنده شد"
+
+
 def enrich_players_rating_match(
     item: dict[str, Any],
     *,
@@ -841,6 +850,7 @@ def enrich_players_rating_match(
     motm = max(rated, key=lambda x: float(x["rating"]))
     hg = "—" if out.get("homeGoals") is None else out["homeGoals"]
     ag = "—" if out.get("awayGoals") is None else out["awayGoals"]
+    so_text = _shootout_sentence(h, a)
 
     if fetch_network:
         try:
@@ -851,7 +861,8 @@ def enrich_players_rating_match(
                 f"مسابقه: {h.get('name')} {hg}-{ag} {a.get('name')} ({out.get('competition')})\n"
                 f"بهترین بازیکن زمین: {motm.get('name', '—')} با نمره {motm.get('rating', '—')}\n"
                 f"گلزنان میزبان: {out.get('homeScorers', '—')} | گلزنان میهمان: {out.get('awayScorers', '—')}\n"
-                'فقط JSON خالص با کلیدهای {"title": "تیتر کوتاه زیر ۵۵ کاراکتر", "body": "تحلیل دو جمله‌ای دقیق فارسی بدون ستاره و بدون حروف غیرفارسی", "tag": "برچسب کوتاه پایانی"}'
+                + (f"ضربات پنالتی: {so_text} (برنده را در تحلیل بگو)\n" if so_text else "")
+                + 'فقط JSON خالص با کلیدهای {"title": "تیتر کوتاه زیر ۵۵ کاراکتر", "body": "تحلیل دو جمله‌ای دقیق فارسی بدون ستاره و بدون حروف غیرفارسی", "tag": "برچسب کوتاه پایانی"}'
             )
             raw = generate_text(prompt, max_tokens=260, cancel_event=cancel_event)
             if raw:
@@ -873,6 +884,7 @@ def enrich_players_rating_match(
         "body": (
             f"در تقابل {h.get('name', '')} و {a.get('name', '')} با نتیجه {hg}-{ag}، "
             f"{motm.get('name', '—')} با نمره {motm.get('rating', '—')} بالاترین اثرگذاری فنی را در زمین ثبت کرد."
+            + (f" {so_text}." if so_text else "")
         ),
         "tag": f"ستاره زمین (MOTM): {motm.get('name', '—')} ({motm.get('rating', '—')})",
     }
