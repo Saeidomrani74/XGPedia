@@ -115,7 +115,7 @@
 - `transfer_radar_free`: واژهٔ `monitoring`/`radar` مرحلهٔ ۲ («تماس ایجنت») می‌دهد؛ استنباط ضعیف.
 
 ## ۲۱) دیده‌شده در D241 (باز، فقط از روی کد)
-- ⚠️ `studio_templates/injury_lab.html`: `nextProb||0`، `stage||2`، `reinjuryRisk||30`.
+- ✅ D243: `studio_templates/injury_lab.html`: `nextProb||0`، `stage||2`، `reinjuryRisk||30`، `diff||3`، ناحیهٔ همسترینگ و تطابق نبوده اصلاح شد.
 - ✅ D242: `injury_free` FPL دیگر `fit` (تطابق ٪) نمی‌سازد؛ سختی نبوده `None` است و گل/پاس گل نبوده نوشته نمی‌شود.
 - ✅ D242: `injury_card` تطابق/سختی نبوده را پنهان می‌کند و بدون ناحیهٔ شناخته‌شده اسکن بدن ندارد.
 
@@ -123,3 +123,4 @@
 - ⚠️ `injury_card`: `severity` نبوده = «غیبت قطعی»؛ `grade` نبوده = `MEDICAL`.
 - ⚠️ `injury_card`: در ماژول‌های `impact` و `history` مقدار نبوده `0` می‌شود (فعلاً فقط پریست داده دارد).
 - ⚠️ ناحیهٔ `unspecified` هنوز نشانگر را روی تنه می‌کشد.
+- ⚠️ `injury_lab.html` (D243، از روی کد): `severity` نبوده = «غیبت قطعی»؛ `days` نبوده در سابقه `NaN` می‌دهد (فعلاً فقط پریست داده دارد).
