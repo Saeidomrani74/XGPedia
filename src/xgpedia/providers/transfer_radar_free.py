@@ -93,13 +93,13 @@ def load_transfer_presets() -> list[dict[str, Any]]:
         return []
 
 
-def compute_rumor_hotness(title: str, desc: str, *, tier: int = 2) -> tuple[int, str, int]:
+def compute_rumor_hotness(title: str, desc: str, *, tier: int = 2) -> tuple[int, str, int | None]:
     """محاسبه امتیاز داغ بودن شایعه (0..100)، وضعیت اولیه (status) و مرحله مذاکرات (1..5)."""
     blob = f"{title} {desc}"
     low = blob.lower()
     score = 54 if tier == 1 else (44 if tier == 2 else 34)
     status = "radar"
-    stage = 2
+    stage = None  # D240: بدون سرنخ در متن خبر، مرحله معلوم نیست
 
     for pat, boost, st, stg in _HOT_SIGNALS:
         if re.search(pat, low):

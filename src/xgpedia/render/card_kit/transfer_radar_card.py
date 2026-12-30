@@ -95,6 +95,18 @@ def _mv_series(fin: Any) -> list[tuple[float, str]]:
     return out
 
 
+def _stage_no(item: dict[str, Any]) -> int | None:
+    """مرحلهٔ مذاکرات ۱..۵؛ نبوده یا نامعتبر = None و ماژول پنهان می‌شود (D240)."""
+    raw = item.get("stage")
+    if isinstance(raw, bool):
+        return None
+    try:
+        num = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return num if 1 <= num <= 5 else None
+
+
 def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLIDE) -> tuple[list[dict[str, Any]], list[str]]:
     """استخراج ماژول‌های دارای دیتای واقعی شایعه (قانون null ≠ 0 + استاندارد ماژولار کامل)."""
     fin = item.get("finance") if isinstance(item.get("finance"), dict) else {}
@@ -102,7 +114,7 @@ def get_transfer_modules(item: dict[str, Any], slide: str = TRANSFER_DEFAULT_SLI
     cred = item.get("credibility") if isinstance(item.get("credibility"), dict) else None
     verd = item.get("verdict") if isinstance(item.get("verdict"), dict) else None
 
-    has_pipeline = item.get("stage") is not None
+    has_pipeline = _stage_no(item) is not None
     has_package = fin.get("fixed") is not None or bool(fin.get("salary"))
     has_cred = bool(cred and cred.get("sources"))
     has_tfit = bool(tf and isinstance(tf.get("player"), list) and len(tf["player"]) == 6)
@@ -335,7 +347,9 @@ def _render_module(mod: dict[str, Any], item: dict[str, Any], st: dict[str, str]
 
     if mid == "pipeline":
         steps = (("رصد اولیه", "SCOUTING"), ("تماس ایجنت", "CONTACT"), ("توافق شخصی", "PERSONAL"), ("توافق باشگاه", "CLUB FEE"), ("تست و امضا", "MEDICAL"))
-        cur = max(1, min(5, int(item.get("stage") or 2)))
+        cur = _stage_no(item)
+        if cur is None:
+            return ""
         fill_w = ((cur - 1) / 4) * 100
         nodes = "".join(
             f'<div class="tr-st-col">'
