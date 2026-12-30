@@ -52,7 +52,8 @@ def _item_label(card_kind: str, it: dict[str, Any]) -> str:
     if card_kind == "injury_lab":
         pl = it.get("player") or {}
         inj = it.get("injury") or {}
-        return f"{pl.get('name', '')} ({pl.get('club', '')}) • {inj.get('eta', '')}"
+        eta = f" • {inj['eta']}" if inj.get("eta") else ""
+        return f"{pl.get('name', '')} ({pl.get('club', '')}){eta}"
     if card_kind == "h2h_teams":
         h = (it.get("home") or {}).get("name", "")
         a = (it.get("away") or {}).get("name", "")

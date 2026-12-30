@@ -561,7 +561,7 @@ def fetch_injury_rss_alerts(limit: int = 8) -> list[dict[str, Any]]:
                     "source_url": link,
                     "codeId": "MED-WIRE",
                     "player": {"name": title[:48], "en": title[:40].upper(), "pos": "فوتبال اروپا", "number": None, "club": src_name, "clubCode": "XGP", "color": "#E62E45", "secondary": "#FFFFFF", "photoUrl": None},
-                    "injury": {"severity": "long" if zone == "acl" else "out", "zone": zone, "diagnosis": title[:95], "grade": "WIRE ALERT", "mechanism": (desc or title)[:180], "eta": "بررسی پزشکی", "returnDate": "نامشخص", "stage": None, "nextProb": None, "reinjuryRisk": None, "reinjuryLabel": None},
+                    "injury": {"severity": None, "zone": zone, "diagnosis": title[:95], "grade": None, "mechanism": (desc or title)[:180], "eta": None, "returnDate": None, "stage": None, "nextProb": None, "reinjuryRisk": None, "reinjuryLabel": None},
                     "fixtures": None, "impact": None, "replacements": None, "history": None, "verdict": None,
                 })
                 if len(alerts) >= limit:
@@ -666,12 +666,16 @@ def enrich_injury_item(
             from src.xgpedia.core.error_metrics import record_error as _rec_err
             _rec_err("provider.injury", _em_exc)
 
-    if not out.get("verdict"):
-        prob = inj.get("nextProb")
-        chance_fa = f" و شانس حضور او در بازی پیش‌رو {prob} درصد برآورد می‌شود" if prob is not None else ""
+    diag, prob = inj.get("diagnosis"), inj.get("nextProb")
+    if not out.get("verdict") and (diag or prob is not None):
+        facts = []
+        if diag:
+            facts.append(f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{diag}» ثبت شده")
+        if prob is not None:
+            facts.append(f"شانس حضور {'او' if diag else pl.get('name', '')} در بازی پیش‌رو {prob} درصد برآورد می‌شود")
         out["verdict"] = {
             "title": f"وضعیت پزشکی {pl.get('name', '')} در {pl.get('club', '')}",
-            "body": f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{inj.get('diagnosis', 'در حال ارزیابی')}» ثبت شده{chance_fa}.",
+            "body": f"{' و '.join(facts)}.",
             "tag": f"گزارش رسمی {out.get('source', 'XGPedia Medical Desk')}",
         }
     return out

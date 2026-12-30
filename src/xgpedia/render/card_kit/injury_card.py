@@ -75,6 +75,11 @@ def _known_int(value: Any, lo: int, hi: int) -> int | None:
     return n if lo <= n <= hi else None
 
 
+def _text(value: Any) -> str:
+    """متن نبوده/خالی = رشتهٔ تهی تا بخش مربوط پنهان شود (D245)."""
+    return str(value or "").strip()
+
+
 def _known_zone(value: Any) -> str | None:
     """ناحیهٔ مشخص بدن، وگرنه None (اسکن پنهان؛ D242/D244)."""
     key = str(value or "").lower()
@@ -258,23 +263,25 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
     pl = item.get("player") or {}
     inj = item.get("injury") or {}
     prob = _known_int(inj.get("nextProb"), 0, 100)
+    diag, eta, ret = (_text(inj.get(k)) for k in ("diagnosis", "eta", "returnDate"))
 
     if header_mode == "compact":
         sev_pill = "" if not sev["fa"] else f'<span class="in-sev-pill" style="background:{sev["bg"]};border-color:{sev["bd"]};color:#fff">{esc(sev["fa"])}</span>'
+        sub_line = " • ".join(esc(v) for v in (pl.get("club", ""), fa(diag) if diag else "") if v)
+        eta_span = "" if not eta else f'<span style="font-size:16px;font-weight:800;color:#CBD5E1">بازگشت: <b style="color:#fff">{esc(fa(eta))}</b></span>'
         return (
             f'<div class="in-hero-compact" style="border-right:6px solid {sev["color"]}">'
             f'<div class="fi in-g14 in-minw-0">{_crest_svg(pl, 68)}'
             f'<div class="in-minw-0"><div class="fi in-g10"><h2 class="in-hc-name">{esc(pl.get("name", ""))}</h2>'
             f'' + (f'<span class="fm in-hc-num">#{fa(pl.get("number"))}</span>' if pl.get("number") not in (None, "", "None") else '') + '</div>'
-            f'<div class="in-hc-sub">{esc(pl.get("club", ""))} • {esc(fa(inj.get("diagnosis", "")))}</div></div></div>'
+            f'<div class="in-hc-sub">{sub_line}</div></div></div>'
             f'<div class="fcol" style="align-items:flex-end;gap:6px;flex-shrink:0">'
             f'{sev_pill}'
-            f'<span style="font-size:16px;font-weight:800;color:#CBD5E1">بازگشت: <b style="color:#fff">{esc(fa(inj.get("eta", "—")))}</b></span></div></div>'
+            f'{eta_span}</div></div>'
         )
 
     col = str(pl.get("color") or "#E62E45")
     av_sz = 158 if is_wide else 178
-    kpi_cols = "" if prob is not None else ' style="grid-template-columns:repeat(2,1fr)"'
     chance_box = "" if prob is None else (
         f'<div class="in-kbox"><div class="in-klbl">شانس بازی بعد</div><div class="fi in-g8" style="margin-top:2px"><span class="in-kval" style="color:{sev["color"]}">{fa(prob)}٪</span><div class="in-pbar"><div style="width:{prob}%;background:{sev["color"]};height:100%"></div></div></div></div>'
     )
@@ -282,6 +289,16 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
     sev_big = "" if not sev["fa"] else f'<div class="fi in-g8 in-sev-big" style="background:{sev["bg"]};border-color:{sev["bd"]}"><span class="in-dot" style="background:{sev["color"]}"></span><span>{esc(sev["fa"])}</span><span class="fm" style="font-size:14px;opacity:.85">{esc(sev["en"])}</span></div>'
     grade_pill = "" if not grade else f'<span class="fm in-grade-pill">{esc(grade)}</span>'
     status_row = f'<div class="fbw">{sev_big}{grade_pill}</div>' if sev_big or grade_pill else ""
+    diag_box = "" if not diag else (
+        f'<div class="in-diag-box"><div class="in-minw-0"><div style="font-size:13.5px;font-weight:700;color:#94A3B8">تشخیص کادر پزشکی</div>'
+        f'<div class="in-diag-txt">{esc(fa(diag))}</div></div>'
+        f'<svg width="92" height="34" viewBox="0 0 230 48" fill="none" style="flex-shrink:0"><path d="M0 24 H34 L46 24 L56 6 L68 42 L78 16 L88 24 H136 L146 24 L154 11 L164 36 L172 20 L180 24 H230" stroke="{sev["color"]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+    )
+    eta_box = "" if not eta else f'<div class="in-kbox"><div class="in-klbl">مدت دوری</div><div class="in-kval">{esc(fa(eta))}</div></div>'
+    ret_box = "" if not ret else f'<div class="in-kbox"><div class="in-klbl">بازگشت تخمینی</div><div class="in-kval" style="color:#7DD3FC">{esc(fa(ret))}</div></div>'
+    boxes = [b for b in (eta_box, ret_box, chance_box) if b]
+    kpi_cols = "" if len(boxes) == 3 else f' style="grid-template-columns:repeat({len(boxes)},1fr)"'
+    kpi_row = f'<div class="in-kpi3"{kpi_cols}>{"".join(boxes)}</div>' if boxes else ""
     return (
         f'<div class="in-hero-full" style="background:linear-gradient(135deg,#112042eb 0%,#081024f5 62%,{col}2b 100%)">'
         f'' + (f'<div class="fd in-hero-wm" style="color:{col}">{esc(pl.get("number"))}</div>' if pl.get("number") not in (None, "", "None") else '') + ''
@@ -290,14 +307,9 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
         f'<div class="fcol" style="gap:12px;min-width:0">'
         f'{status_row}'
         f'<div><h1 class="in-h-name">{esc(pl.get("name", ""))}</h1><div class="in-h-club"><span>{esc(pl.get("club", ""))}</span> · <span>{esc(pl.get("pos", ""))}</span></div></div>'
-        f'<div class="in-diag-box"><div class="in-minw-0"><div style="font-size:13.5px;font-weight:700;color:#94A3B8">تشخیص کادر پزشکی</div>'
-        f'<div class="in-diag-txt">{esc(fa(inj.get("diagnosis", "—")))}</div></div>'
-        f'<svg width="92" height="34" viewBox="0 0 230 48" fill="none" style="flex-shrink:0"><path d="M0 24 H34 L46 24 L56 6 L68 42 L78 16 L88 24 H136 L146 24 L154 11 L164 36 L172 20 L180 24 H230" stroke="{sev["color"]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
-        f'<div class="in-kpi3"{kpi_cols}>'
-        f'<div class="in-kbox"><div class="in-klbl">مدت دوری</div><div class="in-kval">{esc(fa(inj.get("eta", "—")))}</div></div>'
-        f'<div class="in-kbox"><div class="in-klbl">بازگشت تخمینی</div><div class="in-kval" style="color:#7DD3FC">{esc(fa(inj.get("returnDate", "—")))}</div></div>'
-        f'{chance_box}'
-        f'</div></div></div></div>'
+        f'{diag_box}'
+        f'{kpi_row}'
+        f'</div></div></div>'
     )
 
 
@@ -366,14 +378,18 @@ def render_injury_html(
             scan_html = "" if zone_k is None else f'<div class="fc" dir="ltr">{_body_scanner_svg(zone_k, sev["color"], is_half)}</div>'
             anat_title = "اسکنر آناتومی مصدومیت" if zone_k else "تشخیص و مکانیسم آسیب"
             anat_tag = '<span class="fm" style="font-size:15px;font-weight:800;color:#7DD3FC">BIOMECHANICAL SCAN</span>' if zone_k else ""
-            anat_cols = "1fr" if is_half or zone_k is None else "5fr 7fr"
+            mech = _text(inj.get("mechanism")) or _text(inj.get("diagnosis"))
+            mech_html = "" if not mech else (
+                f'<div class="in-mech-box" style="border-right:4px solid {sev["color"]}"><div style="font-size:14px;font-weight:700;color:#FCD34D;margin-bottom:4px">مکانیسم آسیب‌دیدگی</div>'
+                f'<p style="font-size:17px;font-weight:600;color:#E2E8F0;line-height:1.45">{esc(fa(mech))}</p></div>'
+            )
+            anat_cols = "1fr" if is_half or zone_k is None or not mech else "5fr 7fr"
             mods_html += (
                 f'<div class="xm {sc}">'
                 + _mod_hdr(anat_title, anat_tag, "#38BDF8")
                 + f'<div class="in-anat-grid" style="grid-template-columns:{anat_cols}">'
                 f'{scan_html}'
-                f'<div class="in-mech-box" style="border-right:4px solid {sev["color"]}"><div style="font-size:14px;font-weight:700;color:#FCD34D;margin-bottom:4px">مکانیسم آسیب‌دیدگی</div>'
-                f'<p style="font-size:17px;font-weight:600;color:#E2E8F0;line-height:1.45">{esc(fa(inj.get("mechanism") or inj.get("diagnosis") or "—"))}</p></div></div></div>'
+                f'{mech_html}</div></div>'
             )
         elif mid == "missed":
             fxs = item.get("fixtures") or []
@@ -621,10 +637,13 @@ def build_injury_caption(item: dict[str, Any]) -> str:
     sev = _severity(inj.get("severity"))
     status = f"وضعیت: {sev['fa']} | " if sev["fa"] else ""
     v = item.get("verdict") if isinstance(item.get("verdict"), dict) else {}
-    parts = [
-        f"🏥 گزارش پزشکی | {pl.get('name', '')} ({pl.get('club', '')})",
-        f"🚨 {status}تشخیص: {fa(inj.get('diagnosis', '—'))} | مدت دوری: {fa(inj.get('eta', '—'))}",
-    ]
+    facts = " | ".join(
+        f"{lbl}: {fa(_text(inj.get(k)))}" for k, lbl in (("diagnosis", "تشخیص"), ("eta", "مدت دوری")) if _text(inj.get(k))
+    )
+    line = f"{status}{facts}" if facts else status.removesuffix(" | ")
+    parts = [f"🏥 گزارش پزشکی | {pl.get('name', '')} ({pl.get('club', '')})"]
+    if line:
+        parts.append(f"🚨 {line}")
     if v.get("body"):
         parts.append(fa(str(v["body"]).strip()))
     return "\n\n".join(parts)
