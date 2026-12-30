@@ -111,6 +111,10 @@
 - باز: پاک کردن `مبلغ ثابت` یا `پاداش` در ویرایشگر همین قالب هنوز ۰ می‌شود.
 
 ## ۲۰) دیده‌شده در D240 (باز، فقط از روی کد)
-- ⚠️ `injury_free` خبر زندهٔ RSS: `"stage": 1` و `"nextProb": 10` ثابت‌اند (درصد ساختگی).
-- `injury_card`: `nextProb or 0` و `stage or 2`.
+- ✅ D241: `injury_free` (RSS و FPL) و `injury_card` مرحله و درصد ساختگی ندارند.
 - `transfer_radar_free`: واژهٔ `monitoring`/`radar` مرحلهٔ ۲ («تماس ایجنت») می‌دهد؛ استنباط ضعیف.
+
+## ۲۱) دیده‌شده در D241 (باز، فقط از روی کد)
+- ⚠️ `studio_templates/injury_lab.html`: `nextProb||0`، `stage||2`، `reinjuryRisk||30`.
+- ⚠️ `injury_free` FPL: `fit` جایگزین‌ها عدد ساختگی است (`72 + xgi90*24`، محدود به ۶۸..۹۲) و روی کارت «تطابق ٪» می‌شود.
+- `injury_card`: `zone or "hamstring"`، `fit or 75`، `diff or 3`.

@@ -54,6 +54,17 @@ INJURY_SLIDES: list[tuple[str, str, str, list[str]]] = [
 ]
 
 
+def _known_int(value: Any, lo: int, hi: int) -> int | None:
+    """عدد معتبر در بازه، وگرنه None (نبوده = پنهان؛ D241)."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        n = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return n if lo <= n <= hi else None
+
+
 def get_injury_modules(
     item: dict[str, Any], slide: str = INJURY_DEFAULT_SLIDE
 ) -> tuple[list[dict[str, Any]], list[str]]:
@@ -61,7 +72,7 @@ def get_injury_modules(
     inj = item.get("injury") or {}
     has_anat = bool(inj.get("zone") or inj.get("mechanism") or inj.get("diagnosis"))
     has_missed = bool(isinstance(item.get("fixtures"), list) and len(item["fixtures"]) > 0)
-    has_timeline = inj.get("stage") is not None
+    has_timeline = _known_int(inj.get("stage"), 1, 5) is not None
     imp = item.get("impact") if isinstance(item.get("impact"), dict) else None
     has_impact = bool(imp and imp.get("rows"))
     has_reps = bool(isinstance(item.get("replacements"), list) and len(item["replacements"]) > 0)
@@ -203,7 +214,7 @@ def _mod_hdr(title: str, right_html: str, bar_col: str = "#E62E45") -> str:
 def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is_wide: bool) -> str:
     pl = item.get("player") or {}
     inj = item.get("injury") or {}
-    prob = max(0, min(100, int(inj.get("nextProb") or 0)))
+    prob = _known_int(inj.get("nextProb"), 0, 100)
 
     if header_mode == "compact":
         return (
@@ -219,6 +230,10 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
 
     col = str(pl.get("color") or "#E62E45")
     av_sz = 158 if is_wide else 178
+    kpi_cols = "" if prob is not None else ' style="grid-template-columns:repeat(2,1fr)"'
+    chance_box = "" if prob is None else (
+        f'<div class="in-kbox"><div class="in-klbl">شانس بازی بعد</div><div class="fi in-g8" style="margin-top:2px"><span class="in-kval" style="color:{sev["color"]}">{fa(prob)}٪</span><div class="in-pbar"><div style="width:{prob}%;background:{sev["color"]};height:100%"></div></div></div></div>'
+    )
     return (
         f'<div class="in-hero-full" style="background:linear-gradient(135deg,#112042eb 0%,#081024f5 62%,{col}2b 100%)">'
         f'' + (f'<div class="fd in-hero-wm" style="color:{col}">{esc(pl.get("number"))}</div>' if pl.get("number") not in (None, "", "None") else '') + ''
@@ -231,10 +246,10 @@ def _render_hero(item: dict[str, Any], sev: dict[str, str], header_mode: str, is
         f'<div class="in-diag-box"><div class="in-minw-0"><div style="font-size:13.5px;font-weight:700;color:#94A3B8">تشخیص کادر پزشکی</div>'
         f'<div class="in-diag-txt">{esc(fa(inj.get("diagnosis", "—")))}</div></div>'
         f'<svg width="92" height="34" viewBox="0 0 230 48" fill="none" style="flex-shrink:0"><path d="M0 24 H34 L46 24 L56 6 L68 42 L78 16 L88 24 H136 L146 24 L154 11 L164 36 L172 20 L180 24 H230" stroke="{sev["color"]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
-        f'<div class="in-kpi3">'
+        f'<div class="in-kpi3"{kpi_cols}>'
         f'<div class="in-kbox"><div class="in-klbl">مدت دوری</div><div class="in-kval">{esc(fa(inj.get("eta", "—")))}</div></div>'
         f'<div class="in-kbox"><div class="in-klbl">بازگشت تخمینی</div><div class="in-kval" style="color:#7DD3FC">{esc(fa(inj.get("returnDate", "—")))}</div></div>'
-        f'<div class="in-kbox"><div class="in-klbl">شانس بازی بعد</div><div class="fi in-g8" style="margin-top:2px"><span class="in-kval" style="color:{sev["color"]}">{fa(prob)}٪</span><div class="in-pbar"><div style="width:{prob}%;background:{sev["color"]};height:100%"></div></div></div></div>'
+        f'{chance_box}'
         f'</div></div></div></div>'
     )
 
@@ -270,6 +285,10 @@ def render_injury_html(
             mods = [m for m in all_mods if m["id"] in eset]
         else:
             mods = [m for m in all_mods if m["enabled"]]
+
+    stage_n = _known_int(inj.get("stage"), 1, 5)
+    if stage_n is None:
+        mods = [m for m in mods if m["id"] != "timeline"]
 
     spans: list[str] = []
     half_run = 0
@@ -322,7 +341,7 @@ def render_injury_html(
             )
         elif mid == "timeline":
             steps = [("۱", "تشخیص و MRI"), ("۲", "استراحت و درمان"), ("۳", "فیزیوتراپی"), ("۴", "تمرین انفرادی"), ("۵", "بازگشت به زمین")]
-            st_n = max(1, min(5, int(inj.get("stage") or 2)))
+            st_n = stage_n
             pct = (st_n - 1) / 4.0 * 100.0
             nodes = []
             for idx_s, (num_fa, lbl_fa) in enumerate(steps, 1):

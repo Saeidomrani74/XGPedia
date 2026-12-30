@@ -1,4 +1,4 @@
-# XGPedia v0.99.23 — پس از D240
+# XGPedia v0.99.23 — پس از D241
 
 حافظه‌ای نداری؛ منبع حقیقت فایل پیوست است.
 
@@ -8,16 +8,16 @@
 - هر پاسخ فقط یک بخش؛ پایانش zip تغییرات + handoff + همین پرامپت به‌روز، سپس توقف. هر تسک یک کامیت.
 
 ## پیوست
-handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D239–D240.
-اول بررسی کن ردیف `| D240 |` در docs/decisions.md هست و `tests/test_d240_transfer_stage_not_invented.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
+handoff تازه از مخزن مالک (`build_handoff_zip.bat`) پس از `git am` پچ D241.
+اول بررسی کن ردیف `| D241 |` در docs/decisions.md هست و `tests/test_d241_injury_stage_prob_not_invented.py` وجود دارد؛ اگر نه، بگو و متوقف شو. «انجام شد» را فقط وقتی باور کن که در فایل‌ها دیده شود.
 
 ## وضعیت
-D193 تا D240 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
-انتظار ویندوز: 1884 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
+D193 تا D241 تمام شد. سیاهه: docs/NULL_ZERO_INVENTORY_FA.md.
+انتظار ویندوز: 1903 passed، ruff و لایه‌ها سبز، visual-qa 7/7.
 
 ## کار این بخش
 اگر مالک کار دیگری ننوشته:
-1. سیاهه §۲۰: `providers/injury_free.py` به خبر زندهٔ RSS مقدار ثابت `stage: 1` و `nextProb: 10` می‌دهد و `render/card_kit/injury_card.py` پیش‌فرض `nextProb or 0` و `stage or 2` دارد. نبوده = پنهان. اول معلوم کن کدام به خروجی تصویر یا کپشن می‌رسد.
+1. سیاهه §۲۱: درصد «تطابق» ساختگی جایگزین‌ها در `providers/injury_free.py` (FPL) و پیش‌فرض‌های `fit or 75`، `diff or 3`، `zone or "hamstring"` در `injury_card.py`. نبوده = پنهان. (قالب `studio_templates/injury_lab.html` بخش جدا.)
 
 هر اصلاح تست قرمز→سبز دارد. تغییر عمدی ظاهر کارت: `python tools/card_html_pins.py --write` و ثبت در decisions.md؛ مرجع پیکسلی محلی مالک است و در handoff نیست، پس در تحویل بنویس مالک `python tools/pixel_gate.py --write` بزند. تغییر snapshot: `XGP_WRITE_ARCH01=1` (یا `XGP_WRITE_ARCH04=1`) فقط پس از اثبات علت. ماژول‌های providers از editorial تازه import نکنند. تحویل: `git format-patch --stdout` به شکل mbox برای `git am`. zip فقط mbox و handoff داشته باشد.
 

@@ -428,18 +428,18 @@ def parse_fpl_injuries(
         c_fa, c_code, c_col, c_sec = _FPL_CLUBS.get(t_raw, (t_raw, str(tobj.get("short_name") or "FC")[:3].upper(), "#E62E45", "#FFFFFF"))
         news = str(el.get("news") or "").strip()
         chance = el.get("chance_of_playing_next_round")
-        prob = int(chance) if chance is not None else (0 if el.get("status") == "i" else 50)
+        prob = int(chance) if chance is not None else None
         zone = detect_injury_zone(news)
 
         is_long = zone == "acl" or "season" in news.lower() or "surgery" in news.lower() or "months" in news.lower()
-        if prob >= 75:
-            sev, stage, bulletin = "fit", 4, "در آستانه بازگشت • FPL"
-        elif prob >= 25 or el.get("status") == "d":
-            sev, stage, bulletin = "doubt", 3, "مشکوک به بازی • تست نهایی"
+        if prob is not None and prob >= 75:
+            sev, bulletin = "fit", "در آستانه بازگشت • FPL"
+        elif (prob is not None and prob >= 25) or el.get("status") == "d":
+            sev, bulletin = "doubt", "مشکوک به بازی • تست نهایی"
         elif is_long:
-            sev, stage, bulletin = "long", 1, "هشدار بحرانی • مصدومیت سنگین"
+            sev, bulletin = "long", "هشدار بحرانی • مصدومیت سنگین"
         else:
-            sev, stage, bulletin = "out", 2, "بولتن پزشکی • غیبت قطعی"
+            sev, bulletin = "out", "بولتن پزشکی • غیبت قطعی"
 
         diag_fa, ret_date = translate_injury_diagnosis_fa(news)
         eta_lbl = "بلندمدت" if is_long else ("نامشخص" if "نامشخص" in ret_date else f"تا {ret_date}")
@@ -454,7 +454,10 @@ def parse_fpl_injuries(
         next_fx = []
         for fx in (team_next_fix.get(tid) or [])[:4]:
             fx_copy = dict(fx)
-            fx_copy["status"] = "غایب قطعی" if prob <= 25 else (f"مشکوک {prob}٪" if prob < 75 else "احتمال بازگشت")
+            if prob is None:
+                fx_copy["status"] = "مشکوک" if el.get("status") == "d" else "غایب قطعی"
+            else:
+                fx_copy["status"] = "غایب قطعی" if prob <= 25 else (f"مشکوک {prob}٪" if prob < 75 else "احتمال بازگشت")
             next_fx.append(fx_copy)
 
         reps = []
@@ -504,7 +507,7 @@ def parse_fpl_injuries(
                 "mechanism": diag_fa,
                 "eta": eta_lbl,
                 "returnDate": ret_date,
-                "stage": stage,
+                "stage": None,  # FPL مرحلهٔ ریکاوری نمی‌دهد
                 "nextProb": prob,
                 "reinjuryRisk": None,
                 "reinjuryLabel": None,
@@ -549,7 +552,7 @@ def fetch_injury_rss_alerts(limit: int = 8) -> list[dict[str, Any]]:
                     "source_url": link,
                     "codeId": "MED-WIRE",
                     "player": {"name": title[:48], "en": title[:40].upper(), "pos": "فوتبال اروپا", "number": None, "club": src_name, "clubCode": "XGP", "color": "#E62E45", "secondary": "#FFFFFF", "photoUrl": None},
-                    "injury": {"severity": "long" if zone == "acl" else "out", "zone": zone, "diagnosis": title[:95], "grade": "WIRE ALERT", "mechanism": (desc or title)[:180], "eta": "بررسی پزشکی", "returnDate": "نامشخص", "stage": 1, "nextProb": 10, "reinjuryRisk": None, "reinjuryLabel": None},
+                    "injury": {"severity": "long" if zone == "acl" else "out", "zone": zone, "diagnosis": title[:95], "grade": "WIRE ALERT", "mechanism": (desc or title)[:180], "eta": "بررسی پزشکی", "returnDate": "نامشخص", "stage": None, "nextProb": None, "reinjuryRisk": None, "reinjuryLabel": None},
                     "fixtures": None, "impact": None, "replacements": None, "history": None, "verdict": None,
                 })
                 if len(alerts) >= limit:
@@ -627,7 +630,7 @@ def enrich_injury_item(
                 "به‌عنوان تحریریه پزشکی-فنی فوتبال XGPedia، گزارش زیر را به فارسی ژورنالیستی دقیق تبدیل کن.\n"
                 f"بازیکن: {pl.get('name')} ({pl.get('club')})\n"
                 f"گزارش انگلیسی/اولیه: {inj.get('diagnosis')}\n"
-                f"احتمال حضور بازی بعد: {inj.get('nextProb')}%\n"
+                + (f"احتمال حضور بازی بعد: {inj['nextProb']}%\n" if inj.get("nextProb") is not None else "") +
                 'فقط JSON خالص با کلیدهای {"name_fa": "نام فارسی بازیکن", "diagnosis_fa": "تشخیص کوتاه فارسی", '
                 '"mechanism_fa": "شرح کوتاه مکانیسم یا وضعیت مصدومیت", "verdict_title": "تیتر تحریریه", '
                 '"verdict_body": "تحلیل دو جمله‌ای فارسی بدون ستاره و بدون حروف غیرفارسی", "verdict_tag": "برچسب پایانی"}'
@@ -655,9 +658,11 @@ def enrich_injury_item(
             _rec_err("provider.injury", _em_exc)
 
     if not out.get("verdict"):
+        prob = inj.get("nextProb")
+        chance_fa = f" و شانس حضور او در بازی پیش‌رو {prob} درصد برآورد می‌شود" if prob is not None else ""
         out["verdict"] = {
             "title": f"وضعیت پزشکی {pl.get('name', '')} در {pl.get('club', '')}",
-            "body": f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{inj.get('diagnosis', 'در حال ارزیابی')}» ثبت شده و شانس حضور او در بازی پیش‌رو {inj.get('nextProb', 0)} درصد برآورد می‌شود.",
+            "body": f"بر اساس آخرین گزارش رسمی، وضعیت {pl.get('name', '')} به‌صورت «{inj.get('diagnosis', 'در حال ارزیابی')}» ثبت شده{chance_fa}.",
             "tag": f"گزارش رسمی {out.get('source', 'XGPedia Medical Desk')}",
         }
     return out
