@@ -96,5 +96,5 @@
 - اصلاح شد (D232، بازتولیدشده): `parse_espn_finished_24h_matches` بازیِ پنالتی را «PEN» و وقت اضافه را «AET» می‌زند. شکل وضعیت (`STATUS_FINAL_PEN` / `FT-Pens`) از منابع عمومیِ مبتنی بر payload واقعی تأیید شد، نه از درخواست زنده.
 
 ## ۱۶) دیده‌شده در D232 (باز، فقط از روی کد)
-- `players_rating_free.parse_espn_scoreboard_finished_24h`: `statusTag` همیشه «پایان مسابقه • FT» است، حتی برای پنالتی و وقت اضافه.
+- ✅ D233: کارت نمرات بازیکنان (scoreboard و summary) برچسب PEN/AET/FT می‌زند. شکل `status` در summary تأیید زنده نشده.
 - کارت ۲۴ ساعته `shootoutScore` را نمی‌خواند؛ «۱–۱ PEN» برنده را نشان نمی‌دهد.

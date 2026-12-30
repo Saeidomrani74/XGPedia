@@ -30,6 +30,7 @@ from src.xgpedia.providers.players_rating_free import (
     _resolve_club_meta,
     is_finished_within_24h,
 )
+from src.xgpedia.providers.shared import espn_final_label
 
 PRESETS_PATH = ROOT / "config" / "matchday_results_presets.json"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -301,17 +302,6 @@ def _extract_scorers_and_ht(comp: dict[str, Any], home_tid: str, away_tid: str) 
     return " • ".join(h_parts[:4]), " • ".join(a_parts[:4]), ht_str
 
 
-def _espn_final_label(status_type: dict[str, Any]) -> str:
-    """برچسب پایان بازی: PEN (پنالتی)، AET (وقت اضافه) یا FT."""
-    name = str(status_type.get("name") or "").upper()
-    short = str(status_type.get("shortDetail") or "").strip().upper()
-    if name == "STATUS_FINAL_PEN" or short in ("FT-PENS", "PEN"):
-        return "PEN"
-    if name == "STATUS_FINAL_AET" or short == "AET":
-        return "AET"
-    return "FT"
-
-
 def parse_espn_finished_24h_matches(
     payload: dict[str, Any],
     *,
@@ -400,7 +390,7 @@ def parse_espn_finished_24h_matches(
                 "xg": _extract_competitor_xg(away_c),
                 "scorers": a_sc,
             },
-            "status": _espn_final_label(st),
+            "status": espn_final_label(st),
             "ht": ht_str,
             "tag": league_fa if league_fa != "فوتبال جهان" else ev_league,
         })

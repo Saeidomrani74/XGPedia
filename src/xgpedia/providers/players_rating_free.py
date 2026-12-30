@@ -23,7 +23,7 @@ from typing import Any
 
 from src.xgpedia.config import ROOT
 from src.xgpedia.providers.injury_free import _clean_fa_text
-from src.xgpedia.providers.shared import read_json_list
+from src.xgpedia.providers.shared import espn_final_label, read_json_list
 
 PRESETS_PATH = ROOT / "config" / "players_rating_presets.json"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -253,7 +253,7 @@ def parse_espn_scoreboard_finished_24h(
             "season": current_season_label(),
             "weekCode": "FT",
             "stadium": str(((comp.get("venue") or {}).get("fullName")) or "ورزشگاه مسابقه"),
-            "statusTag": "پایان مسابقه • FT",
+            "statusTag": f"پایان مسابقه • {espn_final_label(st_type)}",
             "source": "ESPN Soccer / XGPedia Rating Engine",
             "source_url": f"https://www.espn.com/soccer/match/_/gameId/{ev_id}",
             "homeGoals": hg,
@@ -415,7 +415,7 @@ def parse_espn_match_summary(
         "season": f"{season_yr[-2:]}/{int(season_yr[-2:]) + 1}" if season_yr.isdigit() else current_season_label(),
         "weekCode": f"W{week_txt}" if week_txt else "FT",
         "stadium": venue,
-        "statusTag": "پایان مسابقه • FT",
+        "statusTag": f"پایان مسابقه • {espn_final_label((comp.get('status') or {}).get('type') or {})}",
         "source": "ESPN Soccer / XGPedia Rating Engine",
         "source_url": f"https://www.espn.com/soccer/match/_/gameId/{event_id}",
         "homeGoals": hg,
@@ -741,6 +741,9 @@ def hydrate_players_rating_match(item: dict[str, Any]) -> dict[str, Any]:
             event_id=ev_id,
         )
         if parsed:
+            comp = summary["header"]["competitions"][0]
+            if not (comp.get("status") or {}).get("type"):
+                parsed["statusTag"] = item.get("statusTag") or parsed["statusTag"]
             try:
                 from src.xgpedia.providers.opta_hub import lookup_db_match_opta
                 h_n = str(((parsed.get("home") or {}).get("name_en") or (parsed.get("home") or {}).get("name") or ""))

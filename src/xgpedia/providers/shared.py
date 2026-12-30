@@ -46,3 +46,14 @@ def transliterate_or_keep(name: str) -> str:
 def days_apart(a: str, b: str) -> int:
     """فاصلهٔ روزشمار دو تاریخ ISO (ساعت نادیده گرفته می‌شود)."""
     return abs((date.fromisoformat(a[:10]) - date.fromisoformat(b[:10])).days)
+
+
+def espn_final_label(status_type: dict[str, Any]) -> str:
+    """برچسب پایان بازی ESPN: PEN (پنالتی)، AET (وقت اضافه) یا FT."""
+    name = str(status_type.get("name") or "").upper()
+    short = str(status_type.get("shortDetail") or "").strip().upper()
+    if name == "STATUS_FINAL_PEN" or short in ("FT-PENS", "PEN"):
+        return "PEN"
+    if name == "STATUS_FINAL_AET" or short == "AET":
+        return "AET"
+    return "FT"
